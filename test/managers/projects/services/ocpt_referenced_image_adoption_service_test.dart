@@ -1,0 +1,377 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+import 'dart:io';
+
+import 'package:act_test_utility/act_test_utility.dart';
+import 'package:drift/drift.dart' hide isNotNull, isNull;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_image_adoption_service.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../on_set_photo_test_doubles.dart';
+import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
+import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
+
+/// The device every write of these tests is stamped as.
+const _deviceId = 'device-a';
+
+/// An encoder counting what it was asked to encode, and holding it back until a test lets it go.
+class _CountingEncoder extends FakeOwnedImageEncoder {
+  /// The specs asked, in order.
+  final List<OcptOwnedImageSpec> asked = [];
+
+  /// Completed when the first picture reaches the encoder.
+  final Completer<void> reached = Completer<void>();
+
+  /// Class constructor
+  _CountingEncoder({super.gate});
+
+  /// Remember [spec], then encode as the fake does.
+  @override
+  Future<OcptEncodedImage?> encode(
+    Uint8List source, {
+    required bool alreadyReduced,
+    required OcptOwnedImageSpec spec,
+  }) {
+    asked.add(spec);
+    if (!reached.isCompleted) {
+      reached.complete();
+    }
+
+    return super.encode(source, alreadyReduced: alreadyReduced, spec: spec);
+  }
+}
+
+/// Run the tests of [OcptReferencedImageAdoptionService].
+void main() {
+  setUpAll(() => OcptGlobalManager.instance);
+
+  late Directory tempDir;
+  late String projectFilePath;
+  late OcptSyncReplica replica;
+  late _CountingEncoder encoder;
+
+  setUp(() async {
+    tempDir = await Directory.systemTemp.createTemp('ocpt_image_adoption_');
+    projectFilePath = p.join(tempDir.path, 'movie.ocpt');
+    replica = await OcptSyncReplica.first(_deviceId);
+    encoder = _CountingEncoder();
+  });
+
+  tearDown(() async {
+    await replica.close();
+    await tempDir.delete(recursive: true);
+  });
+
+  OcptReferencedImageAdoptionService buildService([OcptOwnedImageEncoder? other]) =>
+      OcptReferencedImageAdoptionService(
+        logger: const SilentLogger(),
+        deviceId: () async => _deviceId,
+        encoder: other ?? encoder,
+      );
+
+  /// Write a picture the user owns, and answer its absolute path.
+  String original(String name, {int width = 64}) {
+    final file = File(p.join(tempDir.path, 'originals', name));
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(testJpegBytes(width: width));
+
+    return file.path;
+  }
+
+  Future<void> insertAsset(
+    String id,
+    String path, {
+    OcptAssetKind kind = OcptAssetKind.storyboardPanelImage,
+    String label = '',
+    bool isDeleted = false,
+  }) => replica.insertRow(
+    replica.database.ocptAssetsTable,
+    id,
+    OcptAssetsTableCompanion.insert(
+      id: id,
+      kind: kind,
+      path: path,
+      label: Value(label),
+      addedAt: DateTime.utc(2026, 3),
+      sortKey: const Value('m'),
+      isDeleted: Value(isDeleted),
+    ),
+  );
+
+  Future<OcptAssetRow> asset(String id) => (replica.database.select(
+    replica.database.ocptAssetsTable,
+  )..where((table) => table.id.equals(id))).getSingle();
+
+  Future<List<String>> adopt(
+    OcptReferencedImageAdoptionService service, {
+    bool Function()? isStillOpen,
+    void Function(String)? onAdopted,
+  }) async {
+    final result = await service.adopt(
+      database: replica.database,
+      projectFilePath: projectFilePath,
+      isStillOpen: isStillOpen,
+      onAdopted: onAdopted,
+    );
+    expect(result.status, OcptDatabaseStatus.ok);
+
+    return result.value!;
+  }
+
+  File ownedFile(String path) => File(ocptAssetLocalPathOf(projectFilePath, path));
+
+  test('a panel image and an underlay are copied into the rows that named them', () async {
+    final panel = original('panel 1.jpg');
+    final plan = original('plan.jpg', width: 80);
+    await insertAsset('a-panel', panel);
+    await insertAsset('b-plan', plan, kind: OcptAssetKind.floorPlanUnderlay, label: 'Ground floor');
+    final announced = <String>[];
+
+    final ids = await adopt(buildService(), onAdopted: announced.add);
+
+    expect(ids, ['a-panel', 'b-plan']);
+    expect(announced, ids);
+    expect(encoder.asked, [
+      OcptOwnedImageSpec.storyboardPanelImage,
+      OcptOwnedImageSpec.floorPlanUnderlay,
+    ]);
+    for (final id in ids) {
+      final row = await asset(id);
+      expect(ocptIsOwnedAssetPath(row.path), isTrue);
+      expect(row.path, ocptOwnedImageRelativePath(assetId: id, contentDigest: row.contentDigest!));
+      expect(ownedFile(row.path).lengthSync(), row.byteLength);
+      expect(ownedFile(ocptOwnedImageThumbnailPathOf(row.path)).existsSync(), isTrue);
+      expect(row.thumbnailDigest, isNotNull);
+      expect(row.sortKey, 'm');
+      expect(row.addedAt.isAtSameMomentAs(DateTime.utc(2026, 3)), isTrue);
+      expect(row.isDeleted, isFalse);
+    }
+    expect((await asset('a-panel')).label, 'panel 1.jpg');
+    expect((await asset('a-panel')).kind, OcptAssetKind.storyboardPanelImage);
+    expect((await asset('b-plan')).label, 'Ground floor');
+    expect(File(panel).existsSync(), isTrue, reason: 'the original is never touched');
+  });
+
+  test('the columns of a copy are stamped with one tick, marked as no edit', () async {
+    await insertAsset('a-panel', original('panel.jpg'));
+
+    await adopt(buildService());
+
+    final stamps =
+        await (replica.database.select(replica.database.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.rowId.equals('a-panel') &
+                  table.columnName.isIn([
+                    'path',
+                    'label',
+                    'contentDigest',
+                    'thumbnailDigest',
+                    'byteLength',
+                  ]),
+            ))
+            .get();
+    expect(stamps, hasLength(5));
+    final versions = {for (final stamp in stamps) stamp.version};
+    expect(versions, hasLength(1));
+    final ticks = await replica.database.select(replica.database.ocptSyncQuietTicksTable).get();
+    expect(
+      [
+        for (final tick in ticks)
+          if (tick.version == versions.single && tick.deviceId == _deviceId) tick.kind,
+      ],
+      [OcptQuietTickKind.engine.name],
+    );
+  });
+
+  test('a second run finds nothing to do', () async {
+    await insertAsset('a-panel', original('panel.jpg'));
+    final service = buildService();
+    await adopt(service);
+    final before = await asset('a-panel');
+
+    expect(await adopt(service), isEmpty);
+    expect(await asset('a-panel'), before);
+    expect(encoder.asked, hasLength(1));
+  });
+
+  test('the pictures of the Resources are never touched', () async {
+    final photo = original('face.jpg');
+    for (final kind in OcptAssetKind.values) {
+      if (kind != OcptAssetKind.storyboardPanelImage && kind != OcptAssetKind.floorPlanUnderlay) {
+        await insertAsset('asset-${kind.name}', photo, kind: kind);
+      }
+    }
+
+    expect(await adopt(buildService()), isEmpty);
+    for (final row in await replica.database.select(replica.database.ocptAssetsTable).get()) {
+      expect(row.path, photo);
+      expect(row.contentDigest, isNull);
+    }
+    expect(Directory(p.join(tempDir.path, 'assets')).existsSync(), isFalse);
+  });
+
+  test('a removed image, an absent original and an empty path leave the row as it is', () async {
+    await insertAsset('a-removed', original('removed.jpg'), isDeleted: true);
+    await insertAsset('b-absent', p.join(tempDir.path, 'originals', 'gone.jpg'));
+    await insertAsset('c-windows', r'C:\boards\gone.jpg');
+    await insertAsset('d-empty', '');
+    final before = await replica.database.select(replica.database.ocptAssetsTable).get();
+
+    expect(await adopt(buildService()), isEmpty);
+    expect(await replica.database.select(replica.database.ocptAssetsTable).get(), before);
+  });
+
+  test('an unreadable file or a folder that refuses a write leaves the others copied', () async {
+    final broken = File(p.join(tempDir.path, 'broken.jpg'))..writeAsStringSync('not a picture');
+    await insertAsset('a-broken', broken.path);
+    // A folder given as the original cannot be read.
+    final folder = Directory(p.join(tempDir.path, 'folder.jpg'))..createSync();
+    await insertAsset('b-folder', folder.path);
+    await insertAsset('c-refused', original('refused.jpg'));
+    // A file where the folder of the asset goes: nothing can be written under it.
+    Directory(p.join(tempDir.path, 'assets')).createSync();
+    File(p.join(tempDir.path, 'assets', 'c-refused')).writeAsStringSync('');
+    await insertAsset('d-fine', original('fine.jpg'));
+
+    expect(await adopt(buildService()), ['d-fine']);
+    for (final id in ['a-broken', 'b-folder', 'c-refused']) {
+      expect((await asset(id)).contentDigest, isNull, reason: id);
+    }
+  });
+
+  test('files already beside the project are taken back without the original', () async {
+    final path = original('panel.jpg');
+    await insertAsset('a-panel', path);
+    await adopt(buildService());
+    final copied = await asset('a-panel');
+    await replica.setColumns('assets', 'a-panel', {
+      'path': path,
+      'content_digest': null,
+      'thumbnail_digest': null,
+      'byte_length': null,
+    });
+    File(path).deleteSync();
+
+    expect(await adopt(buildService()), ['a-panel']);
+    final row = await asset('a-panel');
+    expect(row.path, copied.path);
+    expect(row.contentDigest, copied.contentDigest);
+    expect(row.thumbnailDigest, copied.thumbnailDigest);
+    expect(row.byteLength, copied.byteLength);
+    expect(encoder.asked, hasLength(1));
+  });
+
+  test('a damaged file beside the project is not taken back', () async {
+    await insertAsset('a-panel', p.join(tempDir.path, 'gone.jpg'));
+    final folder = Directory(p.join(tempDir.path, 'assets', 'a-panel'))
+      ..createSync(recursive: true);
+    File(p.join(folder.path, '0123456789abcdef.jpg')).writeAsStringSync('half');
+    File(p.join(folder.path, '0123456789abcdef.thumb.jpg')).writeAsStringSync('half');
+
+    expect(await adopt(buildService()), isEmpty);
+    expect((await asset('a-panel')).contentDigest, isNull);
+  });
+
+  test('a previewed version is never written', () async {
+    await insertAsset('a-panel', original('panel.jpg'));
+    final preview = OcptProjectDatabase.memory(isPreview: true);
+    addTearDown(preview.close);
+    await preview
+        .into(preview.ocptAssetsTable)
+        .insert(await asset('a-panel'), mode: InsertMode.insert);
+
+    final result = await buildService().adopt(database: preview, projectFilePath: projectFilePath);
+
+    expect(result.status, OcptDatabaseStatus.ok);
+    expect(result.value ?? const <String>[], isEmpty);
+    expect(encoder.asked, isEmpty);
+    expect(Directory(p.join(tempDir.path, 'assets')).existsSync(), isFalse);
+  });
+
+  test('a run stops as soon as the project is closed', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    await insertAsset('b-panel', original('two.jpg'));
+    var isOpen = true;
+
+    final ids = await adopt(
+      buildService(),
+      isStillOpen: () => isOpen,
+      onAdopted: (_) => isOpen = false,
+    );
+
+    expect(ids, ['a-panel']);
+    expect(encoder.asked, hasLength(1));
+    expect((await asset('b-panel')).contentDigest, isNull);
+  });
+
+  test('a picture replaced while it was being reduced is left alone', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final running = adopt(buildService());
+    await encoder.reached.future;
+    await replica.setColumns('assets', 'a-panel', {'is_deleted': 1});
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect((await asset('a-panel')).contentDigest, isNull);
+  });
+
+  test('two runs at once copy each picture once', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final service = buildService();
+    final first = adopt(service);
+    final second = adopt(service);
+    await encoder.reached.future;
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    gate.complete();
+
+    expect(await first, ['a-panel']);
+    expect(await second, isEmpty);
+    expect(encoder.asked, hasLength(1));
+  });
+
+  test('a database closed under a run is a failed status, never a throw', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final database = OcptProjectDatabase.alongsideAnother(File(p.join(tempDir.path, 'c.ocpt')));
+    await database.into(database.ocptAssetsTable).insert(await asset('a-panel'));
+    final running = buildService().adopt(database: database, projectFilePath: projectFilePath);
+    await encoder.reached.future;
+    await database.close();
+    gate.complete();
+
+    expect((await running).status, OcptDatabaseStatus.databaseError);
+  });
+
+  test('a restore of a version taken before the copy brings the picture back', () async {
+    await replica.insertProjectInfo();
+    final path = original('panel.jpg');
+    await insertAsset('a-panel', path);
+    final before = await replica.createVersion('before the copy');
+    await adopt(buildService());
+    final copied = await asset('a-panel');
+    File(path).deleteSync();
+
+    await replica.restoreVersion(before);
+    expect((await asset('a-panel')).path, path);
+
+    expect(await adopt(buildService()), ['a-panel']);
+    expect((await asset('a-panel')).path, copied.path);
+  });
+}

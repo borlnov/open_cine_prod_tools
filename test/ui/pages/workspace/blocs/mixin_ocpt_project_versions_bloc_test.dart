@@ -112,6 +112,25 @@ class _CountingProjectsManager extends OcptProjectsManager {
   }
 }
 
+/// A projects manager counting the runs of copies of referenced pictures it is asked for.
+class _AdoptionCountingProjectsManager extends OcptProjectsManager {
+  /// How many times [adoptReferencedImages] was called.
+  int adoptionCount = 0;
+
+  /// Class constructor
+  _AdoptionCountingProjectsManager({required OcptPropertiesManager propertiesManager})
+    : super(propertiesManager: propertiesManager, appLanguageCode: _testAppLanguageCode);
+
+  /// Count the run, then delegate to the real one.
+  @override
+  Future<OcptDatabaseResult<List<String>>> adoptReferencedImages({
+    void Function(String assetId)? onAdopted,
+  }) {
+    adoptionCount++;
+    return super.adoptReferencedImages(onAdopted: onAdopted);
+  }
+}
+
 /// The versions dock tab, exercised through `OcptEditorBloc` — one of the two blocs mixing
 /// `MixinOcptProjectVersionsBloc` in.
 ///
@@ -194,6 +213,35 @@ void main() {
         )
         .okOrFail;
   }
+
+  test('a restore copies again the pictures the restored version references', () async {
+    final manager = _AdoptionCountingProjectsManager(propertiesManager: propertiesManager);
+    await manager.initLifeCycle();
+    addTearDown(manager.disposeLifeCycle);
+    final created = await manager.createProject(
+      name: "Counted",
+      filePath: p.join(tempDir.path, "counted.ocpt"),
+    );
+    expect(created.status.isSuccess, isTrue);
+    final bloc = buildBloc(overrideProjectsManager: manager);
+    await waitForState(bloc, (state) => !state.isLoading);
+    bloc.add(const OcptProjectVersionCreationRequestedEvent(name: "v1", note: ""));
+    final versioned = await waitForState(bloc, (state) => state.projectVersions.isNotEmpty);
+    expect(manager.adoptionCount, 0);
+
+    bloc.add(
+      OcptProjectVersionRestoreConfirmedEvent(
+        versionId: versioned.projectVersions.single.id,
+        safetyVersionName: "Before restoring v1",
+      ),
+    );
+    for (var attempt = 0; attempt < 500 && manager.adoptionCount == 0; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+
+    expect(manager.adoptionCount, 1);
+    await bloc.close();
+  });
 
   test('a project with no version starts with an empty list', () async {
     final bloc = buildBloc();

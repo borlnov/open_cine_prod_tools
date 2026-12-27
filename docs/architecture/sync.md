@@ -455,7 +455,8 @@ The per-column merge converges on the stamp that wins; what loses is kept
   as long text, short or ignored; `ocpt_conflict_policy_test` fails on a column nobody classified.
   The table-to-mode mapping stays in `ocpt_conflict_mode.dart`.
 - **Quiet writes.** `sync_quiet_ticks` (local) holds the versions of the replica's own stamps that
-  were written while applying a changeset (`engine`) and the tick of a version restore (`restore`).
+  were written while applying a changeset, or by the copy of a picture a row only referenced
+  (`foundations.md`, "Binary assets") (`engine`), and the tick of a version restore (`restore`).
   Neither is read as an edit: an engine write never raises anything, a restore is told in the
   journal and never as a card.
 - **Deciding.** `OcptConflictService.resolveField` keeps (the decision alone), takes the other

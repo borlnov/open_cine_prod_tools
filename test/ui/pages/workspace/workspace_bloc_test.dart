@@ -26,7 +26,10 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.da
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
@@ -39,6 +42,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../on_set_photo_test_doubles.dart';
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
 /// `ocpt_sync_manager_pairing_test.dart`'s own mock, which this file's [OcptPairingService] needs
@@ -154,6 +158,9 @@ class _RecordingSyncManager extends OcptSyncManager {
   /// The id of the project the session was started for.
   String? startedProjectId;
 
+  /// The assets announced, in order.
+  final announcedAssetIds = <String>[];
+
   /// Class constructor
   _RecordingSyncManager({required OcptPairingService pairingService})
     : super(
@@ -197,6 +204,10 @@ class _RecordingSyncManager extends OcptSyncManager {
   Future<void> stopSyncSession() async {
     stopSyncSessionCalled = true;
   }
+
+  /// Record [assetId] instead of sending its files.
+  @override
+  Future<void> announceAssetAdded(String assetId) async => announcedAssetIds.add(assetId);
 }
 
 /// An [OcptRelayHostManager] recording the workspace's own auto-start-on-open and stop-on-close
@@ -252,6 +263,14 @@ class _RecordingHostManager extends OcptRelayHostManager {
   Future<void> stopHosting() async {
     stopHostingCalled = true;
   }
+}
+
+/// Wait until [condition] holds, letting the real event loop run.
+Future<void> _until(bool Function() condition) async {
+  for (var attempt = 0; attempt < 500 && !condition(); attempt++) {
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  expect(condition(), isTrue);
 }
 
 /// Run the tests of [OcptWorkspaceBloc].
@@ -336,6 +355,35 @@ void main() {
 
     return bloc.stream.firstWhere(predicate).timeout(const Duration(seconds: 5));
   }
+
+  test('copies the pictures the opened project still references, and sends them', () async {
+    final original = File(p.join(tempDir.path, 'drawing.jpg'))..writeAsBytesSync(testJpegBytes());
+    final database = projectsManager.currentProject!.fileDatabase;
+    await database
+        .into(database.ocptAssetsTable)
+        .insert(
+          OcptAssetsTableCompanion.insert(
+            id: 'asset-1',
+            kind: OcptAssetKind.storyboardPanelImage,
+            path: original.path,
+            addedAt: DateTime.utc(2026),
+          ),
+        );
+    final syncManager = _RecordingSyncManager(pairingService: pairingService);
+    final changes = <OcptAppliedChanges>[];
+    final subscription = syncManager.appliedChanges.listen(changes.add);
+    addTearDown(subscription.cancel);
+
+    final bloc = buildBloc(syncManager: syncManager);
+    await waitForState(bloc, (state) => !state.isLoading);
+    await _until(() => syncManager.announcedAssetIds.isNotEmpty && changes.isNotEmpty);
+
+    final row = await database.select(database.ocptAssetsTable).getSingle();
+    expect(ocptIsOwnedAssetPath(row.path), isTrue);
+    expect(syncManager.announcedAssetIds, ['asset-1']);
+    expect(changes.single.tableNames, {'assets'});
+    await bloc.close();
+  });
 
   test('always starts on the screenplay mode, freshly loaded', () async {
     final bloc = buildBloc();

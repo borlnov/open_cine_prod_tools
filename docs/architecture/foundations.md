@@ -964,19 +964,41 @@ the persistence, the project versions, the sync-ready data model and the read-on
   missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
-  **One kind is a file the app owns** (ADR 0039, which amends 0013): `OcptAssetKind.onSetPhoto`, a
-  continuity photo of the on-set mode (`on-set.md`). The app writes its two JPEG files once beside
-  the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's
-  `path` holds that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
-  (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
-  one is a reference and comes back as it is, so every other kind keeps working, a relative one is
-  resolved against the folder of the project file. The files are **never modified or deleted**:
-  removing a photo, or deleting its shot or its take, tombstones the row and leaves them, and a
-  file that is not on this device is a grey tile. The eight columns the table gained
-  (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`,
-  `byteLength`) are in the version payload, its digest, `applyPayload` and `hydratePreview` like the
-  others, the subject and the digests are `ignored` by the conflict policy, and a folded sequence
-  or a merged role re-points them. Only the rows travel in a version, never the files.
+  **Three kinds are files the app owns** (ADR 0039, which amends 0013). The first is
+  `OcptAssetKind.onSetPhoto`, a continuity photo of the on-set mode (`on-set.md`). The app writes
+  its two JPEG files once beside the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling
+  `….thumb.jpg`, and the row's `path` holds that **relative** path.
+  `ocptAssetLocalPathOf(projectFilePath, path)` (`lib/models/rules/ocpt_asset_local_path.dart`) is
+  the one rule that resolves a path: an absolute one is a reference and comes back as it is, so
+  every other kind keeps working, a relative one is resolved against the folder of the project file.
+  The files are **never modified or deleted**: removing a photo, or deleting its shot or its take,
+  tombstones the row and leaves them, and a file that is not on this device is a grey tile. The
+  eight columns the table gained (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`,
+  `thumbnailDigest`, `byteLength`) are in the version payload, its digest, `applyPayload` and
+  `hydratePreview` like the others, the subject and the digests are `ignored` by the conflict
+  policy, and a folded sequence or a merged role re-points them. Only the rows travel in a version,
+  never the files.
+  **A storyboard frame and a floor plan underlay are owned files too**, and a row made before they
+  were still names a file of the user's by its absolute path.
+  `OcptReferencedImageAdoptionService` turns those rows into owned ones, on any device that can:
+  from the files already in `assets/<assetId>/` (only an image whose bytes are the ones its name
+  stands for, with its thumbnail), else from the original when this device has it, else the row is
+  left alone. The same row is updated in place (`path`, the two digests, `byteLength`, and `label`
+  with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move, and the
+  user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the workspace
+  opens a project (after its sync session started) and after a version restore, since a restored
+  row may name a path again: on a device without the original, the picture comes back from
+  `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first
+  left). Each picture is checked against the open project before and after it is reduced, and the
+  row is read again in the writing transaction, so that one removed or replaced meanwhile is not
+  written. Each copy is announced to the other devices, one after another, and the open modes read
+  again at the end of the run, at most once every five seconds along it. A preview does not stop
+  it: it writes the project file.
+  The copy is nobody's edit: its tick is recorded as the engine's (`sync_quiet_ticks`, `sync.md`),
+  without which a device replacing or removing the picture meanwhile would be shown an edit meeting
+  a delete, and two different files under one path an overwritten `path`. It does change the rows a
+  version holds, so a project reads as modified since its base version once its pictures are
+  copied.
 
 - Erasing a person (`local_erasures`): deleting a person writes the tombstone **and blanks their
   personal columns**, so the file stops holding a phone number, a home address and an allergy for
