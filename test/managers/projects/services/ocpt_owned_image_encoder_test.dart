@@ -32,6 +32,23 @@ OcptEncodedImage? _encode(
   bool alreadyReduced = false,
 }) => ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced, spec: spec);
 
+/// Build an indexed PNG of black lines one pixel wide, one every 48 columns, on a background that
+/// is white, or transparent over black when [isTransparent].
+Uint8List _indexedLines({required bool isTransparent}) {
+  final palette = img.PaletteUint8(2, 4)
+    ..setRgba(0, 0, 0, 0, 255)
+    ..setRgba(1, 255, 255, 255, 255);
+  if (isTransparent) {
+    palette.setRgba(1, 0, 0, 0, 0);
+  }
+  final image = img.Image(width: 6144, height: 48, palette: palette);
+  for (final pixel in image) {
+    pixel.index = pixel.x % 48 == 0 ? 0 : 1;
+  }
+
+  return img.encodePng(image);
+}
+
 /// Expect the top left corner of the JPEG [bytes] to be white.
 void _expectWhiteCorner(Uint8List bytes) {
   final corner = img.decodeJpg(bytes)!.getPixel(0, 0);
@@ -185,6 +202,30 @@ void main() {
 
       expect([pixel.r, pixel.g, pixel.b], everyElement(closeTo(80, 3)));
     });
+  });
+
+  group('indexed colours', () {
+    const specs = {
+      'on-set photo': OcptOwnedImageSpec.onSetPhoto,
+      'storyboard panel image': OcptOwnedImageSpec.storyboardPanelImage,
+      'floor plan underlay': OcptOwnedImageSpec.floorPlanUnderlay,
+    };
+    for (final MapEntry(key: kind, value: spec) in specs.entries) {
+      for (final isTransparent in [false, true]) {
+        final background = isTransparent ? 'transparent' : 'white';
+
+        test('thin lines on a $background background are smoothed in a $kind', () {
+          final source = _indexedLines(isTransparent: isTransparent);
+
+          final image = img.decodeJpg(_encode(source, spec: spec)!.imageBytes)!;
+
+          final row = [for (var x = 0; x < image.width; x++) image.getPixel(x, 8).r];
+          expect(image.width, spec.longSide);
+          expect(row.reduce(math.min), inInclusiveRange(90, 200));
+          expect(row.reduce(math.max), greaterThan(245));
+        });
+      }
+    }
   });
 
   test('an on-set photo of an opaque picture is the reduction it has always been', () {
