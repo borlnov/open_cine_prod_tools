@@ -146,7 +146,8 @@ class OcptFloorPlanService extends AbsOcptService {
     required double heightM,
     double rotationDeg = 0,
   }) => guardResult("setSetUnderlay", () async {
-    if (database.refusesUserWrite("setSetUnderlay")) {
+    if (database.refusesUserWrite("setSetUnderlay") ||
+        !await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
       return null;
     }
 
@@ -156,6 +157,10 @@ class OcptFloorPlanService extends AbsOcptService {
 
     String? writtenId;
     await database.transaction(() async {
+      if (!await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
+        return;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
       await OcptFloorPlanRows.ensurePlan(database: database, setId: setId, stamps: stamps);
 

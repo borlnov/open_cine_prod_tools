@@ -42,6 +42,18 @@ abstract final class OcptFloorPlanRows {
     );
   }
 
+  /// Tell whether Resources set [setId] exists and is not deleted.
+  static Future<bool> isSetLive({
+    required OcptProjectDatabase database,
+    required String setId,
+  }) async {
+    final row = await (database.select(
+      database.ocptSetsTable,
+    )..where((table) => table.id.equals(setId) & table.isDeleted.not())).getSingleOrNull();
+
+    return row != null;
+  }
+
   /// Read back the live plan row of Resources set [setId], or null if it doesn't exist yet or have
   /// been tombstoned.
   static Future<OcptFloorPlanSetRow?> livePlanRowOrNull({

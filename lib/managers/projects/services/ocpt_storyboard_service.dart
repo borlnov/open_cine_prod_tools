@@ -148,29 +148,68 @@ class OcptStoryboardService extends AbsOcptService {
     final id = const Uuid().v4();
 
     await database.transaction(() async {
-      final existing = await _panelRowsOfShot(database: database, shotId: shotId);
-
-      final row = OcptStoryboardPanelRow(
-        id: id,
-        shotId: shotId,
-        sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
-        comment: '',
-        isDeleted: false,
-      );
-
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptStoryboardPanelsTable,
-        rowId: id,
-        current: null,
-        next: row,
-        stamps: stamps,
-      );
+      await _appendPanel(database: database, panelId: id, shotId: shotId, stamps: stamps);
       await stamps.flush(database);
     });
 
     return id;
+  });
+
+  /// Create a new panel on shot [shotId], appended after its current last panel and holding
+  /// [image], whose files are written beside the project file [projectFilePath] with an `assets`
+  /// row labelled [label]. Answers the ids of the panel and of its asset, or null when nothing was
+  /// written, which is the case of a shot that is deleted.
+  ///
+  /// The files are written first and the two rows after, in one transaction, so a failure never
+  /// leaves a panel without its image.
+  ///
+  /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
+  @useResult
+  Future<OcptDatabaseResult<({String panelId, String assetId})>> addPanelWithImage({
+    required OcptProjectDatabase database,
+    required String shotId,
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
+  }) => guardResult("addPanelWithImage", () async {
+    if (database.refusesUserWrite("addPanelWithImage") ||
+        !await _isShotLive(database: database, shotId: shotId)) {
+      return null;
+    }
+
+    final panelId = const Uuid().v4();
+    final assetId = const Uuid().v4();
+    final path = ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest);
+    await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+
+    ({String panelId, String assetId})? written;
+    await database.transaction(() async {
+      if (!await _isShotLive(database: database, shotId: shotId)) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+      await _insertImageAsset(
+        database: database,
+        assetId: assetId,
+        path: path,
+        label: label,
+        image: image,
+        stamps: stamps,
+      );
+      await _appendPanel(
+        database: database,
+        panelId: panelId,
+        shotId: shotId,
+        imageAssetId: assetId,
+        stamps: stamps,
+      );
+      await stamps.flush(database);
+      written = (panelId: panelId, assetId: assetId);
+    });
+
+    return written;
   });
 
   /// Replace panel [panelId]'s image with [image]: write its files beside the project file
@@ -216,15 +255,12 @@ class OcptStoryboardService extends AbsOcptService {
         );
       }
 
-      writtenId = await assetsService.insertAsset(
+      writtenId = await _insertImageAsset(
         database: database,
-        id: assetId,
-        kind: OcptAssetKind.storyboardPanelImage,
+        assetId: assetId,
         path: path,
         label: label,
-        contentDigest: image.contentDigest,
-        thumbnailDigest: image.thumbnailDigest,
-        byteLength: image.byteLength,
+        image: image,
         stamps: stamps,
       );
 
@@ -552,6 +588,64 @@ class OcptStoryboardService extends AbsOcptService {
     )..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())).get();
     return rows.map((row) => row.id).toList(growable: false);
   }
+
+  /// Tell whether shot [shotId] exists and is not deleted.
+  Future<bool> _isShotLive({required OcptProjectDatabase database, required String shotId}) async {
+    final row = await (database.select(
+      database.ocptShotsTable,
+    )..where((table) => table.id.equals(shotId) & table.isDeleted.not())).getSingleOrNull();
+
+    return row != null;
+  }
+
+  /// Write panel [panelId] after the last one of shot [shotId], holding the image [imageAssetId]
+  /// when one is given, stamped through [stamps].
+  Future<void> _appendPanel({
+    required OcptProjectDatabase database,
+    required String panelId,
+    required String shotId,
+    required OcptRowStampService stamps,
+    String? imageAssetId,
+  }) async {
+    final existing = await _panelRowsOfShot(database: database, shotId: shotId);
+
+    await OcptRowStampService.writeAndStamp(
+      database: database,
+      table: database.ocptStoryboardPanelsTable,
+      rowId: panelId,
+      current: null,
+      next: OcptStoryboardPanelRow(
+        id: panelId,
+        shotId: shotId,
+        sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
+        imageAssetId: imageAssetId,
+        comment: '',
+        isDeleted: false,
+      ),
+      stamps: stamps,
+    );
+  }
+
+  /// Insert the `assets` row [assetId] of the owned panel image [image], written at [path] and
+  /// labelled [label], stamped through [stamps], and return its id.
+  Future<String> _insertImageAsset({
+    required OcptProjectDatabase database,
+    required String assetId,
+    required String path,
+    required String label,
+    required OcptEncodedImage image,
+    required OcptRowStampService stamps,
+  }) => assetsService.insertAsset(
+    database: database,
+    id: assetId,
+    kind: OcptAssetKind.storyboardPanelImage,
+    path: path,
+    label: label,
+    contentDigest: image.contentDigest,
+    thumbnailDigest: image.thumbnailDigest,
+    byteLength: image.byteLength,
+    stamps: stamps,
+  );
 
   /// Get the resolved absolute path of every live `assets` row of [assetIds], keyed by id — a row
   /// [assetIds] names but that no longer exists, or is tombstoned, is simply absent from the map,
