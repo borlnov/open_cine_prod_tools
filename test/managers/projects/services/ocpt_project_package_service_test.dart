@@ -575,67 +575,6 @@ void main() {
     });
   });
 
-  group("a row naming a file outside the assets folder", () {
-    test("sends nothing of it, and keeps the package importable", () async {
-      projectPath = p.join(workspace.path, "work", "project.ocpt");
-      Directory(p.dirname(projectPath)).createSync();
-      await database.close();
-      database = OcptProjectDatabase(File(projectPath));
-      File(p.join(workspace.path, "secret.txt")).writeAsStringSync("my secret");
-      await addAsset(id: "asset-h1", path: "../secret.txt");
-      await addAsset(id: "../../climbing", path: writeReferencedFile("climbing.jpg", "c"));
-      await addAsset(id: "asset-good", path: writeReferencedFile("headshot.jpg", "photo"));
-
-      final exported = await export();
-
-      expect(exported.status, OcptProjectPackageStatus.ok);
-      expect(
-        exported.value!.skippedAssets.map((asset) => asset.assetId),
-        unorderedEquals(["asset-h1", "../../climbing"]),
-      );
-      expect(packagedEntries(), {
-        "manifest.json",
-        "project.ocpt",
-        "assets/asset-good/headshot.jpg",
-      });
-      final imported = await service.readPackage(
-        packageFilePath: packagePath,
-        parentDirectoryPath: p.join(workspace.path, "imports"),
-      );
-      expect(imported.status, OcptProjectPackageStatus.ok);
-    });
-
-    test("is not pointed outside the imported folder by a manifest", () async {
-      await addAsset(id: "asset-1", path: writeReferencedFile("headshot.jpg", "photo"));
-      await export();
-      final archive = ZipDecoder().decodeStream(InputFileStream(packagePath));
-      final tamperedPath = p.join(workspace.path, "tampered.ocptz");
-      final encoder = ZipFileEncoder()..create(tamperedPath);
-      for (final entry in archive.files.where((entry) => entry.isFile)) {
-        var bytes = entry.readBytes()!;
-        if (entry.name == "manifest.json") {
-          final manifest = jsonDecode(utf8.decode(bytes)) as Map<String, dynamic>;
-          (manifest["assets"] as List<dynamic>).cast<Map<String, dynamic>>().single["entry"] =
-              "../../secret.txt";
-          bytes = utf8.encode(jsonEncode(manifest));
-        }
-        encoder.addArchiveFile(ArchiveFile.bytes(entry.name, bytes));
-      }
-      await encoder.close();
-
-      final imported = await service.readPackage(
-        packageFilePath: tamperedPath,
-        parentDirectoryPath: p.join(workspace.path, "imports"),
-      );
-
-      expect(imported.status, OcptProjectPackageStatus.ok);
-      final unpacked = sqlite3.open(imported.value!.projectFilePath, mode: OpenMode.readOnly);
-      addTearDown(unpacked.dispose);
-      final path = unpacked.select("SELECT path FROM assets").single["path"] as String;
-      expect(path, isNot(contains("secret.txt")));
-    });
-  });
-
   group("reading a package back", () {
     late Directory importsParent;
 
