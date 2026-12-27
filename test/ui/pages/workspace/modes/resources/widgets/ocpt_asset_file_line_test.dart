@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
 import 'package:path/path.dart' as p;
@@ -26,7 +27,7 @@ OcptAssetRef _document({required String project, required String path, String la
         sortKey: "",
         isDeleted: false,
       ),
-      projectFilePath: project,
+      localPath: ocptAssetLocalPathOf(project, path),
     );
 
 /// Run the tests of [OcptAssetFileLine].

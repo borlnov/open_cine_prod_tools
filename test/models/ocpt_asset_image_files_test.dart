@@ -34,8 +34,11 @@ void main() {
   }
 
   /// Read the files of the asset at [path].
-  OcptAssetImageFiles read(String path) =>
-      OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path);
+  OcptAssetImageFiles read(String path) => OcptAssetImageFiles.read(
+    projectFilePath: projectFilePath,
+    path: path,
+    imagePath: ocptAssetLocalPathOf(projectFilePath, path),
+  );
 
   test("an owned picture is drawn large from its image and small from its thumbnail", () async {
     final image = await write(owned);

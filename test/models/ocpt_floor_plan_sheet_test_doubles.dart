@@ -6,6 +6,7 @@ import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
@@ -84,7 +85,11 @@ OcptFloorPlanSet caseOf({
   underlayAssetId: underlayAssetId,
   underlayFiles: underlayAssetId == null
       ? null
-      : OcptAssetImageFiles.read(projectFilePath: "", path: "/tmp/underlay.jpg"),
+      : OcptAssetImageFiles.read(
+          projectFilePath: "",
+          path: "/tmp/underlay.jpg",
+          imagePath: ocptAssetLocalPathOf("", "/tmp/underlay.jpg"),
+        ),
   underlayXM: underlayXM,
   underlayYM: underlayYM,
   underlayWidthM: underlayWidthM,

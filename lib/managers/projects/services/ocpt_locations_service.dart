@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_r
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_set_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
@@ -151,8 +152,13 @@ class OcptLocationsService extends AbsOcptService {
 
     final photosByLocationId = <String, List<OcptAssetRef>>{};
     final assetsById = <String, OcptAssetRef>{};
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
     for (final row in assetRows) {
-      final asset = OcptAssetRef.fromRow(row, projectFilePath: projectFilePath);
+      final asset = OcptAssetRef.fromRow(row, localPath: access.localPathOf(row));
       assetsById[asset.id] = asset;
       if (row.kind == OcptAssetKind.locationPhoto) {
         photosByLocationId.putIfAbsent(row.locationId!, () => []).add(asset);

@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_detail_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -102,9 +103,15 @@ class OcptPeopleService extends AbsOcptService {
             database.ocptAssetsTable,
           )..where((table) => table.personId.isIn(personIds) & table.isDeleted.not())).get();
 
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
+
     final assetsById = {
       for (final row in assetRows)
-        row.id: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
+        row.id: OcptAssetRef.fromRow(row, localPath: access.localPathOf(row)),
     };
 
     final positionRows = personIds.isEmpty

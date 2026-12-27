@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_sc
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
@@ -111,9 +112,15 @@ class OcptElementsService extends AbsOcptService {
             database.ocptAssetsTable,
           )..where((table) => table.elementId.isIn(elementIds) & table.isDeleted.not())).get();
 
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
+
     final assetsById = {
       for (final row in assetRows)
-        row.id: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
+        row.id: OcptAssetRef.fromRow(row, localPath: access.localPathOf(row)),
     };
 
     return [

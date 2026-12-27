@@ -97,10 +97,11 @@ class OcptFloorPlanService extends AbsOcptService {
     required String projectFilePath,
   }) => guardResult(
     "loadFloorPlans",
-    () => OcptFloorPlanReadOps.loadFloorPlans(
+    () async => OcptFloorPlanReadOps.loadFloorPlans(
       database: database,
       screenplayId: screenplayId,
       projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
     ),
   );
 

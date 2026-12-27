@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
@@ -147,10 +148,16 @@ class OcptBudgetJournalService extends AbsOcptService {
             ))
             .get();
 
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
+
     return {
       for (final row in rows)
         if (row.budgetEntryId case final entryId?)
-          entryId: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
+          entryId: OcptAssetRef.fromRow(row, localPath: access.localPathOf(row)),
     };
   });
 

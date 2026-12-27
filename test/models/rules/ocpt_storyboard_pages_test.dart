@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_pages.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 
@@ -48,7 +49,11 @@ OcptStoryboardPanel _panel(String id, String shotId, {bool hasImage = true}) => 
   sortKey: id,
   imageAssetId: hasImage ? "asset-$id" : null,
   imageFiles: hasImage
-      ? OcptAssetImageFiles.read(projectFilePath: "", path: "/missing/$id.png")
+      ? OcptAssetImageFiles.read(
+          projectFilePath: "",
+          path: "/missing/$id.png",
+          imagePath: ocptAssetLocalPathOf("", "/missing/$id.png"),
+        )
       : null,
   comment: "",
   annotations: const [],

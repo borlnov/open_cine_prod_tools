@@ -51,6 +51,9 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptReferencedImageAdoptionService._copyOf':
       'A file of one picture that cannot be read or written leaves that row alone and the others '
       'are still copied: what the database raises is not caught.',
+  'catch:OcptReferencedFileAccess._resolve':
+      'Answers null for a file or folder that cannot be resolved, which the access reads as a '
+      'file not to follow; it reads and writes no row.',
   'catch:_decodeOrNull':
       'Answers null for bytes a decoder throws on, which the encoder turns into a refusal; it '
       'reads and writes no row.',

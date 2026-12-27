@@ -29,8 +29,9 @@ class OcptAssetRef extends Equatable {
   /// comment: a "file not found" marker, not an error, is the expected outcome of a stale one.
   final String path;
 
-  /// The file [path] names on this device, or the empty string when there is none to look for. It
-  /// says where to look, not that the file is there.
+  /// The file [path] names on this device, or the empty string when there is none to look for, an
+  /// address this device may not follow among them. It says where to look, not that the file is
+  /// there.
   final String localPath;
 
   /// A user-facing label for this asset, free text.
@@ -84,13 +85,13 @@ class OcptAssetRef extends Equatable {
     required this.validUntil,
   });
 
-  /// Build an [OcptAssetRef] from its stored [row], of the project whose file is
-  /// [projectFilePath].
-  factory OcptAssetRef.fromRow(OcptAssetRow row, {required String projectFilePath}) => OcptAssetRef(
+  /// Build an [OcptAssetRef] from its stored [row], whose file on this device is [localPath]:
+  /// what the access to the files of the project answers for that row.
+  factory OcptAssetRef.fromRow(OcptAssetRow row, {required String localPath}) => OcptAssetRef(
     id: row.id,
     kind: row.kind,
     path: row.path,
-    localPath: ocptAssetLocalPathOf(projectFilePath, row.path),
+    localPath: localPath,
     label: row.label,
     addedAt: row.addedAt,
     personId: row.personId,

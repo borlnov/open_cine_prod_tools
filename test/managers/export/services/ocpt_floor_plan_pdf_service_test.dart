@@ -264,7 +264,11 @@ void main() {
         underlayFiles ??
         (underlayPath == null
             ? null
-            : OcptAssetImageFiles.read(projectFilePath: "", path: underlayPath)),
+            : OcptAssetImageFiles.read(
+                projectFilePath: "",
+                path: underlayPath,
+                imagePath: ocptAssetLocalPathOf("", underlayPath),
+              )),
     underlayXM: underlayPath == null ? null : 0,
     underlayYM: underlayPath == null ? null : 0,
     underlayWidthM: underlayPath == null ? null : 3,
@@ -720,7 +724,11 @@ void main() {
         snapshot: snapshotOf(1),
         floorPlanSnapshot: snapshotWithUnderlay(
           path,
-          files: OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
+          files: OcptAssetImageFiles.read(
+            projectFilePath: projectFilePath,
+            path: path,
+            imagePath: ocptAssetLocalPathOf(projectFilePath, path),
+          ),
         ),
       );
       final without = await generateNow();

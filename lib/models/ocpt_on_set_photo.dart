@@ -84,7 +84,8 @@ class OcptOnSetPhoto extends Equatable {
     roleId: row.roleId,
     topic: row.topic ?? OcptOnSetTopic.continuity,
     label: row.label,
-    path: row.path,
+    // A photo is always a file the app owns: a row naming anything else names a missing file.
+    path: ocptIsOwnedAssetPath(row.path) ? row.path : '',
     contentDigest: row.contentDigest,
     thumbnailDigest: row.thumbnailDigest,
     byteLength: row.byteLength,

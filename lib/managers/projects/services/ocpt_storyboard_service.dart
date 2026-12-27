@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -110,7 +111,12 @@ class OcptStoryboardService extends AbsOcptService {
       for (final row in panelRows)
         if (row.imageAssetId != null) row.imageAssetId!,
     };
-    final pathByAssetId = await _liveAssetPathsById(database: database, assetIds: imageAssetIds);
+    final assetById = await _liveAssetsById(database: database, assetIds: imageAssetIds);
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
 
     final panelsByShotId = <String, List<OcptStoryboardPanel>>{};
     for (final row in panelRows) {
@@ -119,10 +125,11 @@ class OcptStoryboardService extends AbsOcptService {
           .add(
             OcptStoryboardPanel.fromRow(
               row: row,
-              imageFiles: switch (pathByAssetId[row.imageAssetId]) {
-                final path? => OcptAssetImageFiles.read(
+              imageFiles: switch (assetById[row.imageAssetId]) {
+                final asset? => OcptAssetImageFiles.read(
                   projectFilePath: projectFilePath,
-                  path: path,
+                  path: asset.path,
+                  imagePath: access.localPathOf(asset),
                 ),
                 null => null,
               },
@@ -635,11 +642,10 @@ class OcptStoryboardService extends AbsOcptService {
     stamps: stamps,
   );
 
-  /// Get the resolved absolute path of every live `assets` row of [assetIds], keyed by id — a row
-  /// [assetIds] names but that no longer exists, or is tombstoned, is simply absent from the map,
-  /// which is how a caller reads "file reference gone" the same way an unresolved path already
-  /// reads (ADR 0013).
-  Future<Map<String, String>> _liveAssetPathsById({
+  /// Get every live `assets` row of [assetIds], keyed by id — a row [assetIds] names but that no
+  /// longer exists, or is tombstoned, is simply absent from the map, which is how a caller reads
+  /// "file reference gone" the same way an unresolved path already reads (ADR 0013).
+  Future<Map<String, OcptAssetRow>> _liveAssetsById({
     required OcptProjectDatabase database,
     required Set<String> assetIds,
   }) async {
@@ -650,7 +656,7 @@ class OcptStoryboardService extends AbsOcptService {
     final rows = await (database.select(
       database.ocptAssetsTable,
     )..where((table) => table.id.isIn(assetIds) & table.isDeleted.not())).get();
-    return {for (final row in rows) row.id: row.path};
+    return {for (final row in rows) row.id: row};
   }
 
   /// Get every live panel row of shot [shotId], ordered by `sortKey`.
