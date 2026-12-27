@@ -1092,7 +1092,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   import created is deleted whole. The home page names the folder the project file landed in
   through a notice, carried over to the workspace by the app's root messenger.
   Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
-  file before anything is swapped, and removes the old ones once the move has succeeded.
+  file before anything is swapped, and removes the old ones once the move has succeeded. What
+  already sits at the destination is not the move's: an owned file there with the same bytes is the
+  same file (they are named after their content and written once) and is left as it is, a different
+  one under the same name makes the move fail, and a failed move takes back only the files and
+  folders it created, a folder only while it is empty.
   `project_versions` travel **scrubbed**: on the staged copy alone, every stored
   payload is rewritten with the erased people taken back out
   (`ocptScrubErasedPeopleFromPayload`, `lib/models/rules/`, the third implementation of the erasure

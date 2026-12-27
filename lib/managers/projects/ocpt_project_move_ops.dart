@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:crypto/crypto.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -36,10 +37,12 @@ abstract final class OcptProjectMoveOps {
   /// that has succeeded is `_currentProject` swapped to point at it, the old connection closed, and
   /// the old file (with its `-wal`/`-shm` companions, if SQLite left any) deleted. Any failure
   /// before the swap deletes the half-written copy and returns [OcptProjectMoveStatus.ioError],
-  /// leaving the original file exactly as it was; a failure deleting the *old* file after the swap
-  /// has already happened is only ever logged — the move itself has already succeeded by then. The
-  /// old connection that cannot be closed is answered [OcptProjectMoveStatus.oldFileNotClosed],
-  /// with the project already swapped and the old file, the sidecar and the recent-projects entry
+  /// leaving the original file exactly as it was, and takes back the owned files and the folders
+  /// the attempt created, never anything that was there before it; a failure deleting the *old*
+  /// file after the swap has already happened is only ever logged — the move itself has already
+  /// succeeded by then. The old connection that cannot be closed is answered
+  /// [OcptProjectMoveStatus.oldFileNotClosed], with the project already swapped and the old file,
+  /// the sidecar and the recent-projects entry
   /// left as they were.
   ///
   /// The `<path>.relay.sqlite` sidecar an in-app-hosted relay stores beside the project file, if
@@ -64,9 +67,10 @@ abstract final class OcptProjectMoveOps {
   /// The files the app owns beside the project (images and their thumbnails, under
   /// `assets/<assetId>/`) travel with it: each asset folder a row of the copy names is copied
   /// beside the new file before anything is swapped, so a failure leaves the original and its
-  /// images as they were, and the folders beside the old file are deleted once the move has
-  /// succeeded. Only the folders of this project's own rows move, since another project may sit in
-  /// the same directory.
+  /// images as they were (a different file already sitting under one of their names is such a
+  /// failure, and is not replaced), and the folders beside the old file are deleted once the move
+  /// has succeeded. Only the folders of this project's own rows move, since another project may sit
+  /// in the same directory.
   ///
   /// The recent-projects entry the old path named is updated to the new one in place
   /// ([OcptPropertiesManager.updateRecentProjectPath]), and [newFilePath]'s own parent folder is
@@ -97,10 +101,11 @@ abstract final class OcptProjectMoveOps {
     OcptProjectDatabase? newDatabase;
     OcptProjectDatabase? copiedDatabase;
     var movedName = project.name;
-    final copiedFolders = <String>[];
+    final createdFiles = <String>[];
+    final createdDirectories = <String>[];
     var ownedFolders = <String>[];
     try {
-      await File(newFilePath).parent.create(recursive: true);
+      await createMissingDirectories(File(newFilePath).parent.path, created: createdDirectories);
 
       // VACUUM INTO takes its target as a plain SQL string expression, not a bindable parameter —
       // the single quotes a path could legitimately contain are doubled, exactly how SQLite's own
@@ -116,7 +121,6 @@ abstract final class OcptProjectMoveOps {
           "copy has no project_info row",
         );
         await newDatabase.close();
-        await deleteFileIfExists(newFilePath, logger: logger);
       } else {
         // The moved project goes by the name its own file holds, which a rename that arrived since
         // the project was taken may have changed.
@@ -129,7 +133,8 @@ abstract final class OcptProjectMoveOps {
           oldPath: project.path,
           newPath: newFilePath,
           folders: ownedFolders,
-          copied: copiedFolders,
+          createdFiles: createdFiles,
+          createdDirectories: createdDirectories,
         );
         copiedDatabase = newDatabase;
       }
@@ -141,11 +146,14 @@ abstract final class OcptProjectMoveOps {
         stackTrace,
       );
       await newDatabase?.close();
-      await deleteFileIfExists(newFilePath, logger: logger);
-      await deleteFolders(copiedFolders, logger: logger);
     }
 
     if (copiedDatabase == null) {
+      await deleteFileIfExists(newFilePath, logger: logger);
+      for (final file in createdFiles) {
+        await deleteFileIfExists(file, logger: logger);
+      }
+      await deleteEmptyDirectories(createdDirectories, logger: logger);
       return const ResultWithStatus(status: OcptProjectMoveStatus.ioError);
     }
 
@@ -206,14 +214,19 @@ abstract final class OcptProjectMoveOps {
   }
 
   /// Copy each of [folders] (relative to the project file) from beside [oldPath] to beside
-  /// [newPath], listing in [copied] the absolute path of each folder it created so that a failure
-  /// can take them back. Nothing is copied when both files sit in the same directory, and a folder
-  /// missing from the old side is a normal state, not a failure.
+  /// [newPath], listing in [createdFiles] and [createdDirectories] the absolute path of each file
+  /// and directory it created, so that a failure can take back those alone. Nothing is copied when
+  /// both files sit in the same directory, and a folder missing from the old side is a normal
+  /// state, not a failure.
+  ///
+  /// A file already there with the same bytes is the same owned file and is left as it is. Anything
+  /// else under its name throws a [FileSystemException]: it is not this move's to replace.
   static Future<void> copyOwnedAssetFolders({
     required String oldPath,
     required String newPath,
     required List<String> folders,
-    required List<String> copied,
+    required List<String> createdFiles,
+    required List<String> createdDirectories,
   }) async {
     if (p.equals(p.dirname(oldPath), p.dirname(newPath))) {
       return;
@@ -230,16 +243,63 @@ abstract final class OcptProjectMoveOps {
         continue;
       }
 
-      copied.add(targetPath);
-      await Directory(targetPath).create(recursive: true);
+      await createMissingDirectories(targetPath, created: createdDirectories);
       await for (final entity in source.list(recursive: true, followLinks: false)) {
         if (entity is! File) {
           continue;
         }
 
         final target = File(p.join(targetPath, p.relative(entity.path, from: source.path)));
-        await target.parent.create(recursive: true);
-        await entity.copy(target.path);
+        await createMissingDirectories(target.parent.path, created: createdDirectories);
+        switch (FileSystemEntity.typeSync(target.path, followLinks: false)) {
+          case FileSystemEntityType.notFound:
+            // Listed before the copy, so that a half-written file is taken back too.
+            createdFiles.add(target.path);
+            await entity.copy(target.path);
+          case FileSystemEntityType.file when await hasSameContent(entity, target):
+            break;
+          default:
+            throw const FileSystemException("Something else holds the name of an owned file");
+        }
+      }
+    }
+  }
+
+  /// Create the directory [path] and the parents it lacks, listing in [created] each one that was
+  /// not there, outermost first.
+  static Future<void> createMissingDirectories(String path, {required List<String> created}) async {
+    final missing = <String>[];
+    var current = path;
+    while (!Directory(current).existsSync() && p.dirname(current) != current) {
+      missing.add(current);
+      current = p.dirname(current);
+    }
+
+    for (final directory in missing.reversed) {
+      await Directory(directory).create();
+      created.add(directory);
+    }
+  }
+
+  /// Tell whether [first] and [second] hold the same bytes, reading neither whole into memory.
+  static Future<bool> hasSameContent(File first, File second) async =>
+      await first.length() == await second.length() &&
+      await sha256.bind(first.openRead()).first == await sha256.bind(second.openRead()).first;
+
+  /// Delete those of [directories] that are empty, listed outermost first, logging rather than
+  /// throwing on failure. A directory that holds anything is left as it is.
+  static Future<void> deleteEmptyDirectories(
+    List<String> directories, {
+    required LogsHelper logger,
+  }) async {
+    for (final path in directories.reversed) {
+      try {
+        final directory = Directory(path);
+        if (directory.existsSync() && await directory.list(followLinks: false).isEmpty) {
+          await directory.delete();
+        }
+      } catch (error, stackTrace) {
+        logger.w("Could not delete a folder: ${error.runtimeType}", null, stackTrace);
       }
     }
   }

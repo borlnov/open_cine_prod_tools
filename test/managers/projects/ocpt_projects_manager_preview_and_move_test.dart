@@ -733,6 +733,143 @@ void main() {
       expect(Directory(p.join(tempDir.path, "work", "assets", "photo-1")).existsSync(), isFalse);
     });
 
+    group("over a folder that already holds files", () {
+      late String oldPath;
+      late String destination;
+      late String newPath;
+
+      /// The file at [path] under the folder the project starts in, holding [content].
+      File writeFile(String path, String content) => File(p.join(tempDir.path, path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync(content);
+
+      /// Adds a row naming the owned image of the asset [id], and writes that image beside the
+      /// project, holding [content].
+      Future<void> addPhoto(String id, {String content = "image"}) async {
+        writeFile("assets/$id/abc.jpg", content);
+        final database = manager.currentProject!.database;
+        await database
+            .into(database.ocptAssetsTable)
+            .insert(
+              OcptAssetsTableCompanion.insert(
+                id: id,
+                kind: OcptAssetKind.onSetPhoto,
+                path: "assets/$id/abc.jpg",
+                addedAt: DateTime.utc(2026, 2, 2),
+              ),
+            );
+      }
+
+      setUp(() async {
+        oldPath = p.join(tempDir.path, "movie.ocpt");
+        destination = p.join(tempDir.path, "moved");
+        newPath = p.join(destination, "movie.ocpt");
+        await manager.createProject(name: "My Movie", filePath: oldPath);
+      });
+
+      /// Checks that a failed move left the original project and its photos where they were.
+      void expectTheOriginalIntact() {
+        expect(manager.currentProject?.path, oldPath);
+        expect(File(oldPath).existsSync(), isTrue);
+        expect(File(newPath).existsSync(), isFalse);
+        expect(File(p.join(tempDir.path, "assets", "photo-1", "abc.jpg")).existsSync(), isTrue);
+      }
+
+      test("takes back the files it copied, and keeps what was already there", () async {
+        await addPhoto("photo-1");
+        await addPhoto("photo-2");
+        final theirs = writeFile("moved/assets/photo-1/theirs.jpg", "theirs");
+        // A file where the second photo's folder goes makes the copy fail after the first one.
+        final blocker = writeFile("moved/assets/photo-2", "blocker");
+
+        final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+        expect(result.status, OcptProjectMoveStatus.ioError);
+        expectTheOriginalIntact();
+        expect(theirs.readAsStringSync(), "theirs");
+        expect(blocker.readAsStringSync(), "blocker");
+        expect(File(p.join(destination, "assets", "photo-1", "abc.jpg")).existsSync(), isFalse);
+      });
+
+      test("leaves an identical file as it is when the move succeeds", () async {
+        await addPhoto("photo-1");
+        final there = writeFile("moved/assets/photo-1/abc.jpg", "image")
+          ..setLastModifiedSync(DateTime.utc(2020));
+
+        final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+        expect(result.status, OcptProjectMoveStatus.ok);
+        expect(there.readAsStringSync(), "image");
+        expect(there.lastModifiedSync().toUtc(), DateTime.utc(2020));
+      });
+
+      test("keeps an identical file that was already there when the move fails", () async {
+        await addPhoto("photo-1");
+        await addPhoto("photo-2");
+        final there = writeFile("moved/assets/photo-1/abc.jpg", "image");
+        writeFile("moved/assets/photo-2", "blocker");
+
+        final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+        expect(result.status, OcptProjectMoveStatus.ioError);
+        expectTheOriginalIntact();
+        expect(there.readAsStringSync(), "image");
+      });
+
+      for (final (label, content) in [("of the same size", "imagf"), ("longer", "other image")]) {
+        test("refuses to replace a different file $label", () async {
+          await addPhoto("photo-1");
+          final there = writeFile("moved/assets/photo-1/abc.jpg", content);
+
+          final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+          expect(result.status, OcptProjectMoveStatus.ioError);
+          expectTheOriginalIntact();
+          expect(there.readAsStringSync(), content);
+        });
+      }
+
+      test("takes back the empty folders it created", () async {
+        await addPhoto("photo-1");
+        await addPhoto("photo-2");
+        // A source file nobody may read makes the copy fail once folders have been created.
+        final unreadable = p.join(tempDir.path, "assets", "photo-2", "abc.jpg");
+        Process.runSync("chmod", ["000", unreadable]);
+        addTearDown(() => Process.runSync("chmod", ["600", unreadable]));
+
+        final result = await manager.moveCurrentProject(
+          newFilePath: p.join(destination, "deeper", "movie.ocpt"),
+        );
+
+        expect(result.status, OcptProjectMoveStatus.ioError);
+        expect(Directory(destination).existsSync(), isFalse);
+      }, skip: Platform.isWindows ? "needs POSIX permissions" : false);
+
+      test("takes back the parent folders of a file it could not write", () async {
+        final result = await manager.moveCurrentProject(
+          // A name no file system takes, so the folders are made and the copy is not.
+          newFilePath: p.join(destination, "deeper", "${"a" * 300}.ocpt"),
+        );
+
+        expect(result.status, OcptProjectMoveStatus.ioError);
+        expect(Directory(destination).existsSync(), isFalse);
+      });
+
+      test("never takes back a folder that was already there", () async {
+        final there = Directory(p.join(destination, "assets", "photo-1"))
+          ..createSync(recursive: true);
+        await addPhoto("photo-1");
+        await addPhoto("photo-2");
+        writeFile("moved/assets/photo-2", "blocker");
+
+        final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+        expect(result.status, OcptProjectMoveStatus.ioError);
+        expect(there.existsSync(), isTrue);
+        expect(there.listSync(), isEmpty);
+      });
+    });
+
     test("updates the recent-projects entry to the new path, keeping its position", () async {
       final currentPath = p.join(tempDir.path, "movie.ocpt");
       final newPath = p.join(tempDir.path, "moved.ocpt");
