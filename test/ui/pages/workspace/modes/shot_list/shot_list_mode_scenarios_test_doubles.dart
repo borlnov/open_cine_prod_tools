@@ -202,6 +202,9 @@ class ScenarioFileSelectorManager extends FileSelectorManager {
   /// The bytes the next pick holds, or null for a small picture.
   Uint8List? pickedBytes;
 
+  /// What the next pick waits for before it answers, or null to answer at once.
+  Future<void>? gate;
+
   /// Class constructor
   ScenarioFileSelectorManager();
 
@@ -211,10 +214,14 @@ class ScenarioFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(
-    status: BoolResultStatus.success,
-    value: XFile.fromData(pickedBytes ?? testPngBytes(), path: pickedPath),
-  );
+  }) async {
+    await gate;
+
+    return ResultWithBoolStatus(
+      status: BoolResultStatus.success,
+      value: XFile.fromData(pickedBytes ?? testPngBytes(), path: pickedPath),
+    );
+  }
 }
 
 /// The switches [ScenarioProjectsManager] reads to decide which write fails.
@@ -515,7 +522,8 @@ class ShotListScenarioHarness {
     exportManager.reset();
     fileSelectorManager
       ..pickedPath = "/frames/a.png"
-      ..pickedBytes = null;
+      ..pickedBytes = null
+      ..gate = null;
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_shot_list_scenarios_");
     final result = await projectsManager.createProject(

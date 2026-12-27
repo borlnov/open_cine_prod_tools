@@ -177,4 +177,27 @@ void main() {
     expect(photos.skip(1).every((photo) => hasBoth(device, photo)), isTrue);
     expect(device.has(photos.first.imagePath), isFalse);
   });
+
+  test('each file that arrives is told with its kind, a send or a failure is not', () async {
+    final photo = TestPhoto('a1', 'kitchen');
+    await sharer.addPhoto(photo, kind: OcptAssetKind.floorPlanUnderlay);
+    await device.addPhoto(photo, withFiles: false, kind: OcptAssetKind.floorPlanUnderlay);
+    final sending = serviceOf(sharer)..start();
+    final sent = <OcptAssetKind>[];
+    sending.arrivals.listen(sent.add);
+    final service = serviceOf(device)..start();
+    final arrived = <OcptAssetKind>[];
+    service.arrivals.listen(arrived.add);
+
+    // The relay holds nothing yet: asking fails, and nothing arrived.
+    await service.catchUp();
+    await sending.catchUp();
+    expect(arrived, isEmpty);
+
+    await service.catchUp();
+    await Future<void>.delayed(Duration.zero);
+
+    expect(arrived, [OcptAssetKind.floorPlanUnderlay, OcptAssetKind.floorPlanUnderlay]);
+    expect(sent, isEmpty);
+  });
 }

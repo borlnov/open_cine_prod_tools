@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_transfer_hub.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 /// What `OcptSyncManager` offers the modes about the files of owned assets, forwarded to an
@@ -27,6 +28,10 @@ mixin MixinOcptSyncAssetTransfers {
   /// Emit when a file of an owned asset arrived, was sent or failed, and when the transfers started
   /// or stopped with the session: whoever shows them reads [describeAssetTransfers] again.
   Stream<void> get assetTransferChanges => assetTransfers.changes;
+
+  /// Emit the kinds of the files that arrived on this device, at most once a second: a mode showing
+  /// pictures of those kinds reads its data again. Sends and failures emit nothing.
+  Stream<Set<OcptAssetKind>> get assetArrivals => assetTransfers.arrivals;
 
   /// Push this replica's pending local edits right now.
   Future<void> pushLocalEditsNow();

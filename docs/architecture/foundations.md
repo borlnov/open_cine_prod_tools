@@ -218,6 +218,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
     `onAppliedChanges`, which reloads the scopes `reloadScopesForAppliedChanges` names: every scope
     of the five data modes. The editor has no scope; it overrides `onAppliedChanges` to read its
     screenplay's text again and replace a clean buffer with it, silently.
+  - **Files arriving.** The mixin listens too to `OcptSyncManager.assetArrivals`, and reads again
+    the scopes `reloadScopesForArrivedAssets` names, none by default. It is not a `reload`: a file
+    arriving is no edit of this replica, and is not announced as one.
   - **The serial queue.** Every read of the shared data that ends in an emit — a view's reload,
     the read half of a flush, the full load — goes through `runSerially`, one at a time: two writers
     finishing together each read, and a slower read finishing after a newer one would put older

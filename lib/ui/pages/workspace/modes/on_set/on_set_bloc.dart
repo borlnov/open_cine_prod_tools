@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -226,6 +227,18 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   @override
   Set<OcptOnSetReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
       OcptOnSetReloadScope.values.toSet();
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  ///
+  /// In this mode: the plan, which reads the panels and the floor plans, for either of their
+  /// pictures.
+  @protected
+  @override
+  Set<OcptOnSetReloadScope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => {
+    if (kinds.contains(OcptAssetKind.storyboardPanelImage) ||
+        kinds.contains(OcptAssetKind.floorPlanUnderlay))
+      OcptOnSetReloadScope.plan,
+  };
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///

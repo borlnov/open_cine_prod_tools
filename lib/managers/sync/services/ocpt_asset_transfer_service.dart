@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
@@ -85,6 +86,9 @@ class OcptAssetTransferService extends AbsOcptService {
   /// What [changes] emits.
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
+  /// What [arrivals] emits.
+  final StreamController<OcptAssetKind> _arrivals = StreamController<OcptAssetKind>.broadcast();
+
   /// The ids of the assets whose image is fetched ahead.
   final Set<String> _prefetchedAssetIds = {};
 
@@ -142,6 +146,10 @@ class OcptAssetTransferService extends AbsOcptService {
   /// whoever shows the state of the files reads it again. Carries nothing else.
   Stream<void> get changes => _changes.stream;
 
+  /// Emit the kind of the asset each file downloaded here belongs to, one event per file. A send,
+  /// a failure and a file already here emit nothing.
+  Stream<OcptAssetKind> get arrivals => _arrivals.stream;
+
   /// Class constructor
   ///
   /// [retryDelays] and [now] are what a test replaces.
@@ -189,6 +197,9 @@ class OcptAssetTransferService extends AbsOcptService {
     _retryTimers.clear();
     if (!_changes.isClosed) {
       await _changes.close();
+    }
+    if (!_arrivals.isClosed) {
+      await _arrivals.close();
     }
   }
 
@@ -249,7 +260,7 @@ class OcptAssetTransferService extends AbsOcptService {
       }
 
       _demandedAssetIds.add(assetId);
-      status = await _fetch(files.imageDigest, files.imagePath, isImage: true);
+      status = await _fetch(files.imageDigest, files.imagePath, kind: files.kind, isImage: true);
     });
 
     return status;
@@ -393,13 +404,18 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// Fetch the blob [digest] to [relativePath], once at a time for a file, and answer how it came
   /// out. A file already on this device is [OcptBlobStatus.ok] with nothing asked.
-  Future<OcptBlobStatus> _fetch(String digest, String relativePath, {required bool isImage}) async {
+  Future<OcptBlobStatus> _fetch(
+    String digest,
+    String relativePath, {
+    required OcptAssetKind kind,
+    required bool isImage,
+  }) async {
     final running = _fetches[relativePath];
     if (running != null) {
       return running;
     }
 
-    final fetching = _fetchOnce(digest, relativePath, isImage: isImage);
+    final fetching = _fetchOnce(digest, relativePath, kind: kind, isImage: isImage);
     _fetches[relativePath] = fetching;
     try {
       return await fetching;
@@ -412,6 +428,7 @@ class OcptAssetTransferService extends AbsOcptService {
   Future<OcptBlobStatus> _fetchOnce(
     String digest,
     String relativePath, {
+    required OcptAssetKind kind,
     required bool isImage,
   }) async {
     if (_exists(relativePath)) {
@@ -438,6 +455,9 @@ class OcptAssetTransferService extends AbsOcptService {
           digest: digest,
         );
         if (isKept) {
+          if (!_arrivals.isClosed) {
+            _arrivals.add(kind);
+          }
           _retryTimers.remove(relativePath)?.cancel();
           await OcptAssetTransferOps.recordOnRelay(database, digest, _now());
         } else {
@@ -446,7 +466,7 @@ class OcptAssetTransferService extends AbsOcptService {
         }
       } else if (status == OcptBlobStatus.unknownBlob) {
         await _recordFailure(digest, OcptAssetTransferFailure.unknownBlob);
-        await _scheduleRetry(digest, relativePath, isImage: isImage);
+        await _scheduleRetry(digest, relativePath, kind: kind, isImage: isImage);
       } else if (status == OcptBlobStatus.unsupported) {
         _isRelaySupported = false;
       } else {
@@ -466,7 +486,12 @@ class OcptAssetTransferService extends AbsOcptService {
   }
 
   /// Try the blob [digest] again after the delay its failures so far call for, if one is left.
-  Future<void> _scheduleRetry(String digest, String relativePath, {required bool isImage}) async {
+  Future<void> _scheduleRetry(
+    String digest,
+    String relativePath, {
+    required OcptAssetKind kind,
+    required bool isImage,
+  }) async {
     final records = await OcptAssetTransferOps.loadRecords(database);
     final attempts = records[digest]?.attempts ?? 0;
     if (!_isRunning || attempts < 1 || attempts > retryDelays.length) {
@@ -480,7 +505,7 @@ class OcptAssetTransferService extends AbsOcptService {
         unawaited(
           _guarded('retry', () async {
             if (await _isStillWanted(relativePath)) {
-              await _fetch(digest, relativePath, isImage: isImage);
+              await _fetch(digest, relativePath, kind: kind, isImage: isImage);
             }
           }),
         );
@@ -498,19 +523,30 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// Get the blobs this device wants and lacks: every thumbnail, and the image of each asset
   /// fetched ahead, prefetched or asked for.
-  Future<List<({String digest, String path, bool isImage})>> _wantedMissing() async {
-    final wanted = <({String digest, String path, bool isImage})>[];
+  Future<List<({String digest, String path, OcptAssetKind kind, bool isImage})>>
+  _wantedMissing() async {
+    final wanted = <({String digest, String path, OcptAssetKind kind, bool isImage})>[];
     for (final files in await OcptAssetTransferOps.loadOwnedFiles(database)) {
       final thumbnailDigest = files.thumbnailDigest;
       if (thumbnailDigest != null && !_exists(files.thumbnailPath)) {
-        wanted.add((digest: thumbnailDigest, path: files.thumbnailPath, isImage: false));
+        wanted.add((
+          digest: thumbnailDigest,
+          path: files.thumbnailPath,
+          kind: files.kind,
+          isImage: false,
+        ));
       }
       final isImageWanted =
           files.isFetchedAhead ||
           _prefetchedAssetIds.contains(files.assetId) ||
           _demandedAssetIds.contains(files.assetId);
       if (isImageWanted && !_exists(files.imagePath)) {
-        wanted.add((digest: files.imageDigest, path: files.imagePath, isImage: true));
+        wanted.add((
+          digest: files.imageDigest,
+          path: files.imagePath,
+          kind: files.kind,
+          isImage: true,
+        ));
       }
     }
 
@@ -529,7 +565,7 @@ class OcptAssetTransferService extends AbsOcptService {
     await _runPooled([
       for (final blob in wanted)
         if (!isRetry || records[blob.digest]?.failure != null)
-          () => _fetch(blob.digest, blob.path, isImage: blob.isImage),
+          () => _fetch(blob.digest, blob.path, kind: blob.kind, isImage: blob.isImage),
     ]);
   }
 

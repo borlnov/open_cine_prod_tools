@@ -997,9 +997,17 @@ presence of the file; "uploaded" is `uploadedAt`, which a catch-up resets for a 
 longer lists, so a re-pointed project sends its files again.
 
 `OcptAssetTransferReader` turns the files and rows of the continuity photos and the service's live
-state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
+state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides
+each state, see
 [`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
 for a project that has no session, and `assetTransferChanges` announces that it moved.
+
+**A file that arrives is shown.** `OcptSyncManager.assetArrivals` tells the kinds of the assets
+whose files were just downloaded (never a send nor a failure), at most once a second, the last
+arrival of a burst included (`OcptAssetArrivalsThrottle`). The modes showing storyboard panels or
+floor plan underlays read their data again (`MixinOcptModeBloc.reloadScopesForArrivedAssets`: the
+shot list, the on-set mode, the schedule for its thumbnails), keeping their selection and what is
+being typed.
 
 **A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
 files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads

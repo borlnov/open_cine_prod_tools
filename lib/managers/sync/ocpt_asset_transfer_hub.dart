@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_asset_arrivals_throttle.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_reader.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
@@ -12,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.da
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 /// The part of the sync manager that runs the transfer of the files of owned assets (the
@@ -27,6 +29,9 @@ class OcptAssetTransferHub {
   /// Emits when the transfer of a file moved, or when the transfers started or stopped.
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
+  /// The files that arrived, told no more than once a second.
+  final OcptAssetArrivalsThrottle _arrivals = OcptAssetArrivalsThrottle();
+
   /// The running transfer of the files of owned assets, or null when none is running.
   OcptAssetTransferService? _transfers;
 
@@ -36,6 +41,9 @@ class OcptAssetTransferHub {
 
   /// The subscription piping the running transfers' changes onto [_changes].
   StreamSubscription<void>? _forwarder;
+
+  /// The subscription feeding [_arrivals] with the running transfers' downloads.
+  StreamSubscription<OcptAssetKind>? _arrivalsForwarder;
 
   /// The subscription to the running session's status, which makes the transfers catch up.
   StreamSubscription<OcptSyncStatus>? _statusListener;
@@ -50,6 +58,10 @@ class OcptAssetTransferHub {
   /// Emit when a file of an owned asset arrived, was sent or failed, and when the transfers started
   /// or stopped with the session: whoever shows them reads [describe] again.
   Stream<void> get changes => _changes.stream;
+
+  /// Emit the kinds of the files that arrived on this device, at most once a second, the last
+  /// arrival of a burst always told. Sends and failures emit nothing.
+  Stream<Set<OcptAssetKind>> get arrivals => _arrivals.stream;
 
   /// Class constructor
   OcptAssetTransferHub({required this._logger});
@@ -75,6 +87,7 @@ class OcptAssetTransferHub {
     _deviceId = deviceId;
     transfers.start();
     _forwarder = transfers.changes.listen((_) => _announce());
+    _arrivalsForwarder = transfers.arrivals.listen(_arrivals.add);
 
     _hasCaughtUp = false;
     void onStatus(OcptSyncStatus status) {
@@ -104,6 +117,9 @@ class OcptAssetTransferHub {
     _statusListener = null;
     await _forwarder?.cancel();
     _forwarder = null;
+    await _arrivalsForwarder?.cancel();
+    _arrivalsForwarder = null;
+    _arrivals.flush();
     final transfers = _transfers;
     _transfers = null;
     _deviceId = null;
@@ -171,5 +187,6 @@ class OcptAssetTransferHub {
   Future<void> dispose() async {
     await stop();
     await _changes.close();
+    await _arrivals.dispose();
   }
 }

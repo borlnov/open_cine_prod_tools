@@ -31,6 +31,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_edit_bases.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_reload_scope.dart';
@@ -256,6 +257,16 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
   @override
   Set<OcptScheduleReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
       OcptScheduleReloadScope.values.toSet();
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  ///
+  /// In this mode: the shot lists, which hold the thumbnail of each shot's storyboard. No floor
+  /// plan is shown here.
+  @protected
+  @override
+  Set<OcptScheduleReloadScope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => {
+    if (kinds.contains(OcptAssetKind.storyboardPanelImage)) OcptScheduleReloadScope.shotLists,
+  };
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///

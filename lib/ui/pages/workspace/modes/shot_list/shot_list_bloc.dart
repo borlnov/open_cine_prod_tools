@@ -35,6 +35,7 @@ import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_screenplay_characters_of.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shot_list_selection.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
@@ -250,6 +251,16 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   @override
   Set<OcptShotListReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
       OcptShotListReloadScope.values.toSet();
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  ///
+  /// In this mode: the board for a panel's image, the floor plans for an underlay.
+  @protected
+  @override
+  Set<OcptShotListReloadScope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => {
+    if (kinds.contains(OcptAssetKind.storyboardPanelImage)) OcptShotListReloadScope.storyboard,
+    if (kinds.contains(OcptAssetKind.floorPlanUnderlay)) OcptShotListReloadScope.floorPlans,
+  };
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
