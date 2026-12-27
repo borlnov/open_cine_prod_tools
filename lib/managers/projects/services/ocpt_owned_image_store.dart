@@ -5,7 +5,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
-import 'package:crypto/crypto.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
@@ -55,7 +55,7 @@ class OcptOwnedImageStore {
     required Uint8List bytes,
     required String digest,
   }) async {
-    if (!ocptIsOwnedAssetPath(relativePath) || sha256.convert(bytes).toString() != digest) {
+    if (!ocptIsOwnedAssetPath(relativePath) || await ocptFileDigestOf(bytes) != digest) {
       return false;
     }
 

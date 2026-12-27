@@ -5,10 +5,10 @@
 import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
@@ -210,12 +210,12 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
         continue;
       }
 
-      final contentDigest = sha256.convert(imageBytes).toString();
+      final contentDigest = await ocptFileDigestOf(imageBytes);
       if (ocptOwnedImageRelativePath(assetId: assetId, contentDigest: contentDigest) == path) {
         return (
           path: path,
           contentDigest: contentDigest,
-          thumbnailDigest: sha256.convert(thumbnailBytes).toString(),
+          thumbnailDigest: await ocptFileDigestOf(thumbnailBytes),
           byteLength: imageBytes.length,
         );
       }
@@ -225,9 +225,9 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   }
 
   /// Reduce the file [row] names and write the two files of its picture, or answer null when this
-  /// device has no such file or may not read it ([_readablePathOf]), it is no picture, the project was closed while it was reduced (a
-  /// closed project, which may be deleted next, gets no folder) or the files on disk are not the
-  /// ones reduced.
+  /// device has no such file or may not read it ([_readablePathOf]), it is no picture, the project
+  /// was closed while it was reduced (a closed project, which may be deleted next, gets no folder)
+  /// or the files on disk are not the ones reduced.
   Future<_OcptOwnedCopy?> _copyFromOriginal({
     required OcptProjectDatabase database,
     required OcptAssetRow row,
@@ -316,7 +316,7 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   Future<bool> _holds(String projectFilePath, String relativePath, String digest) async {
     final bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
 
-    return bytes != null && sha256.convert(bytes).toString() == digest;
+    return bytes != null && await ocptFileDigestOf(bytes) == digest;
   }
 
   /// Point the row [read] at [copy] and answer whether it was written: not when it was removed or
