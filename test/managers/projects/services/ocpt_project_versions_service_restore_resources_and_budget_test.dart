@@ -34,6 +34,7 @@ import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import '../../../owned_file_test_doubles.dart';
@@ -881,11 +882,14 @@ void main() {
       await database
           .into(database.ocptLocationsTable)
           .insert(OcptLocationsTableCompanion.insert(id: "location-1", name: "Le hangar"));
+      final projectDir = await Directory.systemTemp.createTemp("ocpt_restore_assets_test_");
+      addTearDown(() => projectDir.delete(recursive: true));
       final photoId = (await locationsService
           .addLocationPhoto(
             database: database,
             locationId: "location-1",
-            path: "/photos/repérage.jpg",
+            projectFilePath: p.join(projectDir.path, "movie.ocpt"),
+            image: testOwnedImage("repérage.jpg"),
           )
           .valueOrFail);
 
@@ -899,7 +903,7 @@ void main() {
         database.ocptAssetsTable,
       )..where((table) => table.id.equals(photoId))).getSingle();
       expect(asset.isDeleted, isFalse);
-      expect(asset.path, "/photos/repérage.jpg");
+      expect(asset.path, startsWith("assets/$photoId/"));
     });
 
     test("previewing a version captured before an erasure shows nothing of the person", () async {

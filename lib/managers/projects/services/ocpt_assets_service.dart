@@ -140,6 +140,7 @@ class OcptAssetsService extends AbsOcptService {
     String? locationId,
     String? elementId,
     String? budgetEntryId,
+    String sortKey = "",
     required OcptRowStampService? stamps,
   }) => insertAsset(
     database: database,
@@ -151,6 +152,7 @@ class OcptAssetsService extends AbsOcptService {
     locationId: locationId,
     elementId: elementId,
     budgetEntryId: budgetEntryId,
+    sortKey: sortKey,
     contentDigest: content.contentDigest,
     thumbnailDigest: content.thumbnailDigest,
     byteLength: content.byteLength,

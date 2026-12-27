@@ -8,11 +8,12 @@ import 'package:collection/collection.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_document_reader.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
@@ -27,6 +28,7 @@ import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_set_editable_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/mixin_ocpt_resources_location_files.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_state.dart';
@@ -44,33 +46,49 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 /// shared by the two maps; the mode flushes them ahead of anything that needs the database to be up
 /// to date.
 ///
-/// A location's colour, permit status and date, contact, sets, scene links, referenced files and
-/// availability windows are written the moment they change. Referencing a file is a native dialog
-/// and a path, with no bytes to read: see [_pickFilePath]. The sets card's `Open in shot list`
-/// action resolves a cross-mode reveal and stays with the mode.
+/// A location's colour, permit status and date, contact, sets, scene links, files and
+/// availability windows are written the moment they change. A scouting photo or a permit document
+/// is picked through a native dialog, read, and copied into the project. The sets card's `Open in
+/// shot list` action resolves a cross-mode reveal and stays with the mode.
 ///
 /// **Failing.** A write that fails raises the mode's write error (`OcptResourcesWriteFailedEvent`).
 /// A flush that fails answers `failed` and keeps this view's edits pending, the mode showing the
 /// error: the next flush writes them again, and the edits of the other views are untouched.
 class OcptResourcesLocationsBloc
-    extends AbsOcptViewBloc<OcptResourcesLocationsState, OcptResourcesState, OcptResourcesBloc> {
+    extends AbsOcptViewBloc<OcptResourcesLocationsState, OcptResourcesState, OcptResourcesBloc>
+    with MixinOcptResourcesLocationFiles {
   /// The manager used to access the project currently open.
-  final OcptProjectsManager _projectsManager;
+  @override
+  final OcptProjectsManager projectsManager;
 
   /// The service used to read, and write, locations and their sets.
-  final OcptLocationsService _locationsService;
+  @override
+  final OcptLocationsService locationsService;
+
+  /// The manager used to show the native "open" dialog when a photo or a document is added,
+  /// or null to resolve it through [globalGetIt] the first time one actually is.
+  @override
+  final FileSelectorManager? fileSelectorManager;
+
+  /// What reduces the picture picked for a scouting photo.
+  @override
+  final OcptOwnedImageEncoder encoder;
+
+  /// What reads the document picked for a filming permit.
+  @override
+  final OcptOwnedDocumentReader documentReader;
+
+  /// What the files of a new asset are sent through, or null for the registered sync manager.
+  @override
+  final OcptSyncManager? syncManager;
 
   /// The service used to drop a file reference, whatever owns it.
   ///
-  /// Referencing a file is the owning service's — a location's permit document is
+  /// Adding a file is the owning service's — a location's permit document is
   /// `OcptLocationsService`'s — but dropping one by its id is not: the `⨯` control answers for a
   /// scouting photo exactly as it does for anything else, and having it pick a service by the kind
   /// of the row would be inventing a distinction the row does not make.
   final OcptAssetsService _assetsService;
-
-  /// The manager used to show the native "open" dialog when a photo or a document is referenced,
-  /// or null to resolve it through [globalGetIt] the first time one actually is.
-  final FileSelectorManager? _fileSelectorManager;
 
   /// The delay between the last field edit and its autosave write.
   final Duration _fieldEditDebounce;
@@ -81,15 +99,20 @@ class OcptResourcesLocationsBloc
     OcptProjectsManager? projectsManager,
     OcptLocationsService? locationsService,
     OcptAssetsService? assetsService,
-    this._fileSelectorManager,
+    this.fileSelectorManager,
+    OcptOwnedImageEncoder? encoder,
+    OcptOwnedDocumentReader? documentReader,
+    this.syncManager,
     this._fieldEditDebounce = OcptResourcesBloc.defaultFieldEditDebounce,
-  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
-       _locationsService =
+  }) : projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+       locationsService =
            locationsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).locationsService,
        _assetsService =
            assetsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).assetsService,
+       encoder = encoder ?? const OcptOwnedImageEncoder(),
+       documentReader = documentReader ?? const OcptOwnedDocumentReader(),
        super(const OcptResourcesLocationsState.init());
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
@@ -110,9 +133,8 @@ class OcptResourcesLocationsBloc
     on<OcptResourcesSetLocationChangedEvent>(_onSetLocationChanged);
     on<OcptResourcesSceneAssignedToSetEvent>(_onSceneAssignedToSet);
     on<OcptResourcesSceneRemovedFromSetEvent>(_onSceneRemovedFromSet);
-    on<OcptResourcesLocationPhotoAddRequestedEvent>(_onLocationPhotoAddRequested);
-    on<OcptResourcesPermitDocumentPickRequestedEvent>(_onPermitDocumentPickRequested);
     on<OcptResourcesPermitDocumentClearedEvent>(_onPermitDocumentCleared);
+    registerFileEvents();
     on<OcptResourcesAssetValidFromChangedEvent>(_onAssetValidFromChanged);
     on<OcptResourcesAssetValidUntilChangedEvent>(_onAssetValidUntilChanged);
     on<OcptResourcesAssetRemovedEvent>(_onAssetRemoved);
@@ -149,7 +171,7 @@ class OcptResourcesLocationsBloc
       return OcptPendingWritesStatus.nothingToWrite;
     }
 
-    final project = _projectsManager.currentProject;
+    final project = projectsManager.currentProject;
     if (project == null) {
       emitter(state.copyWithFieldEditsCleared());
       return OcptPendingWritesStatus.ok;
@@ -222,7 +244,7 @@ class OcptResourcesLocationsBloc
       return;
     }
 
-    final project = _projectsManager.currentProject;
+    final project = projectsManager.currentProject;
     if (project == null) {
       return;
     }
@@ -258,13 +280,13 @@ class OcptResourcesLocationsBloc
       return;
     }
 
-    final project = _projectsManager.currentProject;
+    final project = projectsManager.currentProject;
     if (project == null) {
       return;
     }
 
     final rank = modeBloc.state.locationCount;
-    final created = await _locationsService.createLocation(database: project.database, name: "");
+    final created = await locationsService.createLocation(database: project.database, name: "");
     if (created.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
@@ -277,7 +299,7 @@ class OcptResourcesLocationsBloc
       return;
     }
 
-    final coloured = await _locationsService.updateLocation(
+    final coloured = await locationsService.updateLocation(
       database: project.database,
       locationId: locationId,
       colorIndex: Value(rank),
@@ -301,7 +323,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesLocationDeletionRequestedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) async {
-    final project = _projectsManager.currentProject;
+    final project = projectsManager.currentProject;
     if (project == null) {
       return;
     }
@@ -316,7 +338,7 @@ class OcptResourcesLocationsBloc
       cancelDebounce();
     }
 
-    final deleted = await _locationsService.deleteLocation(
+    final deleted = await locationsService.deleteLocation(
       database: project.database,
       locationId: event.locationId,
     );
@@ -445,7 +467,7 @@ class OcptResourcesLocationsBloc
 
     await _writeCatalogueChange(
       action: (project) =>
-          _locationsService.deleteSet(database: project.database, setId: event.setId),
+          locationsService.deleteSet(database: project.database, setId: event.setId),
     );
   }
 
@@ -472,7 +494,7 @@ class OcptResourcesLocationsBloc
     required Future<OcptDatabaseOutcome> Function(OcptOpenProjectModel project) action,
     OcptEditBases editBases = const {},
   }) async {
-    final project = _projectsManager.currentProject;
+    final project = projectsManager.currentProject;
     if (project == null) {
       return;
     }
@@ -488,40 +510,12 @@ class OcptResourcesLocationsBloc
     await modeBloc.reload({OcptResourcesReloadScope.snapshot});
   }
 
-  /// Show the native "open" dialog and return the path of the file picked, or null when the user
-  /// cancelled it, when it failed, or when the platform gave a file with no path at all.
-  ///
-  /// **The file itself is never read here** (see
-  /// `docs/adr/0013-binary-assets-referenced-by-path.md`) — unlike an import, which is exactly why
-  /// this goes to [FileSelectorManager] directly rather than through `OcptExportManager`: there is
-  /// nothing to decode, only a path to keep.
-  Future<String?> _pickFilePath({
-    required List<String> allowedExtensions,
-    required String fileTypeLabel,
-  }) async {
-    final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
-
-    final selection = await fileSelectorManager.openSelectorIgnoringCase(
-      allowedExtensions: allowedExtensions,
-      label: fileTypeLabel,
-    );
-
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null) {
-      // The user cancelled the dialog, or the selection failed; the latter is a soft failure
-      // deliberately not surfaced as an error, since the OS dialog itself already reported it.
-      return null;
-    }
-
-    return file.path.isEmpty ? null : file.path;
-  }
-
   /// Set location `event.locationId`'s colour index, written immediately.
   Future<void> _onLocationColorChanged(
     OcptResourcesLocationColorChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    action: (project) => _locationsService.updateLocation(
+    action: (project) => locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
       colorIndex: Value(event.colorIndex),
@@ -536,7 +530,7 @@ class OcptResourcesLocationsBloc
     editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitStatus': (location) => location.permitStatus,
     }),
-    action: (project) => _locationsService.updateLocation(
+    action: (project) => locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
       permitStatus: Value(event.status),
@@ -551,7 +545,7 @@ class OcptResourcesLocationsBloc
     editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitDate': (location) => location.permitDate?.millisecondsSinceEpoch,
     }),
-    action: (project) => _locationsService.updateLocation(
+    action: (project) => locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
       permitDate: Value(event.date),
@@ -566,7 +560,7 @@ class OcptResourcesLocationsBloc
     editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'contactPersonId': (location) => location.contactPersonId,
     }),
-    action: (project) => _locationsService.updateLocation(
+    action: (project) => locationsService.updateLocation(
       database: project.database,
       locationId: event.locationId,
       contactPersonId: Value(event.personId),
@@ -579,7 +573,7 @@ class OcptResourcesLocationsBloc
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
     action: (project) async {
-      final added = await _locationsService.createSet(
+      final added = await locationsService.createSet(
         database: project.database,
         locationId: event.locationId,
         name: "",
@@ -595,7 +589,7 @@ class OcptResourcesLocationsBloc
     OcptResourcesSetLocationChangedEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    action: (project) => _locationsService.moveSetToLocation(
+    action: (project) => locationsService.moveSetToLocation(
       database: project.database,
       setId: event.setId,
       locationId: event.locationId,
@@ -608,7 +602,7 @@ class OcptResourcesLocationsBloc
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
     action: (project) async {
-      final added = await _locationsService.assignSceneToSet(
+      final added = await locationsService.assignSceneToSet(
         database: project.database,
         sceneId: event.sceneId,
         setId: event.setId,
@@ -623,69 +617,12 @@ class OcptResourcesLocationsBloc
     OcptResourcesSceneRemovedFromSetEvent event,
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
-    action: (project) => _locationsService.removeSceneFromSet(
+    action: (project) => locationsService.removeSceneFromSet(
       database: project.database,
       sceneId: event.sceneId,
       setId: event.setId,
     ),
   );
-
-  /// Ask for a scouting photo through the native picker and reference the file picked, written
-  /// immediately. A cancelled dialog changes nothing at all.
-  Future<void> _onLocationPhotoAddRequested(
-    OcptResourcesLocationPhotoAddRequestedEvent event,
-    Emitter<OcptResourcesLocationsState> emitter,
-  ) async {
-    final path = await _pickFilePath(
-      allowedExtensions: ocptImageFileExtensions,
-      fileTypeLabel: event.fileTypeLabel,
-    );
-    if (path == null) {
-      return;
-    }
-
-    await _writeCatalogueChange(
-      action: (project) async {
-        final added = await _locationsService.addLocationPhoto(
-          database: project.database,
-          locationId: event.locationId,
-          path: path,
-        );
-
-        return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
-      },
-    );
-  }
-
-  /// Ask for the filming permit document through the native picker and reference the file picked,
-  /// written immediately. A cancelled dialog leaves the document already referenced alone.
-  Future<void> _onPermitDocumentPickRequested(
-    OcptResourcesPermitDocumentPickRequestedEvent event,
-    Emitter<OcptResourcesLocationsState> emitter,
-  ) async {
-    final path = await _pickFilePath(
-      allowedExtensions: ocptDocumentFileExtensions,
-      fileTypeLabel: event.fileTypeLabel,
-    );
-    if (path == null) {
-      return;
-    }
-
-    await _writeCatalogueChange(
-      editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
-        'permitAssetId': (location) => location.permitAssetId,
-      }),
-      action: (project) async {
-        final added = await _locationsService.setPermitDocument(
-          database: project.database,
-          locationId: event.locationId,
-          path: path,
-        );
-
-        return OcptDatabaseOutcome(status: added.status, extraInfo: added.extraInfo);
-      },
-    );
-  }
 
   /// Drop location `event.locationId`'s reference to its permit document, written immediately.
   Future<void> _onPermitDocumentCleared(
@@ -695,7 +632,7 @@ class OcptResourcesLocationsBloc
     editBases: ocptLocationBases(modeBloc.state.locations, event.locationId, {
       'permitAssetId': (location) => location.permitAssetId,
     }),
-    action: (project) => _locationsService.clearPermitDocument(
+    action: (project) => locationsService.clearPermitDocument(
       database: project.database,
       locationId: event.locationId,
     ),
@@ -746,7 +683,7 @@ class OcptResourcesLocationsBloc
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
     action: (project) async {
-      final added = await _locationsService.addAvailability(
+      final added = await locationsService.addAvailability(
         database: project.database,
         locationId: event.locationId,
         startDate: event.startDate,
@@ -769,7 +706,7 @@ class OcptResourcesLocationsBloc
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
     editBases: {('location_availabilities', event.id): event.bases},
-    action: (project) => _locationsService.updateAvailability(
+    action: (project) => locationsService.updateAvailability(
       database: project.database,
       id: event.id,
       startDate: Value(event.startDate),
@@ -789,7 +726,7 @@ class OcptResourcesLocationsBloc
     Emitter<OcptResourcesLocationsState> emitter,
   ) => _writeCatalogueChange(
     action: (project) =>
-        _locationsService.removeAvailability(database: project.database, id: event.id),
+        locationsService.removeAvailability(database: project.database, id: event.id),
   );
 
   /// Write every entry of [pending] through [_writeLocationField].
@@ -827,97 +764,97 @@ class OcptResourcesLocationsBloc
   }) async {
     switch (field) {
       case OcptLocationField.name:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           name: Value(rawValue),
         );
       case OcptLocationField.addressLine1:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           addressLine1: Value(rawValue),
         );
       case OcptLocationField.addressLine2:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           addressLine2: Value(rawValue),
         );
       case OcptLocationField.postalCode:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           postalCode: Value(rawValue),
         );
       case OcptLocationField.city:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           city: Value(rawValue),
         );
       case OcptLocationField.region:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           region: Value(rawValue),
         );
       case OcptLocationField.country:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           country: Value(rawValue),
         );
       case OcptLocationField.latitude:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           latitude: Value(double.tryParse(rawValue.trim())),
         );
       case OcptLocationField.longitude:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           longitude: Value(double.tryParse(rawValue.trim())),
         );
       case OcptLocationField.contactNotes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           contactNotes: Value(rawValue),
         );
       case OcptLocationField.permitLabel:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           permitLabel: Value(rawValue),
         );
       case OcptLocationField.parkingNotes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           parkingNotes: Value(rawValue),
         );
       case OcptLocationField.powerNotes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           powerNotes: Value(rawValue),
         );
       case OcptLocationField.facilitiesNotes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           facilitiesNotes: Value(rawValue),
         );
       case OcptLocationField.constraintsNotes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           constraintsNotes: Value(rawValue),
         );
       case OcptLocationField.notes:
-        return _locationsService.updateLocation(
+        return locationsService.updateLocation(
           database: database,
           locationId: locationId,
           notes: Value(rawValue),
@@ -950,13 +887,9 @@ class OcptResourcesLocationsBloc
   }) async {
     switch (field) {
       case OcptSetField.name:
-        return _locationsService.updateSet(database: database, setId: setId, name: Value(rawValue));
+        return locationsService.updateSet(database: database, setId: setId, name: Value(rawValue));
       case OcptSetField.notes:
-        return _locationsService.updateSet(
-          database: database,
-          setId: setId,
-          notes: Value(rawValue),
-        );
+        return locationsService.updateSet(database: database, setId: setId, notes: Value(rawValue));
     }
   }
 }

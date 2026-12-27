@@ -4,8 +4,12 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -163,77 +167,112 @@ abstract final class OcptLocationsReferenceOps {
     });
   }
 
-  /// Reference the file at [path] as a scouting photo of location [locationId], appended at the end
-  /// of its photos, and return the freshly generated id of the `assets` row.
+  /// Copy [image] into the project whose file is [projectFilePath] as a scouting photo of location
+  /// [locationId], labelled [label], appended at the end of its photos, and return the freshly
+  /// generated id of the `assets` row, or null when nothing was written, which is the case of a
+  /// location that is gone.
   ///
-  /// **No byte of the file is read, copied or written here** — see
-  /// `docs/adr/0013-binary-assets-referenced-by-path.md` and `OcptAssetsTable`'s own doc comment:
-  /// the app stores the path and nothing else, and a path that resolves to nothing later is a
-  /// normal state the UI reports rather than an error.
+  /// The files are written first, so a failure never leaves a row without its file (see
+  /// `docs/adr/0045-storyboard-images-and-underlays-are-owned.md`).
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   static Future<String?> addLocationPhoto({
     required OcptDeviceIdGetter deviceId,
     required OcptAssetsService assetsService,
+    required OcptOwnedImageStore store,
     required OcptProjectDatabase database,
     required String locationId,
-    required String path,
-    String label = "",
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) async {
-    if (database.refusesUserWrite("addLocationPhoto")) {
+    if (database.refusesUserWrite("addLocationPhoto") ||
+        await _liveLocationRowOrNull(database: database, locationId: locationId) == null) {
       return null;
     }
 
-    final existing =
-        await (database.select(database.ocptAssetsTable)
-              ..where(
-                (table) =>
-                    table.locationId.equals(locationId) &
-                    table.kind.equalsValue(OcptAssetKind.locationPhoto) &
-                    table.isDeleted.not(),
-              )
-              ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-            .get();
+    final assetId = const Uuid().v4();
+    final content = OcptOwnedPictureContent(image);
+    await content.write(
+      store: store,
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(assetId),
+    );
 
-    return database.transaction(() async {
+    String? writtenId;
+    await database.transaction(() async {
+      if (await _liveLocationRowOrNull(database: database, locationId: locationId) == null) {
+        return;
+      }
+
+      final existing =
+          await (database.select(database.ocptAssetsTable)
+                ..where(
+                  (table) =>
+                      table.locationId.equals(locationId) &
+                      table.kind.equalsValue(OcptAssetKind.locationPhoto) &
+                      table.isDeleted.not(),
+                )
+                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+              .get();
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      final id = await assetsService.insertAsset(
+      writtenId = await assetsService.insertOwnedAsset(
         database: database,
+        assetId: assetId,
         kind: OcptAssetKind.locationPhoto,
-        locationId: locationId,
-        path: path,
+        content: content,
         label: label,
+        locationId: locationId,
         sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
         stamps: stamps,
       );
       await stamps.flush(database);
-
-      return id;
     });
+
+    return writtenId;
   }
 
-  /// Reference the file at [path] as location [locationId]'s filming permit document, replacing
-  /// whichever document it referenced before, and return the freshly generated id of the `assets`
-  /// row.
+  /// Copy [document] into the project whose file is [projectFilePath] as location [locationId]'s
+  /// filming permit document, replacing whichever document it had, and return the freshly generated
+  /// id of the `assets` row, or null when nothing was written. The row is labelled [label], or with
+  /// the document's own name when it is empty.
   ///
   /// The replaced document's row is tombstoned in the same transaction: a location has one permit
   /// document, so a row nothing points at any more is not history worth keeping — it is an orphan.
-  /// See [addLocationPhoto] for why no byte of the file is touched.
+  /// The files are written first, as [addLocationPhoto] does.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   static Future<String?> setPermitDocument({
     required OcptDeviceIdGetter deviceId,
     required OcptAssetsService assetsService,
+    required OcptOwnedImageStore store,
     required OcptProjectDatabase database,
     required String locationId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
     String label = "",
   }) async {
-    if (database.refusesUserWrite("setPermitDocument")) {
+    if (database.refusesUserWrite("setPermitDocument") ||
+        await _liveLocationRowOrNull(database: database, locationId: locationId) == null) {
       return null;
     }
 
-    return database.transaction(() async {
+    final assetId = const Uuid().v4();
+    final content = OcptOwnedDocumentContent(document);
+    await content.write(
+      store: store,
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(assetId),
+    );
+
+    String? writtenId;
+    await database.transaction(() async {
+      final current = await _liveLocationRowOrNull(database: database, locationId: locationId);
+      if (current == null) {
+        return;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       await _tombstonePermitDocument(
@@ -243,33 +282,29 @@ abstract final class OcptLocationsReferenceOps {
         stamps: stamps,
       );
 
-      final id = await assetsService.insertAsset(
+      writtenId = await assetsService.insertOwnedAsset(
         database: database,
+        assetId: assetId,
         kind: OcptAssetKind.document,
+        content: content,
+        label: label.isEmpty ? document.originalName : label,
         locationId: locationId,
-        path: path,
-        label: label,
         stamps: stamps,
       );
 
-      final current = await (database.select(
-        database.ocptLocationsTable,
-      )..where((table) => table.id.equals(locationId))).getSingleOrNull();
-      if (current != null) {
-        await OcptRowStampService.writeAndStamp(
-          database: database,
-          table: database.ocptLocationsTable,
-          rowId: locationId,
-          current: current,
-          next: current.copyWith(permitAssetId: Value(id)),
-          stamps: stamps,
-        );
-      }
+      await OcptRowStampService.writeAndStamp(
+        database: database,
+        table: database.ocptLocationsTable,
+        rowId: locationId,
+        current: current,
+        next: current.copyWith(permitAssetId: Value(writtenId)),
+        stamps: stamps,
+      );
 
       await stamps.flush(database);
-
-      return id;
     });
+
+    return writtenId;
   }
 
   /// Drop location [locationId]'s reference to its filming permit document: the `assets` row is
@@ -315,6 +350,14 @@ abstract final class OcptLocationsReferenceOps {
       await stamps.flush(database);
     });
   }
+
+  /// Get the row of location [locationId], or null when there is none or it is deleted.
+  static Future<OcptLocationRow?> _liveLocationRowOrNull({
+    required OcptProjectDatabase database,
+    required String locationId,
+  }) => (database.select(
+    database.ocptLocationsTable,
+  )..where((table) => table.id.equals(locationId) & table.isDeleted.not())).getSingleOrNull();
 
   /// Tombstone whichever `assets` row location [locationId] currently names as its permit
   /// document, if any. Leaves `permitAssetId` alone: both callers write it themselves. Stamps

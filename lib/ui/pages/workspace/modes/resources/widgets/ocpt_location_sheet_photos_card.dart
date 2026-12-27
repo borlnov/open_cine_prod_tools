@@ -41,12 +41,16 @@ class OcptLocationSheetPhotosCard extends StatelessWidget {
   /// used.
   final ValueChanged<String>? onPhotoRemoved;
 
+  /// Whether a photo is being added: a tile says so, and no other one is picked meanwhile.
+  final bool isImporting;
+
   /// Class constructor
   const OcptLocationSheetPhotosCard({
     super.key,
     required this.photos,
     required this.onPhotoAddRequested,
     required this.onPhotoRemoved,
+    this.isImporting = false,
   });
 
   /// Build the location sheet photos card as an [OcptResourcesSheetCard].
@@ -79,7 +83,13 @@ class OcptLocationSheetPhotosCard extends StatelessWidget {
                     onRemoved: onPhotoRemoved == null ? null : () => onPhotoRemoved!(photo.id),
                   ),
                 ),
-              if (onPhotoAddRequested != null)
+              if (isImporting)
+                SizedBox(
+                  width: tileWidth,
+                  height: _tileHeight,
+                  child: const Center(child: CircularProgressIndicator(strokeWidth: 2)),
+                )
+              else if (onPhotoAddRequested != null)
                 SizedBox(
                   width: tileWidth,
                   height: _tileHeight,

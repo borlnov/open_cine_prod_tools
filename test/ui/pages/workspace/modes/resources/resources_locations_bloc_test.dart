@@ -29,6 +29,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter for it
 /// to operate on.
@@ -112,6 +113,10 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
+  /// Write a file called [name] holding [bytes] outside the project, and return its path.
+  String fileOf(String name, List<int> bytes) =>
+      (File(p.join(tempDir.path, name))..writeAsBytesSync(bytes)).path;
+
   /// Builds the mode bloc wired to the test project.
   OcptResourcesBloc buildBloc() => OcptResourcesBloc(
     projectsManager: projectsManager,
@@ -129,6 +134,7 @@ void main() {
     modeBloc: modeBloc,
     projectsManager: projectsManager,
     fileSelectorManager: fileSelectorManager,
+    encoder: FakeOwnedImageEncoder(),
     fieldEditDebounce: fieldEditDebounce,
   );
 
@@ -580,11 +586,13 @@ void main() {
       await closeAll(locationsBloc, bloc);
     });
 
-    test("picking a photo written with an upper-case extension references it", () async {
+    test("picking a photo written with an upper-case extension adds it", () async {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/photos/P1050262.JPG"),
+        fileSelectorManager: _StubFileSelectorManager(
+          pickedPath: fileOf("P1050262.JPG", testJpegBytes()),
+        ),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -596,16 +604,20 @@ void main() {
         ),
       );
       final state = await waitForState(bloc, (state) => state.selectedLocation!.photos.isNotEmpty);
-      expect(state.selectedLocation!.photos.single.path, "/photos/P1050262.JPG");
+      final photo = state.selectedLocation!.photos.single;
+      expect(photo.label, "P1050262.JPG");
+      expect(File(photo.localPath).existsSync(), isTrue);
 
       await closeAll(locationsBloc, bloc);
     });
 
-    test("picking a scouting photo stores the path the picker answered with", () async {
+    test("picking a scouting photo copies it into the project", () async {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/photos/hangar.jpg"),
+        fileSelectorManager: _StubFileSelectorManager(
+          pickedPath: fileOf("hangar.jpg", testJpegBytes()),
+        ),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -617,7 +629,9 @@ void main() {
         ),
       );
       final state = await waitForState(bloc, (state) => state.selectedLocation!.photos.isNotEmpty);
-      expect(state.selectedLocation!.photos.single.path, "/photos/hangar.jpg");
+      final photo = state.selectedLocation!.photos.single;
+      expect(photo.label, "hangar.jpg");
+      expect(File(photo.localPath).existsSync(), isTrue);
 
       locationsBloc.add(
         OcptResourcesAssetRemovedEvent(assetId: state.selectedLocation!.photos.single.id),
@@ -631,7 +645,9 @@ void main() {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
-        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/permits/autorisation.pdf"),
+        fileSelectorManager: _StubFileSelectorManager(
+          pickedPath: fileOf("autorisation.pdf", [1, 2, 3]),
+        ),
       );
       await waitForState(bloc, (state) => !state.isLoading);
       final locationId = await createLocation(bloc, locationsBloc);
@@ -676,7 +692,7 @@ void main() {
       await closeAll(locationsBloc, bloc);
     });
 
-    test("a cancelled picker references nothing at all", () async {
+    test("a cancelled picker adds nothing at all", () async {
       final bloc = buildBloc();
       final locationsBloc = buildLocations(
         bloc,
@@ -727,6 +743,7 @@ void main() {
       OcptResourcesSceneRemovedFromSetEvent() => "scene removed",
       OcptResourcesLocationPhotoAddRequestedEvent() => "photo add",
       OcptResourcesPermitDocumentPickRequestedEvent() => "permit pick",
+      OcptResourcesLocationFileImportErrorDismissedEvent() => "file import error dismissed",
       OcptResourcesPermitDocumentClearedEvent() => "permit cleared",
       OcptResourcesAssetValidFromChangedEvent() => "valid from",
       OcptResourcesAssetValidUntilChangedEvent() => "valid until",
@@ -769,6 +786,7 @@ void main() {
         const OcptResourcesLocationPhotoAddRequestedEvent(locationId: "l", fileTypeLabel: ""),
         const OcptResourcesPermitDocumentPickRequestedEvent(locationId: "l", fileTypeLabel: ""),
         const OcptResourcesPermitDocumentClearedEvent(locationId: "l"),
+        const OcptResourcesLocationFileImportErrorDismissedEvent(),
         const OcptResourcesAssetValidFromChangedEvent(assetId: "a", date: null),
         const OcptResourcesAssetValidUntilChangedEvent(assetId: "a", date: null),
         const OcptResourcesAssetRemovedEvent(assetId: "a"),
@@ -799,7 +817,7 @@ void main() {
       ];
       expect(
         events.map(nameOf).toSet(),
-        hasLength(23),
+        hasLength(24),
         reason: 'one event per name of the hierarchy',
       );
 

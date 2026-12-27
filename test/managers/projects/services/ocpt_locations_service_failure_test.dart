@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -13,8 +15,10 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
 
 /// The fixed device id every stamp this file's writes carry.
 const _deviceId = "device-1";
@@ -51,6 +55,8 @@ void main() {
   );
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
   late _Fixture rows;
 
   const tables = [
@@ -119,10 +125,21 @@ void main() {
         )
         .maybeValueOrFail;
     await locationsService
-        .addLocationPhoto(database: database, locationId: a, path: "/photos/a.jpg")
+        .addLocationPhoto(
+          database: database,
+          locationId: a,
+          projectFilePath: projectFilePath,
+          image: testOwnedImage("a.jpg"),
+          label: "a.jpg",
+        )
         .valueOrFail;
     await locationsService
-        .setPermitDocument(database: database, locationId: a, path: "/docs/permit.pdf")
+        .setPermitDocument(
+          database: database,
+          locationId: a,
+          projectFilePath: projectFilePath,
+          document: testOwnedDocument("permit.pdf"),
+        )
         .valueOrFail;
     final availability = await locationsService
         .addAvailability(
@@ -137,12 +154,15 @@ void main() {
   }
 
   setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_locations_failure_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
     rows = await seed();
   });
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// Every write of the service, with an input that changes a row.
@@ -226,12 +246,14 @@ void main() {
     "addLocationPhoto": (r) async => (await locationsService.addLocationPhoto(
       database: database,
       locationId: r.locationB,
-      path: "/photos/b.jpg",
+      projectFilePath: projectFilePath,
+      image: testOwnedImage("b.jpg"),
     )).status,
     "setPermitDocument": (r) async => (await locationsService.setPermitDocument(
       database: database,
       locationId: r.locationA,
-      path: "/docs/other.pdf",
+      projectFilePath: projectFilePath,
+      document: testOwnedDocument("other.pdf"),
     )).status,
     "clearPermitDocument": (r) async => (await locationsService.clearPermitDocument(
       database: database,
@@ -363,10 +385,20 @@ void main() {
             )
             .maybeValueOrFail,
         await locationsService
-            .addLocationPhoto(database: preview, locationId: rows.locationA, path: "/p.jpg")
+            .addLocationPhoto(
+              database: preview,
+              locationId: rows.locationA,
+              projectFilePath: projectFilePath,
+              image: testOwnedImage("p.jpg"),
+            )
             .maybeValueOrFail,
         await locationsService
-            .setPermitDocument(database: preview, locationId: rows.locationA, path: "/p.pdf")
+            .setPermitDocument(
+              database: preview,
+              locationId: rows.locationA,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("p.pdf"),
+            )
             .maybeValueOrFail,
       ];
 

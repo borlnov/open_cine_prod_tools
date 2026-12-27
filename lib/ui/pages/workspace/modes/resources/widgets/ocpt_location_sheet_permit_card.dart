@@ -64,6 +64,9 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
   /// while it may not be changed. See [onPermitDocumentValidFromChanged].
   final ValueChanged<DateTime?>? onPermitDocumentValidUntilChanged;
 
+  /// Whether a document is being added: the card then says so in place of its file line.
+  final bool isImporting;
+
   /// Class constructor
   const OcptLocationSheetPermitCard({
     super.key,
@@ -77,6 +80,7 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
     required this.onPermitDocumentCleared,
     required this.onPermitDocumentValidFromChanged,
     required this.onPermitDocumentValidUntilChanged,
+    this.isImporting = false,
   });
 
   /// Build the location sheet permit card as an [OcptResourcesSheetCard].
@@ -112,6 +116,7 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
             onPermitDocumentCleared: onPermitDocumentCleared,
             onPermitDocumentValidFromChanged: onPermitDocumentValidFromChanged,
             onPermitDocumentValidUntilChanged: onPermitDocumentValidUntilChanged,
+            isImporting: isImporting,
           ),
         ],
       ),
@@ -141,6 +146,9 @@ class _Document extends StatelessWidget {
   /// changed.
   final ValueChanged<DateTime?>? onPermitDocumentValidUntilChanged;
 
+  /// Whether a document is being added.
+  final bool isImporting;
+
   /// Class constructor
   const _Document({
     required this.permitDocument,
@@ -148,6 +156,7 @@ class _Document extends StatelessWidget {
     required this.onPermitDocumentCleared,
     required this.onPermitDocumentValidFromChanged,
     required this.onPermitDocumentValidUntilChanged,
+    this.isImporting = false,
   });
 
   /// Build the document as a [Column].
@@ -166,7 +175,12 @@ class _Document extends StatelessWidget {
           style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
-        if (permitDocument != null)
+        if (isImporting)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        else if (permitDocument != null)
           OcptAssetFileLine(asset: permitDocument, onRemoved: onPermitDocumentCleared)
         else if (onPermitDocumentPickRequested == null)
           Text(
@@ -197,7 +211,7 @@ class _Document extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: onPermitDocumentPickRequested,
+              onPressed: isImporting ? null : onPermitDocumentPickRequested,
               child: Text(
                 permitDocument == null
                     ? tr.resourcesReferenceDocumentAction

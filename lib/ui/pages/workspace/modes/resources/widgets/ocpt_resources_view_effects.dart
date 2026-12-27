@@ -8,6 +8,8 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_state.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_owned_file_import_error_message.dart';
@@ -35,7 +37,11 @@ class OcptResourcesViewEffects extends StatelessWidget {
         child: BlocListener<OcptResourcesPeopleBloc, OcptResourcesPeopleState>(
           listenWhen: (previous, current) => previous.importError != current.importError,
           listener: _onPeopleStateChanged,
-          child: child,
+          child: BlocListener<OcptResourcesLocationsBloc, OcptResourcesLocationsState>(
+            listenWhen: (previous, current) => previous.importError != current.importError,
+            listener: _onLocationsStateChanged,
+            child: child,
+          ),
         ),
       );
 
@@ -49,6 +55,19 @@ class OcptResourcesViewEffects extends StatelessWidget {
     ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
     context.read<OcptResourcesPeopleBloc>().add(
       const OcptResourcesPersonFileImportErrorDismissedEvent(),
+    );
+  }
+
+  /// Tell why a file picked for a location was not added.
+  void _onLocationsStateChanged(BuildContext context, OcptResourcesLocationsState state) {
+    final error = state.importError;
+    if (error == null) {
+      return;
+    }
+
+    ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
+    context.read<OcptResourcesLocationsBloc>().add(
+      const OcptResourcesLocationFileImportErrorDismissedEvent(),
     );
   }
 

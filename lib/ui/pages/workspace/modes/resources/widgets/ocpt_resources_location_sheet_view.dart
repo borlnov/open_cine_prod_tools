@@ -117,6 +117,10 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
         ),
         onOpenSetInShotListRequested: (setId) =>
             bloc.add(OcptResourcesOpenSetInShotListRequestedEvent(setId: setId)),
+        isImportingPhoto: locationsState.importingPhotoLocationIds.contains(selectedLocation.id),
+        isImportingDocument: locationsState.importingDocumentLocationIds.contains(
+          selectedLocation.id,
+        ),
         onPhotoAddRequested: () => locationsBloc.add(
           OcptResourcesLocationPhotoAddRequestedEvent(
             locationId: selectedLocation.id,

@@ -28,6 +28,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
+import '../../../../../owned_file_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter.
 class _RecordingRouterManager extends OcptRouterManager {
@@ -36,20 +38,27 @@ class _RecordingRouterManager extends OcptRouterManager {
   void pop<Y extends Object?>([Y? result]) {}
 }
 
-/// A file selector manager answering the picker with a file of its own, so a test never opens a
-/// native dialog.
+/// A file selector manager answering the picker with a file of [directory], so a test never opens
+/// a native dialog.
 class _StubFileSelectorManager extends FileSelectorManager {
-  /// Class constructor
-  _StubFileSelectorManager();
+  /// Where the files picked were written.
+  final Directory directory;
 
-  /// Answer with a file of the stub's own instead of opening the platform's dialog.
+  /// Class constructor
+  _StubFileSelectorManager(this.directory);
+
+  /// Answer with a document or a picture of [directory], whichever is asked for.
   @override
   Future<ResultWithBoolStatus<XFile>> openSelector({
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async =>
-      ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile("/files/pick.jpg"));
+  }) async => ResultWithBoolStatus(
+    status: BoolResultStatus.success,
+    value: XFile(
+      p.join(directory.path, allowedExtensions.contains("pdf") ? "pick.pdf" : "pick.jpg"),
+    ),
+  );
 }
 
 /// The ids of what the handlers work on.
@@ -82,8 +91,16 @@ void main() {
     await propertiesManager.initLifeCycle();
   });
 
-  /// Give the blocs time to handle whatever was dispatched.
-  Future<void> settle() => pumpEventQueue(times: 200);
+  /// Give the blocs time to handle whatever was dispatched, the files being added included: they
+  /// are read and written for real.
+  Future<void> settle() async {
+    await pumpEventQueue(times: 200);
+    while (locationsBloc.state.importingPhotoLocationIds.isNotEmpty ||
+        locationsBloc.state.importingDocumentLocationIds.isNotEmpty) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    await pumpEventQueue(times: 200);
+  }
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_resources_locations_failure_test_");
@@ -137,11 +154,19 @@ void main() {
         )
         .valueOrFail;
     await locations
-        .setPermitDocument(database: database, locationId: locationId, path: "/docs/permit.pdf")
+        .setPermitDocument(
+          database: database,
+          locationId: locationId,
+          projectFilePath: projectsManager.currentProject!.path,
+          document: testOwnedDocument("permit.pdf"),
+        )
         .valueOrFail;
     final personId = await projectsManager.peopleService
         .createPerson(database: database)
         .valueOrFail;
+
+    File(p.join(tempDir.path, "pick.jpg")).writeAsBytesSync(testJpegBytes());
+    File(p.join(tempDir.path, "pick.pdf")).writeAsBytesSync([1, 2, 3]);
 
     modeBloc = OcptResourcesBloc(
       projectsManager: projectsManager,
@@ -152,7 +177,8 @@ void main() {
     locationsBloc = OcptResourcesLocationsBloc(
       modeBloc: modeBloc,
       projectsManager: projectsManager,
-      fileSelectorManager: _StubFileSelectorManager(),
+      fileSelectorManager: _StubFileSelectorManager(tempDir),
+      encoder: FakeOwnedImageEncoder(),
       fieldEditDebounce: const Duration(days: 1),
     );
     await modeBloc.stream
