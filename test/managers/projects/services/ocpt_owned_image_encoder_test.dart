@@ -49,6 +49,17 @@ Uint8List _indexedLines({required bool isTransparent}) {
   return img.encodePng(image);
 }
 
+/// Build a PNG of one bit per pixel, as a black and white scan is, holding black lines one pixel
+/// wide, one every 48 columns, on white.
+Uint8List _oneBitLines() {
+  final image = img.Image(width: 6144, height: 48, format: img.Format.uint1, numChannels: 1);
+  for (final pixel in image) {
+    pixel.r = pixel.x % 48 == 0 ? 0 : 1;
+  }
+
+  return img.encodePng(image);
+}
+
 /// Expect the top left corner of the JPEG [bytes] to be white.
 void _expectWhiteCorner(Uint8List bytes) {
   final corner = img.decodeJpg(bytes)!.getPixel(0, 0);
@@ -225,6 +236,39 @@ void main() {
           expect(row.reduce(math.max), greaterThan(245));
         });
       }
+    }
+  });
+
+  test('a grey picture of one channel stays grey, in the image and the thumbnail', () {
+    final image = img.Image(width: 16, height: 16, numChannels: 1);
+    for (final pixel in image) {
+      pixel.r = 80;
+    }
+
+    final encoded = _encode(img.encodePng(image))!;
+
+    for (final bytes in [encoded.imageBytes, encoded.thumbnailBytes]) {
+      final pixel = img.decodeJpg(bytes)!.getPixel(8, 8);
+      expect([pixel.r, pixel.g, pixel.b], everyElement(closeTo(80, 3)));
+    }
+  });
+
+  group('one bit per channel', () {
+    for (final MapEntry(key: kind, value: spec) in {
+      'on-set photo': OcptOwnedImageSpec.onSetPhoto,
+      'storyboard panel image': OcptOwnedImageSpec.storyboardPanelImage,
+      'floor plan underlay': OcptOwnedImageSpec.floorPlanUnderlay,
+    }.entries) {
+      test('thin lines are smoothed in a $kind, which stays black and white', () {
+        final image = img.decodeJpg(_encode(_oneBitLines(), spec: spec)!.imageBytes)!;
+
+        final row = [for (var x = 0; x < image.width; x++) image.getPixel(x, 8).r];
+        expect(image.width, spec.longSide);
+        expect(row.reduce(math.min), inInclusiveRange(90, 200));
+        expect(row.reduce(math.max), greaterThan(245));
+        final ground = image.getPixel(8, 8);
+        expect([ground.r, ground.g, ground.b], everyElement(greaterThan(245)));
+      });
     }
   });
 

@@ -54,9 +54,9 @@ class OcptEncodedImage extends Equatable {
 ///
 /// A picture the platform picker already reduced at capture (`alreadyReduced`) keeps its bytes when
 /// they are a JPEG at the right size, under the cap, and carry no rotation to bake in; any other
-/// picture is decoded, given true colours if it is indexed, rotated upright, laid on white where it
-/// is transparent, resized so its long side is at most [OcptOwnedImageSpec.longSide] and encoded as
-/// a JPEG. An image heavier than
+/// picture is decoded, given eight bits of true colour if it is indexed or has fewer, rotated
+/// upright, laid on white where it is transparent, resized so its long side is at most
+/// [OcptOwnedImageSpec.longSide] and encoded as a JPEG. An image heavier than
 /// [OcptOwnedImageSpec.maxBytes] loses quality, then pixels, until it fits. The thumbnail is made
 /// from that reduced image. What is written must be a JPEG: Linux and Windows display no HEIC, so
 /// whatever does not come out as one is refused.
@@ -104,7 +104,7 @@ OcptEncodedImage? ocptEncodeOwnedImage(
   final longSide = math.max(decoded.width, decoded.height);
   final isKept = alreadyReduced && ocptIsJpeg(source) && !isRotated && longSide <= spec.longSide;
 
-  final direct = _unindexed(decoded);
+  final direct = _eightBit(decoded);
   final upright = _onWhite(isRotated ? img.bakeOrientation(direct) : direct);
   final fitted = _underCap(upright, spec: spec, kept: isKept ? source : null);
   if (fitted == null) {
@@ -165,12 +165,20 @@ OcptEncodedImage? ocptEncodeOwnedImage(
   return null;
 }
 
-/// Get [image] with the colours of its pixels rather than their places in a palette, which cannot
-/// be mixed: resizing an indexed picture drops pixels, and its thin lines break up. A picture
-/// without a palette is returned as it is.
-img.Image _unindexed(img.Image image) => image.hasPalette
-    ? image.convert(format: img.Format.uint8, numChannels: image.numChannels)
-    : image;
+/// Get [image] with eight bits for each channel of each of its pixels, and three colour channels
+/// where it has one grey one, which a JPEG would take for red alone. A picture with a palette holds
+/// places in it, which cannot be mixed, and one with fewer bits has no grey between its values:
+/// resizing either drops the thin lines or breaks them up. Any other picture is returned as it is.
+img.Image _eightBit(img.Image image) {
+  if (!image.hasPalette && image.bitsPerChannel >= 8 && image.numChannels > 1) {
+    return image;
+  }
+
+  return image.convert(
+    format: img.Format.uint8,
+    numChannels: image.numChannels == 1 ? 3 : image.numChannels,
+  );
+}
 
 /// Get [image] as it looks on a white page: a JPEG holds no transparency, and what hides under a
 /// transparent pixel, often black, must neither show nor bleed into its neighbours when resized.
