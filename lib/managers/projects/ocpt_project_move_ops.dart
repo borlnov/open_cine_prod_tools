@@ -178,11 +178,13 @@ abstract final class OcptProjectMoveOps {
     }
 
     await deleteFileAndWalCompanions(oldPath, logger: logger);
-    await deleteFolders([
-      for (final folder in ownedFolders)
-        if (!p.equals(p.dirname(oldPath), p.dirname(newFilePath)))
-          ocptAssetLocalPathOf(oldPath, folder),
-    ], logger: logger);
+    if (!p.equals(p.dirname(oldPath), p.dirname(newFilePath))) {
+      await deleteOwnedAssetFolders(
+        projectFilePath: oldPath,
+        folders: ownedFolders,
+        logger: logger,
+      );
+    }
     await moveRelaySidecarIfPresent(oldPath: oldPath, newPath: newFilePath, logger: logger);
 
     await propertiesManager.updateRecentProjectPath(oldPath: oldPath, newPath: newFilePath);
@@ -200,10 +202,7 @@ abstract final class OcptProjectMoveOps {
   static Future<List<String>> ownedAssetFoldersOf(OcptProjectDatabase database) async {
     final rows = await database.select(database.ocptAssetsTable).get();
 
-    return {
-      for (final row in rows)
-        if (ocptIsOwnedAssetPath(row.path)) p.posix.dirname(row.path),
-    }.toList();
+    return {for (final row in rows) ?ocptOwnedAssetFolderOfPath(row.path)}.toList();
   }
 
   /// Copy each of [folders] (relative to the project file) from beside [oldPath] to beside
@@ -221,12 +220,16 @@ abstract final class OcptProjectMoveOps {
     }
 
     for (final folder in folders) {
-      final source = Directory(ocptAssetLocalPathOf(oldPath, folder));
+      final sourcePath = ocptOwnedAssetFolderLocalPathOf(oldPath, folder);
+      final targetPath = ocptOwnedAssetFolderLocalPathOf(newPath, folder);
+      if (sourcePath == null || targetPath == null) {
+        continue;
+      }
+      final source = Directory(sourcePath);
       if (!source.existsSync()) {
         continue;
       }
 
-      final targetPath = ocptAssetLocalPathOf(newPath, folder);
       copied.add(targetPath);
       await Directory(targetPath).create(recursive: true);
       await for (final entity in source.list(recursive: true, followLinks: false)) {
@@ -240,6 +243,16 @@ abstract final class OcptProjectMoveOps {
       }
     }
   }
+
+  /// Delete the folders of owned files [folders] (relative to the project file) beside
+  /// [projectFilePath]. Anything that is not one of them is left alone, whatever the caller asks.
+  static Future<void> deleteOwnedAssetFolders({
+    required String projectFilePath,
+    required List<String> folders,
+    required LogsHelper logger,
+  }) => deleteFolders([
+    for (final folder in folders) ?ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder),
+  ], logger: logger);
 
   /// Delete each of [folders] and what they hold, logging rather than throwing on failure.
   static Future<void> deleteFolders(List<String> folders, {required LogsHelper logger}) async {

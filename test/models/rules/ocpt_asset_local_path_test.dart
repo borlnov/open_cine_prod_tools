@@ -39,6 +39,86 @@ void main() {
     });
   });
 
+  group('what names a file the app owns', () {
+    final project = p.join(p.separator, 'work', 'movie.ocpt');
+    const valid = [
+      'assets/abc/0123456789abcdef.jpg',
+      r'assets\abc\0123456789abcdef.jpg',
+      'assets/abc/0123456789abcdef.thumb.jpg',
+      'assets/5f0c6a0e-9b1d-4c3a-8f57-0d2a1b3c4d5e/0123456789abcdef.jpg',
+      'assets/console/nulle.jpg',
+    ];
+    const hostile = [
+      '',
+      '.',
+      '..',
+      'x.jpg',
+      'assets/x.jpg',
+      '../secret.txt',
+      '../other/x.jpg',
+      '../.config/autostart/evil.desktop',
+      'assets/../x.jpg',
+      r'assets\..\x.jpg',
+      'assets/./x.jpg',
+      'assets/abc/../x.jpg',
+      'assets/abc/def/x.jpg',
+      'assets//x.jpg',
+      'assets/abc/',
+      'assets/abc/.jpg',
+      'assets/abc/x.txt',
+      'assets/abc/x.jpg.',
+      'assets/abc/x.jpg ',
+      'assets/abc./x.jpg',
+      'assets/abc /x.jpg',
+      'assets/a:b/x.jpg',
+      'assets/abc/x:y.jpg',
+      'assets/a*b/x.jpg',
+      'assets/a\nb/x.jpg',
+      'assets/a\u0000b/x.jpg',
+      'assets/CON/x.jpg',
+      'assets/abc/nul.jpg',
+      'Assets/abc/x.jpg',
+      'other/abc/x.jpg',
+      './assets/abc/x.jpg',
+      'C:assets/abc/x.jpg',
+    ];
+
+    for (final path in valid) {
+      test('${Uri.encodeFull(path)} is owned and resolves beside the project', () {
+        expect(ocptIsOwnedAssetPath(path), isTrue);
+        expect(
+          p.isWithin(p.join(p.separator, 'work', 'assets'), ocptAssetLocalPathOf(project, path)),
+          isTrue,
+        );
+      });
+    }
+
+    for (final path in hostile) {
+      test('"${Uri.encodeFull(path)}" is not owned and resolves to no file', () {
+        expect(ocptIsOwnedAssetPath(path), isFalse);
+        expect(ocptAssetLocalPathOf(project, path), '');
+        expect(ocptOwnedAssetFolderOfPath(path), isNull);
+      });
+    }
+
+    test('only a plain id names a folder', () {
+      expect(ocptOwnedAssetFolderOfId('asset-1'), 'assets/asset-1');
+      for (final id in ['', '.', '..', '../../../out', 'a/b', r'a\b', 'a:b', 'a.', 'a ', 'com1']) {
+        expect(ocptOwnedAssetFolderOfId(id), isNull, reason: id);
+      }
+    });
+
+    test('only a folder of the assets one is resolved for a deletion', () {
+      expect(
+        ocptOwnedAssetFolderLocalPathOf(project, 'assets/abc'),
+        p.join(p.separator, 'work', 'assets', 'abc'),
+      );
+      for (final folder in ['.', '..', 'assets', 'assets/..', 'assets/a/b', '../other']) {
+        expect(ocptOwnedAssetFolderLocalPathOf(project, folder), isNull, reason: folder);
+      }
+    });
+  });
+
   group('ocptOwnedImageRelativePath', () {
     test('names the file after the asset and the short digest', () {
       final digest = 'a' * 64;

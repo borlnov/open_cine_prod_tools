@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
 import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
@@ -15,7 +15,6 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_owned_asset_files.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
@@ -462,13 +461,13 @@ class OcptAssetTransferService extends AbsOcptService {
       return true;
     }
 
-    final file = File(ocptAssetLocalPathOf(projectFilePath, relativePath));
-    if (!file.existsSync()) {
+    final bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
+    if (bytes == null) {
       return true;
     }
 
     var isSettled = true;
-    final put = await storage.putBlob(digest, await file.readAsBytes());
+    final put = await storage.putBlob(digest, bytes);
     switch (put.status) {
       case OcptBlobStatus.ok:
         await OcptAssetTransferOps.recordOnRelay(database, digest, _now());
@@ -558,7 +557,7 @@ class OcptAssetTransferService extends AbsOcptService {
   Future<Uint8List?> _readCopy(String relativePath) async {
     Uint8List? bytes;
     try {
-      bytes = await File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes();
+      bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
     } on FileSystemException catch (error) {
       logger.w('A file could not be read: ${error.runtimeType}');
     }
@@ -729,7 +728,7 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// Tell whether the file at [relativePath] is on this device.
   bool _exists(String relativePath) =>
-      File(ocptAssetLocalPathOf(projectFilePath, relativePath)).existsSync();
+      store.holds(projectFilePath: projectFilePath, relativePath: relativePath);
 
   /// Announce on [changes], once the burst that is going on has paused.
   void _signalChange() {

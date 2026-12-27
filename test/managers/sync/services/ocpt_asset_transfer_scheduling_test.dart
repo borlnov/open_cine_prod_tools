@@ -9,7 +9,6 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
 import 'ocpt_asset_transfer_test_doubles.dart';
@@ -197,7 +196,9 @@ void main() {
     final second = TestPhoto('a2', 'cuff');
     final service = serviceOf();
     // The second asset's folder cannot be made: a file stands where it goes.
-    await device.writeFile('assets/a2', [0]);
+    File('${device.directory.path}/assets/a2')
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([0]);
     hold(first);
     await device.addPhoto(first, withFiles: false, kind: kind);
     await device.addPhoto(second, withFiles: false, kind: kind);
@@ -205,7 +206,7 @@ void main() {
     expect(device.has(first.imagePath), isTrue);
     expect(device.has(second.imagePath), isFalse);
 
-    File(ocptAssetLocalPathOf(device.projectFilePath, 'assets/a2')).deleteSync();
+    File('${device.directory.path}/assets/a2').deleteSync();
     await service.requestImage('a2');
 
     expect(device.has(second.imagePath), isTrue);

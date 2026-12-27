@@ -9,8 +9,39 @@ import 'package:crypto/crypto.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 
-/// Run the tests of what [OcptOwnedImageStore] leaves behind when it cannot write.
+/// Run the tests of what [OcptOwnedImageStore] leaves behind when it cannot write, and of the paths
+/// it refuses.
 void main() {
+  test('a path naming no owned file is neither written nor read', () async {
+    final directory = await Directory.systemTemp.createTemp('ocpt_owned_image_store_');
+    addTearDown(() => directory.delete(recursive: true));
+    final project = '${directory.path}/a/movie.ocpt';
+    await Directory('${directory.path}/a').create();
+    final secret = File('${directory.path}/secret.txt')..writeAsStringSync('mine');
+    final bytes = Uint8List.fromList([1, 2, 3]);
+    const store = OcptOwnedImageStore();
+
+    for (final path in ['../climbing.jpg', '${directory.path}/absolute.jpg', 'x.jpg']) {
+      expect(
+        await store.writeDownloaded(
+          projectFilePath: project,
+          relativePath: path,
+          bytes: bytes,
+          digest: sha256.convert(bytes).toString(),
+        ),
+        isFalse,
+      );
+    }
+    for (final path in ['../secret.txt', secret.path]) {
+      expect(store.holds(projectFilePath: project, relativePath: path), isFalse);
+      expect(await store.read(projectFilePath: project, relativePath: path), isNull);
+    }
+
+    expect(directory.listSync(recursive: true).whereType<File>().map((file) => file.path), [
+      secret.path,
+    ]);
+  });
+
   test('a write that fails leaves no half-written file', () async {
     final directory = await Directory.systemTemp.createTemp('ocpt_owned_image_store_');
     addTearDown(() => directory.delete(recursive: true));

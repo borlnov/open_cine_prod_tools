@@ -121,7 +121,8 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
             .get();
 
     for (final row in rows) {
-      if (row.path.isEmpty || ocptIsOwnedAssetPath(row.path)) {
+      // A row whose id names no folder of its own has nowhere to be copied to.
+      if (!ocptIsReferencedAssetPath(row.path) || ocptOwnedAssetFolderOfId(row.id) == null) {
         continue;
       }
       if (!isStillOpen()) {
@@ -176,10 +177,12 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
     required String assetId,
     required String projectFilePath,
   }) async {
-    final folder = Directory(
-      ocptAssetLocalPathOf(projectFilePath, '$ocptOwnedAssetsFolderName/$assetId'),
-    );
-    if (!folder.existsSync()) {
+    final relativeFolder = ocptOwnedAssetFolderOfId(assetId);
+    final folderPath = relativeFolder == null
+        ? null
+        : ocptOwnedAssetFolderLocalPathOf(projectFilePath, relativeFolder);
+    final folder = folderPath == null ? null : Directory(folderPath);
+    if (folder == null || !folder.existsSync()) {
       return null;
     }
 
@@ -190,22 +193,22 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
           p.basename(entry.path),
     ]..sort();
     for (final name in names) {
-      final path = '$ocptOwnedAssetsFolderName/$assetId/$name';
-      final image = File(ocptAssetLocalPathOf(projectFilePath, path));
-      final thumbnail = File(
-        ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(path)),
+      final path = '$relativeFolder/$name';
+      final thumbnailBytes = await store.read(
+        projectFilePath: projectFilePath,
+        relativePath: ocptOwnedImageThumbnailPathOf(path),
       );
-      if (!thumbnail.existsSync()) {
+      final imageBytes = await store.read(projectFilePath: projectFilePath, relativePath: path);
+      if (thumbnailBytes == null || imageBytes == null) {
         continue;
       }
 
-      final imageBytes = await image.readAsBytes();
       final contentDigest = sha256.convert(imageBytes).toString();
       if (ocptOwnedImageRelativePath(assetId: assetId, contentDigest: contentDigest) == path) {
         return (
           path: path,
           contentDigest: contentDigest,
-          thumbnailDigest: sha256.convert(await thumbnail.readAsBytes()).toString(),
+          thumbnailDigest: sha256.convert(thumbnailBytes).toString(),
           byteLength: imageBytes.length,
         );
       }
@@ -260,9 +263,9 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
 
   /// Tell whether the file at [relativePath] beside the project hashes to [digest].
   Future<bool> _holds(String projectFilePath, String relativePath, String digest) async {
-    final bytes = await File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes();
+    final bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
 
-    return sha256.convert(bytes).toString() == digest;
+    return bytes != null && sha256.convert(bytes).toString() == digest;
   }
 
   /// Point the row [read] at [copy] and answer whether it was written: not when it was removed or

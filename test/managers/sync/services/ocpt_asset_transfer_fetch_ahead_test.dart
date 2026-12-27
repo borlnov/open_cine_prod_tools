@@ -7,7 +7,6 @@ import 'dart:io';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
 import 'ocpt_asset_transfer_test_doubles.dart';
@@ -171,7 +170,7 @@ void main() {
     final photos = [for (var i = 0; i < 9; i++) TestPhoto('a$i', 'photo $i')];
     await share(photos, kind: OcptAssetKind.storyboardPanelImage);
     // A file where the folder of the first asset goes: nothing can be written under it.
-    File(ocptAssetLocalPathOf(device.projectFilePath, 'assets/a0'))
+    File('${device.directory.path}/assets/a0')
       ..createSync(recursive: true)
       ..writeAsStringSync('');
     final service = serviceOf(device)..start();

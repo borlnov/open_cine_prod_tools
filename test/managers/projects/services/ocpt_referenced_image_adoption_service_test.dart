@@ -135,6 +135,20 @@ void main() {
 
   File ownedFile(String path) => File(ocptAssetLocalPathOf(projectFilePath, path));
 
+  test('a row whose id climbs out of the assets folder is left alone', () async {
+    projectFilePath = p.join(tempDir.path, 'a', 'b', 'movie.ocpt');
+    Directory(p.join(tempDir.path, 'a', 'b', 'assets')).createSync(recursive: true);
+    final path = original('panel.jpg');
+    await insertAsset('../../../out', path);
+    await insertAsset('z-good', path);
+
+    final ids = await adopt(buildService());
+
+    expect(ids, ['z-good']);
+    expect(Directory(p.join(tempDir.path, 'out')).existsSync(), isFalse);
+    expect((await asset('../../../out')).path, path);
+  });
+
   test('a panel image and an underlay are copied into the rows that named them', () async {
     final panel = original('panel 1.jpg');
     final plan = original('plan.jpg', width: 80);

@@ -105,6 +105,13 @@ class TestDevice {
   static Future<TestDevice> create() async {
     final directory = await Directory.systemTemp.createTemp('ocpt_asset_transfer_');
 
+    return createIn(directory);
+  }
+
+  /// Create a device whose project file is in [directory].
+  static Future<TestDevice> createIn(Directory directory) async {
+    await directory.create(recursive: true);
+
     return TestDevice._(directory, OcptProjectDatabase(File('${directory.path}/movie.ocpt')));
   }
 
