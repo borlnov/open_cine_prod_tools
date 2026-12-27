@@ -11,6 +11,7 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
@@ -135,6 +136,21 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// How many of the next sends fail as a connection cut does.
   int cutPuts = 0;
 
+  /// How long a fetch takes to answer.
+  Duration latency = Duration.zero;
+
+  /// While set, a fetch waits for it to complete before it answers.
+  Completer<void>? getGate;
+
+  /// How many fetches are waiting to answer.
+  int runningGets = 0;
+
+  /// The most fetches that ever waited to answer at once.
+  int peakGets = 0;
+
+  /// How many bytes were handed out.
+  int bytesSent = 0;
+
   /// While set, a send waits for it to complete before it answers.
   Completer<void>? putGate;
 
@@ -147,6 +163,9 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// What announces new work.
   // ignore: close_sinks, a test double that lives as long as its test
   final StreamController<void> pings = StreamController<void>.broadcast();
+
+  /// Get how many fetches were asked.
+  int get getCount => log.where((line) => line.startsWith('get:')).length;
 
   /// Emit a ping each time the test asks for one.
   @override
@@ -209,11 +228,18 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   @override
   Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async {
     log.add('get:$blobId');
+    runningGets++;
+    peakGets = runningGets > peakGets ? runningGets : peakGets;
+    await Future<void>.delayed(latency);
+    await getGate?.future;
+    runningGets--;
     final refusal = _refusal();
     if (refusal != null) {
       return ResultWithStatus(status: refusal);
     }
     final bytes = corrupted[blobId] ?? blobs[blobId];
+
+    bytesSent += bytes?.length ?? 0;
 
     return bytes == null
         ? const ResultWithStatus(status: OcptBlobStatus.unknownBlob)
@@ -267,5 +293,31 @@ Future<void> eventually(
       throw StateError('the condition never held');
     }
     await Future<void>.delayed(const Duration(milliseconds: 20));
+  }
+}
+
+/// A store whose downloads cannot be written while [isFull], as on a full disk.
+class FullDiskStore extends OcptOwnedImageStore {
+  /// Whether nothing more can be written.
+  bool isFull = true;
+
+  /// Fail as a full disk does, or write the file.
+  @override
+  Future<bool> writeDownloaded({
+    required String projectFilePath,
+    required String relativePath,
+    required Uint8List bytes,
+    required String digest,
+  }) {
+    if (isFull) {
+      return Future.error(const FileSystemException('No space left on device'));
+    }
+
+    return super.writeDownloaded(
+      projectFilePath: projectFilePath,
+      relativePath: relativePath,
+      bytes: bytes,
+      digest: digest,
+    );
   }
 }

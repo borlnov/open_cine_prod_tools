@@ -970,14 +970,26 @@ service when it is given the project file path, and stops it with them.
   same for a group (the copies of a referenced-image adoption): every thumbnail, one push, every
   image.
 - **On receive** — the table of assets is watched: every thumbnail whose file is missing is
-  fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
-  2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).
-  The image of every storyboard panel and floor plan underlay is fetched too, after the
+  fetched. The image of every storyboard panel and floor plan underlay is fetched too, after the
   thumbnails (`ocptIsAssetFetchedAhead`). The images of the continuity photos are fetched ahead for
-  the assets the mode names (`prefetchAssets`: the photos of the day's sequences) and on demand
-  (`requestAssetImage`: opening the viewer); an image asked for is wanted again at each ping. A file
-  that cannot be written (a full disk) is logged and tried again by the next pass, the other files
-  still arriving. Two assets holding one picture share its digest and each get their file.
+  the assets the mode names (`prefetchAssets`: the photos of the day's sequences; naming the same
+  ones again asks for nothing) and on demand (`requestAssetImage`: opening the viewer). Two assets
+  holding one picture share its digest: the second copies the file of the first.
+- **When each file is asked for** (`OcptAssetFetchQueue`) — the missing files are read one reading
+  at a time, one more queued behind it, and fetched four at once at most: thumbnails, then the
+  images named or asked for, then the images fetched ahead. An explicit request does not wait. A
+  file is left alone for one of three reasons:
+  - *the relay does not hold it* (`unknownBlob`): tried again after 2, 5 and 15 s, then only once
+    the relay lists it. A ping of new work (a stored blob pings the relay's subscribers) makes the
+    service call `listBlobs`, at most every 3 s and with the last ping answered, when something is
+    missing, and only what is listed is asked for;
+  - *the relay cannot be reached*: nothing is fetched for 2, 5, 15, 30 s then every minute, after
+    which one file is tried and the rest follows if it arrives. A listing ends the wait;
+  - *a file cannot be written* (a full disk): the same, after 30 s, 1, 2, 5 then every 10 minutes,
+    and only a written file ends it. The half-written `.part` file is removed.
+
+  What the relay hands out and is not kept (a wrong digest, a refusal) is asked for again at the
+  next connection.
 - **On connection** — the transfers run `catchUp` each time the session reaches "in sync" after
   not being so, and again at the first in-sync status after a return to the foreground (the
   manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
@@ -985,7 +997,8 @@ service when it is given the project file path, and stops it with them.
   catch-up share one guard by digest, which a failed upload frees for the next pass; whoever was
   waiting for an upload that could not reach the relay sends the file once more itself). The relay's
   `listBlobs` says which files it lacks, which are uploaded (thumbnails first, by any device that
-  holds them), and what is wanted and missing here is fetched. A listing
+  holds them), and what is wanted and missing here is fetched, a file the relay was known to lack
+  waiting for the listing to hold it. A listing
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
   next catch-up.
 
