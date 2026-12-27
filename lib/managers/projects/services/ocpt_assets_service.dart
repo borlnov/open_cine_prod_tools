@@ -17,11 +17,11 @@ import 'package:uuid/uuid.dart';
 ///
 /// {@macro open_cine_prod_tools.tombstones}
 ///
-/// **No byte of a referenced file is ever read, copied or written here**, by this service or by
-/// any of its callers: see `docs/adr/0013-binary-assets-referenced-by-path.md` and
-/// `OcptAssetsTable`'s own doc comment. For such a file the app stores the path and nothing else,
-/// and a path that resolves to nothing later is a normal state the UI reports rather than an
-/// error.
+/// **No byte of a file is ever read, copied or written here.** A caller that owns the file (a
+/// continuity photo, a storyboard image, a floor plan underlay) writes it itself before asking for
+/// the row, see `docs/adr/0013-binary-assets-referenced-by-path.md` and `OcptAssetsTable`'s own
+/// doc comment. A path that resolves to nothing later is a normal state the UI reports rather than
+/// an error.
 ///
 /// It exists because **four different owners reference files the same way** and only one of them
 /// used to: the row is the same row whether a person, a location or an element owns it, and the

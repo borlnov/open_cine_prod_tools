@@ -242,7 +242,7 @@ class OcptStoryboardPdfService extends AbsOcptService {
     return pdfDocument.save();
   }
 
-  /// Read every referenced panel image once, ahead of building the page widgets — a `pw.Document`
+  /// Read every panel image once, ahead of building the page widgets — a `pw.Document`
   /// is built synchronously, so every file this render touches is read up front rather than from
   /// inside a widget's own `build`.
   ///

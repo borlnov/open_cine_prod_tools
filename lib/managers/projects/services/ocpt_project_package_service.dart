@@ -46,7 +46,8 @@ import 'package:sqlite3/sqlite3.dart';
 /// - the database itself, at whatever schema version it is in;
 /// - every referenced file that still exists, copied into the archive, its row rewritten to point
 ///   inside the package (a path travelling verbatim would leak the exporter's home directory
-///   layout, and would resolve to nothing anyway);
+///   layout, and would resolve to nothing anyway). A file the app owns travels at its relative
+///   path, its row left alone;
 /// - a referenced file that is **gone** does not travel: it is reported before the write
 ///   ([scanAssets]) and recorded in the manifest for the import to report again, and its row keeps
 ///   the path it always had, since a report has to be able to name what is missing;
@@ -737,9 +738,9 @@ class OcptProjectPackageService extends AbsOcptService {
   /// A row whose file is gone is left exactly as it was: the import has to be able to report *which
   /// file* is missing, and the row is drawn as a dangling reference on either machine anyway.
   ///
-  /// A file the app owns (a relative path: an on-set photo) travels at **that same relative path**
-  /// and its row is left alone, with its thumbnail beside it when there is one: the import unpacks
-  /// both next to the project file, where the row already points.
+  /// A file the app owns (a relative path, such as an on-set photo or a storyboard image) travels
+  /// at **that same relative path** and its row is left alone, with its thumbnail beside it when
+  /// there is one: the import unpacks both next to the project file, where the row already points.
   void _planAndRewriteAssets(
     Database staged, {
     required String projectFilePath,

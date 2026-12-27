@@ -13,15 +13,15 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_scenes_table.da
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_shots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
 
-/// A binary file the resources mode refers to — a headshot, a scouting photo, a signed release —
-/// **by path, never by embedding it**: see `docs/adr/0013-binary-assets-referenced-by-path.md` for
-/// the full argument. No byte of an image or a document ever enters the `.ocpt`; the app only reads
-/// [path] to draw a thumbnail, and never copies, moves or writes the file it names.
+/// A binary file a project refers to — a headshot, a scouting photo, a signed release, a
+/// storyboard image — **by path, never by embedding it**: see
+/// `docs/adr/0013-binary-assets-referenced-by-path.md` for the full argument. No byte of an image
+/// or a document ever enters the `.ocpt`.
 ///
-/// [path] is an **absolute path on the machine that recorded it**. A `.ocpt` opened on another
-/// machine, or after the referenced file was moved, resolves nothing — that is a normal state, not
-/// an error, and the UI shows the reference with a "file not found" marker rather than treating the
-/// absence as a failure to report.
+/// Most rows are **references**: [path] is an absolute path on the machine that recorded it, to a
+/// file of the user's that the app never moves or writes. Other rows name a file the app owns, see
+/// below. Either way a path may resolve to nothing on a given machine — that is a normal state,
+/// not an error, and the UI says so rather than treating the absence as a failure to report.
 ///
 /// Exactly one of [personId], [locationId], [elementId] or [budgetEntryId] is set, naming this
 /// asset's subject; which one tells a reader what kind of thumbnail to attempt alongside [kind].
@@ -71,11 +71,10 @@ class OcptAssetsTable extends Table {
   /// Get what subject this asset illustrates or documents.
   TextColumn get kind => text().map(const OcptAssetKindConverter())();
 
-  /// Get the absolute path of the referenced file on the machine that recorded it. See the class
-  /// doc
-  /// comment: nothing outside the service that resolves an asset may read this column directly, or
-  /// the day the app stops storing bytes this way, every call site would have to change instead of
-  /// just that service.
+  /// Get the path of the file: absolute for a referenced file, relative to the project file for a
+  /// file the app owns. See the class doc comment: nothing outside the service that resolves an
+  /// asset may read this column directly, or the day the app stops storing bytes this way, every
+  /// call site would have to change instead of just that service.
   TextColumn get path => text()();
 
   /// Get a user-facing label for this asset, free text.
@@ -144,14 +143,14 @@ class OcptAssetsTable extends Table {
   /// Get the topic this on-set photo is listed under, or null on any other kind.
   TextColumn get topic => text().nullable().map(const OcptOnSetTopicConverter())();
 
-  /// Get the SHA-256 of the image file of an on-set photo, as lowercase hex, or null on any other
-  /// kind. It names the file's bytes, whichever device holds them.
+  /// Get the SHA-256 of the image file of a file the app owns, as lowercase hex, or null on a
+  /// referenced file. It names the file's bytes, whichever device holds them.
   TextColumn get contentDigest => text().nullable()();
 
-  /// Get the SHA-256 of the thumbnail file of an on-set photo, as lowercase hex, or null.
+  /// Get the SHA-256 of the thumbnail file of a file the app owns, as lowercase hex, or null.
   TextColumn get thumbnailDigest => text().nullable()();
 
-  /// Get the size in bytes of the image file of an on-set photo, or null.
+  /// Get the size in bytes of the image file of a file the app owns, or null.
   IntColumn get byteLength => integer().nullable()();
 
   /// {@macro drift.Table.primaryKey}

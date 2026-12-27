@@ -18,8 +18,8 @@ class OcptPackagedAsset extends Equatable {
   /// tries this path. It is what lets a report say *which* file a row used to name.
   final String originalPath;
 
-  /// Whether this is a file the app owns beside the project (an on-set photo or its thumbnail),
-  /// whose row keeps the path **relative to the project file** and so is not rewired on import:
+  /// Whether this is a file the app owns beside the project (an image or its thumbnail), whose row
+  /// keeps the path **relative to the project file** and so is not rewired on import:
   /// its entry lands at that very path next to the unpacked `.ocpt`.
   final bool isOwned;
 

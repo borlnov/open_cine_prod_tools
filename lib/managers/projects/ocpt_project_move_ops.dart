@@ -61,10 +61,10 @@ abstract final class OcptProjectMoveOps {
   /// it against the freshly moved database afterwards, mirroring
   /// `OcptWorkspaceBloc._startSyncSessionIfPaired`'s own start path.
   ///
-  /// The files the app owns beside the project (the on-set photos and their thumbnails, under
+  /// The files the app owns beside the project (images and their thumbnails, under
   /// `assets/<assetId>/`) travel with it: each asset folder a row of the copy names is copied
   /// beside the new file before anything is swapped, so a failure leaves the original and its
-  /// photos as they were, and the folders beside the old file are deleted once the move has
+  /// images as they were, and the folders beside the old file are deleted once the move has
   /// succeeded. Only the folders of this project's own rows move, since another project may sit in
   /// the same directory.
   ///
