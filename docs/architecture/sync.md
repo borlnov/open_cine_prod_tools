@@ -831,15 +831,16 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 ## The relay server
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
-holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
-an assigned per-project sequence, its snapshots, its blobs, and the record of the blobs deleted. `OcptRelayServer` is a `shelf` handler
-over it with ten routes — five for the log and the live socket, five for blobs (below):
-`POST/GET …/changesets` (append returns the assigned sequence; read is since a required
-`?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the `…/events` WebSocket,
-which is bidirectional: it pings a project's subscribers whenever a replica appends, and rebroadcasts
-any *other* frame a subscriber sends — a peer's opaque presence payload — to that project's other
-subscribers, never to the sender. It moves opaque bytes and never decodes a payload — **if a reviewer
-finds a table name or a domain type in this package, the design has drifted.**
+holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by an
+assigned per-project sequence, its snapshots, its blobs, and the record of the blobs deleted.
+`OcptRelayServer` is a `shelf` handler over it with ten routes — five for the log and the live
+socket, five for blobs (below): `POST/GET …/changesets` (append returns the assigned sequence; read
+is since a required `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the
+`…/events` WebSocket, which is bidirectional: it pings a project's subscribers whenever a replica
+appends, and rebroadcasts any *other* frame a subscriber sends — a peer's opaque presence payload —
+to that project's other subscribers, never to the sender. It moves opaque bytes and never decodes a
+payload — **if a reviewer finds a table name or a domain type in this package, the design has
+drifted.**
 
 **Blobs are opaque bytes under a content-derived id.** `blobs(projectId, blobId, bytes)` holds a
 file the app wants to share without carrying it through the changeset log (a photo, today — the

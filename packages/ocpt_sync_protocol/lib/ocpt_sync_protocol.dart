@@ -4,7 +4,8 @@
 
 /// The domain-blind sync wire format shared by the app and the relay
 /// (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`): changeset envelopes,
-/// snapshot descriptors, blob ids and blob deletions, sequence numbers, the Lamport ordering rule, and error shapes.
+/// snapshot descriptors, blob ids and blob deletions, sequence numbers, the Lamport ordering rule,
+/// and error shapes.
 ///
 /// This library contains no table name and no domain type — see each file's own doc comment for
 /// what that means for it. It has no Flutter dependency and no I/O of its own.

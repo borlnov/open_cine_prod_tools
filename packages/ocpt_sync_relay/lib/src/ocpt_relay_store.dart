@@ -297,25 +297,6 @@ class OcptRelayStore {
     ];
   }
 
-  /// Delete the blob [deletion] names, held or not, and record [deletion], in one transaction.
-  void _recordDeletion(String projectId, OcptBlobDeletion deletion) {
-    _db.execute('BEGIN');
-    try {
-      _db.execute('DELETE FROM blobs WHERE projectId = ? AND blobId = ?', [
-        projectId,
-        deletion.blobId,
-      ]);
-      _db.execute(
-        'INSERT INTO blob_deletions (projectId, deletionId, blobId, deletedAt) VALUES (?, ?, ?, ?)',
-        [projectId, deletion.deletionId, deletion.blobId, DateTime.now().toUtc().toIso8601String()],
-      );
-      _db.execute('COMMIT');
-    } catch (_) {
-      _db.execute('ROLLBACK');
-      rethrow;
-    }
-  }
-
   /// Get the total size, in bytes, of the blobs [projectId] holds.
   int blobBytesUsed(String projectId) {
     final rows = _db.select(
@@ -373,6 +354,25 @@ class OcptRelayStore {
       'pullCursor = excluded.pullCursor',
       [upstream, projectId, push.value, pull.value],
     );
+  }
+
+  /// Delete the blob [deletion] names, held or not, and record [deletion], in one transaction.
+  void _recordDeletion(String projectId, OcptBlobDeletion deletion) {
+    _db.execute('BEGIN');
+    try {
+      _db.execute('DELETE FROM blobs WHERE projectId = ? AND blobId = ?', [
+        projectId,
+        deletion.blobId,
+      ]);
+      _db.execute(
+        'INSERT INTO blob_deletions (projectId, deletionId, blobId, deletedAt) VALUES (?, ?, ?, ?)',
+        [projectId, deletion.deletionId, deletion.blobId, DateTime.now().toUtc().toIso8601String()],
+      );
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
   }
 
   /// Get the highest sequence number already stored for [projectId], or [OcptSequenceNumber.zero]
