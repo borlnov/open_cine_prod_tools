@@ -991,22 +991,34 @@ the persistence, the project versions, the sync-ready data model and the read-on
   the version payload, its digest, `applyPayload` and `hydratePreview` like the others, the subject
   and the digests are `ignored` by the conflict policy, and a folded sequence or a merged role
   re-points them. Only the rows travel in a version, never the files.
-  **A storyboard image or an underlay may still be a reference**, on a row made before the app kept
-  its own copy. `OcptReferencedImageAdoptionService` turns such rows into owned ones, on any device
-  that may: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones
-  its name stands for, with its thumbnail), else from the original when this device has it, else the
-  row is left alone. In a project paired to a relay (a `sync_pairings` row), the original is read
-  only when the `path` stamp of `row_field_versions` is this device's own, when the path has no
-  stamp, or when the file lies inside the project's folder, both resolved: what is read is sent to
-  everyone, and a row may name any file of this device. A new installation is a new device id. The
-  same row is updated in place (`path`, the two digests, `byteLength`, and
-  `label` with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move,
-  and the user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the
-  workspace opens a project (after its sync session started) and after a version restore, since a
-  restored row may name a path again: on a device without the original, the picture comes back from
-  `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first left).
-  Each picture is checked against the open project before and after it is reduced, and the row is
-  read again in the writing transaction, so that one removed or replaced meanwhile is not written.
+  **A row may still be a reference**, one made before the app kept its own copy. **Which address a
+  device may follow is one rule**, `OcptReferencedFileAccess` (`lib/managers/projects/services/`),
+  loaded once per read and asked before the disk is touched, since on Windows merely testing
+  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address
+  in a project paired to no relay, or when the `path` stamp of `row_field_versions` is this
+  device's own or absent; otherwise only a file that lies inside the project's folder, as written
+  and once both are resolved. Anything else is the empty path, a missing file. Every
+  `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy goes through it; a new
+  installation is a new device id.
+  `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
+  photos of people, locations and elements, boards and underlays reduced with a thumbnail,
+  documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`
+  (only those whose bytes are the ones their name stands for), else the file the address names
+  when this device may follow it and has it, else the row is left alone and tried again at the
+  next opening, as is one too big, of a type the project takes none of or unreadable. The same row
+  is updated in place (`path`, the digests, `byteLength`, and `label` with the original's name
+  when empty); `id`, `kind`, `addedAt` and `sortKey` do not move, and the user's file is only
+  read. The files are written first and the row after, in a transaction that checks it is not a
+  tombstone and still holds the same address; otherwise the files this run wrote are taken back.
+  `ocptAdoptReferencedFiles` runs it, never awaited, when the workspace opens a project (after its
+  sync session started) and after a version restore. Runs go one at a time (a second one waits,
+  then finds what the first left).
+  Each file is checked against the open project before and after it is read, and the row is read
+  again in the writing transaction, so that one removed or replaced meanwhile is not written.
+  **A version keeps the copies**: where it names a row by an absolute address and the row exists,
+  restoring or previewing it keeps the path, the digests and the size the row has
+  (`OcptProjectVersionsOwnedFilesOps`). A preview is also given the working copy's pairing and the
+  stamps of the asset paths, so that it follows the same addresses.
   The copies are announced to the other devices in groups, one group after another, and the open
   modes read again: at the end of the run and at most once every five seconds along it, so that a
   run over many pictures does not push them one by one. A preview does not stop it: it writes the
@@ -1071,20 +1083,22 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `OcptProjectVersionCodec`'s `payloadFormat` keeps, though the codec's own upgrade ladder was
   squashed away with the schema (ADR 0029).
   **Everything on this path works from a file path and never from an open database**, and nothing in
-  the service imports drift: one code path therefore serves a project open in a mode and a project
+  the service opens the project through drift: one code path therefore serves a project open in a mode and a project
   card on the home page, and a package built from an older file does not migrate it on the way out.
   The `.ocpt` inside is produced by **`VACUUM INTO`** from a **read-only** connection — one
   consistent file out of an open database, the WAL folded in, `user_version` preserved — so an
   export never writes the user's own file, not even to checkpoint it.
   A referenced file that is **gone** never blocks anything: `scanAssets` stats every live `assets`
-  row first, the caller asks through `OcptConfirmDialog` with the count and the labels, and
-  continuing records those rows in the manifest's `skippedAssets`, which the **import reports
-  again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
-  to an absolute path on import; a skipped one keeps the path it always had, so either end can name
-  what is missing. **A file the app owns travels at its relative path**: the image and its
-  thumbnail of an owned asset are added to the archive under the very path the row holds, the
-  manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
-  absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
+  row first (one this device may not follow counts as gone and is not asked of the disk; the copy
+  sent when sharing applies that rule whether or not the project is paired yet), the caller asks
+  through `OcptConfirmDialog` with the count and the labels, and continuing records those rows in
+  the manifest's `skippedAssets`, which the **import reports again** as the project lands. A
+  packaged row is rewritten to its entry inside the archive and back to an absolute path on
+  import; a skipped one keeps the path it always had, so either end can name what is missing. **A
+  file the app owns travels at its relative path**: the image and its thumbnail of an owned asset
+  are added to the archive under the very path the row holds, the manifest entry says `owned`, and
+  the import leaves the row alone instead of rewiring it onto an absolute path, since the files
+  land beside the unpacked `.ocpt` exactly where the row points.
   An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe
   for a file name, unless the parent the person picked is itself an empty folder of that name: it
   is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder
