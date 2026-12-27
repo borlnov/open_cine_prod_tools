@@ -978,8 +978,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `assets/<folder>/<name>.jpg`** (`ocptIsOwnedAssetPath`, either separator, no `.`, `..`, `:`,
   control character or name Windows reads otherwise); any other resolves to the empty path, a
   missing file. `OcptOwnedImageStore` refuses to read or write such a path, and a folder of owned
-  files is deleted only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
-  anything else.
+  files is deleted whole only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
+  anything else (a move deletes file by file, see below).
   `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
   it is transparent, resized and encoded. An image heavier than 2 MiB, which every relay accepts
@@ -1092,7 +1092,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   import created is deleted whole. The home page names the folder the project file landed in
   through a notice, carried over to the workspace by the app's root messenger.
   Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
-  file before anything is swapped, and removes the old ones once the move has succeeded. What
+  file before anything is swapped. Once the move has succeeded, each old file the destination now
+  holds a file of its own for is deleted, then the folders left empty, never recursively: a link, a
+  folder reached through one and a file both sides reach (a linked directory, a disk that ignores
+  the case) are left as they are. What
   already sits at the destination is not the move's: an owned file there with the same bytes is the
   same file (they are named after their content and written once) and is left as it is, a different
   one under the same name makes the move fail, and a failed move takes back only the files and

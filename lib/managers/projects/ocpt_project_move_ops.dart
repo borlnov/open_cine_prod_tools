@@ -68,9 +68,9 @@ abstract final class OcptProjectMoveOps {
   /// `assets/<assetId>/`) travel with it: each asset folder a row of the copy names is copied
   /// beside the new file before anything is swapped, so a failure leaves the original and its
   /// images as they were (a different file already sitting under one of their names is such a
-  /// failure, and is not replaced), and the folders beside the old file are deleted once the move
-  /// has succeeded. Only the folders of this project's own rows move, since another project may sit
-  /// in the same directory.
+  /// failure, and is not replaced). Once the move has succeeded, the old files that are now at the
+  /// destination are deleted one by one ([deleteMovedAssetFiles]). Only the folders of this
+  /// project's own rows move, since another project may sit in the same directory.
   ///
   /// The recent-projects entry the old path named is updated to the new one in place
   /// ([OcptPropertiesManager.updateRecentProjectPath]), and [newFilePath]'s own parent folder is
@@ -104,6 +104,7 @@ abstract final class OcptProjectMoveOps {
     final createdFiles = <String>[];
     final createdDirectories = <String>[];
     var ownedFolders = <String>[];
+    var movedFiles = <String>[];
     try {
       await createMissingDirectories(File(newFilePath).parent.path, created: createdDirectories);
 
@@ -129,7 +130,7 @@ abstract final class OcptProjectMoveOps {
           movedName = nameRead.value ?? movedName;
         }
         ownedFolders = await ownedAssetFoldersOf(newDatabase);
-        await copyOwnedAssetFolders(
+        movedFiles = await copyOwnedAssetFolders(
           oldPath: project.path,
           newPath: newFilePath,
           folders: ownedFolders,
@@ -186,13 +187,13 @@ abstract final class OcptProjectMoveOps {
     }
 
     await deleteFileAndWalCompanions(oldPath, logger: logger);
-    if (!p.equals(p.dirname(oldPath), p.dirname(newFilePath))) {
-      await deleteOwnedAssetFolders(
-        projectFilePath: oldPath,
-        folders: ownedFolders,
-        logger: logger,
-      );
-    }
+    await deleteMovedAssetFiles(
+      projectFilePath: oldPath,
+      newFilePath: newFilePath,
+      folders: ownedFolders,
+      files: movedFiles,
+      logger: logger,
+    );
     await moveRelaySidecarIfPresent(oldPath: oldPath, newPath: newFilePath, logger: logger);
 
     await propertiesManager.updateRecentProjectPath(oldPath: oldPath, newPath: newFilePath);
@@ -215,13 +216,16 @@ abstract final class OcptProjectMoveOps {
 
   /// Copy each of [folders] (relative to the project file) from beside [oldPath] to beside
   /// [newPath], listing in [createdFiles] and [createdDirectories] the absolute path of each file
-  /// and directory it created, so that a failure can take back those alone. Nothing is copied when
-  /// both files sit in the same directory, and a folder missing from the old side is a normal
-  /// state, not a failure.
+  /// and directory it created, so that a failure can take back those alone. A folder missing from
+  /// the old side is a normal state, not a failure, and a link inside a folder is not followed.
   ///
   /// A file already there with the same bytes is the same owned file and is left as it is. Anything
   /// else under its name throws a [FileSystemException]: it is not this move's to replace.
-  static Future<void> copyOwnedAssetFolders({
+  ///
+  /// Answer the old files the destination now holds a file of its own for, which a successful move
+  /// may delete: one reached from both sides, through a link or a disk that ignores the case, is a
+  /// single file and is not listed.
+  static Future<List<String>> copyOwnedAssetFolders({
     required String oldPath,
     required String newPath,
     required List<String> folders,
@@ -229,41 +233,127 @@ abstract final class OcptProjectMoveOps {
     required List<String> createdDirectories,
   }) async {
     if (p.equals(p.dirname(oldPath), p.dirname(newPath))) {
-      return;
+      return const [];
     }
 
+    // Every source is listed before anything is written, since the destination may sit inside one
+    // of the folders, where the new project file and its companions are not owned files.
+    final copies = <(String, String)>[];
     for (final folder in folders) {
       final sourcePath = ocptOwnedAssetFolderLocalPathOf(oldPath, folder);
       final targetPath = ocptOwnedAssetFolderLocalPathOf(newPath, folder);
-      if (sourcePath == null || targetPath == null) {
-        continue;
-      }
-      final source = Directory(sourcePath);
-      if (!source.existsSync()) {
+      if (sourcePath == null || targetPath == null || !Directory(sourcePath).existsSync()) {
         continue;
       }
 
-      await createMissingDirectories(targetPath, created: createdDirectories);
-      await for (final entity in source.list(recursive: true, followLinks: false)) {
-        if (entity is! File) {
-          continue;
-        }
-
-        final target = File(p.join(targetPath, p.relative(entity.path, from: source.path)));
-        await createMissingDirectories(target.parent.path, created: createdDirectories);
-        switch (FileSystemEntity.typeSync(target.path, followLinks: false)) {
-          case FileSystemEntityType.notFound:
-            // Listed before the copy, so that a half-written file is taken back too.
-            createdFiles.add(target.path);
-            await entity.copy(target.path);
-          case FileSystemEntityType.file when await hasSameContent(entity, target):
-            break;
-          default:
-            throw const FileSystemException("Something else holds the name of an owned file");
+      await for (final entity in Directory(sourcePath).list(recursive: true, followLinks: false)) {
+        if (entity is File && !isNewProjectFile(entity.path, newPath)) {
+          copies.add((entity.path, p.join(targetPath, p.relative(entity.path, from: sourcePath))));
         }
       }
     }
+
+    final movedFiles = <String>[];
+    for (final (sourcePath, targetPath) in copies) {
+      final source = File(sourcePath);
+      final target = File(targetPath);
+      await createMissingDirectories(target.parent.path, created: createdDirectories);
+      switch (FileSystemEntity.typeSync(targetPath, followLinks: false)) {
+        case FileSystemEntityType.notFound:
+          // Listed before the copy, so that a half-written file is taken back too.
+          createdFiles.add(targetPath);
+          await source.copy(targetPath);
+          movedFiles.add(sourcePath);
+        case FileSystemEntityType.file when await hasSameContent(source, target):
+          if (!FileSystemEntity.identicalSync(sourcePath, targetPath)) {
+            movedFiles.add(sourcePath);
+          }
+        default:
+          throw const FileSystemException("Something else holds the name of an owned file");
+      }
+    }
+
+    return movedFiles;
   }
+
+  /// Tell whether [path] is the project file [newFilePath] or one of the companions SQLite writes
+  /// beside it.
+  static bool isNewProjectFile(String path, String newFilePath) =>
+      p.basename(path).startsWith(p.basename(newFilePath)) &&
+      isSameDirectory(p.dirname(path), p.dirname(newFilePath));
+
+  /// Delete [files], old owned files of [folders] beside [projectFilePath], then the directories of
+  /// those folders that are left empty, logging rather than throwing on failure.
+  ///
+  /// Nothing is deleted recursively. A folder that is itself a link is left as it is with what it
+  /// leads to, and so is an empty one that is also the destination's beside [newFilePath].
+  static Future<void> deleteMovedAssetFiles({
+    required String projectFilePath,
+    required String newFilePath,
+    required List<String> folders,
+    required List<String> files,
+    required LogsHelper logger,
+  }) async {
+    for (final folder in folders) {
+      final sourcePath = ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
+      final targetPath = ocptOwnedAssetFolderLocalPathOf(newFilePath, folder);
+      if (sourcePath == null || targetPath == null) {
+        continue;
+      }
+
+      try {
+        await deleteMovedFolderFiles(
+          sourcePath: sourcePath,
+          targetPath: targetPath,
+          files: files,
+          logger: logger,
+        );
+      } catch (error, stackTrace) {
+        logger.w("Could not clean up a moved folder: ${error.runtimeType}", null, stackTrace);
+      }
+    }
+  }
+
+  /// Delete those of [files] that sit in the old folder [sourcePath], then its empty directories
+  /// unless it is the destination folder [targetPath] too. A [sourcePath] that is not a directory
+  /// of its own is left alone.
+  static Future<void> deleteMovedFolderFiles({
+    required String sourcePath,
+    required String targetPath,
+    required List<String> files,
+    required LogsHelper logger,
+  }) async {
+    if (FileSystemEntity.typeSync(sourcePath, followLinks: false) !=
+        FileSystemEntityType.directory) {
+      return;
+    }
+    for (final file in files.where((file) => p.isWithin(sourcePath, file))) {
+      await deleteFileIfExists(file, logger: logger);
+    }
+    if (isSameDirectory(sourcePath, targetPath)) {
+      return;
+    }
+
+    final directories = [sourcePath];
+    await for (final entity in Directory(sourcePath).list(recursive: true, followLinks: false)) {
+      if (entity is Directory) {
+        directories.add(entity.path);
+      }
+    }
+    // Outermost first, as the deletion expects them.
+    directories.sort((first, second) => first.length.compareTo(second.length));
+    await deleteEmptyDirectories(directories, logger: logger);
+  }
+
+  /// Tell whether [first] and [second] lead to one and the same directory, links followed. A
+  /// missing one is not the other.
+  static bool isSameDirectory(String first, String second) =>
+      Directory(first).existsSync() &&
+      Directory(second).existsSync() &&
+      FileSystemEntity.identicalSync(
+        Directory(first).resolveSymbolicLinksSync(),
+        Directory(second).resolveSymbolicLinksSync(),
+      );
 
   /// Create the directory [path] and the parents it lacks, listing in [created] each one that was
   /// not there, outermost first.
