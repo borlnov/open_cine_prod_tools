@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -65,6 +66,19 @@ class _FailingStoryboardService extends OcptStoryboardService {
   Future<OcptDatabaseResult<String>> addPanel({
     required OcptProjectDatabase database,
     required String shotId,
+  }) async => const OcptDatabaseResult(
+    status: OcptDatabaseStatus.databaseError,
+    extraInfo: "panel creation intentionally failed for the test",
+  );
+
+  /// Fail as a refused import does.
+  @override
+  Future<OcptDatabaseResult<({String panelId, String assetId})>> addPanelWithImage({
+    required OcptProjectDatabase database,
+    required String shotId,
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) async => const OcptDatabaseResult(
     status: OcptDatabaseStatus.databaseError,
     extraInfo: "panel creation intentionally failed for the test",

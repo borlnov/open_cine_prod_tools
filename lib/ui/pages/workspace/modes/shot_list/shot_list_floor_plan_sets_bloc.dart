@@ -30,11 +30,13 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_scene_set_suggestion.dart
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_picture_import_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -623,26 +625,32 @@ class OcptShotListFloorPlanSetsBloc
     }
 
     emitter(state.copyWithUnderlayImport(setId: setId, isImporting: true));
-    await _importUnderlay(project: project, setId: setId, file: file, emitter: emitter);
-    emitter(state.copyWithUnderlayImport(setId: setId, isImporting: false));
+    final status = await _importUnderlay(project: project, setId: setId, file: file);
+
+    final next = state.copyWithUnderlayImport(setId: setId, isImporting: false);
+    // One emit, so that what listens for an error sees it once.
+    emitter(switch (status) {
+      OcptPictureImportStatus.unreadable => next.copyWithUnreadableImage(),
+      OcptPictureImportStatus.writeFailed => next.copyToWriteFailed(),
+      OcptPictureImportStatus.done || OcptPictureImportStatus.dropped => next,
+    });
   }
 
-  /// Reduce [file] and write it as the underlay of set [setId] of [project].
-  Future<void> _importUnderlay({
+  /// Reduce [file] and write it as the underlay of set [setId] of [project], and answer how that
+  /// came out.
+  Future<OcptPictureImportStatus> _importUnderlay({
     required OcptOpenProjectModel project,
     required String setId,
     required XFile file,
-    required Emitter<OcptShotListFloorPlanSetsState> emitter,
   }) async {
     final image = await _encoder.encodeFile(file, spec: OcptOwnedImageSpec.floorPlanUnderlay);
     // Reducing a picture takes long enough to close the project, or to start previewing one of
     // its versions.
     if (!identical(_projectsManager.currentProject?.database, project.database)) {
-      return;
+      return OcptPictureImportStatus.dropped;
     }
     if (image == null) {
-      emitter(state.copyWithUnreadableImage());
-      return;
+      return OcptPictureImportStatus.unreadable;
     }
 
     final imported = await _floorPlanService.setSetUnderlay(
@@ -657,18 +665,24 @@ class OcptShotListFloorPlanSetsBloc
       heightM: _defaultUnderlayHeightM,
     );
     if (imported.isError) {
-      emitter(state.copyToWriteFailed());
-      return;
+      return OcptPictureImportStatus.writeFailed;
     }
 
     final assetId = imported.value;
-    if (assetId != null) {
-      ocptAnnounceAssetAdded(assetId, syncManager: _syncManager);
+    if (assetId == null) {
+      return OcptPictureImportStatus.dropped;
     }
+    ocptAnnounceAssetAdded(assetId, syncManager: _syncManager);
 
-    if (!isClosing) {
+    // The mode may have been left while the picture was reduced: what reads it then is another.
+    if (!isClosing && !modeBloc.isClosing) {
       await modeBloc.reload({OcptShotListReloadScope.floorPlans});
     }
+    if (isClosing || modeBloc.isClosing) {
+      ocptAnnouncePictureRows(const {'floor_plan_sets'}, syncManager: _syncManager);
+    }
+
+    return OcptPictureImportStatus.done;
   }
 
   /// Dismiss the unreadable picture error currently shown.

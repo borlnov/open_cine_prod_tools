@@ -14,6 +14,7 @@ import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 
 import '../../../../../on_set_photo_test_doubles.dart';
 
@@ -29,6 +30,13 @@ class RecordingSyncManager extends Fake implements OcptSyncManager {
   /// Record [assetId] instead of sending its files.
   @override
   Future<void> announceAssetAdded(String assetId) async => announcedIds.add(assetId);
+
+  /// The changes this replica announced so far.
+  final localChanges = <OcptAppliedChanges>[];
+
+  /// Record [changes] instead of publishing them.
+  @override
+  void announceLocalChanges(OcptAppliedChanges changes) => localChanges.add(changes);
 }
 
 /// A router manager whose [pop] only records that it was called: these bloc tests don't build a

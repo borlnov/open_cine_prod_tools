@@ -159,6 +159,14 @@ void main() {
   Future<void> lift(String verb, String table) => projectsManager.currentProject!.database
       .customStatement("DROP TRIGGER refuse_${verb.toLowerCase()}_$table");
 
+  /// Count the live panels the project holds.
+  Future<int> storedPanelCount() async {
+    final database = projectsManager.currentProject!.database;
+    final rows = await database.select(database.ocptStoryboardPanelsTable).get();
+
+    return rows.where((row) => !row.isDeleted).length;
+  }
+
   /// The handlers, each with the table and the verb that fail it, and the event it dispatches.
   final cases = <String, ({String table, String verb, OcptShotListEvent Function(_Seeded) event})>{
     "importing a frame whose panel is refused": (
@@ -228,6 +236,7 @@ void main() {
         await settle();
 
         expect(seeded.view.state.hasWriteError, isTrue);
+        expect(await storedPanelCount(), 2, reason: "a refused write left a panel behind");
         expect(mode.state.reloadEpoch, held.reloadEpoch, reason: "the mode read again");
         expect(seeded.view.state.selectedPanelId, isNull);
         expect(seeded.view.state.selectedAnnotationId, isNull);
