@@ -991,8 +991,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first
   left). Each picture is checked against the open project before and after it is reduced, and the
   row is read again in the writing transaction, so that one removed or replaced meanwhile is not
-  written. Each copy is announced to the other devices, one after another, and the open modes read
-  again at the end of the run, at most once every five seconds along it. A preview does not stop
+  written. The copies are announced to the other devices in groups, one group after another, and
+  the open modes read again: at the end of the run and at most once every five seconds along it, so
+  that a run over many pictures does not push them one by one. A preview does not stop
   it: it writes the project file.
   The copy is nobody's edit: its tick is recorded as the engine's (`sync_quiet_ticks`, `sync.md`),
   without which a device replacing or removing the picture meanwhile would be shown an edit meeting

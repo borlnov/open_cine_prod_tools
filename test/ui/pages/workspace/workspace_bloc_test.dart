@@ -205,9 +205,10 @@ class _RecordingSyncManager extends OcptSyncManager {
     stopSyncSessionCalled = true;
   }
 
-  /// Record [assetId] instead of sending its files.
+  /// Record [assetIds] instead of sending their files.
   @override
-  Future<void> announceAssetAdded(String assetId) async => announcedAssetIds.add(assetId);
+  Future<void> announceAssetsAdded(List<String> assetIds) async =>
+      announcedAssetIds.addAll(assetIds);
 }
 
 /// An [OcptRelayHostManager] recording the workspace's own auto-start-on-open and stop-on-close

@@ -39,19 +39,19 @@ class _AdoptingProjectsManager extends Fake implements OcptProjectsManager {
 
 /// A sync manager recording what it is told.
 class _RecordingSyncManager extends Fake implements OcptSyncManager {
-  /// The assets whose sending started, in order.
-  final announced = <String>[];
+  /// The groups of assets whose sending started, in order.
+  final announced = <List<String>>[];
 
   /// The changes told to the modes.
   final changes = <OcptAppliedChanges>[];
 
-  /// What holds back the sending of an asset until a test lets it go.
+  /// What holds back the sending of a group until a test lets it go.
   Completer<void>? gate;
 
-  /// Record [assetId], and answer once the gate lets it.
+  /// Record [assetIds], and answer once the gate lets it.
   @override
-  Future<void> announceAssetAdded(String assetId) async {
-    announced.add(assetId);
+  Future<void> announceAssetsAdded(List<String> assetIds) async {
+    announced.add(assetIds);
     await gate?.future;
   }
 
@@ -64,7 +64,7 @@ class _RecordingSyncManager extends Fake implements OcptSyncManager {
 void main() {
   const assetsChanged = OcptAppliedChanges(tableNames: {'assets'}, screenplayIds: {});
 
-  test('each copy is sent, and the modes read once at the end of a short run', () async {
+  test('a short run sends its copies together and has the modes read once', () async {
     final syncManager = _RecordingSyncManager();
     final during = <int>[];
 
@@ -79,7 +79,9 @@ void main() {
 
     expect(run.status, OcptDatabaseStatus.ok);
 
-    expect(syncManager.announced, ['a', 'b']);
+    expect(syncManager.announced, [
+      ['a', 'b'],
+    ]);
     expect(during, [0, 0]);
     expect(syncManager.changes, [assetsChanged]);
   });
@@ -96,22 +98,32 @@ void main() {
     expect(run.status, OcptDatabaseStatus.ok);
 
     expect(syncManager.changes, [assetsChanged, assetsChanged]);
+    expect(syncManager.announced, [
+      ['a'],
+      ['b'],
+    ]);
   });
 
-  test('the files of one asset are sent before those of the next', () async {
+  test('the files of one group are sent before those of the next', () async {
     final syncManager = _RecordingSyncManager()..gate = Completer<void>();
 
     final run = ocptAdoptReferencedImages(
       projectsManager: _AdoptingProjectsManager(['a', 'b']),
       syncManager: syncManager,
+      reloadInterval: Duration.zero,
     );
     await Future<void>.delayed(const Duration(milliseconds: 20));
-    expect(syncManager.announced, ['a']);
+    expect(syncManager.announced, [
+      ['a'],
+    ]);
     syncManager.gate!.complete();
     final done = await run;
 
     expect(done.status, OcptDatabaseStatus.ok);
-    expect(syncManager.announced, ['a', 'b']);
+    expect(syncManager.announced, [
+      ['a'],
+      ['b'],
+    ]);
   });
 
   test('a run that copies nothing says nothing', () async {

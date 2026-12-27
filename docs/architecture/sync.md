@@ -965,7 +965,9 @@ service when it is given the project file path, and stops it with them.
 
 - **On add** — `announceAssetAdded` (called by the mode once the row is written): the thumbnail
   goes up, then the session's `pushLocalEditsNow` sends the row, then the image goes up, so that a
-  device receiving the row finds its thumbnail already on the relay.
+  device receiving the row finds its thumbnail already on the relay. `announceAssetsAdded` does the
+  same for a group (the copies of a referenced-image adoption): every thumbnail, one push, every
+  image.
 - **On receive** — the table of assets is watched: every thumbnail whose file is missing is
   fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
   2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).

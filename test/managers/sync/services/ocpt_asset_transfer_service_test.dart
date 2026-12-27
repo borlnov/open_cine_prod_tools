@@ -72,6 +72,25 @@ void main() {
       expect(records[photo.thumbnailDigest]?.uploadedAt, isNotNull);
     });
 
+    test('a group sends every thumbnail, pushes once, then sends every image', () async {
+      final photos = [for (var i = 0; i < 6; i++) TestPhoto('a$i', 'photo $i')];
+      for (final photo in photos) {
+        await device.addPhoto(photo);
+      }
+      final service = serviceOf(pushChangesets: () async => storage.log.add('push'))..start();
+
+      await service.noteAssetsAdded([for (final photo in photos) photo.assetId]);
+
+      final push = storage.log.indexOf('push');
+      expect(storage.log.where((line) => line == 'push'), hasLength(1));
+      expect(storage.log.sublist(0, push).toSet(), {
+        for (final photo in photos) 'put:${photo.thumbnailDigest}',
+      });
+      expect(storage.log.sublist(push + 1).toSet(), {
+        for (final photo in photos) 'put:${photo.imageDigest}',
+      });
+    });
+
     test('offline, keeps the files to be sent by the next catch-up', () async {
       final photo = TestPhoto('a1', 'cuff');
       await device.addPhoto(photo);

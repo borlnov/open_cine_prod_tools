@@ -113,11 +113,11 @@ class OcptAssetTransferHub {
     }
   }
 
-  /// Send the files of the owned asset [assetId], whose row was just written: its thumbnail, then
-  /// the changesets through [pushChangesets], then its image. Without running transfers only
-  /// [pushChangesets] runs. It never throws.
-  Future<void> announceAssetAdded(
-    String assetId, {
+  /// Send the files of the owned assets [assetIds], whose rows were just written: their
+  /// thumbnails, then the changesets through [pushChangesets], then their images. Without running
+  /// transfers only [pushChangesets] runs. It never throws.
+  Future<void> announceAssetsAdded(
+    List<String> assetIds, {
     required Future<void> Function() pushChangesets,
   }) async {
     final transfers = _transfers;
@@ -126,7 +126,7 @@ class OcptAssetTransferHub {
       return;
     }
 
-    await transfers.noteAssetAdded(assetId);
+    await transfers.noteAssetsAdded(assetIds);
   }
 
   /// Fetch ahead the images of the owned assets [assetIds], replacing the ones named before. Does

@@ -16,8 +16,10 @@ const ocptAdoptedImagesReloadInterval = Duration(seconds: 5);
 const _ocptAdoptedImagesChanges = OcptAppliedChanges(tableNames: {'assets'}, screenplayIds: {});
 
 /// Copy the pictures the open project still references into files the app owns (see
-/// [OcptProjectsManager.adoptReferencedImages]), send each to the other devices, and have the
+/// [OcptProjectsManager.adoptReferencedImages]), send them to the other devices, and have the
 /// open modes read again: at the end of the run, and at most once per [reloadInterval] along it.
+/// The pictures copied since the previous time are sent then too, together, so that a run over many
+/// of them does not make the other devices read once per picture.
 ///
 /// What a project's opening and the restore of a version both ask for, without waiting for it: a
 /// picture takes seconds to reduce. Answers what the run came to, once the copies are sent: a
@@ -38,30 +40,32 @@ Future<OcptDatabaseResult<List<String>>> ocptAdoptReferencedImages({
   }
 
   final sinceReload = Stopwatch()..start();
-  var hasUnread = false;
-  // The files go one asset after the other, without holding the copies back.
+  // The assets copied since the last time they were told of.
+  final unsent = <String>[];
+  // The files go one group after the other, without holding the copies back.
   var sending = Future<void>.value();
 
-  void reload() {
+  void tell() {
     manager?.announceLocalChanges(_ocptAdoptedImagesChanges);
+    final sender = manager;
+    if (sender != null) {
+      final group = List.of(unsent);
+      sending = sending.then((_) => sender.announceAssetsAdded(group));
+    }
+    unsent.clear();
     sinceReload.reset();
-    hasUnread = false;
   }
 
   final adopted = await projectsManager.adoptReferencedImages(
     onAdopted: (assetId) {
-      final sender = manager;
-      if (sender != null) {
-        sending = sending.then((_) => sender.announceAssetAdded(assetId));
-      }
-      hasUnread = true;
+      unsent.add(assetId);
       if (sinceReload.elapsed >= reloadInterval) {
-        reload();
+        tell();
       }
     },
   );
-  if (hasUnread) {
-    reload();
+  if (unsent.isNotEmpty) {
+    tell();
   }
 
   await sending;

@@ -194,23 +194,33 @@ class OcptAssetTransferService extends AbsOcptService {
   ///
   /// What could not go (no connection, a relay that is full) stays to be sent by the next
   /// [catchUp]; an asset with no files to move is left alone.
-  Future<void> noteAssetAdded(String assetId) => _guarded('noteAssetAdded', () async {
+  Future<void> noteAssetAdded(String assetId) => noteAssetsAdded([assetId]);
+
+  /// Send the files of the assets [assetIds], which were just added, as [noteAssetAdded] sends
+  /// those of one, with a single [pushChangesets] between their thumbnails and their images.
+  Future<void> noteAssetsAdded(List<String> assetIds) => _guarded('noteAssetsAdded', () async {
     if (!_isRunning || !_isRelaySupported) {
       await pushChangesets?.call();
       return;
     }
 
-    final files = await OcptAssetTransferOps.loadOwnedFilesOf(database, assetId);
-    if (files == null) {
+    final added = assetIds.toSet();
+    final files = [
+      for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
+        if (added.contains(asset.assetId)) asset,
+    ];
+    if (files.isEmpty) {
       return;
     }
 
-    final thumbnailDigest = files.thumbnailDigest;
-    if (thumbnailDigest != null) {
-      await _upload(thumbnailDigest, files.thumbnailPath);
-    }
+    await _runPooled([
+      for (final asset in files)
+        if (asset.thumbnailDigest case final digest?) () => _upload(digest, asset.thumbnailPath),
+    ]);
     await pushChangesets?.call();
-    await _upload(files.imageDigest, files.imagePath);
+    await _runPooled([
+      for (final asset in files) () => _upload(asset.imageDigest, asset.imagePath),
+    ]);
   });
 
   /// Fetch ahead, from now on, the image of each asset of [assetIds], replacing the ones named
