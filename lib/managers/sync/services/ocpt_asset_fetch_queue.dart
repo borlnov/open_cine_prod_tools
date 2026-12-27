@@ -5,76 +5,9 @@
 import 'dart:async';
 
 import 'package:act_foundation/act_foundation.dart';
-import 'package:equatable/equatable.dart';
-import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
-
-/// What the fetch of a file came to.
-enum OcptAssetFetchOutcome {
-  /// The file is now on this device.
-  arrived,
-
-  /// The relay does not hold it.
-  absent,
-
-  /// What the relay holds is not to be kept: it does not hash to its digest.
-  refused,
-
-  /// The relay could not be reached, or answered an error.
-  unreachable,
-
-  /// The file could not be written, as on a full disk.
-  writeFailed,
-
-  /// Nothing was settled: the transfers stopped, or there was nothing to do.
-  dropped,
-}
-
-/// Which files are fetched first, the first value first.
-enum OcptAssetFetchRank {
-  /// A thumbnail.
-  thumbnail,
-
-  /// An image somebody named or asked for.
-  asked,
-
-  /// An image fetched ahead of anybody looking at it.
-  ahead,
-}
-
-/// A file this device wants and lacks.
-class OcptWantedAssetFile extends Equatable {
-  /// The path of the file, relative to the project file.
-  final String path;
-
-  /// The digest the file hashes to, which names it on the relay.
-  final String digest;
-
-  /// The kind of the asset the file belongs to.
-  final OcptAssetKind kind;
-
-  /// Which files it goes before.
-  final OcptAssetFetchRank rank;
-
-  /// The paths of the other files of the project holding the same bytes.
-  final List<String> copyPaths;
-
-  /// Class constructor
-  const OcptWantedAssetFile({
-    required this.path,
-    required this.digest,
-    required this.kind,
-    required this.rank,
-    this.copyPaths = const [],
-  });
-
-  /// Get a string representation of the object, useful for debugging and logging.
-  @override
-  String toString() => "OcptWantedAssetFile(digest: $digest, rank: ${rank.name})";
-
-  /// List the fields that decide equality.
-  @override
-  List<Object?> get props => [path, digest, kind, rank, copyPaths];
-}
+import 'package:open_cine_prod_tools/models/sync/ocpt_wanted_asset_file.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_rank.dart';
 
 /// When a file the relay did not hand out is asked for again.
 class _Absence {

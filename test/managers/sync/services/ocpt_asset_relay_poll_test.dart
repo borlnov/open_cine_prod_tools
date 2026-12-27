@@ -8,6 +8,7 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_relay_poll.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_relay_answer.dart';
 
 import 'ocpt_asset_transfer_test_doubles.dart';
 

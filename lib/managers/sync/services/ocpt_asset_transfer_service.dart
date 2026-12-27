@@ -16,7 +16,11 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_owned_asset_files.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_wanted_asset_file.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_rank.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_relay_answer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 

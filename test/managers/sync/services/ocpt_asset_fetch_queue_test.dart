@@ -7,6 +7,9 @@ import 'dart:async';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_fetch_queue.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_wanted_asset_file.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_rank.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
 /// Make the file called [name], fetched with [rank].

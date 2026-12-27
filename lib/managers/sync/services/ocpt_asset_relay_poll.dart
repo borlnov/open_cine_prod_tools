@@ -4,23 +4,7 @@
 
 import 'dart:async';
 
-/// What asking the relay for the files awaited came to.
-enum OcptAssetRelayAnswer {
-  /// Nothing is awaited, so the relay was not asked.
-  nothingAwaited,
-
-  /// The relay may not be asked now, so that the ping is still to be answered.
-  held,
-
-  /// The relay holds none of the files it lacked.
-  nothing,
-
-  /// The relay holds a file it lacked.
-  brought,
-
-  /// The relay could not tell.
-  failed,
-}
+import 'package:open_cine_prod_tools/types/ocpt_asset_relay_answer.dart';
 
 /// Decide when the relay is asked what it holds, one question at a time, as pings of new work ask.
 ///
