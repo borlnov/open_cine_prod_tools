@@ -6,11 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panels_group.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, and sets the test
 /// surface past the 800 px compact breakpoint, matching every other shot list widget/bloc test.
@@ -56,6 +58,22 @@ OcptStoryboardAnnotation _annotation(
   x2: 0.5,
   y2: 0.5,
   text: text,
+);
+
+/// A panel of [id] whose picture has both of its files.
+OcptStoryboardPanel _picturedPanel(String id) => OcptStoryboardPanel(
+  id: id,
+  shotId: "shot-1",
+  sortKey: id,
+  imageAssetId: "asset",
+  imageFiles: const OcptAssetImageFiles(
+    imagePath: "/nowhere/image.jpg",
+    thumbnailPath: "/nowhere/thumbnail.jpg",
+    isImageOnDevice: true,
+    isThumbnailOnDevice: true,
+  ),
+  comment: "",
+  annotations: const [],
 );
 
 /// Run the tests of [OcptStoryboardPanelsGroup].
@@ -538,6 +556,34 @@ void main() {
         expect(textFields, hasLength(2));
         expect(textFields.map((field) => field.onChanged), everyElement(isNull));
       },
+    );
+  });
+
+  testWidgets("a panel's row draws the thumbnail of its picture", (tester) async {
+    await _pumpGroup(
+      tester,
+      OcptStoryboardPanelsGroup(
+        panels: [_picturedPanel("p1")],
+        commentValueOf: (_) => "",
+        isReadOnly: false,
+        onCommentChanged: (_, __) {},
+        onReordered: (_, __) {},
+        onDeleteRequested: (_) {},
+        selectedPanelId: null,
+        annotations: const [],
+        selectedAnnotationId: null,
+        activeAnnotationTool: null,
+        onToolChanged: (_) {},
+        annotationTextValueOf: (_) => "",
+        onAnnotationSelected: (_) {},
+        onAnnotationTextChanged: (_, __) {},
+        onAnnotationDeleteRequested: (_) {},
+      ),
+    );
+
+    expect(
+      tester.widget<OcptReferencedImage>(find.byType(OcptReferencedImage)).path,
+      "/nowhere/thumbnail.jpg",
     );
   });
 }
