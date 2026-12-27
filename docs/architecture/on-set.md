@@ -906,7 +906,9 @@ when the push at once stops working and never because the machine was slow.
     Add` row, which opens the devices sheet scoped to the cameras, where `Add a camera` stands.
   - the director (`OcptOnSetDirectorBody`) shows the read-only verdict and device squares, the
     circled toggle, the take's notes with their crosses or "No note", "Validate shot" and "New
-    shot", then the shot's pictures (below). The central gesture is the script supervisor's.
+    shot", then the shot's pictures (below). The central gesture is the script supervisor's. The
+    marks keep their size and go to further lines when the width is short of them, the circled
+    toggle staying at the top right.
   - the sound mixer (`OcptOnSetSoundBody`) shows the with/without sound control, one row per
     recorder, a note button on the sound family, the take's sound tags, the cards row, the shot's
     sound note and "Sound only of the day" (the takes sheet opened on its sound-only segment).

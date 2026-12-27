@@ -133,34 +133,49 @@ class OcptOnSetDirectorBody extends StatelessWidget {
             nextTakeNumber: nextTakeNumber,
             onNextRequested: onNextRequested,
           ),
-          SizedBox(
-            height: metrics.large,
-            child: Row(
-              spacing: metrics.gap,
-              children: [
-                if (current.verdict != OcptTakeVerdict.undecided)
-                  SizedBox(
-                    height: OcptOnSetDeviceVerdictRow.squareSize,
-                    child: OcptVerdictMark(verdict: current.verdict),
-                  ),
-                for (final line in state.mediaForTake(current.id).linesOf(current.id))
-                  if (state.mediaForTake(current.id).deviceOf(line.deviceId) case final device?)
-                    OcptDeviceOpinionMark(
-                      icon: device.kind == OcptRecordingDeviceKind.soundRecorder
-                          ? Icons.mic
-                          : Icons.videocam,
-                      opinion: line.verdict,
-                      size: OcptOnSetDeviceVerdictRow.squareSize,
-                      label: device.label,
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: metrics.gap,
+            children: [
+              // The marks take what the button leaves and go to a further line when they need
+              // one. A single line stays centred in the height of a button that decides.
+              Expanded(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(minHeight: metrics.large),
+                  child: Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    heightFactor: 1,
+                    child: Wrap(
+                      spacing: metrics.gap,
+                      runSpacing: metrics.gap,
+                      children: [
+                        if (current.verdict != OcptTakeVerdict.undecided)
+                          SizedBox(
+                            height: OcptOnSetDeviceVerdictRow.squareSize,
+                            child: OcptVerdictMark(verdict: current.verdict),
+                          ),
+                        for (final line in state.mediaForTake(current.id).linesOf(current.id))
+                          if (state.mediaForTake(current.id).deviceOf(line.deviceId)
+                              case final device?)
+                            OcptDeviceOpinionMark(
+                              icon: device.kind == OcptRecordingDeviceKind.soundRecorder
+                                  ? Icons.mic
+                                  : Icons.videocam,
+                              opinion: line.verdict,
+                              size: OcptOnSetDeviceVerdictRow.squareSize,
+                              label: device.label,
+                            ),
+                      ],
                     ),
-                const Spacer(),
-                OcptOnSetCircledButton(
-                  isCircled: current.isCircled,
-                  onPressed: onCircledToggled,
-                  onLongPressed: onLegendRequested,
+                  ),
                 ),
-              ],
-            ),
+              ),
+              OcptOnSetCircledButton(
+                isCircled: current.isCircled,
+                onPressed: onCircledToggled,
+                onLongPressed: onLegendRequested,
+              ),
+            ],
           ),
           if (state.tagsOf(current.id).isEmpty)
             Text(
