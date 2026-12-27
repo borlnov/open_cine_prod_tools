@@ -123,6 +123,7 @@ OcptAssetRef _asset({
   id: id,
   kind: kind,
   path: path,
+  localPath: path,
   label: "",
   addedAt: DateTime(2026, 8, 3),
   personId: null,

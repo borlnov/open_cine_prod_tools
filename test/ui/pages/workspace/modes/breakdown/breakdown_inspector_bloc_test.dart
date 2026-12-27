@@ -239,7 +239,10 @@ void main() {
       expect(bloc.state.selectedElement, isNull); // nothing selected here, just checking it flushed
 
       final elements = await projectsManager.elementsService
-          .loadElements(database: projectsManager.currentProject!.database)
+          .loadElements(
+            database: projectsManager.currentProject!.database,
+            projectFilePath: '/projects/test.ocpt',
+          )
           .valueOrFail;
       expect(elements.single.subCategory, "1960s");
 
@@ -273,7 +276,10 @@ void main() {
     await waitForState(inspectorBloc, (state) => state.pendingElementFieldEdits.isEmpty);
 
     final elements = await projectsManager.elementsService
-        .loadElements(database: projectsManager.currentProject!.database)
+        .loadElements(
+          database: projectsManager.currentProject!.database,
+          projectFilePath: '/projects/test.ocpt',
+        )
         .valueOrFail;
     expect(elements.single.name, "Queen's crown");
 
@@ -500,7 +506,7 @@ void main() {
       await waitForState(bloc, (state) => state.taggedTargetCount == 0);
 
       final elements = await projectsManager.elementsService
-          .loadElements(database: project.database)
+          .loadElements(database: project.database, projectFilePath: '/projects/test.ocpt')
           .valueOrFail;
       expect(elements.single.sceneLinks, isNotEmpty);
 
@@ -572,7 +578,10 @@ void main() {
       await bloc.flushPendingFieldEdits();
 
       final elements = await projectsManager.elementsService
-          .loadElements(database: projectsManager.currentProject!.database)
+          .loadElements(
+            database: projectsManager.currentProject!.database,
+            projectFilePath: '/projects/test.ocpt',
+          )
           .valueOrFail;
       expect(elements.single.notes, "handle with care");
 

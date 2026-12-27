@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_element.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
@@ -16,6 +17,9 @@ import 'package:open_cine_prod_tools/types/ocpt_element_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// The project file the rows are read for.
+const _projectFile = '/p.ocpt';
 
 /// Run the tests of [OcptElementsService].
 void main() {
@@ -68,12 +72,16 @@ void main() {
       )
       .valueOrFail;
 
+  /// Read the catalogue back.
+  Future<List<OcptElement>> loadElements() =>
+      elementsService.loadElements(database: database, projectFilePath: _projectFile).valueOrFail;
+
   group("elements CRUD and ordering", () {
     test("createElement appends at the end and loadElements reads it back", () async {
       final firstId = await createElement("Valise");
       final secondId = await createElement("Lampe torche");
 
-      final elements = await elementsService.loadElements(database: database).valueOrFail;
+      final elements = await loadElements();
       expect(elements.map((element) => element.id), [firstId, secondId]);
       expect(elements.map((element) => element.category), [
         OcptElementCategory.prop,
@@ -232,7 +240,7 @@ void main() {
 
       await elementsService.deleteElement(database: database, elementId: firstId).okOrFail;
 
-      final elements = await elementsService.loadElements(database: database).valueOrFail;
+      final elements = await loadElements();
       expect(elements.map((element) => element.id), [secondId]);
 
       final tombstoned = await readElement(firstId);
@@ -255,7 +263,7 @@ void main() {
           .setElementPhoto(database: database, elementId: id, path: "/photos/velo.jpg")
           .maybeValueOrFail;
 
-      final elements = await elementsService.loadElements(database: database).valueOrFail;
+      final elements = await loadElements();
       expect(elements.single.photo?.path, "/photos/velo.jpg");
       expect(elements.single.photo?.kind, OcptAssetKind.elementPhoto);
     });
@@ -275,7 +283,7 @@ void main() {
 
       await elementsService.clearElementPhoto(database: database, elementId: id).okOrFail;
 
-      final elements = await elementsService.loadElements(database: database).valueOrFail;
+      final elements = await loadElements();
       expect(elements.single.photo, isNull);
     });
 
@@ -497,7 +505,7 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.sceneLinks.map((link) => link.sceneId), ["scene-1", "scene-2"]);
       expect(element.sceneLinks.first.quantity, "2");
       expect(element.sceneLinks.first.notes, "Sur la table");
@@ -515,7 +523,7 @@ void main() {
       await (database.update(database.ocptScenesTable)..where((row) => row.id.equals("scene-1")))
           .write(const OcptScenesTableCompanion(isDeleted: Value(true)));
 
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.sceneLinks.map((link) => link.sceneId), ["scene-2"]);
     });
 
@@ -535,7 +543,7 @@ void main() {
           .maybeValueOrFail;
 
       expect(secondId, firstId);
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.sceneLinks, hasLength(1));
       expect(element.sceneLinks.single.quantity, "2");
     });
@@ -558,7 +566,7 @@ void main() {
           .maybeValueOrFail;
 
       expect(revivedId, linkId);
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.sceneLinks, hasLength(1));
       expect(element.sceneLinks.single.quantity, "2");
       expect(element.sceneLinks.single.notes, "Sur la table");
@@ -610,7 +618,7 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.roleLinks, hasLength(1));
       expect(element.roleLinks.single.roleId, "role-1");
       expect(element.roleLinks.single.notes, "Taché à partir de la séquence 12");
@@ -627,7 +635,7 @@ void main() {
           .addRoleElement(database: database, roleId: "role-1", elementId: elementId)
           .maybeValueOrFail;
 
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.roleLinks.map((link) => link.roleId), ["role-1", "role-2"]);
     });
 
@@ -647,7 +655,7 @@ void main() {
           .maybeValueOrFail;
 
       expect(again, linkId);
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.roleLinks, hasLength(1));
       expect(element.roleLinks.single.notes, "Taché");
     });
@@ -669,7 +677,7 @@ void main() {
           .maybeValueOrFail;
 
       expect(revivedId, linkId);
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.roleLinks.single.notes, "Taché");
     });
 
@@ -682,11 +690,11 @@ void main() {
       await elementsService
           .updateRoleElement(database: database, id: linkId, notes: "Doublure changée")
           .okOrFail;
-      var element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      var element = (await loadElements()).single;
       expect(element.roleLinks.single.notes, "Doublure changée");
 
       await elementsService.removeRoleElement(database: database, id: linkId).okOrFail;
-      element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      element = (await loadElements()).single;
       expect(element.roleLinks, isEmpty);
 
       // Tombstoned rather than deleted: the row is still there, flagged.
@@ -703,7 +711,7 @@ void main() {
       await (database.update(database.ocptRolesTable)..where((row) => row.id.equals("role-1")))
           .write(const OcptRolesTableCompanion(isDeleted: Value(true)));
 
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element = (await loadElements()).single;
       expect(element.roleLinks, isEmpty);
     });
 
@@ -735,7 +743,7 @@ void main() {
         stamps: null,
       );
 
-      final elements = await elementsService.loadElements(database: database).valueOrFail;
+      final elements = await loadElements();
       final byId = {for (final element in elements) element.id: element};
       expect(byId[wornId]!.roleLinks, isEmpty);
       expect(byId[otherId]!.roleLinks.single.roleId, "role-2");

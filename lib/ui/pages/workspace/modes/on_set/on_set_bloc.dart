@@ -291,7 +291,10 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
             return false;
           }
 
-          final elementsRead = await _elementsService.loadElements(database: project.database);
+          final elementsRead = await _elementsService.loadElements(
+            database: project.database,
+            projectFilePath: project.path,
+          );
           if (elementsRead.isError) {
             return false;
           }
@@ -467,7 +470,10 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
         return false;
       }
 
-      final elementsRead = await _elementsService.loadElements(database: project.database);
+      final elementsRead = await _elementsService.loadElements(
+        database: project.database,
+        projectFilePath: project.path,
+      );
       if (elementsRead.isError) {
         return false;
       }

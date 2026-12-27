@@ -107,10 +107,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.startDate, DateTime.utc(2026, 3, 2));
       expect(availability.endDate, DateTime.utc(2026, 3, 20));
       expect(ocptWeekdayMaskContains(availability.weekdays, DateTime.sunday), isFalse);
@@ -142,9 +145,12 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availabilities = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities;
+      final availabilities =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities;
       expect(availabilities.map((availability) => availability.startDate), [
         DateTime.utc(2026, 3),
         DateTime.utc(2026, 5),
@@ -165,10 +171,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.endDate, DateTime.utc(2026, 3, 20));
     });
 
@@ -187,10 +196,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.weekdays, ocptEveryWeekdayMask);
     });
 
@@ -216,10 +228,13 @@ void main() {
           )
           .okOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.kind, OcptLocationAvailabilityKind.conditional);
       expect(availability.note, "Ask for Camille");
     });
@@ -240,7 +255,9 @@ void main() {
       await locationsService.removeAvailability(database: database, id: id).okOrFail;
 
       expect(
-        (await locationsService.loadLocations(database: database).valueOrFail)
+        (await locationsService
+                .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .availabilities,
         isEmpty,
@@ -286,7 +303,9 @@ void main() {
           .addLocationPhoto(database: database, locationId: locationId, path: "/photos/second.jpg")
           .maybeValueOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.photos.map((photo) => photo.path), [
         "/photos/first.jpg",
         "/photos/second.jpg",
@@ -307,7 +326,9 @@ void main() {
 
       await assetsService.removeAsset(database: database, assetId: photoId).okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.photos, isEmpty);
     });
 
@@ -325,7 +346,10 @@ void main() {
           .maybeValueOrFail;
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(location.permitDocument?.path, "/permits/granted.pdf");
       expect(location.permitDocument?.kind, OcptAssetKind.document);
       expect(location.permitAssetId, location.permitDocument?.id);
@@ -355,7 +379,10 @@ void main() {
       expect(replaced.isDeleted, isTrue);
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(location.permitDocument?.path, "/permits/granted.pdf");
     });
 
@@ -442,7 +469,10 @@ void main() {
           .okOrFail;
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(location.permitAssetId, isNull);
       expect(location.permitDocument, isNull);
 

@@ -420,7 +420,10 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
       }
 
       final shotLists = shotListsRead.value!;
-      final locationsRead = await _locationsService.loadLocations(database: project.database);
+      final locationsRead = await _locationsService.loadLocations(
+        database: project.database,
+        projectFilePath: project.path,
+      );
       if (locationsRead.isError) {
         return false;
       }
@@ -432,13 +435,19 @@ class OcptScheduleBloc extends BlocForMixin<OcptScheduleState>
       }
 
       final roles = rolesRead.value!;
-      final peopleRead = await _peopleService.loadPeople(database: project.database);
+      final peopleRead = await _peopleService.loadPeople(
+        database: project.database,
+        projectFilePath: project.path,
+      );
       if (peopleRead.isError) {
         return false;
       }
 
       final people = peopleRead.value!;
-      final elementsRead = await _elementsService.loadElements(database: project.database);
+      final elementsRead = await _elementsService.loadElements(
+        database: project.database,
+        projectFilePath: project.path,
+      );
       if (elementsRead.isError) {
         return false;
       }

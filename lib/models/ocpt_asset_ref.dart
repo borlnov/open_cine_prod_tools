@@ -4,7 +4,9 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:path/path.dart' as p;
 
 /// A binary file the resources mode or the budget mode refers to by path, mirroring
 /// `OcptAssetsTable` — see its own doc comment and
@@ -22,9 +24,14 @@ class OcptAssetRef extends Equatable {
   /// What subject this asset illustrates or documents.
   final OcptAssetKind kind;
 
-  /// The absolute path of the referenced file on the machine that recorded it. See the class doc
+  /// The path the row holds: the absolute path of a referenced file on the machine that recorded
+  /// it, or the path, relative to the project file, of a file the app owns. See the class doc
   /// comment: a "file not found" marker, not an error, is the expected outcome of a stale one.
   final String path;
+
+  /// The file [path] names on this device, or the empty string when there is none to look for. It
+  /// says where to look, not that the file is there.
+  final String localPath;
 
   /// A user-facing label for this asset, free text.
   final String label;
@@ -57,11 +64,16 @@ class OcptAssetRef extends Equatable {
   /// The date this asset's document stops being valid, or null. See [validFrom].
   final DateTime? validUntil;
 
+  /// Get the name the user knows the file by: the label of a file the app owns, whose own name is
+  /// a digest, else the name of the referenced file. Empty when an owned file has no label.
+  String get displayName => ocptIsOwnedAssetPath(path) ? label : p.basename(path);
+
   /// Class constructor
   const OcptAssetRef({
     required this.id,
     required this.kind,
     required this.path,
+    required this.localPath,
     required this.label,
     required this.addedAt,
     required this.personId,
@@ -72,11 +84,13 @@ class OcptAssetRef extends Equatable {
     required this.validUntil,
   });
 
-  /// Build an [OcptAssetRef] from its stored [row].
-  factory OcptAssetRef.fromRow(OcptAssetRow row) => OcptAssetRef(
+  /// Build an [OcptAssetRef] from its stored [row], of the project whose file is
+  /// [projectFilePath].
+  factory OcptAssetRef.fromRow(OcptAssetRow row, {required String projectFilePath}) => OcptAssetRef(
     id: row.id,
     kind: row.kind,
     path: row.path,
+    localPath: ocptAssetLocalPathOf(projectFilePath, row.path),
     label: row.label,
     addedAt: row.addedAt,
     personId: row.personId,
@@ -87,9 +101,10 @@ class OcptAssetRef extends Equatable {
     validUntil: row.validUntil,
   );
 
-  /// Get a string representation of the object, useful for debugging and logging.
+  /// Get a string representation of the object, which names neither the file nor its label: what a
+  /// person owns is theirs.
   @override
-  String toString() => "OcptAssetRef(id: $id, kind: $kind, path: $path)";
+  String toString() => "OcptAssetRef(id: $id, kind: $kind)";
 
   /// List the fields that decide equality.
   @override
@@ -97,6 +112,7 @@ class OcptAssetRef extends Equatable {
     id,
     kind,
     path,
+    localPath,
     label,
     addedAt,
     personId,

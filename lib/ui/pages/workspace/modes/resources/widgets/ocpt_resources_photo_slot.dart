@@ -84,7 +84,7 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
         height: ocptPhotoSlotSize.height,
         child: ColoredBox(
           color: theme.colorScheme.surfaceContainer,
-          child: OcptReferencedImage(path: photo?.path, fallbackBuilder: placeholderBuilder),
+          child: OcptReferencedImage(path: photo?.localPath, fallbackBuilder: placeholderBuilder),
         ),
       ),
     );

@@ -22,6 +22,7 @@ OcptAssetRef _photo(String id, String path) => OcptAssetRef(
   id: id,
   kind: OcptAssetKind.locationPhoto,
   path: path,
+  localPath: path,
   label: "",
   addedAt: DateTime(2026),
   personId: null,

@@ -616,7 +616,9 @@ void main() {
           .maybeValueOrFail;
 
       expect(result, isNotNull);
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.sets.single.id, result!.setId);
       expect(locations.single.sets.single.name, "Cuisine");
 
@@ -642,7 +644,9 @@ void main() {
           .maybeValueOrFail;
 
       expect(result, isNotNull);
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.name, "Cuisine");
       expect(locations.single.sets.single.id, result!.setId);
     });
@@ -682,7 +686,12 @@ void main() {
 
       expect(result, isNull);
       // Neither the set nor the location minted to hold it survives the tag that was their point.
-      expect(await locationsService.loadLocations(database: database).valueOrFail, isEmpty);
+      expect(
+        await locationsService
+            .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail,
+        isEmpty,
+      );
       expect(await readLiveTags(), hasLength(1));
     });
   });

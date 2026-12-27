@@ -151,7 +151,7 @@ class OcptShotListReader {
   /// Answers the failure of the read when the database could not be read.
   @useResult
   Future<OcptDatabaseResult<List<OcptLocation>>> loadLocations(OcptOpenProjectModel project) =>
-      _locationsService.loadLocations(database: project.database);
+      _locationsService.loadLocations(database: project.database, projectFilePath: project.path);
 
   /// Read the set-scope symbols of every live Resources set of the project, keyed by set id — the
   /// gallery thumbnails' content, which draw a set's own décor alone. Project-wide, like

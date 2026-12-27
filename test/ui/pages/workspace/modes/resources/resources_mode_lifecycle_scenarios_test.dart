@@ -284,7 +284,10 @@ void main() {
 
     // The working copy file holds it already, though the debounce never ran out.
     final stored = await harness.projectsManager.peopleService
-        .loadPeople(database: harness.projectsManager.currentProject!.fileDatabase)
+        .loadPeople(
+          database: harness.projectsManager.currentProject!.fileDatabase,
+          projectFilePath: '/projects/test.ocpt',
+        )
         .valueOrFail;
     expect(stored.single.firstName, "Alicia");
 

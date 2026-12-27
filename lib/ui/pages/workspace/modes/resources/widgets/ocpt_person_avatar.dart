@@ -34,7 +34,7 @@ class OcptPersonAvatar extends StatelessWidget {
     child: SizedBox.square(
       dimension: radius * 2,
       child: OcptReferencedImage(
-        path: person.photo?.path,
+        path: person.photo?.localPath,
         fallbackBuilder: (context) => OcptPersonInitialsAvatar(person: person, radius: radius),
       ),
     ),

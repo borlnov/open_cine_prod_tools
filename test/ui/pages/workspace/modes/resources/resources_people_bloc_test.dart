@@ -158,7 +158,10 @@ void main() {
 
   /// Reads the address book straight from the database.
   Future<List<OcptPerson>> readPeople() => projectsManager.peopleService
-      .loadPeople(database: projectsManager.currentProject!.database)
+      .loadPeople(
+        database: projectsManager.currentProject!.database,
+        projectFilePath: '/projects/test.ocpt',
+      )
       .valueOrFail;
 
   /// Closes the blocs of a test, the view before its mode.

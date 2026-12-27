@@ -164,7 +164,10 @@ void main() {
 
   /// Reads the elements catalogue straight from the database.
   Future<List<OcptElement>> readElements() => projectsManager.elementsService
-      .loadElements(database: projectsManager.currentProject!.database)
+      .loadElements(
+        database: projectsManager.currentProject!.database,
+        projectFilePath: '/projects/test.ocpt',
+      )
       .valueOrFail;
 
   /// Closes the blocs of a test, the view before its mode.

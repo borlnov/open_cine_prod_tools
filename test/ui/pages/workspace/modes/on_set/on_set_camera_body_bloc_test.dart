@@ -57,8 +57,9 @@ void main() {
   }
 
   /// Read the live elements back.
-  Future<List<OcptElement>> readElements() =>
-      harness.projectsManager.elementsService.loadElements(database: harness.database).valueOrFail;
+  Future<List<OcptElement>> readElements() => harness.projectsManager.elementsService
+      .loadElements(database: harness.database, projectFilePath: '/projects/test.ocpt')
+      .valueOrFail;
 
   /// Seed a day whose first shot is being shot with [takeCount] takes, and build the loaded blocs.
   Future<({OcptOnSetBloc mode, OcptOnSetMediaBloc media, List<String> takeIds, String cameraId})>

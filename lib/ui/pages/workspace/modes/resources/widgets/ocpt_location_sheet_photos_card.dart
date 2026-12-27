@@ -8,6 +8,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_dashed_rounded_rect_painter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 
@@ -119,14 +120,14 @@ class _OcptPhotoTile extends StatefulWidget {
 /// The state of [_OcptPhotoTile]: whether the referenced file was found, once asked.
 class _OcptPhotoTileState extends State<_OcptPhotoTile> {
   /// Whether the referenced file was there when it was last asked about.
-  late bool _exists = File(widget.photo.path).existsSync();
+  late bool _exists = File(widget.photo.localPath).existsSync();
 
   /// Check again that the file exists when its path changes.
   @override
   void didUpdateWidget(covariant _OcptPhotoTile oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.photo.path != oldWidget.photo.path) {
-      _exists = File(widget.photo.path).existsSync();
+    if (widget.photo.localPath != oldWidget.photo.localPath) {
+      _exists = File(widget.photo.localPath).existsSync();
     }
   }
 
@@ -138,7 +139,8 @@ class _OcptPhotoTileState extends State<_OcptPhotoTile> {
     final onRemoved = widget.onRemoved;
 
     return Tooltip(
-      message: photo.path,
+      // A photo of the project is told by its name alone: where it sits says nothing.
+      message: ocptIsOwnedAssetPath(photo.path) ? photo.displayName : photo.path,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
         child: Stack(
@@ -150,7 +152,7 @@ class _OcptPhotoTileState extends State<_OcptPhotoTile> {
               // tile says so, so the user can point it at the file's new home.
               child: _exists
                   ? Image.file(
-                      File(photo.path),
+                      File(photo.localPath),
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) => const _MissingFile(),
                     )

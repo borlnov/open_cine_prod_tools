@@ -143,7 +143,10 @@ void main() {
   final reads = <String, Future<MixinResultStatus> Function(_Fixture)>{
     "loadEntries": (r) async => (await service.loadEntries(database: database)).status,
     "loadCommitments": (r) async => (await service.loadCommitments(database: database)).status,
-    "loadReceipts": (r) async => (await service.loadReceipts(database: database)).status,
+    "loadReceipts": (r) async => (await service.loadReceipts(
+      database: database,
+      projectFilePath: '/projects/test.ocpt',
+    )).status,
   };
 
   /// Every row of the tables the service writes, plus the stamps, as a comparable text.
@@ -242,7 +245,12 @@ void main() {
     test("a read is not refused", () async {
       expect(await service.loadEntries(database: preview).valueOrFail, isEmpty);
       expect(await service.loadCommitments(database: preview).valueOrFail, isEmpty);
-      expect(await service.loadReceipts(database: preview).valueOrFail, isEmpty);
+      expect(
+        await service
+            .loadReceipts(database: preview, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail,
+        isEmpty,
+      );
     });
   });
 

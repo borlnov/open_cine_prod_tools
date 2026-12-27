@@ -37,6 +37,7 @@ class OcptBudgetEntryReceiptField extends StatelessWidget {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
     final displayedReceiptPath = this.displayedReceiptPath;
+    final existingReceipt = this.existingReceipt;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -48,18 +49,23 @@ class OcptBudgetEntryReceiptField extends StatelessWidget {
         const SizedBox(height: 4),
         if (displayedReceiptPath != null)
           OcptAssetFileLine(
-            asset: OcptAssetRef(
-              id: existingReceipt?.id ?? "",
-              kind: OcptAssetKind.receipt,
-              path: displayedReceiptPath,
-              label: "",
-              addedAt: existingReceipt?.addedAt ?? DateTime.now(),
-              personId: null,
-              locationId: null,
-              elementId: null,
-              validFrom: null,
-              validUntil: null,
-            ),
+            // The voucher already there knows its own file and name; one just picked is only a
+            // path.
+            asset: existingReceipt != null && existingReceipt.path == displayedReceiptPath
+                ? existingReceipt
+                : OcptAssetRef(
+                    id: existingReceipt?.id ?? "",
+                    kind: OcptAssetKind.receipt,
+                    path: displayedReceiptPath,
+                    localPath: displayedReceiptPath,
+                    label: "",
+                    addedAt: existingReceipt?.addedAt ?? DateTime.now(),
+                    personId: null,
+                    locationId: null,
+                    elementId: null,
+                    validFrom: null,
+                    validUntil: null,
+                  ),
             onRemoved: onRemoved,
           )
         else

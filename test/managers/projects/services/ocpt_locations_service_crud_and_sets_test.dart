@@ -89,7 +89,9 @@ void main() {
   /// [OcptLocationsService.loadLocations] — the one way the app itself ever reads a `scene_sets`
   /// row.
   Future<List<String>> sceneIdsOfSet(String setId) async {
-    final locations = await locationsService.loadLocations(database: database).valueOrFail;
+    final locations = await locationsService
+        .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+        .valueOrFail;
     for (final location in locations) {
       for (final set in location.sets) {
         if (set.id == setId) {
@@ -109,7 +111,9 @@ void main() {
           .createLocation(database: database, name: "Le hangar")
           .valueOrFail);
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.map((location) => location.id), [firstId, secondId]);
       expect(locations.map((location) => location.name), ["La maison des Pains", "Le hangar"]);
     });
@@ -185,7 +189,9 @@ void main() {
 
       await locationsService.deleteLocation(database: database, locationId: firstId).okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.map((location) => location.id), [secondId]);
 
       final tombstoned = await readLocation(firstId);
@@ -282,7 +288,9 @@ void main() {
             .createSet(database: database, locationId: locationId, name: "Jardin")
             .maybeValueOrFail;
 
-        final locations = await locationsService.loadLocations(database: database).valueOrFail;
+        final locations = await locationsService
+            .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail;
         expect(locations.single.sets.map((set) => set.name), ["Hangar", "Jardin"]);
       },
     );
@@ -305,7 +313,9 @@ void main() {
           .createSet(database: database, locationId: secondLocationId, name: "Atelier")
           .maybeValueOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.first.sets.map((set) => set.code), ["A", "B"]);
       expect(locations.last.sets.single.code, "C");
     });
@@ -322,7 +332,9 @@ void main() {
           .updateSet(database: database, setId: setId, notes: const Value("Nord"))
           .okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       final set = locations.single.sets.single;
       expect(set.notes, "Nord");
       expect(set.name, "Hangar");
@@ -341,7 +353,9 @@ void main() {
 
       await locationsService.deleteSet(database: database, setId: firstSetId).okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.sets.map((set) => set.id), [secondSetId]);
     });
 
@@ -400,7 +414,9 @@ void main() {
           .valueOrFail);
 
       expect(newSetId, isNot(sourceSetId));
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(
         locations.single.sets.map((set) => set.id),
         containsAll(<String>[sourceSetId, newSetId]),
@@ -464,7 +480,9 @@ void main() {
         expect(newSetId, isNotNull);
         expect(newSetId, isNot(sourceSetId));
 
-        final locations = await locationsService.loadLocations(database: database).valueOrFail;
+        final locations = await locationsService
+            .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail;
         final newSet = locations.single.sets.firstWhere((set) => set.id == newSetId);
         expect(newSet.name, "Cuisine copy");
         expect(newSet.sceneIds, ["scene-1"]);
@@ -582,7 +600,9 @@ void main() {
           .reorderSet(database: database, locationId: locationId, setId: ids[0], newPosition: 2)
           .okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.sets.map((set) => set.id), [ids[1], ids[2], ids[0]]);
     });
   });
@@ -607,7 +627,9 @@ void main() {
           .createSetLinkedToScene(database: database, sceneId: "scene-1", name: "CUISINE")
           .maybeValueOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations, hasLength(1));
       expect(locations.single.name, "CUISINE");
       expect(locations.single.sets.single.id, setId);
@@ -629,7 +651,9 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations, hasLength(1));
       expect(locations.single.sets.single.sceneIds, ["scene-1"]);
     });
@@ -655,7 +679,9 @@ void main() {
           .moveSetToLocation(database: database, setId: setId, locationId: toId)
           .okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.first.sets, isEmpty);
       // Appended rather than slotted in: the sortKey it held ranked it among its former siblings.
       expect(locations.last.sets.map((set) => set.name), ["Salon", "Cuisine"]);

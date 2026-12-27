@@ -15,7 +15,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 /// one: the answer belongs to nobody else and is worth asking once, not from `build`, which would
 /// run it on every frame the journal is rebuilt for an unrelated reason.
 class OcptBudgetCashJournalVoucherMarker extends StatefulWidget {
-  /// The voucher's own referenced path.
+  /// The voucher's file on this device (`OcptAssetRef.localPath`).
   final String path;
 
   /// Class constructor

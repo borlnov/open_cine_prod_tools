@@ -84,6 +84,7 @@ class OcptPeopleService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<List<OcptPerson>>> loadPeople({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadPeople", () async {
     final personRows = await _liveRows(database);
     final personIds = personRows.map((row) => row.id).toList(growable: false);
@@ -94,7 +95,10 @@ class OcptPeopleService extends AbsOcptService {
             database.ocptAssetsTable,
           )..where((table) => table.personId.isIn(personIds) & table.isDeleted.not())).get();
 
-    final assetsById = {for (final row in assetRows) row.id: OcptAssetRef.fromRow(row)};
+    final assetsById = {
+      for (final row in assetRows)
+        row.id: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
+    };
 
     final positionRows = personIds.isEmpty
         ? const <OcptPersonPositionRow>[]

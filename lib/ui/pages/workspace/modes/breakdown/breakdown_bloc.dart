@@ -480,7 +480,10 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
       return OcptDatabaseResult(status: tagsRead.status, extraInfo: tagsRead.extraInfo);
     }
 
-    final elementsRead = await _elementsService.loadElements(database: database);
+    final elementsRead = await _elementsService.loadElements(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (elementsRead.isError) {
       return OcptDatabaseResult(status: elementsRead.status, extraInfo: elementsRead.extraInfo);
     }
@@ -494,13 +497,19 @@ class OcptBreakdownBloc extends BlocForMixin<OcptBreakdownState>
     }
 
     final roles = rolesRead.value!;
-    final locationsRead = await _locationsService.loadLocations(database: database);
+    final locationsRead = await _locationsService.loadLocations(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (locationsRead.isError) {
       return OcptDatabaseResult(status: locationsRead.status, extraInfo: locationsRead.extraInfo);
     }
 
     final locations = locationsRead.value!;
-    final peopleRead = await _peopleService.loadPeople(database: database);
+    final peopleRead = await _peopleService.loadPeople(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (peopleRead.isError) {
       return OcptDatabaseResult(status: peopleRead.status, extraInfo: peopleRead.extraInfo);
     }

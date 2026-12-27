@@ -7291,6 +7291,10 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesAssetUnnamedDocument": "Document",
+  "@resourcesAssetUnnamedDocument": {
+    "description": "Name shown for a document of the project that has none"
+  },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
     "description": "Marker shown for a referenced file whose path no longer resolves to anything",

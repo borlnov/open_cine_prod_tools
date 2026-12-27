@@ -94,6 +94,7 @@ class OcptLocationsService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<List<OcptLocation>>> loadLocations({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadLocations", () async {
     final locationRows = await OcptLocationsRows.liveLocationRows(database);
     final locationIds = locationRows.map((row) => row.id).toList(growable: false);
@@ -144,7 +145,7 @@ class OcptLocationsService extends AbsOcptService {
     final photosByLocationId = <String, List<OcptAssetRef>>{};
     final assetsById = <String, OcptAssetRef>{};
     for (final row in assetRows) {
-      final asset = OcptAssetRef.fromRow(row);
+      final asset = OcptAssetRef.fromRow(row, projectFilePath: projectFilePath);
       assetsById[asset.id] = asset;
       if (row.kind == OcptAssetKind.locationPhoto) {
         photosByLocationId.putIfAbsent(row.locationId!, () => []).add(asset);

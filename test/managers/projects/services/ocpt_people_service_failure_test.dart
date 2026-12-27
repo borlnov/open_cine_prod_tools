@@ -236,7 +236,10 @@ void main() {
 
   /// Every read of the service.
   final reads = <String, Future<MixinResultStatus> Function(_Fixture)>{
-    "loadPeople": (r) async => (await peopleService.loadPeople(database: database)).status,
+    "loadPeople": (r) async => (await peopleService.loadPeople(
+      database: database,
+      projectFilePath: '/projects/test.ocpt',
+    )).status,
   };
 
   /// Every row of the tables the service writes, plus the stamps, as a comparable text.
@@ -352,7 +355,12 @@ void main() {
     });
 
     test("a read is not refused", () async {
-      expect(await peopleService.loadPeople(database: preview).valueOrFail, isEmpty);
+      expect(
+        await peopleService
+            .loadPeople(database: preview, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail,
+        isEmpty,
+      );
     });
   });
 

@@ -371,7 +371,9 @@ void main() {
           .maybeValueOrFail;
       expect(assetId, isNotNull);
 
-      final receipts = await service.loadReceipts(database: database).valueOrFail;
+      final receipts = await service
+          .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(receipts, hasLength(1));
       expect(receipts[entryId]?.id, assetId);
       expect(receipts[entryId]?.path, "/tmp/receipt.pdf");
@@ -397,7 +399,9 @@ void main() {
             .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/second.pdf")
             .maybeValueOrFail;
 
-        final receipts = await service.loadReceipts(database: database).valueOrFail;
+        final receipts = await service
+            .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail;
         expect(receipts, hasLength(1));
         expect(receipts[entryId]?.id, secondAssetId);
         expect(receipts[entryId]?.path, "/tmp/second.pdf");
@@ -424,7 +428,9 @@ void main() {
 
       await service.clearEntryReceipt(database: database, entryId: entryId).okOrFail;
 
-      final receipts = await service.loadReceipts(database: database).valueOrFail;
+      final receipts = await service
+          .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(receipts, isEmpty);
       final row = await (database.select(
         database.ocptAssetsTable,

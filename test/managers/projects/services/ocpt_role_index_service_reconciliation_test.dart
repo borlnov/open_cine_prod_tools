@@ -578,7 +578,11 @@ Nobody is there anymore.
 
       // …and the coat is still in the catalogue, which is the whole point: it outlives the
       // character who wore it.
-      final element = (await elementsService.loadElements(database: database).valueOrFail).single;
+      final element =
+          (await elementsService
+                  .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(element.name, "Manteau rouge");
       expect(element.roleLinks, isEmpty);
     });

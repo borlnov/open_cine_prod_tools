@@ -153,7 +153,7 @@ class OcptBudgetCashJournalRow extends StatelessWidget {
                   child: Row(
                     children: [
                       if (receipt != null) ...[
-                        OcptBudgetCashJournalVoucherMarker(path: receipt!.path),
+                        OcptBudgetCashJournalVoucherMarker(path: receipt!.localPath),
                         const SizedBox(width: 6),
                       ],
                       Expanded(

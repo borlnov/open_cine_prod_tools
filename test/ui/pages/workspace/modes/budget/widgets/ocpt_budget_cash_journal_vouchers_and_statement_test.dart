@@ -20,6 +20,7 @@ OcptAssetRef _receipt({String id = "asset-1", required String path}) => OcptAsse
   id: id,
   kind: OcptAssetKind.receipt,
   path: path,
+  localPath: path,
   label: "",
   addedAt: DateTime(2026),
   personId: null,

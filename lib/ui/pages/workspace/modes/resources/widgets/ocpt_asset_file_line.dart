@@ -7,10 +7,10 @@ import 'dart:io';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
-import 'package:path/path.dart' as p;
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
-/// One referenced document, read as a line rather than as a thumbnail: its file name, its whole
-/// path as a tooltip, whether that path still resolves to anything, and the control dropping the
+/// One document of a record, read as a line rather than as a thumbnail: its name, the whole path of
+/// a referenced file as a tooltip, whether the file is on this device, and the control dropping the
 /// reference.
 ///
 /// A document is a PDF as often as an image, and a production reads it by its name — so unlike a
@@ -42,14 +42,14 @@ class OcptAssetFileLine extends StatefulWidget {
 /// The state of [OcptAssetFileLine]: whether the referenced file was found, once asked.
 class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
   /// Whether the referenced file was there when it was last asked about.
-  late bool _exists = File(widget.asset.path).existsSync();
+  late bool _exists = File(widget.asset.localPath).existsSync();
 
   /// Check again that the file exists when its path changes.
   @override
   void didUpdateWidget(covariant OcptAssetFileLine oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.asset.path != oldWidget.asset.path) {
-      _exists = File(widget.asset.path).existsSync();
+    if (widget.asset.localPath != oldWidget.asset.localPath) {
+      _exists = File(widget.asset.localPath).existsSync();
     }
   }
 
@@ -59,6 +59,8 @@ class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
     final isMissing = !_exists;
+    final asset = widget.asset;
+    final name = asset.displayName.isEmpty ? tr.resourcesAssetUnnamedDocument : asset.displayName;
 
     return Row(
       children: [
@@ -70,12 +72,13 @@ class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
         const SizedBox(width: 6),
         Expanded(
           child: Tooltip(
-            message: widget.asset.path,
+            // A file of the project is told by its name alone: where it sits says nothing.
+            message: ocptIsOwnedAssetPath(asset.path) ? name : asset.path,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  p.basename(widget.asset.path),
+                  name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodySmall,

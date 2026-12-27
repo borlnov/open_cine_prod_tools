@@ -75,7 +75,9 @@ void main() {
       final firstId = (await peopleService.createPerson(database: database).valueOrFail);
       final secondId = (await peopleService.createPerson(database: database).valueOrFail);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.map((person) => person.id), [firstId, secondId]);
     });
 
@@ -136,7 +138,9 @@ void main() {
 
       await peopleService.deletePerson(database: database, personId: firstId).okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.map((person) => person.id), [secondId]);
 
       final tombstoned = await readPerson(firstId);
@@ -305,7 +309,9 @@ void main() {
 
       expect((await readPerson(id)).photoAssetId, assetId);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.photo?.path, "/photos/clara.jpg");
       expect(people.single.photo?.kind, OcptAssetKind.personPhoto);
     });
@@ -323,7 +329,9 @@ void main() {
       expect(await readAssetIsDeleted(firstId), isTrue);
       expect(await readAssetIsDeleted(secondId), isFalse);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.photo?.path, "/photos/second.jpg");
     });
 
@@ -337,7 +345,14 @@ void main() {
 
       expect(await readAssetIsDeleted(assetId), isTrue);
       expect((await readPerson(id)).photoAssetId, isNull);
-      expect((await peopleService.loadPeople(database: database).valueOrFail).single.photo, isNull);
+      expect(
+        (await peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
+            .single
+            .photo,
+        isNull,
+      );
     });
 
     test("setImageRightsDocument never touches the status a release stands at", () async {
@@ -360,7 +375,9 @@ void main() {
       expect(row.imageRightsStatus, OcptImageRightsStatus.toGenerate);
       expect(row.imageRightsAssetId, isNotNull);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.imageRightsDocument?.path, "/documents/cession.pdf");
     });
 
@@ -376,7 +393,11 @@ void main() {
 
       // Referencing one must not tombstone the other: they are different columns of one row, and
       // the replacement rule is per column.
-      final person = (await peopleService.loadPeople(database: database).valueOrFail).single;
+      final person =
+          (await peopleService
+                  .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(person.photo?.path, "/photos/clara.jpg");
       expect(person.imageRightsDocument?.path, "/documents/cession.pdf");
     });
@@ -391,7 +412,14 @@ void main() {
 
       // The column still names the row; the row is gone, and "no photo" is what that means.
       expect((await readPerson(id)).photoAssetId, assetId);
-      expect((await peopleService.loadPeople(database: database).valueOrFail).single.photo, isNull);
+      expect(
+        (await peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
+            .single
+            .photo,
+        isNull,
+      );
     });
 
     test("deletePerson blanks the path of every file the person referenced", () async {
@@ -479,7 +507,9 @@ void main() {
           .addPosition(database: database, personId: personId, positionId: "", customLabel: "Régie")
           .maybeValueOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       final positions = people.single.positions;
       expect(positions.map((position) => position.positionId), ["director", ""]);
       expect(positions.map((position) => position.customLabel), ["", "Régie"]);
@@ -498,7 +528,9 @@ void main() {
 
       await peopleService.removePosition(database: database, id: positionId).okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.positions, isEmpty);
     });
 
@@ -524,7 +556,9 @@ void main() {
           )
           .okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.positions.map((position) => position.id), [ids[1], ids[2], ids[0]]);
     });
 
@@ -544,7 +578,9 @@ void main() {
           .reorderSkills(database: database, personId: personId, orderedIds: [secondId, firstId])
           .okOrFail;
 
-      var people = await peopleService.loadPeople(database: database).valueOrFail;
+      var people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.skills.map((skill) => skill.id), [secondId, firstId]);
       expect(
         people.single.skills.singleWhere((skill) => skill.id == firstId).label,
@@ -552,7 +588,9 @@ void main() {
       );
 
       await peopleService.removeSkill(database: database, id: secondId).okOrFail;
-      people = await peopleService.loadPeople(database: database).valueOrFail;
+      people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.skills.map((skill) => skill.id), [firstId]);
     });
 
@@ -579,7 +617,9 @@ void main() {
           )
           .okOrFail;
 
-      var people = await peopleService.loadPeople(database: database).valueOrFail;
+      var people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       final unavailability = people.single.unavailabilities.single;
       expect(unavailability.startDate, DateTime(2026, 8, 10));
       expect(unavailability.endDate, DateTime(2026, 8, 12));
@@ -589,7 +629,9 @@ void main() {
       expect(unavailability.reason, "Tournage d'un autre film");
 
       await peopleService.removeUnavailability(database: database, id: id).okOrFail;
-      people = await peopleService.loadPeople(database: database).valueOrFail;
+      people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(people.single.unavailabilities, isEmpty);
     });
   });

@@ -238,7 +238,10 @@ void main() {
 
   /// Every read of the service.
   final reads = <String, Future<MixinResultStatus> Function(_Fixture)>{
-    "loadElements": (r) async => (await elementsService.loadElements(database: database)).status,
+    "loadElements": (r) async => (await elementsService.loadElements(
+      database: database,
+      projectFilePath: '/projects/test.ocpt',
+    )).status,
     "sceneElementsOfScene": (r) async =>
         (await elementsService.sceneElementsOfScene(database: database, sceneId: r.sceneId)).status,
     "propsOfScene": (r) async =>
@@ -345,7 +348,12 @@ void main() {
     });
 
     test("a read is not refused", () async {
-      expect(await elementsService.loadElements(database: preview).valueOrFail, isEmpty);
+      expect(
+        await elementsService
+            .loadElements(database: preview, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail,
+        isEmpty,
+      );
     });
   });
 

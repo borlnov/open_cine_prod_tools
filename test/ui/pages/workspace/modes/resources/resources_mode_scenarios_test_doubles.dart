@@ -307,20 +307,23 @@ class ResourcesScenarioHarness {
   }
 
   /// Reads the address book back from the database.
-  Future<List<OcptPerson>> readPeople() =>
-      projectsManager.peopleService.loadPeople(database: database).valueOrFail;
+  Future<List<OcptPerson>> readPeople() => projectsManager.peopleService
+      .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+      .valueOrFail;
 
   /// Reads the cast back from the database.
   Future<List<OcptRole>> readRoles() =>
       projectsManager.roleIndexService.loadRoles(database: database).valueOrFail;
 
   /// Reads the locations, with their sets, back from the database.
-  Future<List<OcptLocation>> readLocations() =>
-      projectsManager.locationsService.loadLocations(database: database).valueOrFail;
+  Future<List<OcptLocation>> readLocations() => projectsManager.locationsService
+      .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+      .valueOrFail;
 
   /// Reads the elements catalogue back from the database.
-  Future<List<OcptElement>> readElements() =>
-      projectsManager.elementsService.loadElements(database: database).valueOrFail;
+  Future<List<OcptElement>> readElements() => projectsManager.elementsService
+      .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+      .valueOrFail;
 
   /// Reads the first episode's scenes back from the database, in screenplay order.
   Future<List<OcptSceneRef>> readScenes() => projectsManager.locationsService

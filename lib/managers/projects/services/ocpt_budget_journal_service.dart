@@ -132,6 +132,7 @@ class OcptBudgetJournalService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<Map<String, OcptAssetRef>>> loadReceipts({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadReceipts", () async {
     final rows =
         await (database.select(database.ocptAssetsTable)..where(
@@ -141,7 +142,8 @@ class OcptBudgetJournalService extends AbsOcptService {
 
     return {
       for (final row in rows)
-        if (row.budgetEntryId case final entryId?) entryId: OcptAssetRef.fromRow(row),
+        if (row.budgetEntryId case final entryId?)
+          entryId: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
     };
   });
 

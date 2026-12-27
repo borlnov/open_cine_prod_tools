@@ -168,7 +168,10 @@ void main() {
 
   /// Reads the locations straight from the database.
   Future<List<OcptLocation>> readLocations() => projectsManager.locationsService
-      .loadLocations(database: projectsManager.currentProject!.database)
+      .loadLocations(
+        database: projectsManager.currentProject!.database,
+        projectFilePath: '/projects/test.ocpt',
+      )
       .valueOrFail;
 
   /// Closes the blocs of a test, the view before its mode.

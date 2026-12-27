@@ -398,6 +398,7 @@ class _OcptBudgetNewReceiptField extends StatelessWidget {
                 id: "",
                 kind: OcptAssetKind.receipt,
                 path: pickedReceiptPath,
+                localPath: pickedReceiptPath,
                 label: "",
                 addedAt: DateTime.now(),
                 personId: null,

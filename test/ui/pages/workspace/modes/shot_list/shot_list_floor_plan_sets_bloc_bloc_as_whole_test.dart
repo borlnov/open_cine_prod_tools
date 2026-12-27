@@ -668,7 +668,7 @@ void main() {
 
         final project = projectsManager.currentProject!;
         final locations = await projectsManager.locationsService
-            .loadLocations(database: project.database)
+            .loadLocations(database: project.database, projectFilePath: '/projects/test.ocpt')
             .valueOrFail;
         expect(
           locations.expand((location) => location.sets).firstWhere((set) => set.id == setId).name,

@@ -241,7 +241,10 @@ void main() {
 
   /// Every read of the service.
   final reads = <String, Future<MixinResultStatus> Function(_Fixture)>{
-    "loadLocations": (r) async => (await locationsService.loadLocations(database: database)).status,
+    "loadLocations": (r) async => (await locationsService.loadLocations(
+      database: database,
+      projectFilePath: '/projects/test.ocpt',
+    )).status,
     "loadScenes": (r) async => (await locationsService.loadScenes(
       database: database,
       screenplayId: "screenplay-1",
@@ -371,7 +374,12 @@ void main() {
     });
 
     test("a read is not refused", () async {
-      expect(await locationsService.loadLocations(database: preview).valueOrFail, isEmpty);
+      expect(
+        await locationsService
+            .loadLocations(database: preview, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail,
+        isEmpty,
+      );
       expect(
         await locationsService
             .loadScenes(database: preview, screenplayId: "screenplay-1", episodeNumber: null)

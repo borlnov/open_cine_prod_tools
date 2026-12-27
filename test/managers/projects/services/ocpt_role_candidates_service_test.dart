@@ -587,7 +587,9 @@ void main() {
           .addCandidate(database: database, roleId: "role-1", personId: "person-2")
           .valueOrFail);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       final candidatesByRoleId = await candidatesService
           .loadCandidatesByRoleId(database: database, people: people)
           .valueOrFail;
@@ -620,7 +622,9 @@ void main() {
       final candidatesByRoleId = await candidatesService
           .loadCandidatesByRoleId(
             database: database,
-            people: await peopleService.loadPeople(database: database).valueOrFail,
+            people: await peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail,
           )
           .valueOrFail;
 

@@ -144,7 +144,10 @@ class OcptBudgetSnapshotLoader {
     }
 
     final shares = sharesRead.value!;
-    final receiptsRead = await _budgetJournalService.loadReceipts(database: database);
+    final receiptsRead = await _budgetJournalService.loadReceipts(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (receiptsRead.isError) {
       return OcptDatabaseResult(status: receiptsRead.status, extraInfo: receiptsRead.extraInfo);
     }
@@ -178,19 +181,28 @@ class OcptBudgetSnapshotLoader {
     }
 
     final roles = rolesRead.value!;
-    final peopleRead = await _peopleService.loadPeople(database: database);
+    final peopleRead = await _peopleService.loadPeople(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (peopleRead.isError) {
       return OcptDatabaseResult(status: peopleRead.status, extraInfo: peopleRead.extraInfo);
     }
 
     final people = peopleRead.value!;
-    final elementsRead = await _elementsService.loadElements(database: database);
+    final elementsRead = await _elementsService.loadElements(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (elementsRead.isError) {
       return OcptDatabaseResult(status: elementsRead.status, extraInfo: elementsRead.extraInfo);
     }
 
     final elements = elementsRead.value!;
-    final locationsRead = await _locationsService.loadLocations(database: database);
+    final locationsRead = await _locationsService.loadLocations(
+      database: database,
+      projectFilePath: project.path,
+    );
     if (locationsRead.isError) {
       return OcptDatabaseResult(status: locationsRead.status, extraInfo: locationsRead.extraInfo);
     }

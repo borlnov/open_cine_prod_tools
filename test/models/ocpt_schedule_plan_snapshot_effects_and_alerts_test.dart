@@ -29,6 +29,7 @@ OcptAssetRef _buildPermitDocument({
   id: id,
   kind: OcptAssetKind.document,
   path: "",
+  localPath: "",
   label: "",
   addedAt: DateTime(2026),
   personId: null,

@@ -83,6 +83,7 @@ class OcptElementsService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<List<OcptElement>>> loadElements({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadElements", () async {
     final rows = await _liveElementRows(database);
     final elementIds = rows.map((row) => row.id).toList(growable: false);
@@ -103,7 +104,10 @@ class OcptElementsService extends AbsOcptService {
             database.ocptAssetsTable,
           )..where((table) => table.elementId.isIn(elementIds) & table.isDeleted.not())).get();
 
-    final assetsById = {for (final row in assetRows) row.id: OcptAssetRef.fromRow(row)};
+    final assetsById = {
+      for (final row in assetRows)
+        row.id: OcptAssetRef.fromRow(row, projectFilePath: projectFilePath),
+    };
 
     return [
       for (final row in rows)
