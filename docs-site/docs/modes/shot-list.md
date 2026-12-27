@@ -254,9 +254,9 @@ them. The project then shows as changed since its last version. If no device has
 replace the image.
 
 In a shared project, your computer only copies the images you added on it, or the ones that are
-inside the project's folder. It never sends one of your files because someone else pointed at it.
-So after you reinstall the application, or on a new computer, some old images are not copied:
-replace them by hand.
+inside the project's folder, not a file of yours that someone else pointed at. So after you
+reinstall the application, or on a new computer, some old images are not copied: replace them by
+hand.
 
 In a [shared project](../collaboration/how-collaboration-works.md), the images go to every device
 through the relay, all of them in advance, as soon as the device is connected. They then show

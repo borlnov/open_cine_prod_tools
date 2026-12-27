@@ -41,13 +41,14 @@ updated. The write is recorded as the app's own, so that it raises no conflict a
 replaced or removed the picture meanwhile. Reducing one source gives the same bytes everywhere, so
 two devices copying one file name it alike.
 
-**A shared project never has a device send a file another one named.** What a device copies, it
+**In a shared project, a device does not copy a file another one named.** What a device copies, it
 sends to everyone, and any member can write any path in a row. In a project paired to a relay, the
 file a row names is therefore read only when this device wrote the path, when no stamp says who
 did, or when the file lies inside the project's own folder, both paths resolved: an imported package
 and a joining snapshot rewrite paths there without stamping them. Files already under
 `assets/<assetId>/` are used whoever wrote the row. A project paired to no relay is copied as
-before.
+before. This holds between devices running the app as it is: a stamp carries the device id its sender
+wrote, which nothing proves, so a modified app could still pose as the reading device.
 
 **A relative path of a row is a file only as `assets/<folder>/<name>.jpg`.** A row comes from
 another device. Any other relative path is a missing file: it is never read, written, sent, packaged

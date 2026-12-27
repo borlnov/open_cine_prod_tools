@@ -276,9 +276,9 @@ un appareil qui les a. Le projet s'affiche alors comme modifié depuis sa derni�
 aucun appareil n'a un fichier, remplacez l'image.
 
 Dans un projet partagé, votre ordinateur ne copie que les images que vous y avez ajoutées, ou celles
-qui se trouvent dans le dossier du projet. Il n'envoie jamais un de vos fichiers parce que quelqu'un
-d'autre l'a désigné. Après une réinstallation de l'application, ou sur un nouvel ordinateur,
-certaines anciennes images ne sont donc pas copiées : remplacez-les à la main.
+qui se trouvent dans le dossier du projet, pas un de vos fichiers que quelqu'un d'autre a désigné.
+Après une réinstallation de l'application, ou sur un nouvel ordinateur, certaines anciennes images
+ne sont donc pas copiées : remplacez-les à la main.
 
 Dans un [projet partagé](../collaboration/how-collaboration-works.md), les images vont sur tous les
 appareils par le relais, toutes d'avance, dès que l'appareil est connecté. Elles s'affichent ensuite
