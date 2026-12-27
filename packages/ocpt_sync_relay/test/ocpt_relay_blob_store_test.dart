@@ -121,9 +121,39 @@ void main() {
       expect(Uuid.isValidUUID(fromString: deletions.single.deletionId), isTrue);
     });
 
-    test('deleting a blob that is not held records nothing', () {
+    test('deleting a blob that is not held is recorded, once however often it is asked', () {
+      expect(store.deleteBlob('project-1', _id(1)), isTrue);
       expect(store.deleteBlob('project-1', _id(1)), isFalse);
-      expect(store.listBlobDeletions('project-1'), isEmpty);
+      expect(store.listBlobDeletions('project-1'), hasLength(1));
+
+      expect(store.putBlob('project-1', _id(1), _bytes(10)), OcptRelayBlobPutOutcome.stored);
+      expect(store.hasBlob('project-1', _id(1)), isTrue);
+      expect(store.deleteBlob('project-1', _id(1)), isTrue);
+      expect(store.listBlobDeletions('project-1'), hasLength(2));
+    });
+
+    test('a put held back by a delete asked after a mark, recorded or not', () {
+      store.deleteBlob('project-1', _id(1));
+      final mark = store.deletionMark('project-1');
+      expect(store.blobIdsDeletedAfter('project-1', mark), isEmpty);
+
+      store.deleteBlob('project-1', _id(1));
+
+      expect(store.blobIdsDeletedAfter('project-1', mark), {_id(1)});
+      expect(
+        store.putBlob('project-1', _id(1), _bytes(10), unlessDeletedAfter: mark),
+        OcptRelayBlobPutOutcome.deletedMeanwhile,
+      );
+      expect(store.hasBlob('project-1', _id(1)), isFalse);
+      expect(
+        store.putBlob(
+          'project-1',
+          _id(1),
+          _bytes(10),
+          unlessDeletedAfter: store.deletionMark('project-1'),
+        ),
+        OcptRelayBlobPutOutcome.stored,
+      );
     });
 
     test('a deleted blob may be put again, and deleted again under a new id', () {

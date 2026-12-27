@@ -31,4 +31,7 @@ enum OcptSyncErrorCode {
 
   /// Storing the blob would take the project past the relay's per-project blob quota.
   quotaExceeded,
+
+  /// A delete of the blob was asked after the point the upload was made conditional on.
+  deletedMeanwhile,
 }

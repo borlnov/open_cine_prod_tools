@@ -30,6 +30,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
@@ -590,6 +591,37 @@ void main() {
       expect(second, isA<OcptReconcileSucceeded>());
       expect((second as OcptReconcileSucceeded).pushed, 0);
       expect(second.pulled, 0);
+    });
+
+    test('says so when the upstream cannot delete files, as the command line does', () async {
+      final older = await shelf_io.serve(
+        (request) => request.url.path.contains('/blob-deletions')
+            ? shelf.Response.notFound('Route not found')
+            : upstreamServer.handler(request),
+        'localhost',
+        0,
+      );
+      addTearDown(() => older.close(force: true));
+      await reconcileManager.startHosting(
+        database: database,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        deviceId: 'device-1',
+      );
+      upstreamStore.createProject(projectId: 'project-1', tokenHash: _tokenHash('token-1'));
+
+      final outcome = await reconcileManager.reconcileWithUpstream(
+        OcptRelayInvite(
+          relayBaseUri: Uri.parse('http://localhost:${older.port}'),
+          projectId: 'project-1',
+          token: 'token-1',
+        ),
+      );
+      final current = await reconcileManager.reconcileWithUpstream(invite);
+
+      expect((outcome as OcptReconcileSucceeded).deletionsSkipped, isTrue);
+      expect((current as OcptReconcileSucceeded).deletionsSkipped, isFalse);
     });
 
     test('reports a failed outcome when nothing is being hosted', () async {

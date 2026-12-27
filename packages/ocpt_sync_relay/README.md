@@ -75,11 +75,13 @@ token as every other route:
 | `GET /projects/<id>/blobs` | the JSON array of the blob ids the project holds |
 | `DELETE /projects/<id>/blobs/<blobId>` | `204`, held or not; `400` bad id |
 
-A delete overwrites the bytes in the database file, gives the room back to the quota and records
-the deletion, so that reconciliation carries it to another relay. The same blob may be put again.
+A delete overwrites the bytes in the database file, gives the room back to the quota and records the
+deletion, so that reconciliation carries it to another relay. A blob the relay does not hold is
+recorded too, and asking again adds nothing. The same blob may be put again.
+
 Two routes serve that exchange: `GET /projects/<id>/blob-deletions` lists the recorded deletions,
-and `POST` to the same path applies one recorded elsewhere (`204`, and nothing happens when its id
-is already known).
+and `POST` to the same path applies some recorded elsewhere, at most 500 in a request of 128 KiB
+(`413` past either).
 
 A relay older than blobs answers `404` to all five; the app and the reconciliation below then carry
 on without photos. One older than the delete route answers `404` to it alone, and keeps what it was

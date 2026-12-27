@@ -19,7 +19,9 @@ desktop feature). Every device on set then syncs against that machine over the l
 with no internet required at all. At the end of the day, whoever runs that laptop pushes the day's
 work back up to the production's usual relay with the panel's **Reconcile upstream…** action: paste
 the usual relay's invite link, choose **Reconcile**, and the panel reports how many changes were
-pushed and pulled. The operator's own runbook, linked below, covers the whole day.
+pushed and pulled. If the usual relay is too old to delete files, the panel says so: what was
+deleted on set stays there and may come back. The operator's own runbook, linked below, covers the
+whole day.
 
 ![The Host on this machine panel](/img/screenshots/collab-host.png)
 

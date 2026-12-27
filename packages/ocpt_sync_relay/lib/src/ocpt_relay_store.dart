@@ -16,6 +16,12 @@ const defaultRelayMaxBlobBytes = 20 * 1024 * 1024;
 /// The default per-project blob quota, in bytes: 2 GiB. The one place this default is stated.
 const defaultRelayBlobQuotaBytes = 2 * 1024 * 1024 * 1024;
 
+/// The most blob deletions one request may carry.
+const maxBlobDeletionsPerRequest = 500;
+
+/// The largest body, in bytes, a request of blob deletions may have.
+const maxBlobDeletionsBodyBytes = 128 * 1024;
+
 /// What [OcptRelayStore.putBlob] did with the bytes it was given.
 enum OcptRelayBlobPutOutcome {
   /// The blob was not held yet and has now been stored.
@@ -29,6 +35,10 @@ enum OcptRelayBlobPutOutcome {
 
   /// Storing the blob would take the project past its quota and it was not stored.
   quotaExceeded,
+
+  /// A delete of the blob was asked after the mark the put was conditional on, and it was not
+  /// stored.
+  deletedMeanwhile,
 }
 
 /// The relay's own storage, over a plain `sqlite3` database file (or an in-memory one, for tests).
@@ -222,9 +232,23 @@ class OcptRelayStore {
   /// its quota. A new blob larger than [maxBlobBytes] is [OcptRelayBlobPutOutcome.tooLarge], and
   /// one that would take the project's total past [blobQuotaBytes] is
   /// [OcptRelayBlobPutOutcome.quotaExceeded]; neither is stored.
-  OcptRelayBlobPutOutcome putBlob(String projectId, String blobId, Uint8List bytes) {
+  ///
+  /// [unlessDeletedAfter] makes the put conditional: with a [deletionMark] taken earlier, a blob
+  /// not held whose deletion was asked since is [OcptRelayBlobPutOutcome.deletedMeanwhile]. A copy
+  /// made from another relay passes it, since it must not undo a delete asked while it was on its
+  /// way.
+  OcptRelayBlobPutOutcome putBlob(
+    String projectId,
+    String blobId,
+    Uint8List bytes, {
+    int? unlessDeletedAfter,
+  }) {
     if (hasBlob(projectId, blobId)) {
       return OcptRelayBlobPutOutcome.alreadyHeld;
+    }
+    if (unlessDeletedAfter != null &&
+        blobIdsDeletedAfter(projectId, unlessDeletedAfter).contains(blobId)) {
+      return OcptRelayBlobPutOutcome.deletedMeanwhile;
     }
     if (bytes.length > maxBlobBytes) {
       return OcptRelayBlobPutOutcome.tooLarge;
@@ -267,18 +291,50 @@ class OcptRelayStore {
     return [for (final row in rows) row['blobId'] as String];
   }
 
-  /// Delete [projectId]'s blob [blobId] and record the deletion under a new id, giving its room
-  /// back to the quota. Tell whether there was a blob to delete: nothing is recorded when the
-  /// project does not hold it.
+  /// Delete [projectId]'s blob [blobId], giving its room back to the quota, and record the
+  /// deletion under a new id. Tell whether a record was added.
   ///
-  /// Nothing forbids putting the same blob again afterwards.
+  /// A blob not held is recorded too, so that another relay which holds it deletes it. None is
+  /// added when a deletion of the blob is already on record since it was last stored, so that
+  /// asking again adds nothing: that record only takes the newest [deletionMark]. Nothing forbids
+  /// putting the same blob again afterwards.
   bool deleteBlob(String projectId, String blobId) {
     if (!hasBlob(projectId, blobId)) {
-      return false;
+      // Not held and on record: every way a blob leaves adds a record, so one is newer than the
+      // blob's last storing.
+      _db.execute('UPDATE blob_deletions SET mark = ? WHERE projectId = ? AND blobId = ?', [
+        deletionMark(projectId) + 1,
+        projectId,
+        blobId,
+      ]);
+      if (_db.updatedRows > 0) {
+        return false;
+      }
     }
     _recordDeletion(projectId, OcptBlobDeletion(deletionId: const Uuid().v4(), blobId: blobId));
 
     return true;
+  }
+
+  /// Get the mark of the last delete [projectId] was asked, or zero when it was asked none. Marks
+  /// only grow, within this store alone: they are never compared with another relay's.
+  int deletionMark(String projectId) {
+    final rows = _db.select(
+      'SELECT COALESCE(MAX(mark), 0) AS mark FROM blob_deletions WHERE projectId = ?',
+      [projectId],
+    );
+
+    return rows.first['mark'] as int;
+  }
+
+  /// Get the ids of the blobs of [projectId] a delete was asked for after [mark].
+  Set<String> blobIdsDeletedAfter(String projectId, int mark) {
+    final rows = _db.select('SELECT blobId FROM blob_deletions WHERE projectId = ? AND mark > ?', [
+      projectId,
+      mark,
+    ]);
+
+    return {for (final row in rows) row['blobId'] as String};
   }
 
   /// Apply [deletion], recorded by another relay: delete the blob it names when [projectId] holds
@@ -378,8 +434,15 @@ class OcptRelayStore {
         deletion.blobId,
       ]);
       _db.execute(
-        'INSERT INTO blob_deletions (projectId, deletionId, blobId, deletedAt) VALUES (?, ?, ?, ?)',
-        [projectId, deletion.deletionId, deletion.blobId, DateTime.now().toUtc().toIso8601String()],
+        'INSERT INTO blob_deletions (projectId, deletionId, blobId, deletedAt, mark) '
+        'VALUES (?, ?, ?, ?, ?)',
+        [
+          projectId,
+          deletion.deletionId,
+          deletion.blobId,
+          DateTime.now().toUtc().toIso8601String(),
+          deletionMark(projectId) + 1,
+        ],
       );
       _db.execute('COMMIT');
     } catch (_) {
@@ -469,6 +532,7 @@ class OcptRelayStore {
         deletionId TEXT NOT NULL,
         blobId     TEXT NOT NULL,
         deletedAt  TEXT NOT NULL,
+        mark       INTEGER NOT NULL,
         PRIMARY KEY (projectId, deletionId)
       );
     ''');

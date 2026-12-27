@@ -865,16 +865,25 @@ project authorisation as the rest, in the same error-body format:
 - `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
   reconciliation.
 - `DELETE …/blobs/<blobId>` — `204`, whether the blob was held or not; `400 malformed` for a
-  malformed id. When it was held, its bytes are deleted (and overwritten in the database file,
-  `PRAGMA secure_delete`), its room is given back to the quota and a row
-  `blob_deletions(projectId, deletionId, blobId, deletedAt)` is written, `deletionId` being a UUID
-  the relay mints (`OcptBlobDeletion`). Deleting a blob not held records nothing. No ping is sent,
-  and a later `PUT` of the same blob is accepted, so that a file may legitimately be put back. The
-  relay is never told why a blob is deleted, and deletes it whatever still refers to it.
-- `GET …/blob-deletions` — `200` with the recorded deletions (`deletionId`, `blobId`), and
-  `POST …/blob-deletions` — applies one recorded by another relay: `204`, nothing done when the
-  `deletionId` is already known, the blob deleted if held and the deletion recorded either way;
-  `400 malformed` for anything else. Both serve reconciliation.
+  malformed id. Its bytes, when held, are deleted (and overwritten in the database file, `PRAGMA
+  secure_delete`), its room is given back to the quota and a row `blob_deletions(projectId,
+  deletionId, blobId, deletedAt, mark)` is written, `deletionId` being a UUID the relay mints
+  (`OcptBlobDeletion`). A blob not held is recorded too, so that another relay holding it deletes
+  it, unless a deletion of it is already on record since it was last stored: asking again adds no
+  row. `mark` is a counter of the store, taken anew by every delete asked, a repeated one included.
+  No ping is sent, and a later `PUT` of the same blob is accepted, so that a file may legitimately
+  be put back. The relay is never told why a blob is deleted, and deletes it whatever still refers
+  to it.
+- `GET …/blob-deletions` — `200` with `mark`, the store's last one, and the recorded `deletions`
+  (`deletionId`, `blobId`). `POST …/blob-deletions` — applies the `deletions` recorded by another
+  relay, `since` being a mark it was given: nothing is done for a `deletionId` already known, and
+  otherwise the blob is deleted if held and the deletion recorded. It answers `mark`, the one after
+  them, and `deletedSince`, the blobs a delete was asked for after `since` and before them. `400
+  malformed` for anything else, and `413` past 500 deletions or 128 KiB in one request
+  (`maxBlobDeletionsPerRequest`, `maxBlobDeletionsBodyBytes`), the reconciliation sending as many
+  requests as it needs. Both serve reconciliation.
+- A `PUT` may carry `X-Ocpt-Unless-Deleted-After: <mark>`: a blob not held whose deletion was asked
+  since that mark is then refused, `409 deletedMeanwhile`. Only the reconciliation sends it.
 
 **Limits**: 20 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
 `blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are
@@ -938,7 +947,7 @@ reconciliation.
   hold this one), `payloadTooLarge`, `quotaExceeded`, and `unsupported` — a `404` that is none of
   this relay's own errors (no `OcptSyncError` body, no `X-Ocpt-Error` header), which is how an
   older relay's router answers a route it does not have. It exchanges deletions the same way
-  (`listBlobDeletions`, `applyBlobDeletion`). Any other failure throws as before.
+  (`listBlobDeletions`, `applyBlobDeletions`, `deleteBlob`). Any other failure throws as before.
 - **`OcptRelayReconciler.reconcileProject`** — push then pull against one `OcptRelayStore` and one
   upstream, both directions deduped by `changesetId`. Per-upstream cursors
   (`reconcile_cursors(upstream, projectId, pushCursor, pullCursor)`, a relay-local table, never
@@ -951,12 +960,15 @@ reconciliation.
   applies the ones it did not know, and one it knows is never applied again, so a blob put back
   after a deletion both know travels like any other. An upstream with no deletion route is reported
   (`deletionsSupported` false) and its blobs reconcile as before, which brings back here what was
-  deleted here alone. It then reconciles **blobs**: it lists the blob ids each side holds, then
-  copies each side's missing ones across, both ways (`GET` then `PUT`; the bytes are re-hashed
-  before a pulled blob is stored). A blob a side refuses (over its cap or quota) is counted as
-  refused and left for the next run without stopping the others. An upstream that does not know
-  blobs is skipped for blobs only — the changesets reconcile as ever — and the result says so
-  (`blobsSupported` false).
+  deleted here alone. Both relays keep serving while a run goes on, so the run takes both marks
+  before anything moves, and no copy lands on a side asked to delete that blob since: the upload
+  carries the upstream's mark, the pulled blob is stored against the local one, and the blob is then
+  deleted on the side it was to come from, which a delete that added no record would otherwise never
+  reach. It then reconciles **blobs**: it lists the blob ids each side holds, then copies each
+  side's missing ones across, both ways (`GET` then `PUT`; the bytes are re-hashed before a pulled
+  blob is stored). A blob a side refuses (over its cap or quota) is counted as refused and left for
+  the next run without stopping the others. An upstream that does not know blobs is skipped for
+  blobs only — the changesets reconcile as ever — and the result says so (`blobsSupported` false).
 - **The CLI** — `bin/ocpt_sync_relay.dart` gains a `reconcile` subcommand
   (`runReconcileCommand`/`parseReconcileInvite`): `--invite '<ocpt://join…>'` (the same invite string
   the sharing screen's QR carries, parsed locally since the app's own `OcptRelayInvite` is not
@@ -1125,8 +1137,10 @@ A failure at any step tears down whatever was already opened and reports `OcptRe
 rather than throwing — a bring-up failure is a state to render, exactly like `OcptSyncStatus`.
 `reconcileWithUpstream(OcptRelayInvite)` runs `OcptRelayReconciler` and `OcptRelayUpstreamClient`
 against the **live** store — never a second handle on the same `.relay.sqlite` file while the server
-holds it — returning an `OcptReconcileOutcome` (`OcptReconcileSucceeded(pushed, pulled)` or
-`OcptReconcileFailed(message)`), never throwing across the UI boundary.
+holds it — returning an `OcptReconcileOutcome` (`OcptReconcileSucceeded(pushed, pulled,
+deletionsSkipped)` or `OcptReconcileFailed(message)`), never throwing across the UI boundary.
+`deletionsSkipped` is true for an upstream too old to delete files, which the panel says under the
+counts, as the command line does.
 
 **Auto-restart.** A local, per-device, never-synchronised "host on launch" flag
 (`OcptPropertiesManager.loadHostOnLaunch`/`setHostOnLaunch`, keyed by the project's relay-side id)

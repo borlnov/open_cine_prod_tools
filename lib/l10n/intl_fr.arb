@@ -2416,6 +2416,7 @@
   "hostingReconcileResult": "Envoyés {pushed}, reçus {pulled}",
   "hostingReconcileInvalidInvite": "Ce lien d'invitation est invalide",
   "hostingReconcileDismissTooltip": "Fermer",
+  "hostingReconcileDeletionsSkipped": "Le relais amont est trop ancien pour supprimer des fichiers : ceux supprimés ici y restent et peuvent revenir.",
   "hostingReconcileFailed": "La réconciliation a échoué",
   "hostingStatusStarting": "Démarrage…",
   "hostingStatusOnline": "En ligne",

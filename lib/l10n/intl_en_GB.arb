@@ -17997,6 +17997,10 @@
   "@hostingReconcileDismissTooltip": {
     "description": "Tooltip of the close button at the end of the hosting panel's reconcile result line or invalid-invite message"
   },
+  "hostingReconcileDeletionsSkipped": "The upstream relay is too old to delete files: what was deleted here stays there and may come back.",
+  "@hostingReconcileDeletionsSkipped": {
+    "description": "Shown under a reconcile result when the upstream relay cannot delete files"
+  },
   "hostingReconcileFailed": "Reconciliation failed",
   "@hostingReconcileFailed": {
     "description": "Result line of the hosting panel's own reconcile form when the upstream relay could not be reconciled with"

@@ -71,14 +71,22 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   quota and records the deletion ([OcptRelayStore.deleteBlob]). Answers `204` whether the
 ///   project held the blob or not, and `400` [OcptSyncErrorCode.malformed] for a malformed id. It
 ///   notifies nobody, and the same blob may be put again.
+///
+///   A `PUT` may carry `X-Ocpt-Unless-Deleted-After: <mark>`, a mark these deletion routes gave:
+///   it is then `409` [OcptSyncErrorCode.deletedMeanwhile] when a delete of the blob was asked
+///   since and the blob is not held.
 /// - `GET /projects/<projectId>/blobs` — answers `200` with the JSON list of the blob ids the
 ///   project holds, as plain strings in ascending order, for reconciliation.
-/// - `GET /projects/<projectId>/blob-deletions` — answers `200` with the JSON list of
-///   [OcptBlobDeletion.toJson] the project has recorded, oldest first, for reconciliation.
-/// - `POST /projects/<projectId>/blob-deletions` — body is one [OcptBlobDeletion.toJson], recorded
-///   by another relay. Applies it ([OcptRelayStore.applyBlobDeletion]), which does nothing when
-///   its `deletionId` is already known, and answers `204`; `400` [OcptSyncErrorCode.malformed] for
-///   a body that is not a deletion under a UUID.
+/// - `GET /projects/<projectId>/blob-deletions` — answers `200` with the keys `mark`, the
+///   project's [OcptRelayStore.deletionMark], and `deletions`, what it has recorded, oldest first,
+///   each an [OcptBlobDeletion.toJson]; for reconciliation.
+/// - `POST /projects/<projectId>/blob-deletions` — body has the keys `since`, a mark this route or
+///   the `GET` gave, and `deletions`, recorded by another relay. Applies them
+///   ([OcptRelayStore.applyBlobDeletion]), which does nothing for an id already known, and answers
+///   `200` with `mark`, the mark after them, and `deletedSince`, the ids of the blobs a delete was
+///   asked for after `since` and before them. `400` [OcptSyncErrorCode.malformed] for a body that
+///   is not that, deletion ids being UUIDs, and `413` [OcptSyncErrorCode.payloadTooLarge] past
+///   [maxBlobDeletionsPerRequest] deletions or [maxBlobDeletionsBodyBytes] bytes.
 ///
 /// The blob routes never look inside a blob: it is bytes under an id, whatever the app keeps in it.
 ///
@@ -131,6 +139,21 @@ class OcptRelayServer {
 
   /// The JSON key of `bytes`.
   static const _bytesKey = 'bytes';
+
+  /// The HTTP header making an upload conditional on no delete asked since a mark.
+  static const _unlessDeletedAfterHeader = 'X-Ocpt-Unless-Deleted-After';
+
+  /// The JSON key of `mark`.
+  static const _markKey = 'mark';
+
+  /// The JSON key of `since`.
+  static const _sinceMarkKey = 'since';
+
+  /// The JSON key of `deletions`.
+  static const _deletionsKey = 'deletions';
+
+  /// The JSON key of `deletedSince`.
+  static const _deletedSinceKey = 'deletedSince';
 
   /// The `X-Ocpt-Error` HTTP header, naming the [OcptSyncErrorCode] of an answer that has no body.
   static const _errorHeader = 'X-Ocpt-Error';
@@ -363,7 +386,8 @@ class OcptRelayServer {
       );
     }
 
-    switch (store.putBlob(projectId, blobId, bytes)) {
+    final unlessDeletedAfter = int.tryParse(request.headers[_unlessDeletedAfterHeader] ?? '');
+    switch (store.putBlob(projectId, blobId, bytes, unlessDeletedAfter: unlessDeletedAfter)) {
       case OcptRelayBlobPutOutcome.stored:
         _notifyNewWork(projectId);
         onEvent?.call('blob stored: project=$projectId bytes=${bytes.length}');
@@ -382,6 +406,12 @@ class OcptRelayServer {
           507,
           OcptSyncErrorCode.quotaExceeded,
           'project $projectId has no room left for blobs',
+        );
+      case OcptRelayBlobPutOutcome.deletedMeanwhile:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.deletedMeanwhile,
+          'the blob was deleted while it was on its way',
         );
     }
 
@@ -475,13 +505,14 @@ class OcptRelayServer {
       return rejection;
     }
 
-    return _jsonResponse(200, [
-      for (final deletion in store.listBlobDeletions(projectId)) deletion.toJson(),
-    ]);
+    return _jsonResponse(200, {
+      _markKey: store.deletionMark(projectId),
+      _deletionsKey: [for (final deletion in store.listBlobDeletions(projectId)) deletion.toJson()],
+    });
   }
 
-  /// Handle `POST /projects/<projectId>/blob-deletions`: authenticate and apply the deletion sent
-  /// as body.
+  /// Handle `POST /projects/<projectId>/blob-deletions`: authenticate, apply the deletions sent as
+  /// body and tell what was deleted here since the sender looked.
   Future<shelf.Response> _postBlobDeletion(shelf.Request request) async {
     final projectId = request.params['projectId']!;
     final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
@@ -489,16 +520,40 @@ class OcptRelayServer {
       return rejection;
     }
 
-    // Assigned by the read below whenever no refusal was recorded.
-    late final OcptBlobDeletion deletion;
+    final tooLarge = _errorResponse(
+      413,
+      OcptSyncErrorCode.payloadTooLarge,
+      'at most $maxBlobDeletionsPerRequest deletions in $maxBlobDeletionsBodyBytes bytes',
+    );
+    final body = await _readBodyUpTo(request, maxBlobDeletionsBodyBytes);
+    if (body == null) {
+      return tooLarge;
+    }
+
+    var since = 0;
+    var deletions = <OcptBlobDeletion>[];
     shelf.Response? refusal;
     try {
-      deletion = OcptBlobDeletion.fromJson(_decodeJsonObject(await request.readAsString()));
-      if (!Uuid.isValidUUID(fromString: deletion.deletionId)) {
-        refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad deletion id');
+      final json = _decodeJsonObject(utf8.decode(body));
+      final sent = json[_deletionsKey];
+      final sentSince = json[_sinceMarkKey];
+      if (sent is! List<dynamic> || sentSince is! int) {
+        refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletions');
+      } else if (sent.length > maxBlobDeletionsPerRequest) {
+        refusal = tooLarge;
+      } else {
+        since = sentSince;
+        deletions = [
+          for (final entry in sent)
+            if (entry is Map<String, dynamic>) OcptBlobDeletion.fromJson(entry),
+        ];
+        if (deletions.length != sent.length ||
+            deletions.any((d) => !Uuid.isValidUUID(fromString: d.deletionId))) {
+          refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletion');
+        }
       }
     } on FormatException catch (error) {
-      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletion: $error');
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletions: $error');
     } on OcptSyncMalformedDataError catch (error) {
       refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
     }
@@ -506,11 +561,18 @@ class OcptRelayServer {
       return refusal;
     }
 
-    if (store.applyBlobDeletion(projectId, deletion)) {
-      onEvent?.call('blob deletion applied: project=$projectId');
+    // No await from here: nothing else is asked between what is read and what is applied.
+    final deletedSince = store.blobIdsDeletedAfter(projectId, since).toList();
+    for (final deletion in deletions) {
+      if (store.applyBlobDeletion(projectId, deletion)) {
+        onEvent?.call('blob deletion applied: project=$projectId');
+      }
     }
 
-    return shelf.Response(204);
+    return _jsonResponse(200, {
+      _markKey: store.deletionMark(projectId),
+      _deletedSinceKey: deletedSince,
+    });
   }
 
   /// Read [request]'s body, stopping as soon as it passes [limit] bytes, and return null in that
