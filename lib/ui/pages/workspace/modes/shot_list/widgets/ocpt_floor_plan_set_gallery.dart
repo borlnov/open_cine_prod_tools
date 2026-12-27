@@ -242,7 +242,7 @@ class _Thumbnail extends StatelessWidget {
       id: set.id,
       name: set.name,
       underlayAssetId: null,
-      underlayPath: null,
+      underlayFiles: null,
       underlayXM: null,
       underlayYM: null,
       underlayWidthM: null,

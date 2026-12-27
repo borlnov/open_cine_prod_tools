@@ -79,9 +79,9 @@ class OcptScheduleState extends BlocStateForMixin<OcptScheduleState>
   final List<OcptShotListSnapshot> shotListSnapshots;
 
   /// For every shot whose first storyboard panel holds an image, that image's resolved absolute
-  /// path, keyed by shot id — what a shot row draws as its thumbnail. A shot with no panel, or
-  /// whose first panel has no image, has no entry. One map holds every episode's shots, since shot
-  /// ids are unique across the project.
+  /// path, keyed by shot id — what a shot row draws as its thumbnail. A shot with no panel, whose
+  /// first panel has no image, or none of whose files is on this device, has no entry. One map
+  /// holds every episode's shots, since shot ids are unique across the project.
   final Map<String, String> storyboardThumbnailPathByShotId;
 
   /// The project's live episodes, as last loaded, in the same order as [shotListSnapshots] — what

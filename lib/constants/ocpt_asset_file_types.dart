@@ -7,7 +7,7 @@
 ///
 /// Only what Flutter's own `Image` decodes: a reference the app cannot draw a thumbnail for would
 /// look broken rather than referenced. See
-/// `docs/adr/0013-binary-assets-referenced-by-path.md` — the file is never copied into the
+/// `docs/adr/0013-binary-assets-referenced-by-path.md` — such a file is never copied into the
 /// project, so this list is a filter on the dialog, never a guarantee about what the path still
 /// resolves to later.
 const ocptImageFileExtensions = ["jpg", "jpeg", "png", "webp", "bmp", "gif"];

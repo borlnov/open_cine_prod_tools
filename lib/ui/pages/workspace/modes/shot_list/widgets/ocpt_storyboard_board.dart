@@ -50,6 +50,12 @@ class OcptStoryboardBoard extends StatelessWidget {
   /// withheld.
   final ValueChanged<String>? onImportRequested;
 
+  /// The ids of the shots a picture is being imported into.
+  final Set<String> importingShotIds;
+
+  /// The ids of the panels whose picture is being replaced.
+  final Set<String> replacingPanelIds;
+
   /// Called with a panel's id when its own `Replace image` action is clicked, or null while
   /// withheld.
   final ValueChanged<String>? onReplaceRequested;
@@ -105,6 +111,8 @@ class OcptStoryboardBoard extends StatelessWidget {
     required this.onReplaceRequested,
     required this.onDeleteRequested,
     required this.onPanelReordered,
+    this.importingShotIds = const {},
+    this.replacingPanelIds = const {},
     required this.activeAnnotationTool,
     required this.selectedAnnotationId,
     required this.onAnnotationDrawn,
@@ -154,6 +162,8 @@ class OcptStoryboardBoard extends StatelessWidget {
             onPanelSelected: onPanelSelected,
             onImportRequested: onImportRequested == null ? null : () => onImportRequested!(shot.id),
             onReplaceRequested: onReplaceRequested,
+            isImporting: importingShotIds.contains(shot.id),
+            replacingPanelIds: replacingPanelIds,
             onDeleteRequested: onDeleteRequested,
             onPanelReordered: onPanelReordered == null
                 ? null

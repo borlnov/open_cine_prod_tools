@@ -36,6 +36,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_popup_sheet.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../referenced_image_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// Run the tests of the shot list mode's floor plans on a phone.
@@ -407,17 +408,11 @@ void main() {
     expect(find.byType(OcptFloorPlanUnderlayVisual), findsNothing);
     await harness.unmount(tester);
 
-    await harness.projectsManager.floorPlanService
-        .setSetUnderlay(
-          database: harness.database,
-          setId: setId,
-          path: "/nowhere/underlay.png",
-          xM: 0,
-          yM: 0,
-          widthM: 6,
-          heightM: 4,
-        )
-        .okOrFail;
+    await testReferenceSetUnderlay(
+      database: harness.database,
+      setId: setId,
+      path: "/nowhere/underlay.png",
+    );
     await mountPlans(tester);
 
     expect(find.byType(OcptFloorPlanUnderlayVisual), findsOneWidget);

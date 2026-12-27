@@ -473,7 +473,7 @@ class _PanelRow extends StatelessWidget {
               width: _thumbnailSize,
               height: _thumbnailSize,
               child: OcptReferencedImage(
-                path: panel.imagePath,
+                path: panel.imageFiles?.smallPath,
                 fallbackBuilder: (context) => Container(
                   color: theme.colorScheme.surfaceContainerHighest,
                   alignment: Alignment.center,

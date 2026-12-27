@@ -59,6 +59,8 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 
 import '../../../../../ocpt_result_expectations.dart';
 
+import '../../../../../on_set_photo_test_doubles.dart';
+
 /// The navigator [ShotListScenarioHarness.wrap] mounts, so [ScenarioRouterManager.pop] closes a
 /// dialog opened through `showDialog` exactly as the real router would.
 final _navigatorKey = GlobalKey<NavigatorState>();
@@ -204,7 +206,10 @@ class ScenarioFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
+  }) async => ResultWithBoolStatus(
+    status: BoolResultStatus.success,
+    value: XFile.fromData(testPngBytes(), path: pickedPath),
+  );
 }
 
 /// The switches [ScenarioProjectsManager] reads to decide which write fails.
@@ -511,12 +516,20 @@ class ShotListScenarioHarness {
 
   /// Reads the whole storyboard back from the database.
   Future<OcptStoryboardSnapshot> readStoryboard() => projectsManager.storyboardService
-      .loadStoryboard(database: database, screenplayId: screenplayId)
+      .loadStoryboard(
+        database: database,
+        screenplayId: screenplayId,
+        projectFilePath: projectsManager.currentProject!.path,
+      )
       .valueOrFail;
 
   /// Reads the floor plans back from the database.
   Future<OcptFloorPlanSnapshot> readFloorPlans() => projectsManager.floorPlanService
-      .loadFloorPlans(database: database, screenplayId: screenplayId)
+      .loadFloorPlans(
+        database: database,
+        screenplayId: screenplayId,
+        projectFilePath: projectsManager.currentProject!.path,
+      )
       .valueOrFail;
 
   /// Lists the scene ids of the screenplay, in order.

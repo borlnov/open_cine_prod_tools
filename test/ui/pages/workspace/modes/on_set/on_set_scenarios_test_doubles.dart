@@ -43,6 +43,7 @@ import 'package:shared_preferences_platform_interface/types.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import '../../../../../on_set_photo_test_doubles.dart';
+import '../../../../../referenced_image_test_doubles.dart';
 
 /// The screenplay every scenario starts from: two sequences.
 const onSetScenarioScreenplay =
@@ -334,9 +335,11 @@ class OnSetScenarioHarness {
         .addPanel(database: database, shotId: shotId)
         .valueOrFail;
     if (hasImage) {
-      await projectsManager.storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: '/missing/$panelId.png')
-          .okOrFail;
+      await testReferencePanelImage(
+        database: database,
+        panelId: panelId,
+        path: '/missing/$panelId.png',
+      );
     }
     if (isMarked) {
       await projectsManager.storyboardService

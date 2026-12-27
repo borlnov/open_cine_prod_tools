@@ -2810,6 +2810,13 @@
     "type": "text",
     "placeholders": {}
   },
+  "shotListImageUnreadable": "This image can't be read. Choose a JPEG or PNG file.",
+  "@shotListImageUnreadable": {
+    "description": "Error shown when the picture picked for a storyboard panel or a floor plan underlay cannot be read",
+    "context": "Displayed as a SnackBar over the shot list mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "shotListExportXlsxAction": "Export XLSX",
   "@shotListExportXlsxAction": {
     "description": "Action exporting the whole shot list to an Excel workbook",

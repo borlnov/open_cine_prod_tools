@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
@@ -15,8 +16,9 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
 /// What `OcptFloorPlanService` forwards to; that service documents the floor plan model whole.
 abstract final class OcptFloorPlanReadOps {
   /// Load every live Resources set linked (`scene_sets`) to a live scene of screenplay
-  /// [screenplayId], each carrying its resolved underlay path and its live symbols and arrows,
-  /// keyed by scene id — a sequence's floor-plan tabs are exactly its own live links, in the
+  /// [screenplayId], each carrying the files of its underlay, which sit beside the project file
+  /// [projectFilePath], and its live symbols and arrows, keyed by scene id — a sequence's
+  /// floor-plan tabs are exactly its own live links, in the
   /// Resources mode's own display order (`sets.sortKey`), and the very same [OcptFloorPlanSet] is
   /// handed back under every scene it is linked to (`OcptFloorPlanSnapshot`'s own doc comment).
   ///
@@ -26,6 +28,7 @@ abstract final class OcptFloorPlanReadOps {
   static Future<OcptFloorPlanSnapshot> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
     final sceneIds = await _liveSceneIdsOfScreenplay(
       database: database,
@@ -89,8 +92,8 @@ abstract final class OcptFloorPlanReadOps {
         resourceRow.id: OcptFloorPlanSet.fromRows(
           setRow: resourceRow,
           planRow: planRowById[resourceRow.id],
-          underlayPath: switch (planRowById[resourceRow.id]?.underlayAssetId) {
-            final assetId? => pathByAssetId[assetId],
+          underlayFiles: switch (pathByAssetId[planRowById[resourceRow.id]?.underlayAssetId]) {
+            final path? => OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
             null => null,
           },
           symbols: symbolsBySetId[resourceRow.id] ?? const [],
@@ -184,7 +187,7 @@ abstract final class OcptFloorPlanReadOps {
     return rows.map((row) => row.id).toList(growable: false);
   }
 
-  /// Get the resolved absolute path of every live `assets` row of [assetIds], keyed by id. See
+  /// Get the stored path of every live `assets` row of [assetIds], keyed by id. See
   /// `OcptStoryboardService._liveAssetPathsById`'s own doc comment for why a missing entry is a
   /// normal state.
   static Future<Map<String, String>> _liveAssetPathsById({

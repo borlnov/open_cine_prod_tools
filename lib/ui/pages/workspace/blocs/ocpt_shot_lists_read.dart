@@ -14,9 +14,10 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
 /// What a mode that reads the whole project's shots reads in one go: the project's live episodes,
-/// each one's own shot list in the same order, and the image path of every shot's first storyboard
-/// panel, keyed by shot id (a shot whose first panel has no image has no entry), and all of a
-/// shot's panels, with or without an image, in their order (a shot with none has no entry).
+/// each one's own shot list in the same order, the file drawn for the image of every shot's first
+/// storyboard panel, keyed by shot id (a shot whose first panel has no image, or none of its files
+/// here, has no entry), and all of a shot's panels, with or without an image, in their order (a
+/// shot with none has no entry).
 typedef OcptShotListsRead = ({
   List<OcptEpisode> episodes,
   List<OcptShotListSnapshot> shotLists,
@@ -67,13 +68,14 @@ Future<OcptDatabaseResult<OcptShotListsRead>> ocptReadShotLists({
     final storyboardRead = await storyboardService.loadStoryboard(
       database: database,
       screenplayId: episode.id,
+      projectFilePath: project.path,
     );
     if (storyboardRead.isError) {
       return OcptDatabaseResult(status: storyboardRead.status, extraInfo: storyboardRead.extraInfo);
     }
 
     for (final entry in storyboardRead.value!.panelsByShotId.entries) {
-      final imagePath = entry.value.firstOrNull?.imagePath;
+      final imagePath = entry.value.firstOrNull?.imageFiles?.smallPath;
       if (imagePath != null) {
         thumbnailPathByShotId[entry.key] = imagePath;
       }

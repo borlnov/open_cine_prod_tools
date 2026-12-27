@@ -7,9 +7,11 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
@@ -517,7 +519,13 @@ Future<void> seedStoryboard({
       .addPanel(database: database, shotId: openingCafeShotId)
       .valueOrFail);
   await storyboardService
-      .replacePanelImage(database: database, panelId: widePanelId, path: wideFramePath)
+      .replacePanelImage(
+        database: database,
+        panelId: widePanelId,
+        projectFilePath: file.path,
+        image: await _encodedFrame(wideFramePath),
+        label: "cafe-wide.png",
+      )
       .okOrFail;
   await storyboardService
       .updatePanelComment(
@@ -549,7 +557,13 @@ Future<void> seedStoryboard({
       .addPanel(database: database, shotId: openingCafeShotId)
       .valueOrFail);
   await storyboardService
-      .replacePanelImage(database: database, panelId: mediumPanelId, path: mediumFramePath)
+      .replacePanelImage(
+        database: database,
+        panelId: mediumPanelId,
+        projectFilePath: file.path,
+        image: await _encodedFrame(mediumFramePath),
+        label: "cafe-medium.png",
+      )
       .okOrFail;
   await storyboardService
       .updatePanelComment(
@@ -582,7 +596,13 @@ Future<void> seedStoryboard({
       .addPanel(database: database, shotId: openingCafeShotId)
       .valueOrFail);
   await storyboardService
-      .replacePanelImage(database: database, panelId: closePanelId, path: closeFramePath)
+      .replacePanelImage(
+        database: database,
+        panelId: closePanelId,
+        projectFilePath: file.path,
+        image: await _encodedFrame(closeFramePath),
+        label: "cafe-close.png",
+      )
       .okOrFail;
   await storyboardService
       .updatePanelComment(
@@ -592,3 +612,10 @@ Future<void> seedStoryboard({
       )
       .okOrFail;
 }
+
+/// Reduce the frame drawn at [path] as the app reduces an imported storyboard image.
+Future<OcptEncodedImage> _encodedFrame(String path) async => ocptEncodeOwnedImage(
+  await File(path).readAsBytes(),
+  alreadyReduced: false,
+  spec: OcptOwnedImageSpec.storyboardPanelImage,
+)!;

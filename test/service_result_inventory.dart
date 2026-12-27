@@ -40,6 +40,8 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptBreakdownService.createSetAndTag':
       'Throws a private refusal inside the transaction to roll it back and catches it in the same '
       'method: it never reaches the caller.',
+  'catch:OcptOwnedImageEncoder.encodeFile':
+      "a picked file that cannot be read is the same answer as one that cannot be decoded",
   'catch:OcptOwnedImageEncoder.encode':
       'Answers null for a picture that cannot be decoded or that fails in its isolate, which the '
       'photos bloc turns into a refusal notice; it reads and writes no row.',

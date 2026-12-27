@@ -44,6 +44,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_mode_test_doubles.dart';
 
 /// An export manager whose [exportShotListXlsx] is stubbed and records the episode tag it was
@@ -87,7 +88,10 @@ class _StubFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
+  }) async => ResultWithBoolStatus(
+    status: BoolResultStatus.success,
+    value: XFile.fromData(testPngBytes(), path: pickedPath),
+  );
 }
 
 /// Run the tests of the shot list mode export and episodes.
@@ -543,7 +547,10 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-        await tester.pumpAndSettle();
+        await testPumpUntil(
+          tester,
+          () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+        );
 
         expect(bloc.state.panelsOfShot(shotId), hasLength(1));
 
@@ -578,7 +585,10 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-      await tester.pumpAndSettle();
+      await testPumpUntil(
+        tester,
+        () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+      );
 
       expect(bloc.state.panelsOfShot(shotId), hasLength(1));
 
@@ -611,7 +621,10 @@ void main() {
       await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-      await tester.pumpAndSettle();
+      await testPumpUntil(
+        tester,
+        () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+      );
       expect(bloc.state.panelsOfShot(bloc.state.selectedShotId!), hasLength(1));
 
       final version = await projectsManager
@@ -677,7 +690,7 @@ void main() {
         await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-        await tester.pumpAndSettle();
+        await testPumpUntil(tester, () => boardOf(tester).state.selectedPanelId != null);
         expect(boardOf(tester).state.selectedPanelId, isNotNull);
 
         return bloc;

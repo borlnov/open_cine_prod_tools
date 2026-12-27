@@ -61,7 +61,7 @@ OcptFloorPlanSet _setOf(String id, List<OcptFloorPlanSymbol> symbols) => OcptFlo
   id: id,
   name: "Set $id",
   underlayAssetId: null,
-  underlayPath: null,
+  underlayFiles: null,
   underlayXM: null,
   underlayYM: null,
   underlayWidthM: null,

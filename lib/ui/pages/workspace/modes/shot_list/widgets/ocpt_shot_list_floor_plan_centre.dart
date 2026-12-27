@@ -158,6 +158,7 @@ class OcptShotListFloorPlanCentre extends StatelessWidget {
                 fileTypeLabel: tr.shotListFloorPlanUnderlayFileTypeLabel,
               ),
             ),
+      isUnderlayImporting: setsState.importingUnderlaySetIds.contains(selectedSetId),
       onUnderlayClearRequested:
           isReadOnly || selectedSetId == null || selectedSet?.underlayAssetId == null
           ? null

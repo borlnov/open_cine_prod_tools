@@ -18,10 +18,13 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_prop_summary.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_set_suggestion.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -31,6 +34,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -98,6 +102,12 @@ class OcptShotListFloorPlanSetsBloc
   /// The delay between the last set name edit and its autosave write.
   final Duration _fieldEditDebounce;
 
+  /// What reduces a picture picked to the files of an underlay.
+  final OcptOwnedImageEncoder _encoder;
+
+  /// The sync manager a new underlay is announced to, or null for the registered one.
+  final OcptSyncManager? _syncManager;
+
   /// {@macro open_cine_prod_tools.viewBlocConstructorWithDebounce}
   OcptShotListFloorPlanSetsBloc({
     required super.modeBloc,
@@ -106,8 +116,11 @@ class OcptShotListFloorPlanSetsBloc
     OcptFloorPlanService? floorPlanService,
     OcptElementsService? elementsService,
     this._fileSelectorManager,
+    OcptOwnedImageEncoder? encoder,
+    this._syncManager,
     this._fieldEditDebounce = OcptShotListBloc.defaultFieldEditDebounce,
-  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+  }) : _encoder = encoder ?? const OcptOwnedImageEncoder(),
+       _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _locationsService =
            locationsService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).locationsService,
@@ -153,6 +166,7 @@ class OcptShotListFloorPlanSetsBloc
     on<OcptShotListFloorPlanLayerVisibilityToggledEvent>(_onLayerVisibilityToggled);
     on<OcptShotListFloorPlanUnderlayVisibilityToggledEvent>(_onUnderlayVisibilityToggled);
     on<OcptShotListFloorPlanUnderlayImportRequestedEvent>(_onUnderlayImportRequested);
+    on<OcptShotListFloorPlanSetsImageErrorDismissedEvent>(_onImageErrorDismissed);
     on<OcptShotListFloorPlanUnderlayTransformChangedEvent>(_onUnderlayTransformChanged);
     on<OcptShotListFloorPlanUnderlayClearRequestedEvent>(_onUnderlayClearRequested);
     on<OcptShotListFloorPlanShotWalkRequestedEvent>(_onShotWalkRequested);
@@ -586,29 +600,57 @@ class OcptShotListFloorPlanSetsBloc
     emitter(state.copyWithUnderlayVisibilityToggled());
   }
 
-  /// Pick a file through the native "open" dialog, filtered to JPEG and PNG
-  /// (`ocptFloorPlanUnderlayImageFileExtensions`), and set set `event.setId`'s underlay to it,
-  /// framed at a default rectangle centred on the canvas ([_defaultUnderlayXM]/…): the user drags
-  /// and resizes it afterwards to match the reference silhouette (ADR 0031). A cancelled dialog
-  /// changes nothing at all.
+  /// Pick a picture through the native "open" dialog, filtered to JPEG and PNG
+  /// (`ocptFloorPlanUnderlayImageFileExtensions`), reduce it and have set `event.setId` hold a copy
+  /// of it as its underlay, framed at a default rectangle centred on the canvas
+  /// ([_defaultUnderlayXM]/…): the user drags and resizes it afterwards to match the reference
+  /// silhouette (ADR 0031). A cancelled dialog, or a picture that cannot be read, changes nothing.
+  ///
+  /// Nothing is picked for a set already importing: reducing a picture takes seconds.
   Future<void> _onUnderlayImportRequested(
     OcptShotListFloorPlanUnderlayImportRequestedEvent event,
     Emitter<OcptShotListFloorPlanSetsState> emitter,
   ) async {
-    final path = await _pickUnderlayPath(fileTypeLabel: event.fileTypeLabel);
-    if (path == null) {
+    final setId = event.setId;
+    final project = _projectsManager.currentProject;
+    if (project == null || state.importingUnderlaySetIds.contains(setId)) {
       return;
     }
 
-    final project = _projectsManager.currentProject;
-    if (project == null) {
+    final file = await _pickUnderlay(fileTypeLabel: event.fileTypeLabel);
+    if (file == null || state.importingUnderlaySetIds.contains(setId)) {
+      return;
+    }
+
+    emitter(state.copyWithUnderlayImport(setId: setId, isImporting: true));
+    await _importUnderlay(project: project, setId: setId, file: file, emitter: emitter);
+    emitter(state.copyWithUnderlayImport(setId: setId, isImporting: false));
+  }
+
+  /// Reduce [file] and write it as the underlay of set [setId] of [project].
+  Future<void> _importUnderlay({
+    required OcptOpenProjectModel project,
+    required String setId,
+    required XFile file,
+    required Emitter<OcptShotListFloorPlanSetsState> emitter,
+  }) async {
+    final image = await _encoder.encodeFile(file, spec: OcptOwnedImageSpec.floorPlanUnderlay);
+    // Reducing a picture takes long enough to close the project, or to start previewing one of
+    // its versions.
+    if (!identical(_projectsManager.currentProject?.database, project.database)) {
+      return;
+    }
+    if (image == null) {
+      emitter(state.copyWithUnreadableImage());
       return;
     }
 
     final imported = await _floorPlanService.setSetUnderlay(
       database: project.database,
-      setId: event.setId,
-      path: path,
+      setId: setId,
+      projectFilePath: project.path,
+      image: image,
+      label: file.name,
       xM: _defaultUnderlayXM,
       yM: _defaultUnderlayYM,
       widthM: _defaultUnderlayWidthM,
@@ -619,14 +661,28 @@ class OcptShotListFloorPlanSetsBloc
       return;
     }
 
-    await modeBloc.reload({OcptShotListReloadScope.floorPlans});
+    final assetId = imported.value;
+    if (assetId != null) {
+      ocptAnnounceAssetAdded(assetId, syncManager: _syncManager);
+    }
+
+    if (!isClosing) {
+      await modeBloc.reload({OcptShotListReloadScope.floorPlans});
+    }
+  }
+
+  /// Dismiss the unreadable picture error currently shown.
+  Future<void> _onImageErrorDismissed(
+    OcptShotListFloorPlanSetsImageErrorDismissedEvent event,
+    Emitter<OcptShotListFloorPlanSetsState> emitter,
+  ) async {
+    emitter(state.copyWithUnreadableImageDismissed());
   }
 
   /// Show the native "open" dialog filtered to [ocptFloorPlanUnderlayImageFileExtensions] and
-  /// return the path picked, or null when the user cancelled it, when it failed, or when the
-  /// platform gave a file with no path at all. The underlay's own sibling of
-  /// `OcptShotListStoryboardBloc`'s panel frame picker.
-  Future<String?> _pickUnderlayPath({required String fileTypeLabel}) async {
+  /// return the file picked, or null when the user cancelled it or when it failed. The underlay's
+  /// own sibling of `OcptShotListStoryboardBloc`'s panel picture picker.
+  Future<XFile?> _pickUnderlay({required String fileTypeLabel}) async {
     final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
 
     final selection = await fileSelectorManager.openSelectorIgnoringCase(
@@ -634,12 +690,7 @@ class OcptShotListFloorPlanSetsBloc
       label: fileTypeLabel,
     );
 
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null) {
-      return null;
-    }
-
-    return file.path.isEmpty ? null : file.path;
+    return selection.status.isSuccess ? selection.value : null;
   }
 
   /// Re-frame set `event.setId`'s underlay to `event.xM`/`event.yM`/`event.widthM`/

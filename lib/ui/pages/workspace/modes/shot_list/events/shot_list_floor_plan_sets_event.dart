@@ -383,3 +383,9 @@ class OcptShotListFloorPlanSetsWriteErrorDismissedEvent extends OcptShotListFloo
   /// Class constructor
   const OcptShotListFloorPlanSetsWriteErrorDismissedEvent();
 }
+
+/// Dismiss the unreadable picture error the floor plan sets bloc raised.
+class OcptShotListFloorPlanSetsImageErrorDismissedEvent extends OcptShotListFloorPlanSetsEvent {
+  /// Class constructor
+  const OcptShotListFloorPlanSetsImageErrorDismissedEvent();
+}

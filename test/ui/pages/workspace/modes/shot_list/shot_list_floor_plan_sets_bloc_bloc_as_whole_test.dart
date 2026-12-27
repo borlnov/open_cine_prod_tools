@@ -287,6 +287,7 @@ void main() {
       OcptShotListFloorPlanSetsFieldEditFlushRequestedEvent() => "flush",
       OcptShotListFloorPlanPropsLoadRequestedEvent() => "props",
       OcptShotListFloorPlanSetsWriteErrorDismissedEvent() => "dismiss",
+      OcptShotListFloorPlanSetsImageErrorDismissedEvent() => "dismiss image error",
     };
 
     test("every event of its hierarchy has a handler", () async {
@@ -327,8 +328,9 @@ void main() {
         OcptShotListFloorPlanSetsFieldEditFlushRequestedEvent(),
         OcptShotListFloorPlanPropsLoadRequestedEvent(sequenceId: null),
         OcptShotListFloorPlanSetsWriteErrorDismissedEvent(),
+        OcptShotListFloorPlanSetsImageErrorDismissedEvent(),
       ];
-      expect(events.map(nameOf).toSet(), hasLength(23));
+      expect(events.map(nameOf).toSet(), hasLength(24));
 
       // A bloc asserts, in debug mode, that an event it is given has a handler registered.
       for (final event in events) {

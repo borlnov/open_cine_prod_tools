@@ -4,6 +4,7 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
 
@@ -28,10 +29,10 @@ class OcptFloorPlanSet extends Equatable {
   /// The underlay's `assets` row id, or null while none is placed (or the plan doesn't exist yet).
   final String? underlayAssetId;
 
-  /// The underlay's resolved absolute path, or null — a non-null [underlayAssetId] whose `assets`
-  /// row was somehow not found resolves this to null too, the same normal-state reading
-  /// `OcptStoryboardPanel.imagePath` gives its own image.
-  final String? underlayPath;
+  /// The files of the underlay on this device, or null while none is placed — a non-null
+  /// [underlayAssetId] with no live `assets` row has none either, the same normal-state reading
+  /// `OcptStoryboardPanel.imageFiles` gives a panel's image.
+  final OcptAssetImageFiles? underlayFiles;
 
   /// The underlay's centre X, in metres — null until placed.
   final double? underlayXM;
@@ -54,12 +55,16 @@ class OcptFloorPlanSet extends Equatable {
   /// This set's live arrows.
   final List<OcptFloorPlanArrow> arrows;
 
+  /// Get the path of the underlay's image on this device, whether or not its file is there, or
+  /// null while the set holds no underlay.
+  String? get underlayPath => underlayFiles?.imagePath;
+
   /// Class constructor
   const OcptFloorPlanSet({
     required this.id,
     required this.name,
     required this.underlayAssetId,
-    required this.underlayPath,
+    required this.underlayFiles,
     required this.underlayXM,
     required this.underlayYM,
     required this.underlayWidthM,
@@ -70,19 +75,19 @@ class OcptFloorPlanSet extends Equatable {
   });
 
   /// Build an [OcptFloorPlanSet] from its Resources [setRow] (name), its own [planRow] — null
-  /// while nothing has been drawn on it yet — the resolved [underlayPath] of its underlay asset (or
+  /// while nothing has been drawn on it yet — the [underlayFiles] of its underlay asset (or
   /// null), and its live [symbols] and [arrows].
   factory OcptFloorPlanSet.fromRows({
     required OcptSetRow setRow,
     required OcptFloorPlanSetRow? planRow,
-    required String? underlayPath,
+    required OcptAssetImageFiles? underlayFiles,
     required List<OcptFloorPlanSymbol> symbols,
     required List<OcptFloorPlanArrow> arrows,
   }) => OcptFloorPlanSet(
     id: setRow.id,
     name: setRow.name,
     underlayAssetId: planRow?.underlayAssetId,
-    underlayPath: planRow?.underlayAssetId == null ? null : underlayPath,
+    underlayFiles: planRow?.underlayAssetId == null ? null : underlayFiles,
     underlayXM: planRow?.underlayXM,
     underlayYM: planRow?.underlayYM,
     underlayWidthM: planRow?.underlayWidthM,
@@ -104,7 +109,7 @@ class OcptFloorPlanSet extends Equatable {
     id,
     name,
     underlayAssetId,
-    underlayPath,
+    underlayFiles,
     underlayXM,
     underlayYM,
     underlayWidthM,

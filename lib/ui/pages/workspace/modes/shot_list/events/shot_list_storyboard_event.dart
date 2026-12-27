@@ -289,3 +289,9 @@ class OcptShotListStoryboardWriteErrorDismissedEvent extends OcptShotListStorybo
   /// Class constructor
   const OcptShotListStoryboardWriteErrorDismissedEvent();
 }
+
+/// Dismiss the unreadable picture error the board raised.
+class OcptShotListStoryboardImageErrorDismissedEvent extends OcptShotListStoryboardEvent {
+  /// Class constructor
+  const OcptShotListStoryboardImageErrorDismissedEvent();
+}

@@ -59,7 +59,7 @@ OcptFloorPlanSet caseOf(OcptFloorPlanSymbol symbol) => OcptFloorPlanSet(
   id: "case-1",
   name: "Case",
   underlayAssetId: null,
-  underlayPath: null,
+  underlayFiles: null,
   underlayXM: null,
   underlayYM: null,
   underlayWidthM: null,

@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
@@ -74,4 +75,17 @@ class FakeOwnedImageEncoder extends OcptOwnedImageEncoder {
 
     return ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced, spec: spec);
   }
+}
+
+/// Pump [tester] until [condition] holds, letting the real event loop run between two pumps: an
+/// import encodes and writes files, which the fake clock does not wait for.
+Future<void> testPumpUntil(WidgetTester tester, bool Function() condition) async {
+  for (var attempt = 0; !condition(); attempt++) {
+    if (attempt == 250) {
+      fail("the awaited condition never held");
+    }
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+    await tester.pump();
+  }
+  await tester.pumpAndSettle();
 }

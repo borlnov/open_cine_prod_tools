@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_pages.dart';
@@ -46,7 +47,9 @@ OcptStoryboardPanel _panel(String id, String shotId, {bool hasImage = true}) => 
   shotId: shotId,
   sortKey: id,
   imageAssetId: hasImage ? "asset-$id" : null,
-  imagePath: hasImage ? "/missing/$id.png" : null,
+  imageFiles: hasImage
+      ? OcptAssetImageFiles.read(projectFilePath: "", path: "/missing/$id.png")
+      : null,
   comment: "",
   annotations: const [],
 );

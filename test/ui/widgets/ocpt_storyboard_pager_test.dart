@@ -26,7 +26,7 @@ OcptStoryboardPage _page(int index, {bool isMarked = false}) => OcptStoryboardPa
     shotId: "shot",
     sortKey: "$index",
     imageAssetId: null,
-    imagePath: null,
+    imageFiles: null,
     comment: "comment $index",
     annotations: [
       if (isMarked)

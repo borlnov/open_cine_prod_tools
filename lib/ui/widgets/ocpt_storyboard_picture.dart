@@ -21,6 +21,9 @@ class OcptStoryboardPicture extends StatelessWidget {
   /// Whether the image is shown whole, uncropped, when the panel has no mark to place.
   final bool isWhole;
 
+  /// Whether the frame is a small one, which the thumbnail of the image is enough for.
+  final bool isSmall;
+
   /// What to draw instead of an image that is missing.
   final WidgetBuilder fallbackBuilder;
 
@@ -30,18 +33,17 @@ class OcptStoryboardPicture extends StatelessWidget {
     required this.panel,
     required this.aspectRatio,
     this.isWhole = false,
+    this.isSmall = false,
     required this.fallbackBuilder,
   });
 
   /// Build the frame with its image and marks, or the whole image alone.
   @override
   Widget build(BuildContext context) {
+    final path = isSmall ? panel.imageFiles?.smallPath : panel.imageFiles?.largePath;
+
     if (isWhole && panel.annotations.isEmpty) {
-      return OcptReferencedImage(
-        path: panel.imagePath,
-        fit: BoxFit.contain,
-        fallbackBuilder: fallbackBuilder,
-      );
+      return OcptReferencedImage(path: path, fit: BoxFit.contain, fallbackBuilder: fallbackBuilder);
     }
 
     final colorScheme = Theme.of(context).colorScheme;
@@ -53,7 +55,7 @@ class OcptStoryboardPicture extends StatelessWidget {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              OcptReferencedImage(path: panel.imagePath, fallbackBuilder: fallbackBuilder),
+              OcptReferencedImage(path: path, fallbackBuilder: fallbackBuilder),
               if (panel.annotations.isNotEmpty)
                 IgnorePointer(
                   child: CustomPaint(

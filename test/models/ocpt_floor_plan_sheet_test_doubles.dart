@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
@@ -81,7 +82,9 @@ OcptFloorPlanSet caseOf({
   id: "case-1",
   name: "Kitchen",
   underlayAssetId: underlayAssetId,
-  underlayPath: underlayAssetId == null ? null : "/tmp/underlay.jpg",
+  underlayFiles: underlayAssetId == null
+      ? null
+      : OcptAssetImageFiles.read(projectFilePath: "", path: "/tmp/underlay.jpg"),
   underlayXM: underlayXM,
   underlayYM: underlayYM,
   underlayWidthM: underlayWidthM,

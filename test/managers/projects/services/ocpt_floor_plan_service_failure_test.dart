@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -28,8 +30,10 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_override_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../on_set_photo_test_doubles.dart';
 import 'ocpt_floor_plan_service_test_doubles.dart';
 
 /// The rows the calls of this file work on.
@@ -114,6 +118,17 @@ void main() {
   const screenplayId = "screenplay-1";
 
   late OcptProjectDatabase database;
+
+  late Directory projectDirectory;
+
+  late String projectFilePath;
+
+  setUp(() async {
+    projectDirectory = await Directory.systemTemp.createTemp("ocpt_owned_image_test_");
+    projectFilePath = p.join(projectDirectory.path, "movie.ocpt");
+  });
+
+  tearDown(() => projectDirectory.delete(recursive: true));
 
   setUp(() async {
     database = OcptProjectDatabase.memory();
@@ -227,7 +242,9 @@ void main() {
         .setSetUnderlay(
           database: database,
           setId: setId,
-          path: "/tmp/plan.jpg",
+          projectFilePath: projectFilePath,
+          image: testEncodedPhoto()!,
+          label: "frame.jpg",
           xM: 0,
           yM: 0,
           widthM: 4,
@@ -235,7 +252,11 @@ void main() {
         )
         .okOrFail;
     final snapshot = await floorPlanService
-        .loadFloorPlans(database: database, screenplayId: screenplayId)
+        .loadFloorPlans(
+          database: database,
+          screenplayId: screenplayId,
+          projectFilePath: projectFilePath,
+        )
         .valueOrFail;
 
     return (
@@ -257,7 +278,9 @@ void main() {
     "setSetUnderlay": (r) async => (await floorPlanService.setSetUnderlay(
       database: database,
       setId: r.setId,
-      path: "/tmp/other.jpg",
+      projectFilePath: projectFilePath,
+      image: testEncodedPhoto()!,
+      label: "frame.jpg",
       xM: 1,
       yM: 1,
       widthM: 5,
@@ -352,6 +375,7 @@ void main() {
     "loadFloorPlans": (r) async => (await floorPlanService.loadFloorPlans(
       database: database,
       screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
     )).status,
     "loadSetScopeSymbolsByProjectSetId": (r) async =>
         (await floorPlanService.loadSetScopeSymbolsByProjectSetId(database: database)).status,
@@ -492,7 +516,11 @@ void main() {
 
     test("a read is not refused", () async {
       final plans = await floorPlanService
-          .loadFloorPlans(database: preview, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: preview,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
       final ids = await floorPlanService
           .liveSetIdsWithPlan(database: preview, setIds: [rows.setId])
@@ -538,7 +566,11 @@ void main() {
     test("an override of a camera for a scene writes nothing", () async {
       final untouched = await snapshot();
       final snapshotRead = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
       final camera = snapshotRead.setsById[rows.setId]!.symbols.firstWhere(
         (symbol) => symbol.id == rows.camera,
@@ -574,7 +606,9 @@ void main() {
       final set = await floorPlanService.setSetUnderlay(
         database: database,
         setId: rows.setId,
-        path: "/tmp/other.jpg",
+        projectFilePath: projectFilePath,
+        image: testEncodedPhoto()!,
+        label: "frame.jpg",
         xM: 1,
         yM: 1,
         widthM: 5,

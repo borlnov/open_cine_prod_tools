@@ -79,7 +79,7 @@ OcptFloorPlanSet _caseWithArrow({double? ctrlXM, double? ctrlYM}) {
     id: "case-1",
     name: "Case",
     underlayAssetId: null,
-    underlayPath: null,
+    underlayFiles: null,
     underlayXM: null,
     underlayYM: null,
     underlayWidthM: null,

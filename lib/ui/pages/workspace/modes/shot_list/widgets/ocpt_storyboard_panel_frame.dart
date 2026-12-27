@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart'
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_overlay.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_import_progress.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 
@@ -64,6 +65,10 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
   /// comment — or null while withheld.
   final VoidCallback? onDeleteRequested;
 
+  /// Whether the picture of this panel is being replaced, the action showing it and doing nothing
+  /// meanwhile.
+  final bool isReplacing;
+
   /// The annotation tool currently on for this exact frame, or null while gestures are withheld —
   /// see the class doc comment.
   final OcptStoryboardAnnotationTool? activeAnnotationTool;
@@ -106,6 +111,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
     required this.onAnnotationDrawn,
     required this.onLabelPlaced,
     required this.onAnnotationSelected,
+    this.isReplacing = false,
   });
 
   /// Build the storyboard panel frame as an [InkWell].
@@ -139,7 +145,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 OcptReferencedImage(
-                  path: panel.imagePath,
+                  path: panel.imageFiles?.smallPath,
                   fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
                 ),
                 Positioned.fill(
@@ -177,10 +183,12 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
                       children: [
                         if (onReplaceRequested != null)
                           IconButton(
-                            icon: const Icon(Icons.swap_horiz, size: 18),
+                            icon: isReplacing
+                                ? const OcptImportProgress(size: 18, color: Colors.white)
+                                : const Icon(Icons.swap_horiz, size: 18),
                             tooltip: tr.shotListBoardReplaceImageAction,
                             color: Colors.white,
-                            onPressed: onReplaceRequested,
+                            onPressed: isReplacing ? null : onReplaceRequested,
                           ),
                         if (onDeleteRequested != null)
                           IconButton(

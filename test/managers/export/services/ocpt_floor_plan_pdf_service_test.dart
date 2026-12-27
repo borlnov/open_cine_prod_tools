@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_floor_plan_pdf_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
@@ -257,7 +258,9 @@ void main() {
     id: id,
     name: "Kitchen",
     underlayAssetId: underlayPath == null ? null : "underlay-asset",
-    underlayPath: underlayPath,
+    underlayFiles: underlayPath == null
+        ? null
+        : OcptAssetImageFiles.read(projectFilePath: "", path: underlayPath),
     underlayXM: underlayPath == null ? null : 0,
     underlayYM: underlayPath == null ? null : 0,
     underlayWidthM: underlayPath == null ? null : 3,

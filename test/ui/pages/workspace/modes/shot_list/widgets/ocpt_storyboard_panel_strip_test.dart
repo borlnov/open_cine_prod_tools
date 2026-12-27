@@ -36,7 +36,7 @@ OcptStoryboardPanel _panel(String id, {String comment = ""}) => OcptStoryboardPa
   shotId: "shot-1",
   sortKey: id,
   imageAssetId: null,
-  imagePath: null,
+  imageFiles: null,
   comment: comment,
   annotations: const [],
 );

@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
@@ -30,7 +31,7 @@ void main() {
         id: "case-1",
         name: "Case",
         underlayAssetId: "asset-1",
-        underlayPath: imagePath,
+        underlayFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
         underlayXM: -2,
         underlayYM: -1,
         underlayWidthM: 4,

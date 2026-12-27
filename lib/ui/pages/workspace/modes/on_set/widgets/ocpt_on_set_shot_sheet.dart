@@ -346,6 +346,7 @@ class _OcptOnSetShotSheetStoryboard extends StatelessWidget {
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(ocptRadiusSmall),
                 child: OcptStoryboardPicture(
+                  isSmall: true,
                   panel: panel,
                   aspectRatio: aspectRatio,
                   fallbackBuilder: (context) => const OcptStoryboardMissingImage(),

@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_import_progress.dart';
 
 // The strip's frames are drawn by their own widget; the strip's callers reach both through here.
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_frame.dart';
@@ -65,6 +66,13 @@ class OcptStoryboardPanelStrip extends StatelessWidget {
   /// Called when the trailing `Import frame` slot is clicked, or null while withheld.
   final VoidCallback? onImportRequested;
 
+  /// Whether a picture is being imported into this shot, the trailing slot showing it and doing
+  /// nothing meanwhile.
+  final bool isImporting;
+
+  /// The ids of the panels whose picture is being replaced.
+  final Set<String> replacingPanelIds;
+
   /// Called with a panel's id and its new 0-based position when it is dragged to reorder, or null
   /// while withheld.
   final void Function(String panelId, int newPosition)? onReordered;
@@ -119,6 +127,8 @@ class OcptStoryboardPanelStrip extends StatelessWidget {
     required this.onAnnotationDrawn,
     required this.onLabelPlaced,
     required this.onAnnotationSelected,
+    this.isImporting = false,
+    this.replacingPanelIds = const {},
   });
 
   /// Build the storyboard panel strip as a [SizedBox].
@@ -134,6 +144,7 @@ class OcptStoryboardPanelStrip extends StatelessWidget {
           width: frameWidth,
           label: tr.shotListBoardNoPanelYetHint,
           onTap: onImportRequested,
+          isImporting: isImporting,
         ),
       );
     }
@@ -190,11 +201,17 @@ class OcptStoryboardPanelStrip extends StatelessWidget {
                         ? null
                         : (x, y) => onLabelPlaced!(panel.id, x, y),
                     onAnnotationSelected: onAnnotationSelected,
+                    isReplacing: replacingPanelIds.contains(panel.id),
                   ),
                 );
               },
             ),
-            _ImportSlot(width: frameWidth, label: null, onTap: onImportRequested),
+            _ImportSlot(
+              width: frameWidth,
+              label: null,
+              onTap: onImportRequested,
+              isImporting: isImporting,
+            ),
           ],
         ),
       ),
@@ -228,8 +245,16 @@ class _ImportSlot extends StatelessWidget {
   /// Called when the slot is clicked, or null while withheld.
   final VoidCallback? onTap;
 
+  /// Whether a picture is being imported: the slot shows it and does nothing.
+  final bool isImporting;
+
   /// Class constructor
-  const _ImportSlot({required this.width, required this.label, required this.onTap});
+  const _ImportSlot({
+    required this.width,
+    required this.label,
+    required this.onTap,
+    required this.isImporting,
+  });
 
   /// Build the import slot as an [InkWell].
   @override
@@ -238,7 +263,7 @@ class _ImportSlot extends StatelessWidget {
     final tr = Tr.of(context);
 
     return InkWell(
-      onTap: onTap,
+      onTap: isImporting ? null : onTap,
       mouseCursor: ocpt_theme.ocptClickableCursor,
       borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       child: Container(
@@ -253,11 +278,14 @@ class _ImportSlot extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.add_photo_alternate_outlined,
-                  size: 20,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+                if (isImporting)
+                  const OcptImportProgress(size: 20)
+                else
+                  Icon(
+                    Icons.add_photo_alternate_outlined,
+                    size: 20,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 const SizedBox(height: 6),
                 Text(
                   label ?? tr.shotListBoardImportFrameAction,

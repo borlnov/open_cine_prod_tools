@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../referenced_image_test_doubles.dart';
 import 'ocpt_shot_list_service_test_doubles.dart';
 
 /// Run the tests of the shot list service crud and characters.
@@ -242,9 +243,7 @@ Action.
       final panelId = (await storyboardService
           .addPanel(database: database, shotId: deletedShotId)
           .valueOrFail);
-      await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame.jpg")
-          .okOrFail;
+      await testReferencePanelImage(database: database, panelId: panelId, path: "/tmp/frame.jpg");
       final panelAssetId = (await (database.select(
         database.ocptStoryboardPanelsTable,
       )..where((row) => row.id.equals(panelId))).getSingle()).imageAssetId!;

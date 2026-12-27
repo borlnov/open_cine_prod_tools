@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_viewport_controller.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_import_progress.dart';
 
 /// The floor plans view's own tool bar, across the top of the canvas.
 ///
@@ -44,6 +45,10 @@ class OcptFloorPlanToolBar extends StatelessWidget {
   /// Called when the underlay action is clicked, or null while withheld.
   final VoidCallback? onUnderlayImportRequested;
 
+  /// Whether a picture is being imported as the underlay, the action showing it and doing nothing
+  /// meanwhile.
+  final bool isUnderlayImporting;
+
   /// Called with the zoom just settled on by a tool bar button.
   final ValueChanged<double> onZoomSettled;
 
@@ -61,6 +66,7 @@ class OcptFloorPlanToolBar extends StatelessWidget {
     required this.hasUnderlay,
     required this.onToolSelected,
     required this.onUnderlayImportRequested,
+    this.isUnderlayImporting = false,
     required this.onZoomSettled,
     required this.onRecenterRequested,
   });
@@ -155,8 +161,10 @@ class OcptFloorPlanToolBar extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           OutlinedButton.icon(
-            onPressed: onUnderlayImportRequested,
-            icon: const Icon(Icons.image_outlined, size: 16),
+            onPressed: isUnderlayImporting ? null : onUnderlayImportRequested,
+            icon: isUnderlayImporting
+                ? const OcptImportProgress()
+                : const Icon(Icons.image_outlined, size: 16),
             label: Text(
               hasUnderlay
                   ? tr.shotListFloorPlanReplaceUnderlayAction

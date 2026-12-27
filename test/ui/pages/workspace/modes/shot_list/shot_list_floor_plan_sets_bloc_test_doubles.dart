@@ -3,10 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// The app language every projects manager built here is given, so a created project's own
 /// screenplay language never depends on the machine the tests run on.
@@ -38,8 +41,11 @@ class StubFileSelectorManager extends FileSelectorManager {
   /// The path the next pick answers with, or null to answer as a cancelled dialog does.
   final String? pickedPath;
 
+  /// The bytes the next pick holds, or null for a small picture.
+  final Uint8List? pickedBytes;
+
   /// Class constructor
-  StubFileSelectorManager({required this.pickedPath});
+  StubFileSelectorManager({required this.pickedPath, this.pickedBytes});
 
   /// Answers with [pickedPath] instead of opening the platform's own dialog.
   @override
@@ -53,6 +59,9 @@ class StubFileSelectorManager extends FileSelectorManager {
       return const ResultWithBoolStatus(status: BoolResultStatus.error);
     }
 
-    return ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
+    return ResultWithBoolStatus(
+      status: BoolResultStatus.success,
+      value: XFile.fromData(pickedBytes ?? testPngBytes(), path: pickedPath),
+    );
   }
 }

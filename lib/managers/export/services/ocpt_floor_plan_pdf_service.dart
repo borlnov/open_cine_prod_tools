@@ -141,7 +141,7 @@ class OcptFloorPlanPdfService extends AbsOcptService {
 
     final pages = <pw.Page>[];
     for (final floorPlanSet in floorPlanSnapshot.setsOfScene(sequence.sceneId)) {
-      final underlayImage = await _readImageOrNull(floorPlanSet.underlayPath);
+      final underlayImage = await _readImageOrNull(floorPlanSet.underlayFiles?.largePath);
       pages.addAll(
         _pagesOfSet(
           painter: painter,

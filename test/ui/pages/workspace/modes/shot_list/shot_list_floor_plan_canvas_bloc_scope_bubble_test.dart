@@ -58,6 +58,7 @@ class _ReadFailingFloorPlanService extends OcptFloorPlanService {
   Future<OcptDatabaseResult<OcptFloorPlanSnapshot>> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
     if (failsReads) {
       return const OcptDatabaseResult(
@@ -65,7 +66,11 @@ class _ReadFailingFloorPlanService extends OcptFloorPlanService {
         extraInfo: "floor plans read intentionally failed for the test",
       );
     }
-    return super.loadFloorPlans(database: database, screenplayId: screenplayId);
+    return super.loadFloorPlans(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
   }
 }
 

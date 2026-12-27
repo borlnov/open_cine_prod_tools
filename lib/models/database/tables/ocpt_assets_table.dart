@@ -35,13 +35,16 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dar
 /// `floor_plan_sets.underlayAssetId` — so a row of either kind has nothing to list from the asset's
 /// side, and sets none of the four rather than gaining a fifth.
 ///
-/// **One kind is a file the app owns**: `OcptAssetKind.onSetPhoto`, a continuity photo taken or
-/// imported on set (`docs/adr/0039-owned-photos-next-to-the-project.md`). Its [path] is **relative
-/// to the `.ocpt`** (`assets/<assetId>/<digest>.jpg`, its thumbnail the sibling `….thumb.jpg`), the
-/// app wrote the file once and never modifies or deletes it, and removing the photo tombstones the
-/// row and leaves the file. It sets none of the four owners above: it is about exactly one of
-/// [sceneId], [shotId] and [takeId], carries the topic and the character that tell the continuity
-/// view where to list it, and [label] is its caption.
+/// **Three kinds are files the app owns** (`docs/adr/0039-owned-photos-next-to-the-project.md`):
+/// `OcptAssetKind.onSetPhoto`, `OcptAssetKind.storyboardPanelImage` and
+/// `OcptAssetKind.floorPlanUnderlay`. Their [path] is **relative to the `.ocpt`**
+/// (`assets/<assetId>/<digest>.jpg`, its thumbnail the sibling `….thumb.jpg`), the app wrote the
+/// file once and never modifies or deletes it, and removing its owner tombstones the row and leaves
+/// the file. A storyboard image or an underlay added before the app kept its own copy still holds
+/// an absolute path, read as any reference is. The [label] of an owned storyboard image or underlay
+/// is the name of the file it was imported from. An on-set photo sets none of the four owners
+/// above: it is about exactly one of [sceneId], [shotId] and [takeId], carries the topic and the
+/// character that tell the continuity view where to list it, and [label] is its caption.
 ///
 /// **Expect noise from `build_runner`.** The first three of those columns point back at tables that
 /// themselves point here (`people.photoAssetId`, `locations.permitAssetId`,

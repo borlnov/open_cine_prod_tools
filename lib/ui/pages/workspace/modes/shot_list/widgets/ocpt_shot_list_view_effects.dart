@@ -67,8 +67,16 @@ class OcptShotListViewEffects extends StatelessWidget {
     child: child,
   );
 
-  /// Show the transient write error the board raised as a SnackBar, then dismiss it.
+  /// Show the errors the board raised, an unreadable picture or a failed write, as a SnackBar,
+  /// then dismiss them.
   void _onStoryboardStateChanged(BuildContext context, OcptShotListStoryboardState state) {
+    if (state.hasUnreadableImageError) {
+      ocptShowNotice(context, Tr.of(context).shotListImageUnreadable, isError: true);
+      context.read<OcptShotListStoryboardBloc>().add(
+        const OcptShotListStoryboardImageErrorDismissedEvent(),
+      );
+    }
+
     if (!state.hasWriteError) {
       return;
     }
@@ -91,9 +99,16 @@ class OcptShotListViewEffects extends StatelessWidget {
     );
   }
 
-  /// Show the transient write error the floor plan sets bloc raised as a SnackBar, then dismiss
-  /// it.
+  /// Show the errors the floor plan sets bloc raised, an unreadable picture or a failed write, as
+  /// a SnackBar, then dismiss them.
   void _onFloorPlanSetsStateChanged(BuildContext context, OcptShotListFloorPlanSetsState state) {
+    if (state.hasUnreadableImageError) {
+      ocptShowNotice(context, Tr.of(context).shotListImageUnreadable, isError: true);
+      context.read<OcptShotListFloorPlanSetsBloc>().add(
+        const OcptShotListFloorPlanSetsImageErrorDismissedEvent(),
+      );
+    }
+
     if (!state.hasWriteError) {
       return;
     }

@@ -183,6 +183,9 @@ class OcptFloorPlanView extends StatefulWidget {
   /// Called when the tool bar's own underlay action is clicked, or null while withheld.
   final VoidCallback? onUnderlayImportRequested;
 
+  /// Whether a picture is being imported as the underlay of the set shown.
+  final bool isUnderlayImporting;
+
   /// Called when the tray's own `Clear underlay` action is clicked, or null while withheld.
   final VoidCallback? onUnderlayClearRequested;
 
@@ -337,6 +340,7 @@ class OcptFloorPlanView extends StatefulWidget {
     required this.onMetricsToggled,
     required this.onUnderlayVisibilityToggled,
     required this.onUnderlayImportRequested,
+    this.isUnderlayImporting = false,
     required this.onUnderlayClearRequested,
     required this.onSymbolSelected,
     required this.onSymbolPlaced,
@@ -480,6 +484,7 @@ class _OcptFloorPlanViewState extends State<OcptFloorPlanView> {
             hasUnderlay: widget.floorPlanSet?.underlayAssetId != null,
             onToolSelected: widget.onToolSelected,
             onUnderlayImportRequested: widget.onUnderlayImportRequested,
+            isUnderlayImporting: widget.isUnderlayImporting,
             onZoomSettled: widget.onZoomSettled,
             onRecenterRequested: _fitToContent,
           ),

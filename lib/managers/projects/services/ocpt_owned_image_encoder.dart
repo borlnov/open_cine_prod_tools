@@ -6,6 +6,7 @@ import 'dart:isolate';
 import 'dart:math' as math;
 import 'dart:typed_data';
 
+import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:image/image.dart' as img;
@@ -65,6 +66,19 @@ class OcptEncodedImage extends Equatable {
 class OcptOwnedImageEncoder {
   /// Class constructor
   const OcptOwnedImageEncoder();
+
+  /// Read [file], a picture the user picked, and encode it as [encode] does, or answer null when it
+  /// cannot be read either.
+  Future<OcptEncodedImage?> encodeFile(XFile file, {required OcptOwnedImageSpec spec}) async {
+    Uint8List? source;
+    try {
+      source = await file.readAsBytes();
+    } catch (_) {
+      source = null;
+    }
+
+    return source == null ? null : encode(source, alreadyReduced: false, spec: spec);
+  }
 
   /// Encode [source] as [spec] sizes it, or answer null when it is not a picture, or does not come
   /// out as a JPEG under the cap.

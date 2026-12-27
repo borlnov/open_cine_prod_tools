@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
@@ -103,14 +104,14 @@ void main() {
       _sheet(
         _shot(),
         <String>[],
-        panel: const OcptStoryboardPanel(
+        panel: OcptStoryboardPanel(
           id: "panel",
           shotId: "shot",
           sortKey: "a",
           imageAssetId: "asset",
-          imagePath: "/missing/panel.png",
+          imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: "/missing/panel.png"),
           comment: "",
-          annotations: [],
+          annotations: const [],
         ),
       ),
     );

@@ -516,6 +516,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
       final read = await _shotListService.floorPlanService.loadFloorPlans(
         database: project.database,
         screenplayId: episode.id,
+        projectFilePath: project.path,
       );
       if (read.isError) {
         return null;

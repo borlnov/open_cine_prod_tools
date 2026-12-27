@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_sequence_body.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../referenced_image_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// Run the tests of what the wide floor plan editor does when the set it shows changes.
@@ -29,17 +30,8 @@ void main() {
       tester.element(find.byType(OcptShotListSequenceBody)).read<OcptShotListBloc>();
 
   /// Give the set [setId] an underlay of 6 by 4 metres at the origin.
-  Future<void> seedUnderlay(String setId) async => harness.projectsManager.floorPlanService
-      .setSetUnderlay(
-        database: harness.database,
-        setId: setId,
-        path: "/nowhere/plan.png",
-        xM: 0,
-        yM: 0,
-        widthM: 6,
-        heightM: 4,
-      )
-      .okOrFail;
+  Future<void> seedUnderlay(String setId) async =>
+      testReferenceSetUnderlay(database: harness.database, setId: setId, path: "/nowhere/plan.png");
 
   /// Seed two shots and the sets `KITCHEN` and `GARDEN`, each with an underlay, mount the wide
   /// editor and return their ids, the one it shows first first.

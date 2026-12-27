@@ -29,6 +29,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_picture.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_view_switch.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
+import '../../../../../referenced_image_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// Run the tests of the shot list mode on a phone.
@@ -139,9 +141,11 @@ void main() {
         .addPanel(database: harness.database, shotId: shotId)
         .maybeValueOrFail)!;
     if (hasImage) {
-      await service
-          .replacePanelImage(database: harness.database, panelId: panelId, path: "/frames/a.png")
-          .okOrFail;
+      await testReferencePanelImage(
+        database: harness.database,
+        panelId: panelId,
+        path: "/frames/a.png",
+      );
     }
     return panelId;
   }
@@ -336,16 +340,24 @@ void main() {
     await service.deletePanel(database: harness.database, panelId: gone.first).okOrFail;
     bloc.add(OcptShotListPanelDeletionRequestedEvent(panelId: gone.last));
     await tester.pumpAndSettle();
-    await service
-        .replacePanelImage(database: harness.database, panelId: back.first, path: "/frames/a.png")
-        .okOrFail;
+    await testReferencePanelImage(
+      database: harness.database,
+      panelId: back.first,
+      path: "/frames/a.png",
+    );
     bloc.add(
       OcptShotListPanelReplaceRequestedEvent(
         panelId: back.last,
         fileTypeLabel: tr.shotListBoardImageFileTypeLabel,
       ),
     );
-    await tester.pumpAndSettle();
+    await testPumpUntil(
+      tester,
+      () => find
+          .descendant(of: viewer, matching: find.byType(OcptStoryboardPicture))
+          .evaluate()
+          .isNotEmpty,
+    );
 
     final shown = tester.widget<OcptStoryboardPicture>(
       find.descendant(of: viewer, matching: find.byType(OcptStoryboardPicture)),

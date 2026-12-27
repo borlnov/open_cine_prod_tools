@@ -41,7 +41,8 @@ class OcptScheduleShotRow extends StatelessWidget {
   /// The shot the row shows.
   final OcptShot shot;
 
-  /// The absolute path of [shot]'s first storyboard image, or null while it has none.
+  /// The file drawn for [shot]'s first storyboard image, or null while it has none or none of its
+  /// files is on this device.
   final String? thumbnailPath;
 
   /// The day numbers [shot] is already placed on, or null while it is placed nowhere (or when the

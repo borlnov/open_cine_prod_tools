@@ -98,13 +98,13 @@ const double _annotationHeadAnglePt = 0.45;
 /// `globalGetIt()`, exactly like its siblings.
 ///
 /// **Image bytes are read at render time, off the asset's own resolved path**
-/// (`OcptStoryboardPanel.imagePath`, ADR 0013), as `pw.MemoryImage` — the `pdf` package decodes
-/// JPEG and PNG, which is exactly what the board's own import picker is filtered to, so what
-/// draws on screen always prints. A
-/// panel with no image reference at all, a reference whose file has moved or gone, or a file that
-/// fails to decode are all the same printed state: the placeholder frame, carrying
-/// [OcptStoryboardLabels.fileNotFoundNote] — the ADR 0013 "missing file is a normal state", on
-/// paper.
+/// (`OcptAssetImageFiles.largePath` of `OcptStoryboardPanel.imageFiles`: the image, else the
+/// thumbnail when it alone is on this device), as `pw.MemoryImage` — the `pdf` package decodes
+/// JPEG and PNG, which covers the app's own JPEG copy and every file a panel could ever reference,
+/// so what draws on screen always prints. A panel with no image at all, one whose file is not
+/// there, or a file that fails to decode are all the same printed state: the placeholder frame,
+/// carrying [OcptStoryboardLabels.fileNotFoundNote] — the ADR 0013 "missing file is a normal
+/// state", on paper.
 ///
 /// **Annotations are drawn from the very same normalised coordinate convention the on-screen
 /// overlay reads** (`OcptStoryboardAnnotationOverlayPainter`,
@@ -255,7 +255,7 @@ class OcptStoryboardPdfService extends AbsOcptService {
     final result = <String, pw.MemoryImage?>{};
     for (final panels in storyboardSnapshot.panelsByShotId.values) {
       for (final panel in panels) {
-        result[panel.id] = await _readImageOrNull(panel.imagePath);
+        result[panel.id] = await _readImageOrNull(panel.imageFiles?.largePath);
       }
     }
     return result;

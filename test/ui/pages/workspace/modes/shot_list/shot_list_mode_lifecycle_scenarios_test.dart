@@ -20,6 +20,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_ver
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_working_copy_card.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// Run the tests of the shot list mode lifecycle scenarios.
@@ -180,7 +181,11 @@ void main() {
     // The working copy file holds it already, though the debounce never ran out.
     final fileDatabase = harness.projectsManager.currentProject!.fileDatabase;
     final stored = await harness.projectsManager.storyboardService
-        .loadStoryboard(database: fileDatabase, screenplayId: harness.screenplayId)
+        .loadStoryboard(
+          database: fileDatabase,
+          screenplayId: harness.screenplayId,
+          projectFilePath: harness.projectsManager.currentProject!.path,
+        )
         .valueOrFail;
     expect(stored.panelsByShotId[shotIds.single]!.single.comment, "Late note");
 
@@ -276,7 +281,7 @@ void main() {
     failures.failPanelCreation = true;
     await harness.switchView(tester, tr.shotListBoardBoardSegmentLabel);
     await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-    await tester.pumpAndSettle();
+    await testPumpUntil(tester, () => writeError.evaluate().isNotEmpty);
     expect(writeError, findsOneWidget);
     expect(find.byType(OcptStoryboardPanelFrame), findsNothing);
     await tester.pump(const Duration(seconds: 6));

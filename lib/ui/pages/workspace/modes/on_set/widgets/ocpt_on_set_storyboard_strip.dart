@@ -70,6 +70,7 @@ class OcptOnSetStoryboardStrip extends StatelessWidget {
                 child: AspectRatio(
                   aspectRatio: page.aspectRatio,
                   child: OcptStoryboardPicture(
+                    isSmall: true,
                     panel: page.panel,
                     aspectRatio: page.aspectRatio,
                     fallbackBuilder: (context) => const OcptStoryboardMissingImage(),

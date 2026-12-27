@@ -304,6 +304,23 @@ of the two views, which only dispatches selections and view preferences: what wr
   `addAnnotation`/`updateAnnotation`/`deleteAnnotation`, and the unguarded `tombstonePanelsOfShot`
   a shot's own deletion cascades through). Importing a frame is **filtered to JPEG and PNG**, so
   what draws on screen always prints — the `pdf` package embeds only those two formats.
+- **An imported image is a file the app owns** (ADR 0039), a storyboard frame and a floor plan
+  underlay alike. The view bloc reads the picked file and reduces it in an isolate
+  (`OcptOwnedImageEncoder.encodeFile`, sized by `OcptOwnedImageSpec`) before anything is written:
+  a file that cannot be read as an image writes nothing, and no panel, and raises a message of its
+  own. The import control shows a small indicator meanwhile and takes no second request, and a
+  project closed in the meantime is written nothing. The service then writes the image and its
+  thumbnail under `assets/<assetId>/` beside the `.ocpt` before the row (`assets.path` is that
+  relative path, `assets.label` the picked file's name), and the bloc announces the asset to the
+  sync without waiting for it. The picked file is only ever read, so editing it afterwards changes
+  nothing in the project. A row written before the app kept its own copy still holds an absolute
+  path and is read as it stands.
+- **A read says what is on this device.** `loadStoryboard` and `loadFloorPlans` take the project
+  file's path and give each panel and set an `OcptAssetImageFiles` (the resolved paths, and which
+  of them exist at that moment), so a reload after a file arrived is a different snapshot. A small
+  frame (board, strip, inspector, set thumbnail, shot sheet, schedule row) draws `smallPath`, the
+  thumbnail first; the full screen viewer, the underlay and the PDFs draw `largePath`, the image
+  first. A missing file stays a normal state.
   **The board** (`OcptStoryboardBoard`) lists the selected sequence's shots as rows: an
   `OcptStoryboardShotLeaderCard` on the left (code, status, size, framing, camera move, lens,
   recording format, cast, the same four difficulty axes the inspector shows, every field read-only)

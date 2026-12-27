@@ -8,6 +8,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,9 +16,13 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
@@ -35,6 +40,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_storyboard_bloc_test_doubles.dart';
 
 /// Run the tests of the shot list storyboard bloc panels.
@@ -119,12 +125,16 @@ void main() {
     FileSelectorManager? fileSelectorManager,
     OcptStoryboardService? storyboardService,
     Duration fieldEditDebounce = const Duration(milliseconds: 30),
+    OcptOwnedImageEncoder? encoder,
+    OcptSyncManager? syncManager,
   }) => OcptShotListStoryboardBloc(
     modeBloc: modeBloc,
     projectsManager: projectsManager,
     storyboardService: storyboardService,
     fileSelectorManager: fileSelectorManager ?? StubFileSelectorManager(pickedPath: null),
     fieldEditDebounce: fieldEditDebounce,
+    encoder: encoder,
+    syncManager: syncManager,
   );
 
   /// Waits for the first state of [bloc] matching [predicate] (the current one included).
@@ -214,9 +224,139 @@ void main() {
     );
 
     final panel = mode.state.panelsOfShot(shotId).single;
-    expect(panel.imagePath, "/frames/shot.png");
+    expect(panel.imagePath, contains("assets/${panel.imageAssetId}/"));
+    expect(File(panel.imagePath!).existsSync(), isTrue);
     expect(panel.comment, isEmpty);
     expect(board.state.selectedPanelId, panel.id);
+
+    await closeAll(board, mode);
+  });
+
+  /// Read every asset row of the open project, tombstones included.
+  Future<List<OcptAssetRow>> readAssetRows() {
+    final database = projectsManager.currentProject!.database;
+
+    return database.select(database.ocptAssetsTable).get();
+  }
+
+  test("an import keeps its own copy, sends it, and leaves the picked file alone", () async {
+    await writeScreenplay(twoSceneText);
+    final source = File(p.join(tempDir.path, "drawing.png"));
+    await source.writeAsBytes(testPngBytes());
+    final syncManager = RecordingSyncManager();
+    final mode = buildBloc();
+    final board = buildBoard(
+      mode,
+      fileSelectorManager: StubFileSelectorManager(pickedPath: source.path),
+      syncManager: syncManager,
+    );
+    await waitForState(mode, (state) => !state.isLoading);
+    final shotId = await createShot(mode);
+
+    board.add(OcptShotListPanelImportRequestedEvent(shotId: shotId, fileTypeLabel: "Images"));
+    await waitUntil(() => board.state.selectedPanelId != null);
+
+    final asset = (await readAssetRows()).single;
+    expect(
+      asset.path,
+      ocptOwnedImageRelativePath(assetId: asset.id, contentDigest: asset.contentDigest!),
+    );
+    expect(asset.label, "drawing.png");
+    final projectPath = projectsManager.currentProject!.path;
+    expect(File(ocptAssetLocalPathOf(projectPath, asset.path)).existsSync(), isTrue);
+    expect(
+      File(ocptAssetLocalPathOf(projectPath, ocptOwnedImageThumbnailPathOf(asset.path)))
+          .existsSync(),
+      isTrue,
+    );
+    expect(await source.readAsBytes(), testPngBytes());
+    expect(syncManager.announcedIds, [asset.id]);
+
+    await closeAll(board, mode);
+  });
+
+  test("a picture that cannot be read writes nothing, and says so each time", () async {
+    await writeScreenplay(twoSceneText);
+    final mode = buildBloc();
+    final board = buildBoard(
+      mode,
+      fileSelectorManager: StubFileSelectorManager(
+        pickedPath: "/frames/broken.png",
+        pickedBytes: Uint8List.fromList([1, 2, 3]),
+      ),
+    );
+    await waitForState(mode, (state) => !state.isLoading);
+    final shotId = await createShot(mode);
+
+    for (var round = 0; round < 2; round++) {
+      board.add(OcptShotListPanelImportRequestedEvent(shotId: shotId, fileTypeLabel: "Images"));
+      await waitUntil(() => board.state.hasUnreadableImageError);
+      await waitUntil(() => board.state.importingShotIds.isEmpty);
+
+      expect(mode.state.panelsOfShot(shotId), isEmpty);
+      expect(await readAssetRows(), isEmpty);
+
+      board.add(const OcptShotListStoryboardImageErrorDismissedEvent());
+      await waitUntil(() => !board.state.hasUnreadableImageError);
+    }
+
+    await closeAll(board, mode);
+  });
+
+  test("a shot is told as importing while its picture is reduced, and takes one import", () async {
+    await writeScreenplay(twoSceneText);
+    final gate = Completer<void>();
+    final mode = buildBloc();
+    final board = buildBoard(
+      mode,
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/frames/a.png"),
+      encoder: FakeOwnedImageEncoder(gate: gate),
+    );
+    await waitForState(mode, (state) => !state.isLoading);
+    final shotId = await createShot(mode);
+
+    board.add(OcptShotListPanelImportRequestedEvent(shotId: shotId, fileTypeLabel: "Images"));
+    await waitUntil(() => board.state.importingShotIds.contains(shotId));
+    board.add(OcptShotListPanelImportRequestedEvent(shotId: shotId, fileTypeLabel: "Images"));
+    await pumpEventQueue();
+    expect(mode.state.panelsOfShot(shotId), isEmpty);
+
+    gate.complete();
+    await waitUntil(() => board.state.importingShotIds.isEmpty);
+
+    expect(mode.state.panelsOfShot(shotId), hasLength(1));
+    expect(await readAssetRows(), hasLength(1));
+
+    await closeAll(board, mode);
+  });
+
+  test("a project closed while its picture is reduced is written nothing", () async {
+    await writeScreenplay(twoSceneText);
+    final gate = Completer<void>();
+    final syncManager = RecordingSyncManager();
+    final mode = buildBloc();
+    final board = buildBoard(
+      mode,
+      fileSelectorManager: StubFileSelectorManager(pickedPath: "/frames/a.png"),
+      encoder: FakeOwnedImageEncoder(gate: gate),
+      syncManager: syncManager,
+    );
+    await waitForState(mode, (state) => !state.isLoading);
+    final shotId = await createShot(mode);
+    final projectPath = projectsManager.currentProject!.path;
+
+    board.add(OcptShotListPanelImportRequestedEvent(shotId: shotId, fileTypeLabel: "Images"));
+    await waitUntil(() => board.state.importingShotIds.contains(shotId));
+    await projectsManager.closeCurrentProject().okOrFail;
+    gate.complete();
+    await waitUntil(() => board.state.importingShotIds.isEmpty);
+
+    expect(syncManager.announcedIds, isEmpty);
+    expect(Directory(p.join(p.dirname(projectPath), "assets")).existsSync(), isFalse);
+    expect(board.state.hasWriteError, isFalse);
+    await projectsManager.openProject(filePath: projectPath).okOrFail;
+    final database = projectsManager.currentProject!.database;
+    expect(await database.select(database.ocptStoryboardPanelsTable).get(), isEmpty);
 
     await closeAll(board, mode);
   });
@@ -241,12 +381,12 @@ void main() {
     final mounted = await mountWithAPanel();
     final mode = mounted.mode;
 
+    final assetId = mode.state.panelsOfShot(mounted.shotId).single.imageAssetId;
+
     mounted.board.add(
       OcptShotListPanelReplaceRequestedEvent(panelId: mounted.panelId, fileTypeLabel: "Images"),
     );
-    // The stub always answers the very same path, so wait past the moment `addPanel`'s own
-    // event lands and assert the panel count never grows: only its image is re-pointed.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await waitUntil(() => mode.state.panelsOfShot(mounted.shotId).first.imageAssetId != assetId);
 
     expect(mode.state.panelsOfShot(mounted.shotId).single.id, mounted.panelId);
     expect(mode.state.panelsOfShot(mounted.shotId), hasLength(1));
@@ -390,6 +530,7 @@ void main() {
     final shotId = mounted.shotId;
 
     mode.add(const OcptShotListCentreViewSelectedEvent(view: OcptShotListCentreView.board));
+    final imagePath = mode.state.panelsOfShot(shotId).single.imagePath;
 
     mode.add(const OcptProjectVersionCreationRequestedEvent(name: "With a panel", note: ""));
     final withVersion = await waitForState(mode, (state) => state.projectVersions.isNotEmpty);
@@ -402,7 +543,8 @@ void main() {
     expect(previewing.centreView, OcptShotListCentreView.board);
     final previewedPanels = previewing.panelsOfShot(shotId);
     expect(previewedPanels, hasLength(1));
-    expect(previewedPanels.single.imagePath, "/frames/a.png");
+    expect(previewedPanels.single.imagePath, imagePath);
+    expect(previewedPanels.single.imageFiles!.isImageOnDevice, isTrue);
 
     mode.add(const OcptProjectVersionPreviewExitRequestedEvent());
     final backToWorkingCopy = await waitForState(mode, (state) => state.previewedVersionId == null);
