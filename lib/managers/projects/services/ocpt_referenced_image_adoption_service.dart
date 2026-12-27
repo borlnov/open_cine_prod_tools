@@ -48,6 +48,10 @@ typedef _OcptOwnedCopy = ({
 /// made from a file this device has is left as it is, for a device that has it. The user's own file
 /// is read, never written.
 ///
+/// **In a project paired to a relay, a path another device wrote does not have this one read its
+/// file**, unless the file lies inside the folder of the project: what is read here is then sent to
+/// everyone, with no gesture of the person owning it.
+///
 /// The writes are nobody's edit and are recorded as the engine's (`sync_quiet_ticks`), so that a
 /// picture another device replaced or removed meanwhile raises no conflict.
 class OcptReferencedImageAdoptionService extends AbsOcptService {
@@ -130,6 +134,7 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       }
 
       final copy = await _copyOf(
+        database: database,
         row: row,
         projectFilePath: projectFilePath,
         isStillOpen: isStillOpen,
@@ -150,6 +155,7 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   /// ones made from the file it names, else null. A file that cannot be read or written is logged
   /// by its type and answers null, so that the other pictures are still copied.
   Future<_OcptOwnedCopy?> _copyOf({
+    required OcptProjectDatabase database,
     required OcptAssetRow row,
     required String projectFilePath,
     required bool Function() isStillOpen,
@@ -159,6 +165,7 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       copy =
           await _copyOnDisk(assetId: row.id, projectFilePath: projectFilePath) ??
           await _copyFromOriginal(
+            database: database,
             row: row,
             projectFilePath: projectFilePath,
             isStillOpen: isStillOpen,
@@ -218,10 +225,11 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   }
 
   /// Reduce the file [row] names and write the two files of its picture, or answer null when this
-  /// device has no such file, it is no picture, the project was closed while it was reduced (a
+  /// device has no such file or may not read it ([_readablePathOf]), it is no picture, the project was closed while it was reduced (a
   /// closed project, which may be deleted next, gets no folder) or the files on disk are not the
   /// ones reduced.
   Future<_OcptOwnedCopy?> _copyFromOriginal({
+    required OcptProjectDatabase database,
     required OcptAssetRow row,
     required String projectFilePath,
     required bool Function() isStillOpen,
@@ -231,7 +239,16 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       return null;
     }
 
-    final image = await encoder.encodeFile(XFile(row.path), spec: _ocptAdoptedKinds[row.kind]!);
+    final source = await _readablePathOf(
+      database: database,
+      row: row,
+      projectFilePath: projectFilePath,
+    );
+    if (source == null) {
+      return null;
+    }
+
+    final image = await encoder.encodeFile(XFile(source), spec: _ocptAdoptedKinds[row.kind]!);
     if (image == null) {
       logger.w("A picture could not be copied: it could not be read as an image");
       return null;
@@ -259,6 +276,40 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       thumbnailDigest: image.thumbnailDigest,
       byteLength: image.byteLength,
     );
+  }
+
+  /// Get the path the file [row] names may be read at, or null when it may not be.
+  ///
+  /// It may in a project paired to no relay, when this device wrote the path of the row or no
+  /// stamp says who did, and when the file lies inside the folder of the project, as the rows of
+  /// an imported package or of a joining snapshot do. For that last case both are resolved, so
+  /// that neither a link nor `..` passes for the folder, and the resolved file is the one read.
+  Future<String?> _readablePathOf({
+    required OcptProjectDatabase database,
+    required OcptAssetRow row,
+    required String projectFilePath,
+  }) async {
+    final pairings = await database.select(database.ocptSyncPairingsTable).get();
+    if (pairings.isEmpty) {
+      return row.path;
+    }
+
+    final stamp =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.targetTableName.equals(database.ocptAssetsTable.actualTableName) &
+                  table.rowId.equals(row.id) &
+                  table.columnName.equals(database.ocptAssetsTable.path.name),
+            ))
+            .getSingleOrNull();
+    if (stamp == null || stamp.deviceId == await deviceId()) {
+      return row.path;
+    }
+
+    final folder = await Directory(p.dirname(projectFilePath)).resolveSymbolicLinks();
+    final file = await File(row.path).resolveSymbolicLinks();
+
+    return p.isWithin(folder, file) ? file : null;
   }
 
   /// Tell whether the file at [relativePath] beside the project hashes to [digest].

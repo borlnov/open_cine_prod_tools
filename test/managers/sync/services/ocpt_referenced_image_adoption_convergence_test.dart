@@ -94,13 +94,33 @@ void main() {
     );
   }
 
-  Future<(OcptSyncReplica, OcptSyncReplica)> shared() async {
+  /// Pair [replica] with a relay, as a shared project is.
+  Future<void> pair(OcptSyncReplica replica) => replica.database
+      .into(replica.database.ocptSyncPairingsTable)
+      .insertOnConflictUpdate(
+        OcptSyncPairingsTableCompanion.insert(
+          projectId: 'project-1',
+          relayBaseUrl: 'https://relay.example.org/',
+        ),
+      );
+
+  /// Two devices sharing one project. Unless [isPathStamped], the paths are those of rows that
+  /// carry no stamp of their writer, which any device holding the file copies.
+  Future<(OcptSyncReplica, OcptSyncReplica)> shared({bool isPathStamped = false}) async {
     final a = await OcptSyncReplica.first('device-a');
     replicas.add(a);
     await seed(a);
     await a.sync(relay);
+    if (!isPathStamped) {
+      await (a.database.delete(a.database.ocptRowFieldVersionsTable)..where(
+            (table) => table.targetTableName.equals('assets') & table.columnName.equals('path'),
+          ))
+          .go();
+    }
+    await pair(a);
     final b = await a.copyTo('device-b', File('${tempDir.path}/b.ocpt'));
     replicas.add(b);
+    await pair(b);
     await b.sync(relay);
 
     return (a, b);
@@ -190,6 +210,18 @@ void main() {
       }
     },
   );
+
+  test('only the device that named a file copies it, and the other receives the copy', () async {
+    final (a, b) = await shared(isPathStamped: true);
+
+    expect(await adopt(b), isEmpty);
+    expect(await adopt(a), ['asset-panel', 'asset-plan']);
+    await settle([a, b]);
+
+    await expectNothingTold([a, b]);
+    await expectSame([a, b], 'asset-panel');
+    expect(await b.read('assets', 'asset-panel', 'path'), startsWith('assets/asset-panel/'));
+  });
 
   for (final copierSyncsFirst in [true, false]) {
     final order = copierSyncsFirst ? 'the copy goes first' : 'the other write goes first';

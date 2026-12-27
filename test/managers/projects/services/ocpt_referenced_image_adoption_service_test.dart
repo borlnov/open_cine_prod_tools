@@ -451,4 +451,89 @@ void main() {
     expect(await adopt(buildService()), ['a-panel']);
     expect((await asset('a-panel')).path, copied.path);
   });
+  group('in a project shared through a relay', () {
+    /// A picture of this computer, outside the folder of the project.
+    late String outside;
+
+    setUp(() async {
+      projectFilePath = p.join(tempDir.path, 'project', 'movie.ocpt');
+      Directory(p.dirname(projectFilePath)).createSync();
+      outside = original('mine.jpg');
+      await replica.database
+          .into(replica.database.ocptSyncPairingsTable)
+          .insert(
+            OcptSyncPairingsTableCompanion.insert(
+              projectId: 'project-1',
+              relayBaseUrl: 'https://relay.example.org/',
+            ),
+          );
+    });
+
+    /// Have the path of the row [id] stamped by another device.
+    Future<void> writtenElsewhere(String id) async {
+      await (replica.database.update(replica.database.ocptRowFieldVersionsTable)
+            ..where((table) => table.rowId.equals(id) & table.columnName.equals('path')))
+          .write(const OcptRowFieldVersionsTableCompanion(deviceId: Value('device-z')));
+    }
+
+    test('a file this device named is copied', () async {
+      await insertAsset('a-panel', outside);
+
+      expect(await adopt(buildService()), ['a-panel']);
+    });
+
+    test('a file another device named is not read', () async {
+      await insertAsset('a-panel', outside);
+      await writtenElsewhere('a-panel');
+
+      expect(await adopt(buildService()), isEmpty);
+      expect(encoder.asked, isEmpty);
+      expect((await asset('a-panel')).path, outside);
+    });
+
+    test('a path no device stamped is copied', () async {
+      await insertAsset('a-panel', outside);
+      await (replica.database.delete(
+        replica.database.ocptRowFieldVersionsTable,
+      )..where((table) => table.rowId.equals('a-panel') & table.columnName.equals('path'))).go();
+
+      expect(await adopt(buildService()), ['a-panel']);
+    });
+
+    test('a file of the project folder is copied, whoever named it', () async {
+      final inside = File(p.join(p.dirname(projectFilePath), 'imported', 'board.jpg'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(testJpegBytes());
+      await insertAsset('a-panel', inside.path);
+      await writtenElsewhere('a-panel');
+
+      expect(await adopt(buildService()), ['a-panel']);
+    });
+
+    test('neither a link nor .. passes for the project folder', () async {
+      final folder = p.dirname(projectFilePath);
+      final link = Link(p.join(folder, 'link.jpg'))..createSync(outside);
+      final linkedFolder = Link(p.join(folder, 'linked'))..createSync(p.dirname(outside));
+      await insertAsset('a-link', link.path);
+      await insertAsset('b-folder', p.join(linkedFolder.path, 'mine.jpg'));
+      await insertAsset('c-up', p.join(folder, '..', 'originals', 'mine.jpg'));
+      for (final id in ['a-link', 'b-folder', 'c-up']) {
+        await writtenElsewhere(id);
+      }
+
+      expect(await adopt(buildService()), isEmpty);
+      expect(encoder.asked, isEmpty);
+    });
+
+    test('files already beside the project are used, whoever named the row', () async {
+      await insertAsset('a-panel', outside);
+      expect(await adopt(buildService()), ['a-panel']);
+      await (replica.database.update(replica.database.ocptAssetsTable)
+            ..where((table) => table.id.equals('a-panel')))
+          .write(OcptAssetsTableCompanion(path: Value(p.join(tempDir.path, 'their.jpg'))));
+      await writtenElsewhere('a-panel');
+
+      expect(await adopt(buildService()), ['a-panel']);
+    });
+  });
 }
