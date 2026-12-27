@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -202,7 +203,10 @@ void main() {
       await waitForState(mounted.mode, (state) => state.selectedSet!.underlayAssetId != null);
       await waitUntil(() => mounted.sets.state.importingUnderlaySetIds.isEmpty);
 
-      final image = testEncodedPhoto(source: testPngBytes())!;
+      final image = (await FakeOwnedImageEncoder().encodeFile(
+        XFile(source.path),
+        spec: OcptOwnedImageSpec.floorPlanUnderlay,
+      ))!;
       final asset = (await readAssetRows()).single;
       expect(
         asset.path,
@@ -217,7 +221,8 @@ void main() {
       expect(asset.byteLength, imageBytes.length);
       expect(asset.contentDigest, sha256.convert(imageBytes).toString());
       expect(asset.thumbnailDigest, sha256.convert(thumbnailBytes).toString());
-      expect(image, isNotNull);
+      expect(asset.contentDigest, image.contentDigest);
+      expect(asset.thumbnailDigest, image.thumbnailDigest);
       expect(await source.readAsBytes(), testPngBytes());
       expect(syncManager.announcedIds, [asset.id]);
       expect(syncManager.localChanges, isEmpty);

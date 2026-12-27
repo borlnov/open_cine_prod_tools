@@ -303,7 +303,7 @@ class _ScenarioShotListService extends OcptShotListService {
   }
 }
 
-/// A storyboard service whose [addPanel] fails while [failures] says so.
+/// A storyboard service whose [addPanelWithImage] fails while [failures] says so.
 class _ScenarioStoryboardService extends OcptStoryboardService {
   /// The switches read on every write.
   final ScenarioFailures failures;
@@ -316,24 +316,8 @@ class _ScenarioStoryboardService extends OcptStoryboardService {
         deviceId: _scenarioDeviceId,
       );
 
-  /// Fail while the scenario asks for panel creations to fail, otherwise add the panel as the real
-  /// service does.
-  @override
-  Future<OcptDatabaseResult<String>> addPanel({
-    required OcptProjectDatabase database,
-    required String shotId,
-  }) async {
-    if (failures.failPanelCreation) {
-      return const OcptDatabaseResult(
-        status: OcptDatabaseStatus.databaseError,
-        extraInfo: "panel creation intentionally failed for the scenario",
-      );
-    }
-
-    return super.addPanel(database: database, shotId: shotId);
-  }
-
-  /// Fail as [addPanel] does, otherwise add the panel and its image as the real service does.
+  /// Fail while the scenario asks for panel creations to fail, otherwise add the panel and its
+  /// image as the real service does.
   @override
   Future<OcptDatabaseResult<({String panelId, String assetId})>> addPanelWithImage({
     required OcptProjectDatabase database,

@@ -50,7 +50,7 @@ import 'shot_list_storyboard_bloc_test_doubles.dart';
 /// The fixed device id every stamping test double in this file uses.
 Future<String> _testDeviceId() async => "test-device";
 
-/// A storyboard service whose panel creation, reordering and comment writes always fail, to
+/// A storyboard service whose imports and comment writes always fail, to
 /// exercise the board's write error path.
 class _FailingStoryboardService extends OcptStoryboardService {
   /// Class constructor
@@ -60,16 +60,6 @@ class _FailingStoryboardService extends OcptStoryboardService {
         assetsService: const OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
         deviceId: _testDeviceId,
       );
-
-  /// Fail as a refused panel creation does.
-  @override
-  Future<OcptDatabaseResult<String>> addPanel({
-    required OcptProjectDatabase database,
-    required String shotId,
-  }) async => const OcptDatabaseResult(
-    status: OcptDatabaseStatus.databaseError,
-    extraInfo: "panel creation intentionally failed for the test",
-  );
 
   /// Fail as a refused import does.
   @override
