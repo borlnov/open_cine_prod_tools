@@ -265,6 +265,7 @@ void main() {
       await preview.customStatement("ALTER TABLE screenplays RENAME TO screenplays_gone");
 
       final hydrated = await service.hydratePreview(
+        workingDatabase: database,
         database: preview,
         projectInfo: info,
         payload: payload,

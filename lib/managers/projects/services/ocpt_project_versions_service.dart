@@ -175,6 +175,9 @@ class OcptProjectVersionsService extends AbsOcptService {
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,
   /// so the modes find the version's state exactly where they usually find the working copy's.
   ///
+  /// [workingDatabase] is the database of the project's file, see
+  /// [OcptProjectVersionsRestoreOps.hydratePreview].
+  ///
   /// [projectInfo] is the working copy's own header: the preview keeps the project's name, its
   /// creation date and the app version that created it, and takes only what the payload owns — the
   /// page format, the currency and the free-form settings. Its `currentVersionId` is deliberately
@@ -188,12 +191,14 @@ class OcptProjectVersionsService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseOutcome> hydratePreview({
     required OcptProjectDatabase database,
+    required OcptProjectDatabase workingDatabase,
     required OcptProjectInfoRow projectInfo,
     required OcptProjectVersionPayload payload,
   }) => guardOutcome(
     "hydratePreview",
     () => OcptProjectVersionsRestoreOps.hydratePreview(
       database: database,
+      workingDatabase: workingDatabase,
       projectInfo: projectInfo,
       payload: payload,
     ),

@@ -106,6 +106,7 @@ abstract final class OcptProjectPreviewOps {
     try {
       final hydrated = await projectVersionsService.hydratePreview(
         database: previewDatabase,
+        workingDatabase: project.fileDatabase,
         projectInfo: await project.fileDatabase
             .select(project.fileDatabase.ocptProjectInfoTable)
             .getSingle(),

@@ -604,9 +604,9 @@ void main() {
 
       final preview = OcptProjectDatabase.memory(isPreview: true);
       addTearDown(preview.close);
-
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: preview,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,
@@ -637,6 +637,7 @@ void main() {
 
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: preview,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,
@@ -766,6 +767,7 @@ void main() {
 
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: preview,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,
@@ -851,6 +853,7 @@ void main() {
 
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: preview,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,

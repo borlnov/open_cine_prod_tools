@@ -358,6 +358,7 @@ void main() {
         addTearDown(preview.close);
         await service
             .hydratePreview(
+              workingDatabase: database,
               database: preview,
               projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
               payload: payload,

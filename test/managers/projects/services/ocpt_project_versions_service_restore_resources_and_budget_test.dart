@@ -943,6 +943,7 @@ void main() {
       addTearDown(previewDatabase.close);
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: previewDatabase,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,
