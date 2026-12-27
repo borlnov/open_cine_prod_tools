@@ -6,6 +6,7 @@ import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share_form_fields.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_nature.dart';
 
 /// What `OcptBudgetEntryDialog` collected, handed back to the mode that opened it — one shape for
@@ -100,21 +101,20 @@ class OcptBudgetEntryFormFields extends Equatable {
   /// `OcptBudgetEntryDialog` was opened to edit an existing entry.
   final String? voucherNumber;
 
-  /// The path of a voucher file just picked through the native selector, to reference against this
-  /// entry once it is written — null while nothing new was picked this dialog session, which is
-  /// **not** the same fact as [isReceiptDetached].
+  /// The voucher file just picked through the native selector and read, to copy into the project
+  /// for this entry once it is written — null while nothing new was picked this dialog session,
+  /// which is **not** the same fact as [isReceiptDetached].
   ///
-  /// Picked by `OcptBudgetEntryDialog` itself (a plain read of a path, no data write), but only
-  /// ever *written* by the bloc's own entry-writing handlers
-  /// (`OcptBudgetBloc._writeEntryReceiptChange`), in the same handler that creates or updates the
-  /// entry — the dialog never touches `assets` itself, exactly as it never touches
-  /// `budget_entries`.
-  final String? pickedReceiptPath;
+  /// Picked and read by the dialog itself, but only ever *written* by the bloc's own
+  /// entry-writing handlers (`OcptBudgetJournalFormWrites.writeEntryReceiptChange`), in the same
+  /// handler that creates or updates the entry — the dialog never touches `assets` or the disk
+  /// itself, exactly as it never touches `budget_entries`.
+  final OcptOwnedDocument? pickedReceipt;
 
-  /// Whether the dialog's own `Detach` action was used on the voucher already referenced — the
+  /// Whether the dialog's own `Detach` action was used on the voucher the entry had — the
   /// entry's current receipt, if it carries one, is to be dropped. **Never both this and
-  /// [pickedReceiptPath] meaningful at once**: attaching a fresh file already replaces whatever was
-  /// there, so a caller reads [pickedReceiptPath] first and only falls back to this flag once it is
+  /// [pickedReceipt] meaningful at once**: attaching a fresh file already replaces whatever was
+  /// there, so a caller reads [pickedReceipt] first and only falls back to this flag once it is
   /// null.
   final bool isReceiptDetached;
 
@@ -136,7 +136,7 @@ class OcptBudgetEntryFormFields extends Equatable {
     required this.isTaxInclusive,
     required this.vatRateBasisPoints,
     required this.voucherNumber,
-    required this.pickedReceiptPath,
+    required this.pickedReceipt,
     required this.isReceiptDetached,
   });
 
@@ -165,7 +165,7 @@ class OcptBudgetEntryFormFields extends Equatable {
     isTaxInclusive,
     vatRateBasisPoints,
     voucherNumber,
-    pickedReceiptPath,
+    pickedReceipt,
     isReceiptDetached,
   ];
 }

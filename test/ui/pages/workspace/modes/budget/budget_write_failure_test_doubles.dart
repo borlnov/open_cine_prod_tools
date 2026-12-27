@@ -97,6 +97,11 @@ class BudgetFailureHarness {
   Future<void> lift(String verb, String table) => projectsManager.currentProject!.database
       .customStatement("DROP TRIGGER refuse_${verb.toLowerCase()}_$table");
 
-  /// Give the blocs time to handle whatever was dispatched.
-  Future<void> settle() => pumpEventQueue(times: 200);
+  /// Give the blocs time to handle whatever was dispatched, the writing of a voucher file, which
+  /// takes real time, included.
+  Future<void> settle() async {
+    await pumpEventQueue(times: 200);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await pumpEventQueue(times: 200);
+  }
 }

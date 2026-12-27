@@ -10,6 +10,7 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_line.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_selection.dart';
@@ -25,6 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
@@ -67,6 +69,9 @@ class OcptBudgetExpensesBloc
   /// The delay between the last field edit and its autosave write.
   final Duration _fieldEditDebounce;
 
+  /// What the files of a new voucher are sent through, or null for the registered sync manager.
+  final OcptSyncManager? _syncManager;
+
   /// {@macro open_cine_prod_tools.viewBlocConstructorWithDebounce}
   OcptBudgetExpensesBloc({
     required super.modeBloc,
@@ -74,6 +79,7 @@ class OcptBudgetExpensesBloc
     OcptBudgetQuoteService? budgetQuoteService,
     OcptBudgetJournalService? budgetJournalService,
     this._fieldEditDebounce = OcptBudgetBloc.defaultFieldEditDebounce,
+    this._syncManager,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _budgetQuoteService =
            budgetQuoteService ??
@@ -537,11 +543,17 @@ class OcptBudgetExpensesBloc
       creditCents: fields.isDebit ? 0 : fields.amountCents,
       isTaxInclusive: fields.isTaxInclusive,
       vatRateBasisPoints: fields.vatRateBasisPoints,
-      receiptPath: fields.pickedReceiptPath,
+      projectFilePath: project.path,
+      receipt: fields.pickedReceipt,
     );
     if (paid.isError) {
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
       return;
+    }
+
+    final receiptAssetId = paid.value?.receiptAssetId;
+    if (receiptAssetId != null) {
+      ocptAnnounceAssetAdded(receiptAssetId, syncManager: _syncManager);
     }
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});

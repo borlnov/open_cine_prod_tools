@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_expe
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_snapshot_loader.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../owned_file_test_doubles.dart';
 import 'budget_bloc_test_doubles.dart';
 import 'budget_write_failure_test_doubles.dart';
 
@@ -38,8 +39,8 @@ void main() {
   setUp(harness.setUp);
   tearDown(harness.tearDown);
 
-  /// The fields of an entry of the account [accountId], with the voucher [receiptPath] if any.
-  OcptBudgetEntryFormFields entryFields(String accountId, {String? receiptPath}) =>
+  /// The fields of an entry of the account [accountId], with the voucher [receiptName] if any.
+  OcptBudgetEntryFormFields entryFields(String accountId, {String? receiptName}) =>
       OcptBudgetEntryFormFields(
         date: DateTime(2026, 4),
         label: "Rental",
@@ -52,7 +53,7 @@ void main() {
         isTaxInclusive: true,
         vatRateBasisPoints: null,
         voucherNumber: null,
-        pickedReceiptPath: receiptPath,
+        pickedReceipt: receiptName == null ? null : testOwnedDocument(receiptName),
         isReceiptDetached: false,
       );
 
@@ -140,9 +141,7 @@ void main() {
       table: "assets",
       verb: "INSERT",
       dispatch: (s) => s.view.add(
-        OcptBudgetEntryCreationConfirmedEvent(
-          fields: entryFields(s.account, receiptPath: "/receipts/a.pdf"),
-        ),
+        OcptBudgetEntryCreationConfirmedEvent(fields: entryFields(s.account, receiptName: "a.pdf")),
       ),
     ),
     "updating an entry": (
@@ -158,7 +157,7 @@ void main() {
       dispatch: (s) => s.view.add(
         OcptBudgetEntryUpdateConfirmedEvent(
           entryId: s.entry,
-          fields: entryFields(s.account, receiptPath: "/receipts/a.pdf"),
+          fields: entryFields(s.account, receiptName: "a.pdf"),
         ),
       ),
     ),
@@ -206,7 +205,7 @@ void main() {
       dispatch: (s) => s.view.add(
         OcptBudgetCommitmentSettlementConfirmedEvent(
           commitmentId: s.commitment,
-          fields: entryFields(s.account, receiptPath: "/receipts/a.pdf"),
+          fields: entryFields(s.account, receiptName: "a.pdf"),
         ),
       ),
     ),
@@ -257,7 +256,7 @@ void main() {
       dispatch: (s) => s.expenses.add(
         OcptBudgetLinePaidDirectlyEvent(
           lineId: s.line,
-          fields: entryFields(s.account, receiptPath: "/receipts/a.pdf"),
+          fields: entryFields(s.account, receiptName: "a.pdf"),
         ),
       ),
     ),

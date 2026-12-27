@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -12,8 +14,10 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_jour
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
 
 /// The rows the calls of this file work on.
 typedef _Fixture = ({
@@ -39,6 +43,8 @@ void main() {
   const tables = ["budget_entries", "budget_commitments", "assets"];
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
   late _Fixture rows;
   late String accountId;
   late String lineId;
@@ -56,7 +62,12 @@ void main() {
         .createEntry(database: database, date: DateTime(2026, 2), label: "Fuel")
         .valueOrFail;
     await service
-        .setEntryReceipt(database: database, entryId: first, path: "/receipts/rent.pdf")
+        .setEntryReceipt(
+          database: database,
+          entryId: first,
+          projectFilePath: projectFilePath,
+          document: testOwnedDocument("rent.pdf"),
+        )
         .valueOrFail;
     return (
       firstEntry: first,
@@ -71,12 +82,15 @@ void main() {
   }
 
   setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_journal_failure_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
     rows = await seed();
   });
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// Every write of the service, with an input that changes a row.
@@ -101,7 +115,8 @@ void main() {
     "setEntryReceipt": (r) async => (await service.setEntryReceipt(
       database: database,
       entryId: r.secondEntry,
-      path: "/receipts/fuel.pdf",
+      projectFilePath: projectFilePath,
+      document: testOwnedDocument("fuel.pdf"),
     )).status,
     "clearEntryReceipt": (r) async =>
         (await service.clearEntryReceipt(database: database, entryId: r.firstEntry)).status,
@@ -116,7 +131,8 @@ void main() {
       date: DateTime(2026, 3),
       label: "Paid",
       debitCents: 100,
-      receiptPath: "/receipts/paid.pdf",
+      projectFilePath: projectFilePath,
+      receipt: testOwnedDocument("paid.pdf"),
     )).status,
     "createCommitment": (r) async => (await service.createCommitment(
       database: database,
@@ -234,7 +250,12 @@ void main() {
           .createCommitment(database: preview, accountId: accountId, label: "Props")
           .maybeValueOrFail;
       final receipt = await service
-          .setEntryReceipt(database: preview, entryId: rows.firstEntry, path: "/a.pdf")
+          .setEntryReceipt(
+            database: preview,
+            entryId: rows.firstEntry,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("a.pdf"),
+          )
           .maybeValueOrFail;
 
       expect(entry, isNull);
@@ -271,7 +292,8 @@ void main() {
           date: DateTime(2026, 3),
           label: "Paid",
           debitCents: 100,
-          receiptPath: "/receipts/paid.pdf",
+          projectFilePath: projectFilePath,
+          receipt: testOwnedDocument("paid.pdf"),
         );
 
         expect(paid.status, OcptDatabaseStatus.databaseError);
@@ -306,7 +328,8 @@ void main() {
       final set = await service.setEntryReceipt(
         database: database,
         entryId: rows.firstEntry,
-        path: "/receipts/other.pdf",
+        projectFilePath: projectFilePath,
+        document: testOwnedDocument("other.pdf"),
       );
 
       expect(set.status, OcptDatabaseStatus.databaseError);

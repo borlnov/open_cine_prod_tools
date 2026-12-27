@@ -6,13 +6,13 @@ import 'package:act_global_manager/act_global_manager.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
-import 'package:open_cine_prod_tools/managers/ocpt_database_outcome_abort.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_financing_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_journal.dart';
@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
@@ -59,6 +60,9 @@ class OcptBudgetCashJournalBloc
   /// The service used to write the taking and the share an entry's dialog offers to create.
   final OcptBudgetSharingService _budgetSharingService;
 
+  /// What the files of a new voucher are sent through, or null for the registered sync manager.
+  final OcptSyncManager? _syncManager;
+
   /// {@macro open_cine_prod_tools.viewBlocConstructor}
   OcptBudgetCashJournalBloc({
     required super.modeBloc,
@@ -67,6 +71,7 @@ class OcptBudgetCashJournalBloc
     OcptBudgetQuoteService? budgetQuoteService,
     OcptBudgetFinancingService? budgetFinancingService,
     OcptBudgetSharingService? budgetSharingService,
+    this._syncManager,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _budgetJournalService =
            budgetJournalService ??
@@ -125,6 +130,7 @@ class OcptBudgetCashJournalBloc
     // One transaction: the resource, the taking and the share the entry names as still to be made
     // are written with it or not at all, so that a retry never creates them twice.
     var isCreated = false;
+    String? receiptAssetId;
     try {
       await project.database.transaction(() async {
         final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
@@ -148,9 +154,14 @@ class OcptBudgetCashJournalBloc
             )
             .valueOrAbort();
         if (entryId != null) {
-          await _budgetJournalService
-              .writeEntryReceiptChange(database: project.database, entryId: entryId, fields: fields)
-              .okOrAbort();
+          receiptAssetId = await _budgetJournalService
+              .writeEntryReceiptChange(
+                database: project.database,
+                projectFilePath: project.path,
+                entryId: entryId,
+                fields: fields,
+              )
+              .valueOrAbort();
         }
       });
       isCreated = true;
@@ -160,6 +171,7 @@ class OcptBudgetCashJournalBloc
 
     // A refused creation kept nothing: the dialog stays open on what was typed.
     if (isCreated) {
+      _announceReceipt(receiptAssetId);
       event.saved?.complete(true);
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
     }
@@ -252,12 +264,14 @@ class OcptBudgetCashJournalBloc
 
     final receiptWritten = await _budgetJournalService.writeEntryReceiptChange(
       database: project.database,
+      projectFilePath: project.path,
       entryId: event.entryId,
       fields: fields,
     );
     if (receiptWritten.isError) {
       return false;
     }
+    _announceReceipt(receiptWritten.value);
 
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
 
@@ -465,37 +479,54 @@ class OcptBudgetCashJournalBloc
     }
 
     final fields = event.fields;
-    final entryCreated = await _budgetJournalService.createEntry(
-      database: project.database,
-      date: fields.date,
-      label: fields.label,
-      accountId: fields.accountId,
-      resourceId: fields.resourceId,
-      revenueId: fields.revenueId,
-      shareId: fields.shareId,
-      commitmentId: event.commitmentId,
-      debitCents: fields.isDebit ? fields.amountCents : 0,
-      creditCents: fields.isDebit ? 0 : fields.amountCents,
-      isTaxInclusive: fields.isTaxInclusive,
-      vatRateBasisPoints: fields.vatRateBasisPoints,
-    );
-    if (entryCreated.isError) {
-      return;
+    // One transaction: the entry and its voucher are written together or not at all.
+    var isSettled = false;
+    String? receiptAssetId;
+    try {
+      await project.database.transaction(() async {
+        final entryId = await _budgetJournalService
+            .createEntry(
+              database: project.database,
+              date: fields.date,
+              label: fields.label,
+              accountId: fields.accountId,
+              resourceId: fields.resourceId,
+              revenueId: fields.revenueId,
+              shareId: fields.shareId,
+              commitmentId: event.commitmentId,
+              debitCents: fields.isDebit ? fields.amountCents : 0,
+              creditCents: fields.isDebit ? 0 : fields.amountCents,
+              isTaxInclusive: fields.isTaxInclusive,
+              vatRateBasisPoints: fields.vatRateBasisPoints,
+            )
+            .valueOrAbort();
+        if (entryId != null) {
+          receiptAssetId = await _budgetJournalService
+              .writeEntryReceiptChange(
+                database: project.database,
+                projectFilePath: project.path,
+                entryId: entryId,
+                fields: fields,
+              )
+              .valueOrAbort();
+        }
+      });
+      isSettled = true;
+    } on Exception {
+      // Nothing of it was kept: the transaction rolled back.
     }
 
-    final entryId = entryCreated.value;
-    if (entryId != null) {
-      final receiptWritten = await _budgetJournalService.writeEntryReceiptChange(
-        database: project.database,
-        entryId: entryId,
-        fields: fields,
-      );
-      if (receiptWritten.isError) {
-        return;
-      }
+    if (isSettled) {
+      _announceReceipt(receiptAssetId);
+      await modeBloc.reload({OcptBudgetReloadScope.snapshot});
     }
+  }
 
-    await modeBloc.reload({OcptBudgetReloadScope.snapshot});
+  /// Send the voucher [assetId], whose row was just written, to the other devices, if any was.
+  void _announceReceipt(String? assetId) {
+    if (assetId != null) {
+      ocptAnnounceAssetAdded(assetId, syncManager: _syncManager);
+    }
   }
 
   /// Promote off-line debit entry `event.entryId` into the quote — the detail panel's own banner

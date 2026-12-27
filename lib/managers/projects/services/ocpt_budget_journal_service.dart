@@ -7,11 +7,14 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
@@ -57,14 +60,18 @@ class OcptBudgetJournalService extends AbsOcptService {
   /// transaction, and takes that caller's own [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
-  /// The service used to mint and tombstone the `assets` rows referencing a voucher file.
+  /// The service used to mint and tombstone the `assets` rows of a voucher file.
   final OcptAssetsService _assetsService;
+
+  /// What writes a voucher file beside the project.
+  final OcptOwnedImageStore _store;
 
   /// Class constructor
   const OcptBudgetJournalService({
     required super.logger,
     required this._assetsService,
     required this.deviceId,
+    this._store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -371,12 +378,15 @@ class OcptBudgetJournalService extends AbsOcptService {
     });
   });
 
-  /// Reference the file at [path] as journal entry [entryId]'s own voucher, replacing whichever
-  /// receipt it referenced before — tombstoned in the same transaction, since an entry has at most
-  /// one voucher and a row nothing points at any more is not history worth keeping, it is an
-  /// orphan. Mirrors `OcptLocationsService.setPermitDocument`; see that method's own doc comment
-  /// (and `docs/adr/0013-binary-assets-referenced-by-path.md`) for why no byte of the file is ever
-  /// touched.
+  /// Copy [document] into the project whose file is [projectFilePath] as journal entry
+  /// [entryId]'s own voucher, replacing whichever receipt it had — tombstoned in the same
+  /// transaction, since an entry has at most one voucher and a row nothing points at any more is
+  /// not history worth keeping, it is an orphan. Return the freshly generated id of the `assets`
+  /// row, or null when nothing was written, which is the case of an entry that is gone. The row is
+  /// labelled with the document's own name.
+  ///
+  /// The files are written first, so a failure never leaves a row without its file (see
+  /// `docs/adr/0045-storyboard-images-and-underlays-are-owned.md`).
   ///
   /// **No `receiptAssetId` column exists on `budget_entries` to write back**: `assets
   /// .budgetEntryId` is the only place this link is recorded — a second, redundant column on the
@@ -389,31 +399,49 @@ class OcptBudgetJournalService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setEntryReceipt({
     required OcptProjectDatabase database,
     required String entryId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
   }) => guardResult("setEntryReceipt", () async {
-    if (database.refusesUserWrite("setEntryReceipt")) {
+    if (database.refusesUserWrite("setEntryReceipt") ||
+        await _liveEntryRowOrNull(database: database, entryId: entryId) == null) {
       return null;
     }
 
-    return database.transaction(() async {
+    final assetId = const Uuid().v4();
+    final content = OcptOwnedDocumentContent(document);
+    await content.write(
+      store: _store,
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(assetId),
+    );
+
+    String? writtenId;
+    await database.transaction(() async {
+      if (await _liveEntryRowOrNull(database: database, entryId: entryId) == null) {
+        return;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
 
       await _tombstoneEntryReceipt(database: database, entryId: entryId, stamps: stamps);
 
-      final id = await _assetsService.insertAsset(
+      writtenId = await _assetsService.insertOwnedAsset(
         database: database,
+        assetId: assetId,
         kind: OcptAssetKind.receipt,
+        content: content,
+        label: document.originalName,
         budgetEntryId: entryId,
-        path: path,
         stamps: stamps,
       );
 
       await stamps.flush(database);
-      return id;
     });
+
+    return writtenId;
   });
 
-  /// Drop journal entry [entryId]'s own reference to its voucher: the `assets` row is tombstoned.
+  /// Drop journal entry [entryId]'s own voucher: the `assets` row is tombstoned.
   /// The file itself is never touched.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
@@ -491,7 +519,8 @@ class OcptBudgetJournalService extends AbsOcptService {
   /// Pay quote line [lineId] directly, in one transaction: create the commitment of the line's full
   /// quoted total ([commitmentAmountCents], in the line's own tax basis and rate, naming the line
   /// and filed under [commitmentAccountId]), then the journal entry that settles it, then — when
-  /// [receiptPath] is given — the entry's receipt. Return the entry's id.
+  /// [receipt] is given — the entry's receipt, copied into the project
+  /// whose file is [projectFilePath]. Return the entry's id and its receipt's, null without one.
   ///
   /// Either all of it is written or none of it: a failure on the entry or on the receipt rolls the
   /// commitment back too, so a second attempt never finds a commitment already standing on the
@@ -499,7 +528,7 @@ class OcptBudgetJournalService extends AbsOcptService {
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseResult<String>> payLineDirectly({
+  Future<OcptDatabaseResult<({String entryId, String? receiptAssetId})>> payLineDirectly({
     required OcptProjectDatabase database,
     required String lineId,
     required String commitmentAccountId,
@@ -517,7 +546,8 @@ class OcptBudgetJournalService extends AbsOcptService {
     int creditCents = 0,
     bool isTaxInclusive = true,
     int? vatRateBasisPoints,
-    String? receiptPath,
+    required String projectFilePath,
+    OcptOwnedDocument? receipt,
   }) => guardResult("payLineDirectly", () async {
     if (database.refusesUserWrite("payLineDirectly")) {
       return null;
@@ -555,15 +585,17 @@ class OcptBudgetJournalService extends AbsOcptService {
         return null;
       }
 
-      if (receiptPath != null) {
-        await setEntryReceipt(
+      String? receiptAssetId;
+      if (receipt != null) {
+        receiptAssetId = await setEntryReceipt(
           database: database,
           entryId: entryId,
-          path: receiptPath,
+          projectFilePath: projectFilePath,
+          document: receipt,
         ).valueOrAbort();
       }
 
-      return entryId;
+      return (entryId: entryId, receiptAssetId: receiptAssetId);
     });
   });
 

@@ -207,7 +207,7 @@ void main() {
       isTaxInclusive: true,
       vatRateBasisPoints: null,
       voucherNumber: null,
-      pickedReceiptPath: null,
+      pickedReceipt: null,
       isReceiptDetached: false,
     );
 

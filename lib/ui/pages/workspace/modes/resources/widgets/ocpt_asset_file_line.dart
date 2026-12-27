@@ -31,8 +31,16 @@ class OcptAssetFileLine extends StatefulWidget {
   /// no control is rendered at all then.
   final VoidCallback? onRemoved;
 
+  /// Whether the document is held in memory, not written yet: no file is then looked for.
+  final bool isHeldInMemory;
+
   /// Class constructor
-  const OcptAssetFileLine({super.key, required this.asset, required this.onRemoved});
+  const OcptAssetFileLine({
+    super.key,
+    required this.asset,
+    required this.onRemoved,
+    this.isHeldInMemory = false,
+  });
 
   /// Create the [_OcptAssetFileLineState] holding the state of the asset file line.
   @override
@@ -58,7 +66,7 @@ class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
-    final isMissing = !_exists;
+    final isMissing = !widget.isHeldInMemory && !_exists;
     final asset = widget.asset;
     final name = asset.displayName.isEmpty ? tr.resourcesAssetUnnamedDocument : asset.displayName;
 

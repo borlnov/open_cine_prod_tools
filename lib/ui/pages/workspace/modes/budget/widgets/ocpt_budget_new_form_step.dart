@@ -14,9 +14,11 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_resource_form_fields.dar
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_allowance_form_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_commitment_form_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_line_form_body.dart';
@@ -107,7 +109,13 @@ class OcptBudgetNewFormStep extends StatelessWidget {
   final int? selectedSuggestionIndex;
 
   /// The receipt picked for the movement, or null.
-  final String? pickedReceiptPath;
+  final OcptOwnedDocument? pickedReceipt;
+
+  /// Whether a picked receipt is being read.
+  final bool isReadingReceipt;
+
+  /// Why the last picked receipt was not taken, or null.
+  final OcptOwnedFileImportError? receiptError;
 
   /// Called when the movement's wording or amount changes.
   final VoidCallback onDraftTextChanged;
@@ -192,7 +200,9 @@ class OcptBudgetNewFormStep extends StatelessWidget {
     required this.isDebit,
     required this.matchingSuggestions,
     required this.selectedSuggestionIndex,
-    required this.pickedReceiptPath,
+    required this.pickedReceipt,
+    required this.isReadingReceipt,
+    required this.receiptError,
     required this.onDraftTextChanged,
     required this.onDateChanged,
     required this.onTaxInclusiveChanged,
@@ -238,7 +248,9 @@ class OcptBudgetNewFormStep extends StatelessWidget {
         currencyCode: currencyCode,
         defaultVatRateBasisPoints: defaultVatRateBasisPoints,
         isSimplified: isSimplified,
-        pickedReceiptPath: pickedReceiptPath,
+        pickedReceipt: pickedReceipt,
+        isReadingReceipt: isReadingReceipt,
+        receiptError: receiptError,
         onDraftTextChanged: onDraftTextChanged,
         onDateChanged: onDateChanged,
         onTaxInclusiveChanged: onTaxInclusiveChanged,

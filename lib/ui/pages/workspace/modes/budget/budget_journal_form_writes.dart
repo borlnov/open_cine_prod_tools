@@ -18,32 +18,34 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 /// again afterwards.
 extension OcptBudgetJournalFormWrites on OcptBudgetJournalService {
   /// Write whatever [fields] collected about a journal entry's own voucher, once the entry itself
-  /// exists: a fresh pick ([OcptBudgetEntryFormFields.pickedReceiptPath]) references it, replacing
-  /// whatever the entry already carried; the dialog's own `Detach` action
-  /// ([OcptBudgetEntryFormFields.isReceiptDetached]) drops it instead — never both at once, see
-  /// that field's own doc comment. A no-op when the dialog asked for neither, which answers `ok`;
-  /// otherwise answers what the write answered.
+  /// exists: a fresh pick ([OcptBudgetEntryFormFields.pickedReceipt]) is copied into the project
+  /// whose file is [projectFilePath], replacing whatever the entry already carried; the dialog's
+  /// own `Detach` action ([OcptBudgetEntryFormFields.isReceiptDetached]) drops it instead — never
+  /// both at once, see that field's own doc comment. A no-op when the dialog asked for neither.
+  /// Answers the id of the `assets` row added, if one was, or what the write answered.
   @useResult
-  Future<OcptDatabaseOutcome> writeEntryReceiptChange({
+  Future<OcptDatabaseResult<String>> writeEntryReceiptChange({
     required OcptProjectDatabase database,
+    required String projectFilePath,
     required String entryId,
     required OcptBudgetEntryFormFields fields,
   }) async {
-    final pickedReceiptPath = fields.pickedReceiptPath;
-    if (pickedReceiptPath != null) {
-      final picked = await setEntryReceipt(
+    final pickedReceipt = fields.pickedReceipt;
+    if (pickedReceipt != null) {
+      return setEntryReceipt(
         database: database,
         entryId: entryId,
-        path: pickedReceiptPath,
+        projectFilePath: projectFilePath,
+        document: pickedReceipt,
       );
-
-      return OcptDatabaseOutcome(status: picked.status, extraInfo: picked.extraInfo);
     }
 
     if (fields.isReceiptDetached) {
-      return clearEntryReceipt(database: database, entryId: entryId);
+      final cleared = await clearEntryReceipt(database: database, entryId: entryId);
+
+      return OcptDatabaseResult(status: cleared.status, extraInfo: cleared.extraInfo);
     }
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+    return const OcptDatabaseResult(status: OcptDatabaseStatus.ok);
   }
 }

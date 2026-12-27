@@ -29,6 +29,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../owned_file_test_doubles.dart';
 import 'budget_cash_journal_bloc_test_doubles.dart';
 
 /// Run the tests of the budget cash journal bloc journal entries.
@@ -168,7 +169,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -209,7 +210,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -246,7 +247,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -261,7 +262,7 @@ void main() {
   });
 
   group("an entry's own voucher", () {
-    test("a fresh pick on creation is referenced against the new entry", () async {
+    test("a fresh pick on creation is copied in for the new entry", () async {
       final bloc = buildBloc();
       addTearDown(bloc.close);
       final journalBloc = buildJournal(bloc);
@@ -282,7 +283,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: "/tmp/receipt.pdf",
+            pickedReceipt: testOwnedDocument("receipt.pdf"),
             isReceiptDetached: false,
           ),
         ),
@@ -293,7 +294,7 @@ void main() {
       );
 
       final entry = state.entries.single;
-      expect(state.receiptsByEntryId[entry.id]?.path, "/tmp/receipt.pdf");
+      expect(state.receiptsByEntryId[entry.id]?.label, "receipt.pdf");
     });
 
     test("a fresh pick on an edit replaces whatever the entry already referenced", () async {
@@ -314,7 +315,12 @@ void main() {
           )
           .maybeValueOrFail;
       await projectsManager.budgetJournalService
-          .setEntryReceipt(database: project.database, entryId: entryId!, path: "/tmp/first.pdf")
+          .setEntryReceipt(
+            database: project.database,
+            entryId: entryId!,
+            projectFilePath: project.path,
+            document: testOwnedDocument("first.pdf"),
+          )
           .maybeValueOrFail;
 
       bloc.add(const OcptBudgetProjectSettingsChangedEvent());
@@ -335,14 +341,14 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: "/tmp/second.pdf",
+            pickedReceipt: testOwnedDocument("second.pdf"),
             isReceiptDetached: false,
           ),
         ),
       );
       final state = await waitForState(
         bloc,
-        (state) => state.receiptsByEntryId[entryId]?.path == "/tmp/second.pdf",
+        (state) => state.receiptsByEntryId[entryId]?.label == "second.pdf",
       );
 
       expect(state.receiptsByEntryId, hasLength(1));
@@ -366,7 +372,12 @@ void main() {
           )
           .maybeValueOrFail;
       await projectsManager.budgetJournalService
-          .setEntryReceipt(database: project.database, entryId: entryId!, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: project.database,
+            entryId: entryId!,
+            projectFilePath: project.path,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .maybeValueOrFail;
 
       bloc.add(const OcptBudgetProjectSettingsChangedEvent());
@@ -387,7 +398,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: true,
           ),
         ),
@@ -397,7 +408,7 @@ void main() {
       expect(state.receiptsByEntryId, isEmpty);
     });
 
-    test("settling a commitment can reference a voucher on the fresh entry it creates", () async {
+    test("settling a commitment can add a voucher on the fresh entry it creates", () async {
       final bloc = buildBloc();
       addTearDown(bloc.close);
       final journalBloc = buildJournal(bloc);
@@ -433,7 +444,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: "/tmp/invoice.pdf",
+            pickedReceipt: testOwnedDocument("invoice.pdf"),
             isReceiptDetached: false,
           ),
         ),
@@ -450,7 +461,7 @@ void main() {
       );
 
       final settledEntry = state.entries.single;
-      expect(state.receiptsByEntryId[settledEntry.id]?.path, "/tmp/invoice.pdf");
+      expect(state.receiptsByEntryId[settledEntry.id]?.label, "invoice.pdf");
     });
   });
 
@@ -493,7 +504,7 @@ void main() {
             isTaxInclusive: false,
             vatRateBasisPoints: 2000,
             voucherNumber: "J-999",
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -624,7 +635,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -717,7 +728,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -838,7 +849,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -877,7 +888,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -934,7 +945,7 @@ void main() {
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),

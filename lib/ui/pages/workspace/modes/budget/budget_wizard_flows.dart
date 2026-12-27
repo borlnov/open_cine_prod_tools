@@ -345,7 +345,7 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: commitment.amount.isTaxInclusive,
             vatRateBasisPoints: commitment.amount.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -365,7 +365,7 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -385,7 +385,7 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -405,7 +405,7 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: null,
             isReceiptDetached: false,
           ),
         ),
@@ -462,7 +462,7 @@ Future<void> ocptBudgetSettleCommitment(
     isTaxInclusive: commitment.amount.isTaxInclusive,
     vatRateBasisPoints: commitment.amount.vatRateBasisPoints,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -534,7 +534,7 @@ Future<void> ocptBudgetReceiveResource(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -577,7 +577,7 @@ Future<void> ocptBudgetReimbursePerson(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -631,7 +631,7 @@ Future<void> ocptBudgetRepayLine(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -665,7 +665,7 @@ Future<void> ocptBudgetReceiveRevenue(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -708,7 +708,7 @@ Future<void> ocptBudgetPayShare(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -806,7 +806,7 @@ Future<void> ocptBudgetPayLineDirectly(
     isTaxInclusive: line.unitPrice.isTaxInclusive,
     vatRateBasisPoints: line.unitPrice.vatRateBasisPoints,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 

@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
@@ -25,6 +27,9 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_resource_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_dialog.dart';
+import 'package:path/path.dart' as p;
+
+import '../../../../../../on_set_photo_test_doubles.dart';
 
 /// A router manager whose [pop] only records the last call and its value — mirrors
 /// `ocpt_project_version_create_dialog_test.dart`'s own instance of this pattern.
@@ -462,21 +467,43 @@ void main() {
       expect(find.text(tr.budgetEntryDialogReceiptAttachAction), findsOneWidget);
     });
 
-    testWidgets("attaching a fresh file carries its path through Enregistrer", (tester) async {
-      await _registerFileSelector("/tmp/fresh-receipt.pdf");
+    testWidgets("a fresh file is read, shown by its name and carried through Enregistrer", (
+      tester,
+    ) async {
+      final directory = Directory.systemTemp.createTempSync("ocpt_budget_entry_receipt_test_");
+      addTearDown(() => directory.deleteSync(recursive: true));
+      final picked = File(p.join(directory.path, "fresh-receipt.pdf"))..writeAsBytesSync([1, 2, 3]);
+      await _registerFileSelector(picked.path);
       await pumpDialog(
         tester,
         accounts: [_account(id: "poste-1", label: "Camera")],
       );
 
       await tester.tap(find.byType(OutlinedButton));
-      await tester.pumpAndSettle();
+      await testPumpUntil(tester, () => find.text("fresh-receipt.pdf").evaluate().isNotEmpty);
       await tester.tap(find.byKey(const Key("ocptBudgetEntryWizardSaveButton")));
       await tester.pumpAndSettle();
 
       final fields = routerManager.poppedValue! as OcptBudgetEntryFormFields;
-      expect(fields.pickedReceiptPath, "/tmp/fresh-receipt.pdf");
+      expect(fields.pickedReceipt?.originalName, "fresh-receipt.pdf");
+      expect(fields.pickedReceipt?.bytes, [1, 2, 3]);
       expect(fields.isReceiptDetached, isFalse);
+    });
+
+    testWidgets("a file that cannot be taken is told, and adds nothing", (tester) async {
+      await _registerFileSelector("/tmp/run.exe");
+      final tr = await pumpDialog(
+        tester,
+        accounts: [_account(id: "poste-1", label: "Camera")],
+      );
+
+      await tester.tap(find.byType(OutlinedButton));
+      await testPumpUntil(
+        tester,
+        () => find.text(tr.ownedFileDocumentRefused).evaluate().isNotEmpty,
+      );
+
+      expect(find.text(tr.budgetEntryDialogReceiptEmptyHint), findsOneWidget);
     });
 
     testWidgets("Retirer marks the existing voucher detached", (tester) async {
@@ -489,7 +516,7 @@ void main() {
 
       final fields = routerManager.poppedValue! as OcptBudgetEntryFormFields;
       expect(fields.isReceiptDetached, isTrue);
-      expect(fields.pickedReceiptPath, isNull);
+      expect(fields.pickedReceipt, isNull);
     });
   });
 
