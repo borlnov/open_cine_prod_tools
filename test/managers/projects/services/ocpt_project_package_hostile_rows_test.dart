@@ -74,6 +74,7 @@ void main() {
 
   /// Write the package of the project.
   Future<OcptProjectPackageStatus> export() async => (await service.writePackage(
+    deviceId: 'test-device',
     projectFilePath: projectPath,
     packageFilePath: packagePath,
     projectName: "Les Vagues",
@@ -92,6 +93,7 @@ void main() {
     await addAsset(id: "asset-good", path: writeReferencedFile("headshot.jpg", "photo"));
 
     final exported = await service.writePackage(
+      deviceId: 'test-device',
       projectFilePath: projectPath,
       packageFilePath: packagePath,
       projectName: "Les Vagues",

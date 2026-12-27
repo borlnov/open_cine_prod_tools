@@ -264,6 +264,7 @@ void main() {
       addTearDown(storage.dispose);
 
       await manager.publishSnapshot(
+        deviceId: 'test-device',
         storage: storage,
         projectFilePath: projectPath,
         projectName: 'Les Vagues',
@@ -370,6 +371,7 @@ void main() {
       await database.close();
 
       await manager.publishSnapshot(
+        deviceId: 'test-device',
         storage: storage,
         projectFilePath: projectPath,
         projectName: 'Les Vagues',
@@ -401,6 +403,7 @@ void main() {
       addTearDown(storage.dispose);
 
       await manager.publishSnapshot(
+        deviceId: 'test-device',
         storage: storage,
         projectFilePath: projectPath,
         projectName: 'Les Vagues',
@@ -443,6 +446,7 @@ void main() {
       final relayBaseUri = Uri.parse('https://relay.example.org/');
 
       await manager.publishSnapshot(
+        deviceId: 'test-device',
         storage: storage,
         projectFilePath: projectPath,
         projectName: 'Les Vagues',
@@ -495,6 +499,7 @@ void main() {
         final storage = _FakeRemoteStorage();
         addTearDown(storage.dispose);
         await manager.publishSnapshot(
+          deviceId: 'test-device',
           storage: storage,
           projectFilePath: projectPath,
           projectName: 'Les Vagues',
@@ -539,6 +544,7 @@ void main() {
       final storage = _FakeRemoteStorage();
       addTearDown(storage.dispose);
       await manager.publishSnapshot(
+        deviceId: 'test-device',
         storage: storage,
         projectFilePath: projectPath,
         projectName: 'Les Vagues',

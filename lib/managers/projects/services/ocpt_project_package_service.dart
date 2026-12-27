@@ -10,6 +10,7 @@ import 'package:archive/archive_io.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_destination_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/models/ocpt_packaged_asset.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.dart';
@@ -92,17 +93,24 @@ class OcptProjectPackageService extends AbsOcptService {
   /// and skipping is honest, but it is never silent. Returns null when the file cannot be read as a
   /// project at all — there is nothing to ask about then, and [writePackage] reports the same
   /// failure with a status of its own.
-  OcptProjectPackagePreflight? scanAssets({required String projectFilePath}) {
+  ///
+  /// [deviceId] is this device's: in a project paired to a relay, a file another device named is
+  /// reported as missing without being asked of the disk (see [OcptReferencedFileAccess]).
+  OcptProjectPackagePreflight? scanAssets({
+    required String projectFilePath,
+    required String deviceId,
+  }) {
     OcptProjectPackagePreflight? preflight;
     try {
       preflight = _withReadOnlyDatabase(projectFilePath, (database) {
         final rows = _liveAssetRows(database);
+        final access = _accessOf(database, projectFilePath: projectFilePath, deviceId: deviceId);
 
         return OcptProjectPackagePreflight(
           referencedAssetCount: rows.length,
           missingAssets: [
             for (final row in rows)
-              if (!_referencedFileExists(projectFilePath, row.path))
+              if (!_referencedFileExists(access, row.id, row.path))
                 OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path),
           ],
         );
@@ -126,6 +134,11 @@ class OcptProjectPackageService extends AbsOcptService {
   /// both handed in by the caller: this service reads the database for its rows, never for the
   /// facts a manager already holds.
   ///
+  /// [deviceId] is this device's. A file named by an absolute address is packaged only when this
+  /// device may follow it (see [OcptReferencedFileAccess]) in a project paired to a relay, or with
+  /// [restrictsAddresses] whatever the project: what a copy sent to other devices asks, since a
+  /// project being shared for the first time is not paired yet.
+  ///
   /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
   /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
   /// device that joins downloads them by digest afterwards.
@@ -139,7 +152,9 @@ class OcptProjectPackageService extends AbsOcptService {
     required String projectName,
     required String appVersion,
     required DateTime exportedAt,
+    required String deviceId,
     bool leavesOutDigestedFiles = false,
+    bool restrictsAddresses = false,
   }) async {
     if (!File(projectFilePath).existsSync()) {
       logger.e("A project can't be packaged: no such file");
@@ -170,6 +185,12 @@ class OcptProjectPackageService extends AbsOcptService {
         _planAndRewriteAssets(
           staged,
           projectFilePath: projectFilePath,
+          access: _accessOf(
+            staged,
+            projectFilePath: projectFilePath,
+            deviceId: deviceId,
+            restrictsAddresses: restrictsAddresses,
+          ),
           packaged: packaged,
           skipped: skipped,
           leavesOutDigestedFiles: leavesOutDigestedFiles,
@@ -749,6 +770,7 @@ class OcptProjectPackageService extends AbsOcptService {
   void _planAndRewriteAssets(
     Database staged, {
     required String projectFilePath,
+    required OcptReferencedFileAccess access,
     required List<OcptPackagedAsset> packaged,
     required List<OcptSkippedAsset> skipped,
     required bool leavesOutDigestedFiles,
@@ -763,7 +785,7 @@ class OcptProjectPackageService extends AbsOcptService {
       // whole package.
       final isUnusable =
           !ocptIsOwnedAssetPath(row.path) && ocptOwnedAssetFolderOfId(row.id) == null;
-      if (isUnusable || !_referencedFileExists(projectFilePath, row.path)) {
+      if (isUnusable || !_referencedFileExists(access, row.id, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
         continue;
       }
@@ -776,7 +798,14 @@ class OcptProjectPackageService extends AbsOcptService {
       // The asset's own id names its folder, so two files called `photo.jpg` referenced by two
       // different rows cannot collide, and the name the user knows the file by is kept.
       final entry = p.url.join(ocptPackageAssetsDirectory, row.id, p.basename(row.path));
-      packaged.add(OcptPackagedAsset(assetId: row.id, entry: entry, originalPath: row.path));
+      // The file read is the one the access answers, the resolved one where it had to resolve.
+      packaged.add(
+        OcptPackagedAsset(
+          assetId: row.id,
+          entry: entry,
+          originalPath: access.localPathFor(assetId: row.id, path: row.path),
+        ),
+      );
       staged.execute("UPDATE assets SET path = ? WHERE id = ?", [entry, row.id]);
     }
   }
@@ -842,14 +871,45 @@ class OcptProjectPackageService extends AbsOcptService {
     ];
   }
 
-  /// Tell whether the file an `assets` row references is still where the row says.
+  /// Get which files this device may read for the rows of [database], the project file at
+  /// [projectFilePath]: restricted when it is paired to a relay, or with [restrictsAddresses].
+  OcptReferencedFileAccess _accessOf(
+    Database database, {
+    required String projectFilePath,
+    required String deviceId,
+    bool restrictsAddresses = false,
+  }) {
+    final isRestricted =
+        restrictsAddresses ||
+        (_hasTable(database, "sync_pairings") &&
+            database.select("SELECT 1 FROM sync_pairings LIMIT 1").isNotEmpty);
+    final stamps = isRestricted && _hasTable(database, "row_field_versions")
+        ? database.select(
+            "SELECT row_id, device_id FROM row_field_versions "
+            "WHERE table_name = 'assets' AND column_name = 'path'",
+          )
+        : const <Row>[];
+
+    return OcptReferencedFileAccess(
+      projectFilePath: projectFilePath,
+      deviceId: deviceId,
+      isRestricted: isRestricted,
+      pathAuthors: {
+        for (final stamp in stamps) stamp["row_id"] as String: stamp["device_id"] as String,
+      },
+    );
+  }
+
+  /// Tell whether the file the `assets` row [assetId] of path [path] names is there, as [access]
+  /// lets this device look.
   ///
   /// An empty path is not a file that moved: it is a row an erasure blanked, and there is nothing
   /// there to look for or to report.
-  ///
-  /// A relative path names a file the app owns and is looked for beside [projectFilePath].
-  bool _referencedFileExists(String projectFilePath, String path) =>
-      path.isNotEmpty && File(ocptAssetLocalPathOf(projectFilePath, path)).existsSync();
+  bool _referencedFileExists(OcptReferencedFileAccess access, String assetId, String path) {
+    final localPath = access.localPathFor(assetId: assetId, path: path);
+
+    return localPath.isNotEmpty && File(localPath).existsSync();
+  }
 
   /// Tell whether [database] holds a table called [name].
   ///

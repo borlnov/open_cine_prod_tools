@@ -595,6 +595,7 @@ void main() {
       final packagePath = p.join(tempDir.path, "sent", "My Movie.ocptz");
       await tester.runAsync(() async {
         final exported = await const OcptProjectPackageService(logger: SilentLogger()).writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: packagePath,
           projectName: "My Movie",

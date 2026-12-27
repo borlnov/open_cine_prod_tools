@@ -92,6 +92,7 @@ void main() {
 
     final packagePath = p.join(directory.path, 'movie.ocptpkg');
     await const OcptProjectPackageService(logger: SilentLogger()).writePackage(
+      deviceId: 'test-device',
       projectFilePath: projectPath,
       packageFilePath: packagePath,
       projectName: 'Movie',

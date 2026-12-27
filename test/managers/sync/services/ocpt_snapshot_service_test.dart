@@ -65,6 +65,7 @@ void main() {
 
   Future<(OcptSnapshotDescriptor, Uint8List)> build() async {
     final built = await service.buildSnapshot(
+      deviceId: 'test-device',
       projectFilePath: projectPath,
       projectName: 'Les Vagues',
       appVersion: '0.1.0',
@@ -95,6 +96,7 @@ void main() {
 
     test('answers a packaging failure as a status when the project file is missing', () async {
       final built = await service.buildSnapshot(
+        deviceId: 'test-device',
         projectFilePath: p.join(workspace.path, 'missing.ocpt'),
         projectName: 'Les Vagues',
         appVersion: '0.1.0',
@@ -194,6 +196,7 @@ void main() {
 
         final packagePath = p.join(workspace.path, 'whole.ocptz');
         final whole = await packages.writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: packagePath,
           projectName: 'Les Vagues',
@@ -201,6 +204,7 @@ void main() {
           exportedAt: DateTime.utc(2026),
         );
         final lean = await packages.writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: p.join(workspace.path, 'lean.ocptz'),
           projectName: 'Les Vagues',

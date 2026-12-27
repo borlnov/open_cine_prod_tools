@@ -146,7 +146,9 @@ mixin MixinOcptProjectPackageBloc<S extends MixinOcptProjectPackageState<S>> on 
       return;
     }
 
-    final preflight = projectsManager.scanProjectPackageAssets(projectFilePath: target.filePath);
+    final preflight = await projectsManager.scanProjectPackageAssets(
+      projectFilePath: target.filePath,
+    );
     if (preflight == null) {
       _logger.e(
         "The files referenced by a project can't be scanned, "

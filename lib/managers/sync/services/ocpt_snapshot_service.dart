@@ -66,6 +66,9 @@ class OcptSnapshotService extends AbsOcptService {
   /// concern too: the relay-assigned position this snapshot already reflects, normally the pushing
   /// replica's own delivery cursor at the moment it decides to publish.
   ///
+  /// A snapshot is read by every device, so of the files named by an address only those [deviceId],
+  /// this device's, may follow are in it, whether or not the project is paired yet.
+  ///
   /// The descriptor's [OcptSnapshotDescriptor.snapshotId] is a fresh UUID (this is a new, distinct
   /// snapshot even when its content happens to match a previous one byte for byte), its
   /// [OcptSnapshotDescriptor.byteLength] is the returned bytes' own length, and its
@@ -81,6 +84,7 @@ class OcptSnapshotService extends AbsOcptService {
     required String projectName,
     required String appVersion,
     required OcptSequenceNumber sequenceUpTo,
+    required String deviceId,
     DateTime? exportedAt,
   }) async {
     final workingDirectory = await _temporaryDirectory().createTemp('ocpt_snapshot_build_');
@@ -93,7 +97,9 @@ class OcptSnapshotService extends AbsOcptService {
         projectName: projectName,
         appVersion: appVersion,
         exportedAt: exportedAt ?? DateTime.now(),
+        deviceId: deviceId,
         leavesOutDigestedFiles: true,
+        restrictsAddresses: true,
       );
       if (written.status != OcptProjectPackageStatus.ok) {
         logger.e("A project could not be packaged into a snapshot: ${written.status.name}");

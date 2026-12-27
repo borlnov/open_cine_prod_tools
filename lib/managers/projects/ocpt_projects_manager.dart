@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.d
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_packages.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_files.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_device_copy_ops.dart';
@@ -61,16 +62,12 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_file_compatibility.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_working_copy_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_timers.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_free_file_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
-import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_preview_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
@@ -117,7 +114,11 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// [projectVersionsService]: previewing swaps the database the modes read through for an in-memory
 /// one hydrated from the version's payload, and re-emits the project on [currentProjectStream].
 class OcptProjectsManager extends AbsWithLifeCycle
-    with MixinOcptProjectSettings, MixinOcptProjectName, MixinOcptReferencedFiles {
+    with
+        MixinOcptProjectSettings,
+        MixinOcptProjectName,
+        MixinOcptProjectPackages,
+        MixinOcptReferencedFiles {
   /// The extension used by project files, without the leading dot.
   ///
   /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
@@ -240,6 +241,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   final OcptProjectNameService projectNameService;
 
   /// The service used to write the project out as a portable package, and to read one back.
+  @override
   final OcptProjectPackageService projectPackageService;
 
   /// The service reading a project file's format before it opens, and keeping a migration's copy.
@@ -277,6 +279,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// Exposed rather than duplicated: the pairing call of `OcptSyncManager.pairProjectToRelay`
   /// stamps its snapshot with this same string, which [createProject] and `_gateOnFileFormat`
   /// stamp into a project file too (`docs/architecture/sync.md`).
+  @override
   String get appVersion => _appVersion;
 
   /// Get the project currently open, or null if none is.
@@ -839,67 +842,6 @@ class OcptProjectsManager extends AbsWithLifeCycle
     project: currentProject,
     logger: _logger,
     onLeft: publishKeepingOpenName,
-  );
-
-  /// Stat every file the project stored at [projectFilePath] references, without writing
-  /// anything.
-  ///
-  /// The question a package export asks before it writes: a referenced file that is gone does not
-  /// block the export, but it is never skipped silently. Returns null when that file cannot be read
-  /// as a project at all.
-  ///
-  /// Takes a path rather than reading [currentProject] because both doors into this share it: a
-  /// project open in the workspace passes its own path, a project card on the home page passes the
-  /// path it lists, and neither needs the project to be open.
-  OcptProjectPackagePreflight? scanProjectPackageAssets({required String projectFilePath}) =>
-      projectPackageService.scanAssets(projectFilePath: projectFilePath);
-
-  /// Write the project stored at [projectFilePath] out as a portable package at [packageFilePath],
-  /// and report what travelled.
-  ///
-  /// [projectName] is the display name the package carries, resolved by the caller — from
-  /// [currentProject] for an open project, from the recent entry for a card on the home page.
-  ///
-  /// **The project file is only ever read**, and it is never migrated on the way out: a package
-  /// carries the database at whatever schema version it is in, and it is the importing build's own
-  /// gate that states a migration. Nothing here needs a project to be open, and nothing here
-  /// touches the one that is.
-  Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageExportReport>>
-  exportProjectPackage({
-    required String projectFilePath,
-    required String projectName,
-    required String packageFilePath,
-  }) => projectPackageService.writePackage(
-    projectFilePath: projectFilePath,
-    packageFilePath: packageFilePath,
-    projectName: projectName,
-    appVersion: _appVersion,
-    exportedAt: DateTime.now(),
-  );
-
-  /// Unpack the package at [packageFilePath] into a new folder inside [parentDirectoryPath], and
-  /// report what landed. A [parentDirectoryPath] that is already an empty folder named after the
-  /// project is filled directly instead, so the person who picked it is not given the same folder
-  /// twice.
-  ///
-  /// **It does not open the project it just unpacked.** The `.ocpt` this writes may be at any
-  /// schema version — a package carries the database exactly as it was exported, unmigrated (see
-  /// [exportProjectPackage]) — so the caller goes through the same gate every other door into a
-  /// project file does: [probeProjectFile] then [openProject], which is what states a migration
-  /// for a package built by an older build rather than one silently happening as a side effect of
-  /// importing it.
-  ///
-  /// A folder of the project's name already there refuses the import, or with [numberIfTaken] has
-  /// it land in a numbered folder beside it.
-  Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>>
-  importProjectPackage({
-    required String packageFilePath,
-    required String parentDirectoryPath,
-    bool numberIfTaken = false,
-  }) => projectPackageService.readPackage(
-    packageFilePath: packageFilePath,
-    parentDirectoryPath: parentDirectoryPath,
-    numberIfTaken: numberIfTaken,
   );
 
   /// Close the [currentProject], disposing its database handle. Does nothing if no project is

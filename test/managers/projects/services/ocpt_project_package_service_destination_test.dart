@@ -48,6 +48,7 @@ void main() {
     await database.close();
 
     final exported = await service.writePackage(
+      deviceId: 'test-device',
       projectFilePath: projectPath,
       packageFilePath: packagePath,
       projectName: "Les Vagues",

@@ -235,6 +235,7 @@ void main() {
   /// Writes the package, and returns what the service reported about it.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageExportReport>> export() =>
       service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: projectPath,
         packageFilePath: packagePath,
         projectName: "Les Vagues",
@@ -253,7 +254,7 @@ void main() {
         personId: "person-1",
       );
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = service.scanAssets(deviceId: 'test-device', projectFilePath: projectPath)!;
 
       expect(preflight.referencedAssetCount, 2);
       expect(preflight.isComplete, isFalse);
@@ -264,7 +265,7 @@ void main() {
     test("says nothing is missing when every reference resolves", () async {
       await addAsset(id: "asset-1", path: writeReferencedFile("headshot.jpg", "photo"));
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = service.scanAssets(deviceId: 'test-device', projectFilePath: projectPath)!;
 
       expect(preflight.isComplete, isTrue);
       expect(preflight.referencedAssetCount, 1);
@@ -277,7 +278,7 @@ void main() {
         isDeleted: true,
       );
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = service.scanAssets(deviceId: 'test-device', projectFilePath: projectPath)!;
 
       expect(preflight.referencedAssetCount, 0);
       expect(preflight.isComplete, isTrue);
@@ -287,7 +288,7 @@ void main() {
       final notAProject = p.join(workspace.path, "notes.txt");
       File(notAProject).writeAsStringSync("this is not a database");
 
-      expect(service.scanAssets(projectFilePath: notAProject), isNull);
+      expect(service.scanAssets(deviceId: 'test-device', projectFilePath: notAProject), isNull);
     });
   });
 
@@ -447,6 +448,7 @@ void main() {
       final blocker = File(p.join(workspace.path, "blocker"))..writeAsStringSync("x");
 
       final result = await service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: projectPath,
         packageFilePath: p.join(blocker.path, "package.ocptz"),
         projectName: "Les Vagues",
@@ -459,6 +461,7 @@ void main() {
 
     test("refuses a source that is not there", () async {
       final result = await service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: p.join(workspace.path, "nowhere.ocpt"),
         packageFilePath: packagePath,
         projectName: "Les Vagues",
@@ -827,7 +830,7 @@ void main() {
     test("the image and its thumbnail travel at their relative path", () async {
       final relative = await addOwnedPhoto();
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = service.scanAssets(deviceId: 'test-device', projectFilePath: projectPath)!;
       final exported = await export();
 
       expect(preflight.isComplete, isTrue);
@@ -872,7 +875,7 @@ void main() {
       await addOwnedPhoto();
       File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.jpg")).deleteSync();
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = service.scanAssets(deviceId: 'test-device', projectFilePath: projectPath)!;
 
       expect(preflight.missingAssets.map((asset) => asset.assetId), ["asset-photo"]);
     });

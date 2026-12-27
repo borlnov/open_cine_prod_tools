@@ -466,6 +466,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
+      deviceId: deviceId,
     );
     if (!published.status.isSuccess) {
       return ResultWithStatus(status: published.status, extraInfo: published.extraInfo);
@@ -559,6 +560,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
+      deviceId: deviceId,
     ),
     startSession: (storage, relayId) => startSyncSession(
       projectId: projectId,
@@ -591,12 +593,14 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     required String projectName,
     required String appVersion,
     required OcptSequenceNumber sequenceUpTo,
+    required String deviceId,
   }) async {
     final built = await snapshotService.buildSnapshot(
       projectFilePath: projectFilePath,
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
+      deviceId: deviceId,
     );
     final snapshot = built.value;
     if (!built.status.isSuccess || snapshot == null) {
