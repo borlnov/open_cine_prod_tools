@@ -569,9 +569,14 @@ class OcptProjectPackageService extends AbsOcptService {
           continue;
         }
 
-        final absolutePath = p.absolute(
-          _nativePathForEntry(destinationDirectory.path, asset.entry),
-        );
+        // The manifest may come from anywhere: a row is never pointed outside the folder. It is
+        // left as it is, naming a file that is not there.
+        final entryPath = _nativePathForEntry(destinationDirectory.path, asset.entry);
+        if (!_isWithinDestination(destinationDirectory.path, entryPath)) {
+          continue;
+        }
+
+        final absolutePath = p.absolute(entryPath);
         database.execute("UPDATE assets SET path = ? WHERE id = ?", [absolutePath, asset.assetId]);
       }
     } finally {
@@ -754,7 +759,11 @@ class OcptProjectPackageService extends AbsOcptService {
         continue;
       }
 
-      if (!_referencedFileExists(projectFilePath, row.path)) {
+      // A row whose id names no folder of its own would give an entry the import refuses with the
+      // whole package.
+      final isUnusable =
+          !ocptIsOwnedAssetPath(row.path) && ocptOwnedAssetFolderOfId(row.id) == null;
+      if (isUnusable || !_referencedFileExists(projectFilePath, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
         continue;
       }
