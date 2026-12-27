@@ -8,7 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo_pick.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_spec.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_pick_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 
@@ -20,8 +20,8 @@ const _ocptPhotoChooserLabel = 'Images';
 
 /// The [OcptOnSetPhotoPicker] the app runs with.
 ///
-/// On Android and iOS it asks `image_picker`, reduced at capture (`maxWidth` and `maxHeight` of
-/// [ocptOnSetPhotoLongSide], `imageQuality` of [ocptOnSetPhotoQuality]); on a desktop, which has no
+/// On Android and iOS it asks `image_picker`, reduced at capture (`maxWidth`, `maxHeight` and
+/// `imageQuality` of [OcptOwnedImageSpec.onSetPhoto]); on a desktop, which has no
 /// camera and whose `image_picker` reduces nothing, it opens a file chooser through the ACT
 /// [FileSelectorManager], and the picture is reduced afterwards. No ACT package picks images from a
 /// camera or a gallery, which is why `image_picker` is a direct dependency.
@@ -56,11 +56,12 @@ class OcptPlatformOnSetPhotoPicker extends OcptOnSetPhotoPicker {
 
   /// Ask `image_picker` for a picture from [source], reduced at capture.
   Future<OcptOnSetPhotoPick> _pickFromImagePicker(ImageSource source) async {
+    const spec = OcptOwnedImageSpec.onSetPhoto;
     final file = await _imagePicker.pickImage(
       source: source,
-      maxWidth: ocptOnSetPhotoLongSide.toDouble(),
-      maxHeight: ocptOnSetPhotoLongSide.toDouble(),
-      imageQuality: ocptOnSetPhotoQuality,
+      maxWidth: spec.longSide.toDouble(),
+      maxHeight: spec.longSide.toDouble(),
+      imageQuality: spec.quality,
     );
     if (file == null) {
       return const OcptOnSetPhotoPick.cancelled();

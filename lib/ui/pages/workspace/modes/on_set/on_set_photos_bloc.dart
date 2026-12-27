@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_platform_on
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
@@ -192,7 +193,11 @@ class OcptOnSetPhotosBloc
     emitter(state.copyToProcessing());
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.photo));
 
-    final encoded = await _encoder.encode(bytes, alreadyReduced: pick.isAlreadyReduced);
+    final encoded = await _encoder.encode(
+      bytes,
+      alreadyReduced: pick.isAlreadyReduced,
+      spec: OcptOwnedImageSpec.onSetPhoto,
+    );
     if (isClosing || !state.isSheetOpen) {
       return;
     }

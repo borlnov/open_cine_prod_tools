@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sound_only_take.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_take_tag_vocabulary.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -441,6 +442,7 @@ Future<void> seedSchedule({
     final encoded = ocptEncodeOwnedImage(
       Uint8List.fromList(img.encodeJpg(image, quality: 80)),
       alreadyReduced: true,
+      spec: OcptOwnedImageSpec.onSetPhoto,
     )!;
     await photosService
         .addPhoto(

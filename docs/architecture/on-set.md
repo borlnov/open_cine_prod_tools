@@ -319,14 +319,17 @@ are rows) and 0043 (files travel through the relay as blobs).
   note's, and deleting a shot or a take buries its photos (`OcptOnSetPhotoOps`), a sequence's photos
   staying. Removing a photo tombstones the row and **never deletes a file**.
   - **Size.** 2048 px on the long side, JPEG quality 60, a 320 px thumbnail at quality 50 made from
-    the reduced image (`ocpt_on_set_photo_spec.dart`). On Android and iOS `image_picker` reduces at
-    capture and the encoder only makes the thumbnail, keeping the bytes when they are a JPEG of the
-    right size with no rotation to bake in; on a desktop, which has no camera, a file chooser (the
-    ACT `FileSelectorManager`) hands over any picture and `OcptOwnedImageEncoder` decodes it,
-    rotates it upright, resizes it and encodes it, in an isolate. **What is written must be a
-    JPEG**: the first bytes are read, and a picture that does not come out as one (a HEIC iOS did
-    not convert) is refused with a notice rather than stored in a format Linux and Windows cannot
-    show.
+    the reduced image (`OcptOwnedImageSpec.onSetPhoto`, `ocpt_owned_image_spec.dart`, which sizes
+    each kind of owned image). On Android and iOS `image_picker` reduces at capture and the encoder
+    only makes the thumbnail, keeping the bytes when they are a JPEG of the right size, under the cap
+    below, with no rotation to bake in; on a desktop, which has no camera, a file chooser (the ACT
+    `FileSelectorManager`) hands over any picture and `OcptOwnedImageEncoder` decodes it, rotates it
+    upright, lays it on white where it is transparent, resizes it and encodes it, in an isolate. An
+    image heavier than 2 MiB, what a relay accepts for one file by default, is encoded at quality 55
+    (70 first for a kind above it), then loses a quarter of its long side until it fits. The same
+    source gives the same bytes, hence the same digest. **What is written must be a JPEG**: the
+    first bytes are read, and a picture that does not come out as one (a HEIC iOS did not convert)
+    is refused with a notice rather than stored in a format Linux and Windows cannot show.
   - **Who does what.** `OcptOnSetPhotosService` writes the two files through `OcptOwnedImageStore`
     (to a temporary name then renamed, an existing file left alone), then asks `OcptAssetsService`
     for the row; the platform picker is the `OcptOnSetPhotoPicker` seam

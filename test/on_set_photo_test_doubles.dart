@@ -9,6 +9,7 @@ import 'package:image/image.dart' as img;
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo_pick.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 
 /// Build the bytes of a small JPEG picture, [width] by [height] pixels, filled with one colour.
@@ -28,8 +29,11 @@ Uint8List testPngBytes({int width = 32, int height = 32}) {
 }
 
 /// Encode [source] as an on-set photo, synchronously, or fail the test with null.
-OcptEncodedImage? testEncodedPhoto({Uint8List? source}) =>
-    ocptEncodeOwnedImage(source ?? testJpegBytes(), alreadyReduced: true);
+OcptEncodedImage? testEncodedPhoto({Uint8List? source}) => ocptEncodeOwnedImage(
+  source ?? testJpegBytes(),
+  alreadyReduced: true,
+  spec: OcptOwnedImageSpec.onSetPhoto,
+);
 
 /// A picker answering what a test says, and remembering what it was asked.
 class FakeOnSetPhotoPicker extends OcptOnSetPhotoPicker {
@@ -61,9 +65,13 @@ class FakeOwnedImageEncoder extends OcptOwnedImageEncoder {
 
   /// Encode [source] in place, once the gate lets it.
   @override
-  Future<OcptEncodedImage?> encode(Uint8List source, {required bool alreadyReduced}) async {
+  Future<OcptEncodedImage?> encode(
+    Uint8List source, {
+    required bool alreadyReduced,
+    required OcptOwnedImageSpec spec,
+  }) async {
     await gate?.future;
 
-    return ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced);
+    return ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced, spec: spec);
   }
 }
