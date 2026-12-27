@@ -950,7 +950,8 @@ reconciliation.
 Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
-`thumbnailDigest`: the continuity photos, ADR 0039) do not travel in a changeset: the row does, the
+`thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
+0039) do not travel in a changeset: the row does, the
 bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,
 `listBlobs`, answering an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`,
 `quotaExceeded`, `rejected`, `unreachable`). The blob id is the digest of the file.
@@ -971,9 +972,12 @@ service when it is given the project file path, and stops it with them.
 - **On receive** — the table of assets is watched: every thumbnail whose file is missing is
   fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
   2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).
-  Images are fetched ahead for the assets the mode names (`prefetchAssets`: the photos of the day's
-  sequences) and on demand (`requestAssetImage`: opening the viewer); an image asked for is wanted
-  again at each ping.
+  The image of every storyboard panel and floor plan underlay is fetched too, after the
+  thumbnails (`ocptIsAssetFetchedAhead`). The images of the continuity photos are fetched ahead for
+  the assets the mode names (`prefetchAssets`: the photos of the day's sequences) and on demand
+  (`requestAssetImage`: opening the viewer); an image asked for is wanted again at each ping. A file
+  that cannot be written (a full disk) is logged and tried again by the next pass, the other files
+  still arriving. Two assets holding one picture share its digest and each get their file.
 - **On connection** — the transfers run `catchUp` each time the session reaches "in sync" after
   not being so, and again at the first in-sync status after a return to the foreground (the
   manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
@@ -992,8 +996,8 @@ local like the delivery cursors, out of the version payload and its digest. "Dow
 presence of the file; "uploaded" is `uploadedAt`, which a catch-up resets for a blob a relay no
 longer lists, so a re-pointed project sends its files again.
 
-`OcptAssetTransferReader` turns files, rows and the service's live state into the
-`OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
+`OcptAssetTransferReader` turns the files and rows of the continuity photos and the service's live
+state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
 [`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
 for a project that has no session, and `assetTransferChanges` announces that it moved.
 

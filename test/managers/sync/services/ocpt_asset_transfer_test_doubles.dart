@@ -64,14 +64,18 @@ class TestDevice {
   /// Class constructor
   TestDevice._(this.directory, this.database);
 
-  /// Write the row of [photo], and its files when [withFiles].
-  Future<void> addPhoto(TestPhoto photo, {bool withFiles = true}) async {
+  /// Write the row of [photo], a picture of [kind], and its files when [withFiles].
+  Future<void> addPhoto(
+    TestPhoto photo, {
+    bool withFiles = true,
+    OcptAssetKind kind = OcptAssetKind.onSetPhoto,
+  }) async {
     await database
         .into(database.ocptAssetsTable)
         .insert(
           OcptAssetsTableCompanion.insert(
             id: photo.assetId,
-            kind: OcptAssetKind.onSetPhoto,
+            kind: kind,
             path: photo.imagePath,
             addedAt: DateTime(2026),
             contentDigest: Value(photo.imageDigest),

@@ -28,6 +28,7 @@ abstract final class OcptAssetTransferOps {
         if (ocptIsOwnedAssetPath(row.path))
           OcptOwnedAssetFiles(
             assetId: row.id,
+            kind: row.kind,
             imagePath: row.path,
             thumbnailPath: ocptOwnedImageThumbnailPathOf(row.path),
             imageDigest: row.contentDigest!,

@@ -11,9 +11,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_transfer_state_of.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 
-/// Tell what a device shows of the files of every owned asset of a project: which files are on it,
+/// Tell what a device shows of the files of the continuity photos of a project: which are on it,
 /// which the relay is known to hold, and which the relay was asked for and does not hold.
 ///
 /// It reads and never writes, and holds nothing: whether the project is shared and what the running
@@ -28,8 +29,8 @@ class OcptAssetTransferReader extends AbsOcptService {
   /// Class constructor
   const OcptAssetTransferReader({required super.logger});
 
-  /// Describe the files of every owned asset of [database], whose project file is
-  /// [projectFilePath].
+  /// Describe the files of every continuity photo of [database], whose project file is
+  /// [projectFilePath]. The other owned pictures are fetched ahead and need no state told.
   ///
   /// [isShared] says a sync session is running and [isRelaySupported] that its relay carries files;
   /// [downloadingImages] holds the digests of the images being downloaded and [ownDeviceId] is this
@@ -44,7 +45,10 @@ class OcptAssetTransferReader extends AbsOcptService {
     required String? ownDeviceId,
   }) async {
     final isTransferring = isShared && isRelaySupported;
-    final files = await OcptAssetTransferOps.loadOwnedFiles(database);
+    final files = [
+      for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
+        if (asset.kind == OcptAssetKind.onSetPhoto) asset,
+    ];
     final records = await OcptAssetTransferOps.loadRecords(database);
     final authors = isTransferring ? await _authorsOf(database) : const <String, String>{};
     final names = isTransferring ? await _deviceNames(database) : const <String, String>{};

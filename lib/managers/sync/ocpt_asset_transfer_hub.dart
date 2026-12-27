@@ -15,9 +15,9 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 /// The part of the sync manager that runs the transfer of the files of owned assets (the
-/// continuity photos) beside a sync session: it starts and stops an [OcptAssetTransferService]
-/// with the session, makes it catch up each time the session is back in sync, and describes what a
-/// device shows of those files.
+/// continuity photos, the storyboard images, the floor plan underlays) beside a sync session: it
+/// starts and stops an [OcptAssetTransferService] with the session, makes it catch up each time the
+/// session is back in sync, and describes what a device shows of those files.
 ///
 /// It knows nothing of the modes: they reach it through `OcptSyncManager`, which forwards to it.
 class OcptAssetTransferHub {
@@ -138,8 +138,9 @@ class OcptAssetTransferHub {
   Future<OcptBlobStatus> requestImage(String assetId) async =>
       await _transfers?.requestImage(assetId) ?? OcptBlobStatus.unsupported;
 
-  /// Describe what a device shows of the files of the owned assets of [database], the file of the
-  /// project at [projectFilePath]. A project with no running transfer is described as not shared.
+  /// Describe what a device shows of the files of the continuity photos of [database], the file of
+  /// the project at [projectFilePath]. A project with no running transfer is described as not
+  /// shared.
   Future<OcptAssetTransferOverview> describe({
     required OcptProjectDatabase database,
     required String projectFilePath,
