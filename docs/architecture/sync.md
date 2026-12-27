@@ -282,7 +282,7 @@ in memory, body read included), since closing a client by force does not end a r
 until its write buffer drains: the digest guard of a cut upload is freed and the catch-up that
 follows resends it, and a hung changeset run cannot delay the sync of the return. The late answer
 of the abandoned request is ignored. A client handed in keeps its requests. Apart from any return,
-a blob request (get, put, list or head) is given up on after
+a blob request (get, put, list, head or delete) is given up on after
 `OcptRelayRemoteStorage.defaultBlobTimeout`, 5 minutes, answering unreachable, so a relay gone
 silent cannot block the catch-ups for ever.
 
@@ -973,13 +973,14 @@ Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
 `thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
 0039 and 0045) do not travel in a changeset: the row does, the bytes go through the transport's blob
-calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, answering an
+calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, `deleteBlob`, answering an
 `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
 `rejected`, `unreachable`). The blob id is the digest of the file. `OcptRelayRemoteStorage` speaks
 the relay routes above, telling the `404` of a relay that knows blobs and does not hold this one
 (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`) from the `404` of an older relay with
-no such route (`unsupported`); `OcptFolderRemoteStorage` keeps them in a `blobs/` folder, checking
-the digest as the relay does.
+no such route (`unsupported`) — for `deleteBlob` that last answer covers a relay that carries blobs
+and cannot delete them, and says nothing of the other calls; `OcptFolderRemoteStorage` keeps them in
+a `blobs/` folder, checking the digest as the relay does.
 
 Only a path of the owned shape (`ocptIsOwnedAssetPath`, `foundations.md`) is moved: a row naming
 anything else is passed over, and the others travel.

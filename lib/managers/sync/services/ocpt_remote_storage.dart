@@ -22,8 +22,8 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 ///
 /// Beside the changeset log, a transport moves **blobs**: opaque files keyed by the lowercase hex
 /// SHA-256 of their bytes (`OcptBlobId`), which is how a photo reaches the other devices without
-/// travelling through a changeset. [putBlob], [getBlob], [hasBlob] and [listBlobs] answer an
-/// [OcptBlobStatus] and know nothing of what a blob holds.
+/// travelling through a changeset. [putBlob], [getBlob], [hasBlob], [listBlobs] and [deleteBlob]
+/// answer an [OcptBlobStatus] and know nothing of what a blob holds.
 ///
 /// The four request/response operations never throw for a failure of the transport: they answer an
 /// [OcptRemoteStorageStatus] — [OcptRemoteStorageStatus.rejected] when the relay answered with a
@@ -103,6 +103,14 @@ abstract interface class OcptRemoteStorage {
   /// Return the id of every blob the project holds, or [OcptBlobStatus.unsupported] for a transport
   /// with no blob calls: what a replica reconciles its own files against once it connects.
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs();
+
+  /// Delete the blob [blobId] of the project: [OcptBlobStatus.ok] when it is gone, whether the
+  /// transport held it or not, [OcptBlobStatus.unsupported] when the transport cannot delete.
+  ///
+  /// The last says nothing of the other blob calls, which such a transport may well answer. The
+  /// blob is deleted whatever still refers to it, which is the caller's to check, and nothing
+  /// forbids putting it again.
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId);
 
   /// Send [opaquePayload] to this project's other replicas, over the same channel [newWorkStream]
   /// listens on.

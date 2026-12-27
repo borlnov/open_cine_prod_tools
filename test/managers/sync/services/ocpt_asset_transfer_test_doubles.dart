@@ -273,6 +273,19 @@ class BlobMemoryStorage implements OcptRemoteStorage {
     );
   }
 
+  /// Drop the blob, as a relay does.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async {
+    log.add('delete:$blobId');
+    final refusal = _refusal();
+    if (refusal != null) {
+      return StatusWithExtraInfo(status: refusal);
+    }
+    blobs.remove(blobId);
+
+    return const StatusWithExtraInfo(status: OcptBlobStatus.ok);
+  }
+
   /// List the ids held.
   @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async {

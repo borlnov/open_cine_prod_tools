@@ -248,6 +248,26 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
     return ResultWithStatus(status: OcptBlobStatus.ok, value: ids);
   });
 
+  /// Delete the file of the blob [blobId], when there is one.
+  ///
+  /// A malformed id is refused as a `malformed` sync error, as a relay refuses it.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final file = _blobFile(blobId);
+        if (file == null) {
+          return const ResultWithStatus(
+            status: OcptBlobStatus.rejected,
+            extraInfo: OcptSyncError(code: OcptSyncErrorCode.malformed, message: 'bad blob id'),
+          );
+        }
+        if (file.existsSync()) {
+          await file.delete();
+        }
+
+        return const ResultWithStatus(status: OcptBlobStatus.ok);
+      });
+
   // A plain directory has no live peer to reach — sharing it is always through a file-sync client
   // that only converges between launches, never a socket a presence heartbeat could ride. The call
   // is accepted and dropped rather than refused: a caller of the shared `OcptRemoteStorage` seam

@@ -64,8 +64,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// and to the `events` WebSocket alike.
   static const connectionTimeout = Duration(seconds: 10);
 
-  /// How long a blob request (get, put, list or head) may stay unanswered before it is given up on
-  /// and answered as unreachable, so that a relay gone silent cannot block the transfers for ever.
+  /// How long a blob request (get, put, list, head or delete) may stay unanswered before it is
+  /// given up on and answered as unreachable, so that a relay gone silent cannot block the
+  /// transfers for ever.
   /// The changeset calls carry no such limit: a snapshot may legitimately take long.
   static const defaultBlobTimeout = Duration(minutes: 5);
 
@@ -383,6 +384,22 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
       value: (jsonDecode(response.body) as List<dynamic>).cast<String>(),
     );
   });
+
+  /// Delete the blob [blobId] through the relay's blob route. A relay that has no such route
+  /// answers [OcptBlobStatus.unsupported].
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.delete(
+          _projectUri('blobs/$blobId'),
+          headers: _authHeaders(),
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
 
   /// Write [opaquePayload] to the `events` socket for the relay to rebroadcast to this project's
   /// other subscribers (`OcptRelayServer._rebroadcastToPeers`).

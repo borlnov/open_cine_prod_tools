@@ -5,7 +5,7 @@
 import 'package:act_dart_result/act_dart_result.dart';
 
 /// The outcome of one blob call of an `OcptRemoteStorage` transport (`putBlob`, `getBlob`,
-/// `hasBlob`, `listBlobs`).
+/// `hasBlob`, `listBlobs`, `deleteBlob`).
 ///
 /// Like `OcptRemoteStorageStatus` it is an answer, never an exception, and the detail rides in the
 /// result's `extraInfo`; unlike it, it names the four answers a blob call has that a changeset call
@@ -18,8 +18,9 @@ enum OcptBlobStatus with MixinResultStatus {
   /// it, so a caller tries again later.
   unknownBlob(isSuccess: false, canBeRetried: true),
 
-  /// The transport does not know the blob calls at all: an older relay. Nothing will change until
-  /// it is updated, so a caller stops asking.
+  /// The transport does not know the call: an older relay. Nothing will change until it is
+  /// updated, so a caller stops asking. From `deleteBlob` it says only that the transport cannot
+  /// delete; from the other calls, that it carries no blobs.
   unsupported(isSuccess: false, canBeRetried: false),
 
   /// The transport refused the upload as over its cap for one blob.

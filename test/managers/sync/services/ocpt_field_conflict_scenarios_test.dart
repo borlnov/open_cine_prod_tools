@@ -100,6 +100,10 @@ class _HidingStorage implements OcptRemoteStorage {
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) => inner.hasBlob(blobId);
 
+  /// Forward the deletion to the wrapped transport.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) => inner.deleteBlob(blobId);
+
   /// Forward the listing to the wrapped transport.
   @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => inner.listBlobs();
