@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:path/path.dart' as p;
 
@@ -137,7 +138,14 @@ void main() {
   }
 
   Future<void> expectSame(List<OcptSyncReplica> all, String id) async {
-    for (final column in ['path', 'label', 'content_digest', 'byte_length', 'is_deleted']) {
+    for (final column in [
+      'path',
+      'label',
+      'content_digest',
+      'thumbnail_digest',
+      'byte_length',
+      'is_deleted',
+    ]) {
       expect(
         await all.last.read('assets', id, column),
         await all.first.read('assets', id, column),
@@ -171,6 +179,15 @@ void main() {
 
       await expectNothingTold([a, b]);
       await expectSame([a, b], 'asset-panel');
+      for (final replica in [a, b]) {
+        final path = (await replica.read('assets', 'asset-panel', 'path'))! as String;
+        final digest = (await replica.read('assets', 'asset-panel', 'content_digest'))! as String;
+        expect(
+          path,
+          ocptOwnedImageRelativePath(assetId: 'asset-panel', contentDigest: digest),
+          reason: replica.deviceId,
+        );
+      }
     },
   );
 

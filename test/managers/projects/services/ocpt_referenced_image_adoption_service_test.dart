@@ -5,6 +5,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:act_foundation/act_foundation.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
@@ -74,12 +75,14 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  OcptReferencedImageAdoptionService buildService([OcptOwnedImageEncoder? other]) =>
-      OcptReferencedImageAdoptionService(
-        logger: const SilentLogger(),
-        deviceId: () async => _deviceId,
-        encoder: other ?? encoder,
-      );
+  OcptReferencedImageAdoptionService buildService([
+    OcptOwnedImageEncoder? other,
+    FakeLogger? logger,
+  ]) => OcptReferencedImageAdoptionService(
+    logger: logger ?? const SilentLogger(),
+    deviceId: () async => _deviceId,
+    encoder: other ?? encoder,
+  );
 
   /// Write a picture the user owns, and answer its absolute path.
   String original(String name, {int width = 64}) {
@@ -314,6 +317,66 @@ void main() {
     expect(ids, ['a-panel']);
     expect(encoder.asked, hasLength(1));
     expect((await asset('b-panel')).contentDigest, isNull);
+  });
+
+  test('a project closed while a picture is reduced is given no folder', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    var isOpen = true;
+    final running = adopt(buildService(), isStillOpen: () => isOpen);
+    await encoder.reached.future;
+    isOpen = false;
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect(Directory(p.join(tempDir.path, 'assets')).existsSync(), isFalse);
+    expect((await asset('a-panel')).contentDigest, isNull);
+  });
+
+  for (final damaged in ['image', 'thumbnail']) {
+    test('a damaged $damaged already under the name of the copy leaves the row alone', () async {
+      final source = original('panel.jpg');
+      await insertAsset('a-panel', source);
+      final image = (await FakeOwnedImageEncoder().encode(
+        File(source).readAsBytesSync(),
+        alreadyReduced: false,
+        spec: OcptOwnedImageSpec.storyboardPanelImage,
+      ))!;
+      final path = ocptOwnedImageRelativePath(
+        assetId: 'a-panel',
+        contentDigest: image.contentDigest,
+      );
+      ownedFile(damaged == 'image' ? path : ocptOwnedImageThumbnailPathOf(path))
+        ..createSync(recursive: true)
+        ..writeAsStringSync('half');
+      final logger = FakeLogger();
+
+      final result = await buildService(
+        null,
+        logger,
+      ).adopt(database: replica.database, projectFilePath: projectFilePath);
+
+      expect(result.value, isEmpty);
+      expect((await asset('a-panel')).path, source);
+      expect((await asset('a-panel')).contentDigest, isNull);
+      expect(logger.recordsAtLevel(LogsLevel.warn), hasLength(1));
+    });
+  }
+
+  test('a row pointed elsewhere while its picture was reduced is left alone', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final other = original('two.jpg', width: 90);
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final running = adopt(buildService());
+    await encoder.reached.future;
+    await replica.setColumns('assets', 'a-panel', {'path': other});
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect((await asset('a-panel')).path, other);
+    expect((await asset('a-panel')).contentDigest, isNull);
   });
 
   test('a picture replaced while it was being reduced is left alone', () async {

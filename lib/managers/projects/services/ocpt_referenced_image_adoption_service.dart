@@ -128,7 +128,11 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
         break;
       }
 
-      final copy = await _copyOf(row: row, projectFilePath: projectFilePath);
+      final copy = await _copyOf(
+        row: row,
+        projectFilePath: projectFilePath,
+        isStillOpen: isStillOpen,
+      );
       if (copy == null || !isStillOpen()) {
         continue;
       }
@@ -147,12 +151,17 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   Future<_OcptOwnedCopy?> _copyOf({
     required OcptAssetRow row,
     required String projectFilePath,
+    required bool Function() isStillOpen,
   }) async {
     _OcptOwnedCopy? copy;
     try {
       copy =
           await _copyOnDisk(assetId: row.id, projectFilePath: projectFilePath) ??
-          await _copyFromOriginal(row: row, projectFilePath: projectFilePath);
+          await _copyFromOriginal(
+            row: row,
+            projectFilePath: projectFilePath,
+            isStillOpen: isStillOpen,
+          );
     } on Exception catch (error, stackTrace) {
       logger.w("A picture could not be copied: ${error.runtimeType}", null, stackTrace);
     }
@@ -206,10 +215,13 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
   }
 
   /// Reduce the file [row] names and write the two files of its picture, or answer null when this
-  /// device has no such file or it is no picture.
+  /// device has no such file, it is no picture, the project was closed while it was reduced (a
+  /// closed project, which may be deleted next, gets no folder) or the files on disk are not the
+  /// ones reduced.
   Future<_OcptOwnedCopy?> _copyFromOriginal({
     required OcptAssetRow row,
     required String projectFilePath,
+    required bool Function() isStillOpen,
   }) async {
     // A path written by another system names nothing here.
     if (!p.isAbsolute(row.path) || !File(row.path).existsSync()) {
@@ -221,9 +233,22 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       logger.w("A picture could not be copied: it could not be read as an image");
       return null;
     }
+    if (!isStillOpen()) {
+      return null;
+    }
 
     final path = ocptOwnedImageRelativePath(assetId: row.id, contentDigest: image.contentDigest);
     await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+    // The store leaves a file already there alone, so what is on disk may be another one.
+    if (!await _holds(projectFilePath, path, image.contentDigest) ||
+        !await _holds(
+          projectFilePath,
+          ocptOwnedImageThumbnailPathOf(path),
+          image.thumbnailDigest,
+        )) {
+      logger.w("A picture could not be copied: a damaged file is in the way");
+      return null;
+    }
 
     return (
       path: path,
@@ -231,6 +256,13 @@ class OcptReferencedImageAdoptionService extends AbsOcptService {
       thumbnailDigest: image.thumbnailDigest,
       byteLength: image.byteLength,
     );
+  }
+
+  /// Tell whether the file at [relativePath] beside the project hashes to [digest].
+  Future<bool> _holds(String projectFilePath, String relativePath, String digest) async {
+    final bytes = await File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes();
+
+    return sha256.convert(bytes).toString() == digest;
   }
 
   /// Point the row [read] at [copy] and answer whether it was written: not when it was removed or
