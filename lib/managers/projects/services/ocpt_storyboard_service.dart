@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
@@ -174,7 +175,7 @@ class OcptStoryboardService extends AbsOcptService {
     required String label,
   }) => guardResult("addPanelWithImage", () async {
     if (database.refusesUserWrite("addPanelWithImage") ||
-        !await _isShotLive(database: database, shotId: shotId)) {
+        await OcptShotListRows.liveShotRowOrNull(database: database, shotId: shotId) == null) {
       return null;
     }
 
@@ -185,7 +186,7 @@ class OcptStoryboardService extends AbsOcptService {
 
     ({String panelId, String assetId})? written;
     await database.transaction(() async {
-      if (!await _isShotLive(database: database, shotId: shotId)) {
+      if (await OcptShotListRows.liveShotRowOrNull(database: database, shotId: shotId) == null) {
         return;
       }
 
@@ -230,7 +231,8 @@ class OcptStoryboardService extends AbsOcptService {
     required OcptEncodedImage image,
     required String label,
   }) => guardResult("replacePanelImage", () async {
-    if (database.refusesUserWrite("replacePanelImage")) {
+    if (database.refusesUserWrite("replacePanelImage") ||
+        await _livePanelRowOrNull(database: database, panelId: panelId) == null) {
       return null;
     }
 
@@ -587,15 +589,6 @@ class OcptStoryboardService extends AbsOcptService {
       database.ocptShotsTable,
     )..where((table) => table.screenplayId.equals(screenplayId) & table.isDeleted.not())).get();
     return rows.map((row) => row.id).toList(growable: false);
-  }
-
-  /// Tell whether shot [shotId] exists and is not deleted.
-  Future<bool> _isShotLive({required OcptProjectDatabase database, required String shotId}) async {
-    final row = await (database.select(
-      database.ocptShotsTable,
-    )..where((table) => table.id.equals(shotId) & table.isDeleted.not())).getSingleOrNull();
-
-    return row != null;
   }
 
   /// Write panel [panelId] after the last one of shot [shotId], holding the image [imageAssetId]

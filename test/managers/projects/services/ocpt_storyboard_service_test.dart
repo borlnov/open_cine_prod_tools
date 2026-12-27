@@ -277,6 +277,19 @@ Action.
   });
 
   group("replacePanelImage", () {
+    test("writes no file for a panel that is not there", () async {
+      final written = await storyboardService.replacePanelImage(
+        database: database,
+        panelId: "no-such-panel",
+        projectFilePath: projectFilePath,
+        image: testEncodedPhoto()!,
+        label: "frame.jpg",
+      );
+
+      expect(written.value, isNull);
+      expect(Directory(p.join(p.dirname(projectFilePath), "assets")).existsSync(), isFalse);
+    });
+
     test("mints a fresh asset on first import and re-points imageAssetId", () async {
       final shotId = await seedShot();
       final panelId = (await storyboardService
