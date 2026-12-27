@@ -1082,9 +1082,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   refused (`OcptProjectPackageStatus.unsupportedPackageFormat`) — the same seam
   `OcptProjectVersionCodec`'s `payloadFormat` keeps, though the codec's own upgrade ladder was
   squashed away with the schema (ADR 0029).
-  **Everything on this path works from a file path and never from an open database**, and nothing in
-  the service opens the project through drift: one code path therefore serves a project open in a mode and a project
-  card on the home page, and a package built from an older file does not migrate it on the way out.
+  **Everything on this path works from a file path and never from an open database**, and nothing
+  in the service opens the project through drift: one code path therefore serves a project open in
+  a mode and a project card on the home page, and a package built from an older file does not
+  migrate it on the way out.
   The `.ocpt` inside is produced by **`VACUUM INTO`** from a **read-only** connection — one
   consistent file out of an open database, the WAL folded in, `user_version` preserved — so an
   export never writes the user's own file, not even to checkpoint it.
