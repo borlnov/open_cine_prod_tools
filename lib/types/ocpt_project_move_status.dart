@@ -19,8 +19,8 @@ enum OcptProjectMoveStatus with MixinResultStatus {
   /// so this is only ever reached by a caller that ignored that.
   noProjectOpen(isSuccess: false, canBeRetried: false),
 
-  /// A file already sits at the requested new path: nothing was copied, nothing was touched, and
-  /// the project stays exactly where it was.
+  /// A file already sits at the requested new path, or where the project's relay sidecar would go:
+  /// nothing was copied, nothing was touched, and the project stays exactly where it was.
   fileAlreadyExists(isSuccess: false, canBeRetried: false),
 
   /// A filesystem or database error occurred while copying the project or verifying the copy.

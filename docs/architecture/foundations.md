@@ -1215,7 +1215,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   leaves the original untouched, and a failure deleting the old file afterwards is logged, not
   reported, the move itself having already succeeded. A `<name>.relay.sqlite` sidecar an in-app-hosted
   relay left beside the project (`sync.md`) travels along the same way, renamed first and
-  copied-then-deleted as a fallback across filesystems. **The manager itself never checks whether
+  copied-then-deleted as a fallback across filesystems. A move that would put it where a sidecar or
+  one of its `-wal`/`-shm` already sits is refused (`fileAlreadyExists`) before anything is written:
+  either may hold what a relay alone received, and a companion must never meet another database.
+  **The manager itself never checks whether
   in-app hosting is currently online for the project being moved, nor touches a running sync
   session** — it is a dependency of both `OcptSyncManager` and, through it, `OcptRelayHostManager`,
   and may never import either (`AGENTS.md`, "Dependencies never reference their dependents"); those

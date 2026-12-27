@@ -26,7 +26,8 @@ abstract final class OcptProjectMoveOps {
   ///
   /// Refused with [OcptProjectMoveStatus.noProjectOpen] when no project is open or the open one
   /// sits under a read-only version preview, and with [OcptProjectMoveStatus.fileAlreadyExists]
-  /// when a file already sits at [newFilePath] — neither ever touches anything. Asking to move a
+  /// when a file already sits at [newFilePath], or where the project's relay sidecar would go —
+  /// neither ever touches anything. Asking to move a
   /// project to the path it is already at is a silent no-op returning [OcptProjectMoveStatus.ok].
   ///
   /// The move is a copy-then-swap, never an in-place rename: `VACUUM INTO` runs on the still-open
@@ -47,8 +48,11 @@ abstract final class OcptProjectMoveOps {
   ///
   /// The `<path>.relay.sqlite` sidecar an in-app-hosted relay stores beside the project file, if
   /// one exists, travels with it (with its own `-wal`/`-shm`), renamed first and
-  /// copied-then-deleted as a fallback across filesystems. **This never checks whether in-app
-  /// hosting is currently online** for the project being moved: this manager is a dependency of
+  /// copied-then-deleted as a fallback across filesystems. It may hold what the relay alone
+  /// received, so one already at the destination is never overwritten, nor any of its companions
+  /// paired with another database: the move is refused ([isRelaySidecarTaken]). **This never
+  /// checks whether in-app hosting is currently online** for the project being moved: this manager
+  /// is a dependency of
   /// `OcptSyncManager`, which `OcptRelayHostManager` itself depends on, so it may never import
   /// either — the dependency rules this whole app follows forbid it (`AGENTS.md`, "Dependencies
   /// never reference their dependents"). A hosted relay keeps the sidecar file open, so moving it
@@ -94,7 +98,7 @@ abstract final class OcptProjectMoveOps {
       return ResultWithStatus(status: OcptProjectMoveStatus.ok, value: project);
     }
 
-    if (File(newFilePath).existsSync()) {
+    if (File(newFilePath).existsSync() || isRelaySidecarTaken(project.path, newFilePath)) {
       return const ResultWithStatus(status: OcptProjectMoveStatus.fileAlreadyExists);
     }
 
@@ -418,14 +422,36 @@ abstract final class OcptProjectMoveOps {
     }
   }
 
+  /// Tell whether moving the project at [oldPath] to [newPath] would put its relay sidecar where
+  /// there is already one, or a companion of one: false when the project has no sidecar, and for
+  /// its own files when both paths lead to them.
+  static bool isRelaySidecarTaken(String oldPath, String newPath) {
+    final oldSidecarPath = p.setExtension(oldPath, ".relay.sqlite");
+    if (!File(oldSidecarPath).existsSync()) {
+      return false;
+    }
+    final newSidecarPath = p.setExtension(newPath, ".relay.sqlite");
+
+    return ["", "-wal", "-shm"].any((suffix) {
+      final destination = "$newSidecarPath$suffix";
+      final type = FileSystemEntity.typeSync(destination, followLinks: false);
+      if (type == FileSystemEntityType.notFound) {
+        return false;
+      }
+
+      final source = "$oldSidecarPath$suffix";
+      return !File(source).existsSync() || !FileSystemEntity.identicalSync(source, destination);
+    });
+  }
+
   /// Move the `<oldPath minus its extension>.relay.sqlite` sidecar an in-app-hosted relay leaves
   /// beside a project file, along with its own `-wal`/`-shm` companions, to sit beside [newPath]
   /// instead — a no-op when [oldPath] has no such sidecar at all.
   ///
   /// Renamed first, which is instant on the same filesystem; a rename across two different
   /// filesystems fails, so each file falls back to a copy followed by deleting the source. A
-  /// failure moving one of the three files is only ever logged: the sidecar is a cache a hosted
-  /// relay rebuilds if it has to, not project data, and `OcptProjectsManager.moveCurrentProject`
+  /// failure moving one of the three files is only ever logged: the sidecar holds what a hosted
+  /// relay received, not the project itself, and `OcptProjectsManager.moveCurrentProject`
   /// has already succeeded by the time this runs.
   static Future<void> moveRelaySidecarIfPresent({
     required String oldPath,

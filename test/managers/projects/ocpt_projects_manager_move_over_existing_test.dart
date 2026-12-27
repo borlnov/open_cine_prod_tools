@@ -270,6 +270,32 @@ void main() {
     expect(Directory(destination).existsSync(), isFalse);
   });
 
+  for (final suffix in ["", "-wal", "-shm"]) {
+    test("refuses to move a relay sidecar over a '.relay.sqlite$suffix'", () async {
+      final sidecar = writeFile("movie.relay.sqlite", "mine");
+      final there = writeFile("moved/movie.relay.sqlite$suffix", "theirs");
+
+      final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+      expect(result.status, OcptProjectMoveStatus.fileAlreadyExists);
+      expect(manager.currentProject?.path, oldPath);
+      expect(File(newPath).existsSync(), isFalse);
+      expect(sidecar.readAsStringSync(), "mine");
+      expect(there.readAsStringSync(), "theirs");
+    });
+  }
+
+  test("renames a project without taking its own relay sidecar for another's", () async {
+    final sidecar = writeFile("movie.relay.sqlite", "mine");
+
+    final result = await manager.moveCurrentProject(
+      newFilePath: p.join(tempDir.path, "movie.copy"),
+    );
+
+    expect(result.status, OcptProjectMoveStatus.ok);
+    expect(sidecar.readAsStringSync(), "mine");
+  });
+
   test("never takes back a folder that was already there", () async {
     final there = Directory(p.join(destination, "assets", "photo-1"))..createSync(recursive: true);
     await addPhoto("photo-1");
