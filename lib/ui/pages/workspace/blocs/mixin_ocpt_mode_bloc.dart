@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_mode_events.dart';
@@ -35,6 +36,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_pending_write
 /// A mode also reads again its data when another replica's changes were applied to the project
 /// (`OcptSyncManager.appliedChanges`): [reloadScopesForAppliedChanges] says what to read, or
 /// [onAppliedChanges] is overridden by a mode that does something else of it.
+///
+/// A mode showing pictures reads again as well when their files arrive on this device
+/// (`OcptSyncManager.assetArrivals`): [reloadScopesForArrivedAssets] says what to read.
 ///
 /// The mode answers two hooks:
 ///
@@ -80,6 +84,9 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   /// listened to (no sync manager, or a mode that was never built over one).
   StreamSubscription<OcptAppliedChanges>? _appliedChangesSubscription;
 
+  /// The subscription to the files arriving on this device, or null when none is listened to.
+  StreamSubscription<Set<OcptAssetKind>>? _assetArrivalsSubscription;
+
   /// Whether [close] was called, from which point nothing new can be dispatched to this bloc.
   bool _isClosing = false;
 
@@ -108,6 +115,17 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
 
     return managers != null && managers.isRegistered<OcptSyncManager>()
         ? managers.get<OcptSyncManager>().appliedChanges
+        : null;
+  }
+
+  /// Get what the kinds of the files arriving on this device are told on, or null when there is no
+  /// sync manager. A test overrides it to hand in its own stream.
+  @protected
+  Stream<Set<OcptAssetKind>>? get assetArrivalsSource {
+    final managers = AbsGlobalManager.instance?.managers;
+
+    return managers != null && managers.isRegistered<OcptSyncManager>()
+        ? managers.get<OcptSyncManager>().assetArrivals
         : null;
   }
 
@@ -315,6 +333,13 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
     }
   }
 
+  /// {@template open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  /// Get the scopes to read again once files of the assets of [kinds] arrived on this device. None
+  /// by default: a mode that shows those pictures names the scopes that read where their files are.
+  /// {@endtemplate}
+  @protected
+  Set<Scope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => const {};
+
   /// Run [action], a read of the shared data that ends in an emit, only once every action already
   /// queued through this has settled, and queues it in turn.
   ///
@@ -354,6 +379,14 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
     _appliedChangesSubscription = appliedChangesSource?.listen((changes) {
       if (!isClosing) {
         onAppliedChanges(changes);
+      }
+    });
+
+    _assetArrivalsSubscription = assetArrivalsSource?.listen((kinds) {
+      final scopes = reloadScopesForArrivedAssets(kinds);
+      if (scopes.isNotEmpty) {
+        // Not [reload]: a file arriving is no edit of this replica, and is not announced as one.
+        addUnlessClosing(OcptModeReloadRequestedEvent<Scope>(scopes: scopes));
       }
     });
   }
@@ -418,6 +451,7 @@ mixin MixinOcptModeBloc<S extends MixinOcptModeState<S>, Scope extends Enum> on 
   Future<void> close() {
     _isClosing = true;
     unawaited(_appliedChangesSubscription?.cancel());
+    unawaited(_assetArrivalsSubscription?.cancel());
     unawaited(_projectSubscription?.cancel());
     return super.close();
   }

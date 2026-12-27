@@ -34,8 +34,8 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
   difficulty. The **`Columns ▾`** menu adds others (set, lens, format, duration, takes, sound,
   shooting day, status). Clicking a row selects the shot and opens the inspector — no editing in
   the table.
-- **A narrow window** (a phone, a small tablet) shows the shot table alone: the **Board** and
-  **Floor plans** views are only there on a wide window.
+- **A narrow window** (a phone, a small tablet held upright) has the three views too, the **Board**
+  and the **Floor plans** being [read only](#reading-on-a-narrow-window) there.
 - **Right panel — the tabbed dock**: **Inspector** (edit the shot), **Metadata** (a read-only
   summary) and **Versions**.
 - **Status bar**: number of scenes, total shots, filmed shots, shots to check.
@@ -44,7 +44,7 @@ Three zones, all resizable (the **⋮** menu → **Reset panel layout** restores
 
 - **Add**: select a real scene (not the orphan group), then **`+ Add`** and **Shot** (or **Sound
   only**, for a planned take with no image). A shot is created at the end of the scene and
-  selected. On a narrow window the same button floats at the bottom right.
+  selected. On a narrow window the same button floats at the bottom right of the table.
 - **Edit**: click a shot to open the **inspector**, then edit the fields in place. Text fields
   save themselves a couple of seconds after you stop typing.
 - **Reorder**: shot codes are `scene/rank` and are derived automatically; the application
@@ -88,12 +88,11 @@ views — picking a shot here is the same selection the table and the floor plan
 ### Panels
 
 A shot can hold **several panels** — its start and how it ends, or one per distinct set-up —
-each a small card in the shot's own strip. **Import frame** brings in a JPEG or PNG from disk;
-the image is **referenced by its path**, like every photo and document in the project, never
-copied in. **Replace image** swaps a panel's frame without touching its comment or its
-annotations. A panel's own ratio follows the shot's recording format, falling back to 16:9 when
-none is set, so a board mixing formats reads honestly instead of forcing every panel to the same
-shape.
+each a small card in the shot's own strip. **Import frame** brings in a JPEG or PNG from disk.
+The project keeps [its own copy of the image](#the-images-of-the-project). **Replace image** swaps
+a panel's frame without touching its comment or its annotations. A panel's own ratio follows the
+shot's recording format, falling back to 16:9 when none is set, so a board mixing formats reads
+honestly instead of forcing every panel to the same shape.
 
 Drag a panel to reorder it within the strip, or use **Move earlier** / **Move later**. The
 **Panel size** menu (Small / Medium / Large) controls how much room the strip gives each one. The
@@ -182,10 +181,10 @@ it by aiming its handle at where it should point.
 
 Placing a **character** asks its name on the spot, suggesting the shot's own characters first —
 naming it never edits the shot's characters field, since anyone can physically stand in the room.
-An **underlay** — a photographed floor plan or a location photo, JPEG or PNG, referenced by its
-path — sits behind everything else; **Import underlay** brings one in, and you resize and move it
-freely to line it up against the scale bar. **Replace underlay** and **Clear underlay** (which
-asks first) manage it afterwards.
+An **underlay** — a photographed floor plan or a location photo, JPEG or PNG — sits behind
+everything else; **Import underlay** brings one in, and you resize and move it freely to line it up
+against the scale bar. The project keeps [its own copy](#the-images-of-the-project) of it.
+**Replace underlay** and **Clear underlay** (which asks first) manage it afterwards.
 
 Nothing here is drawn to a grid: the plan is schematic, and its geometry is stored in metres. A
 standard-sized character silhouette and a scale bar, always visible along the bottom, read off
@@ -237,6 +236,70 @@ A set's own card in a [location's sheet](resources.md#locations-and-their-sets) 
 plan · N sequences`** (or **`No floor plan yet`**) and an **Open in shot list** action that jumps
 here, straight to the set's plan on its first linked sequence.
 
+## The images of the project
+
+When you import a storyboard image or an underlay, the project keeps **its own copy**, made smaller
+(2048 pixels on the long side for a storyboard image, 3072 for an underlay, 2 MB at most; a
+transparent background turns white). Your file is never changed or moved, and the project does not
+follow it: to take a newer version, use **Replace image** or **Replace underlay**. A file that
+cannot be read as an image is refused with a message, and nothing is added.
+
+The copies sit in an `assets` folder beside the `.ocpt` file. To copy or send the project with
+them, export it as an [`.ocptz` package](../concepts/exporting-overview.md) rather than copying the
+`.ocpt` file alone.
+
+A project made with an earlier version only pointed at your files. The application copies them by
+itself, in the background, when you open the project (or restore a version) on a device that has
+them. The project then shows as changed since its last version. If no device has a file any more,
+replace the image.
+
+In a shared project, your computer only copies the images you added on it, or the ones that are
+inside the project's folder, not a file of yours that someone else pointed at. So after you
+reinstall the application, or on a new computer, some old images are not copied: replace them by
+hand.
+
+In a [shared project](../collaboration/how-collaboration-works.md), the images go to every device
+through the relay, all of them in advance, as soon as the device is connected. They then show
+offline, and appear in an open view as they arrive, a small version first. This needs every device
+to run a version of the application that does this, and a relay recent enough to carry set photos.
+
+Until an image has arrived, the panel shows its frame, comment and marks (**Image not on this
+device** in full screen), and an underlay a plain rectangle.
+
+## Reading on a narrow window
+
+On a phone, or a tablet held narrower than about 800 pixels, the **Table · Board · Floor plans**
+switch stays in the centre header. The board and the floor plans are there to be read: drawing and
+editing them take a wide window.
+
+In a shared project, the images of the storyboard and the underlays of the floor plans reach the
+phone: see [the images of the project](#the-images-of-the-project).
+
+### The board
+
+The shots of the scene follow one another, each under a one-line header: its code, its status,
+then the shot size and the camera move. Tap a header to open the shot in the inspector. The panels
+of a shot sit side by side below, with their arrows and labels.
+
+![The board on a phone, each shot's header over its panels](/img/screenshots/phone-board.png)
+
+Tap an image to see it full screen. A swipe, or the **Previous image** and **Next image** arrows,
+goes through every image of the scene; the top line gives the shot and the rank of the image
+(`12/2 · 1/1`). Pinch to zoom; a zoomed image moves with your finger instead of turning the page.
+
+### The floor plans
+
+The screen shows the set's name (a menu when the scene has several sets), the plan, and one chip per
+shot. Tap a chip to change the shot shown; the inspector does not open over the plan. Move the plan
+with one finger, zoom with two, and press **Recenter** (the target icon beside **View**) to frame it
+again.
+
+**View** chooses what is drawn: the layers, each camera, the onion skin with its opacity, the field
+of view and the underlay. A scene with no linked set says so; link one in the
+[breakdown](breakdown.md), or here on a wide window.
+
+![A floor plan on a phone, with its shot chips](/img/screenshots/phone-floor-plan.png)
+
 ## What this mode exports
 
 - **Shot list workbook (XLSX)** — one row per shot with all its fields (code, characters, set,
@@ -263,9 +326,9 @@ them: the shot list only reads them out.
 
 The first time you open the Shot list mode on a device, a short help opens by itself: four pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on adding a shot, on
-opening a shot from its row, on covering the screenplay text, and, on a wide window, on the board
-and the floor plans. On a narrow window it has the first three pages only. **Skip** or **Done**, or
-Escape, closes it, and the mode is then not shown the help again by itself.
+opening a shot from its row, on covering the screenplay text, and on the board and the floor plans,
+which a narrow window only reads. **Skip** or **Done**, or Escape, closes it, and the mode is then
+not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
 - **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.

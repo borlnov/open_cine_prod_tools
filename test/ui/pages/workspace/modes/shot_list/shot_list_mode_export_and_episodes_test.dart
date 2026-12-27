@@ -30,19 +30,21 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_lis
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_scenario_coverage_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_list_status_bar.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_painter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_board.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_compact_board.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_frame.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panels_group.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_shot_leader_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_annotation_painter.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_mode_test_doubles.dart';
 
 /// An export manager whose [exportShotListXlsx] is stubbed and records the episode tag it was
@@ -86,7 +88,10 @@ class _StubFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
+  }) async => ResultWithBoolStatus(
+    status: BoolResultStatus.success,
+    value: XFile.fromData(testPngBytes(), path: pickedPath),
+  );
 }
 
 /// Run the tests of the shot list mode export and episodes.
@@ -509,7 +514,7 @@ void main() {
       expect(bloc.state.selectedShotId, shotId);
     });
 
-    testWidgets("a compact width offers the table only, the Board segment never shown", (
+    testWidgets("a compact width offers the Board segment, with a board of its own", (
       tester,
     ) async {
       tester.view.physicalSize = const Size(700, 1000);
@@ -521,8 +526,10 @@ void main() {
       await tester.pumpAndSettle();
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
-      expect(find.text(tr.shotListBoardTableSegmentLabel), findsNothing);
-      expect(find.text(tr.shotListBoardBoardSegmentLabel), findsNothing);
+      await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(OcptStoryboardCompactBoard), findsOneWidget);
       expect(find.byType(OcptStoryboardBoard), findsNothing);
     });
 
@@ -540,7 +547,10 @@ void main() {
         await tester.pumpAndSettle();
 
         await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-        await tester.pumpAndSettle();
+        await testPumpUntil(
+          tester,
+          () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+        );
 
         expect(bloc.state.panelsOfShot(shotId), hasLength(1));
 
@@ -575,7 +585,10 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-      await tester.pumpAndSettle();
+      await testPumpUntil(
+        tester,
+        () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+      );
 
       expect(bloc.state.panelsOfShot(shotId), hasLength(1));
 
@@ -608,7 +621,10 @@ void main() {
       await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
       await tester.pumpAndSettle();
       await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-      await tester.pumpAndSettle();
+      await testPumpUntil(
+        tester,
+        () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty,
+      );
       expect(bloc.state.panelsOfShot(bloc.state.selectedShotId!), hasLength(1));
 
       final version = await projectsManager
@@ -674,7 +690,7 @@ void main() {
         await tester.tap(find.text(tr.shotListBoardBoardSegmentLabel));
         await tester.pumpAndSettle();
         await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-        await tester.pumpAndSettle();
+        await testPumpUntil(tester, () => boardOf(tester).state.selectedPanelId != null);
         expect(boardOf(tester).state.selectedPanelId, isNotNull);
 
         return bloc;

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
@@ -21,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
@@ -58,6 +60,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// The navigator [ShotListScenarioHarness.wrap] mounts, so [ScenarioRouterManager.pop] closes a
 /// dialog opened through `showDialog` exactly as the real router would.
@@ -195,6 +199,12 @@ class ScenarioFileSelectorManager extends FileSelectorManager {
   /// The path the next pick answers with.
   String pickedPath = "/frames/a.png";
 
+  /// The bytes the next pick holds, or null for a small picture.
+  Uint8List? pickedBytes;
+
+  /// What the next pick waits for before it answers, or null to answer at once.
+  Future<void>? gate;
+
   /// Class constructor
   ScenarioFileSelectorManager();
 
@@ -204,7 +214,14 @@ class ScenarioFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
+  }) async {
+    await gate;
+
+    return ResultWithBoolStatus(
+      status: BoolResultStatus.success,
+      value: XFile.fromData(pickedBytes ?? testPngBytes(), path: pickedPath),
+    );
+  }
 }
 
 /// The switches [ScenarioProjectsManager] reads to decide which write fails.
@@ -286,7 +303,7 @@ class _ScenarioShotListService extends OcptShotListService {
   }
 }
 
-/// A storyboard service whose [addPanel] fails while [failures] says so.
+/// A storyboard service whose [addPanelWithImage] fails while [failures] says so.
 class _ScenarioStoryboardService extends OcptStoryboardService {
   /// The switches read on every write.
   final ScenarioFailures failures;
@@ -299,12 +316,15 @@ class _ScenarioStoryboardService extends OcptStoryboardService {
         deviceId: _scenarioDeviceId,
       );
 
-  /// Fail while the scenario asks for panel creations to fail, otherwise add the panel as the real
-  /// service does.
+  /// Fail while the scenario asks for panel creations to fail, otherwise add the panel and its
+  /// image as the real service does.
   @override
-  Future<OcptDatabaseResult<String>> addPanel({
+  Future<OcptDatabaseResult<({String panelId, String assetId})>> addPanelWithImage({
     required OcptProjectDatabase database,
     required String shotId,
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) async {
     if (failures.failPanelCreation) {
       return const OcptDatabaseResult(
@@ -313,7 +333,13 @@ class _ScenarioStoryboardService extends OcptStoryboardService {
       );
     }
 
-    return super.addPanel(database: database, shotId: shotId);
+    return super.addPanelWithImage(
+      database: database,
+      shotId: shotId,
+      projectFilePath: projectFilePath,
+      image: image,
+      label: label,
+    );
   }
 }
 
@@ -478,7 +504,10 @@ class ShotListScenarioHarness {
 
     projectsManager.failures.reset();
     exportManager.reset();
-    fileSelectorManager.pickedPath = "/frames/a.png";
+    fileSelectorManager
+      ..pickedPath = "/frames/a.png"
+      ..pickedBytes = null
+      ..gate = null;
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_shot_list_scenarios_");
     final result = await projectsManager.createProject(
@@ -511,12 +540,20 @@ class ShotListScenarioHarness {
 
   /// Reads the whole storyboard back from the database.
   Future<OcptStoryboardSnapshot> readStoryboard() => projectsManager.storyboardService
-      .loadStoryboard(database: database, screenplayId: screenplayId)
+      .loadStoryboard(
+        database: database,
+        screenplayId: screenplayId,
+        projectFilePath: projectsManager.currentProject!.path,
+      )
       .valueOrFail;
 
   /// Reads the floor plans back from the database.
   Future<OcptFloorPlanSnapshot> readFloorPlans() => projectsManager.floorPlanService
-      .loadFloorPlans(database: database, screenplayId: screenplayId)
+      .loadFloorPlans(
+        database: database,
+        screenplayId: screenplayId,
+        projectFilePath: projectsManager.currentProject!.path,
+      )
       .valueOrFail;
 
   /// Lists the scene ids of the screenplay, in order.

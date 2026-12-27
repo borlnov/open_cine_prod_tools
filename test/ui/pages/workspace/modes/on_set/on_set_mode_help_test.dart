@@ -578,10 +578,17 @@ void main() {
     };
 
     for (final entry in sizes.entries) {
-      for (final locale in const [Locale('en', 'GB'), Locale('fr')]) {
-        testWidgets('${entry.key}, at the largest text sizes, holds the four pages in $locale', (
-          tester,
-        ) async {
+      for (final (locale, role) in [
+        for (final locale in const [Locale('en', 'GB'), Locale('fr')])
+          for (final role in const [
+            OcptOnSetRole.scriptSupervisor,
+            OcptOnSetRole.director,
+            OcptOnSetRole.setAndProps,
+          ])
+            (locale, role),
+      ]) {
+        testWidgets('${entry.key}, at the largest text sizes, holds the four pages of the '
+            '${role.name} in $locale', (tester) async {
           tester.view.physicalSize = entry.value;
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.resetPhysicalSize);
@@ -606,7 +613,7 @@ void main() {
                           ? OcptOnSetMetrics.pointer
                           : OcptOnSetMetrics.touch,
                       textSize: OcptOnSetTextSize.extraLarge,
-                      role: OcptOnSetRole.scriptSupervisor,
+                      role: role,
                       dayNumber: 12,
                     ),
                     isAutomatic: true,

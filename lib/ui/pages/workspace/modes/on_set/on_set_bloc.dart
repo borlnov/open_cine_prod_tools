@@ -38,6 +38,7 @@ import 'package:open_cine_prod_tools/models/ocpt_take.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_tag.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_day.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
@@ -227,6 +228,18 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
   Set<OcptOnSetReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
       OcptOnSetReloadScope.values.toSet();
 
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  ///
+  /// In this mode: the plan, which reads the panels and the floor plans, for either of their
+  /// pictures.
+  @protected
+  @override
+  Set<OcptOnSetReloadScope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => {
+    if (kinds.contains(OcptAssetKind.storyboardPanelImage) ||
+        kinds.contains(OcptAssetKind.floorPlanUnderlay))
+      OcptOnSetReloadScope.plan,
+  };
+
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
   /// Reading the plan also reconciles the selection against what was read: a day or a shot looked
@@ -358,8 +371,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           schedule: schedule,
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
-          storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
-          storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
+          storyboardPanelsByShotId: shotLists.storyboardPanelsByShotId,
           floorPlans: floorPlans,
           elements: elements,
           scriptTexts: scriptTexts,
@@ -483,8 +495,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
           schedule: schedule,
           shotLists: shotLists.shotLists,
           episodes: shotLists.episodes,
-          storyboardThumbnailPathByShotId: shotLists.storyboardThumbnailPathByShotId,
-          storyboardPanelPathsByShotId: shotLists.storyboardPanelPathsByShotId,
+          storyboardPanelsByShotId: shotLists.storyboardPanelsByShotId,
           floorPlans: floorPlansRead,
           elements: elementsRead.value!,
           activeShots: activeShotsRead.value!,
@@ -518,6 +529,7 @@ class OcptOnSetBloc extends BlocForMixin<OcptOnSetState>
       final read = await _shotListService.floorPlanService.loadFloorPlans(
         database: project.database,
         screenplayId: episode.id,
+        projectFilePath: project.path,
       );
       if (read.isError) {
         return null;

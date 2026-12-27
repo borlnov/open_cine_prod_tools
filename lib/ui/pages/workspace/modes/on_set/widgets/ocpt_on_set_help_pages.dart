@@ -38,7 +38,8 @@ bool ocptOnSetCanOpenHelp({
 /// carry the [metrics] and the [textSize] of this device, and the [dayNumber] of the day followed,
 /// so that the chip drawn on the last page is the one on the screen. What the second and the third
 /// pages say of the take and of the big button is what the mode offers to that role: the roles
-/// that see the same thing share a wording ([OcptOnSetHelpKind]).
+/// that see the same thing share a wording ([OcptOnSetHelpKind]). The first page ends, for the
+/// director and the set, props and effects role, by saying where the pictures of the shot are.
 List<OcptModeHelpPage> ocptOnSetHelpPagesOf(
   BuildContext context, {
   required OcptOnSetMetrics metrics,
@@ -71,6 +72,19 @@ List<OcptModeHelpPage> ocptOnSetHelpPagesOf(
     (true, true) => tr.onSetHelpShotBodyWide(tr.onSetNextUpTitle, tr.onSetMakeCurrent),
     (false, false) => tr.onSetHelpShotBodyViewer(tr.onSetNextUpTitle),
     (false, true) => tr.onSetHelpShotBodyViewerWide(tr.onSetNextUpTitle),
+  };
+  final picturesBody = switch (role) {
+    OcptOnSetRole.director =>
+      isWide ? tr.onSetHelpShotPicturesWide : tr.onSetHelpShotPicturesDirector,
+    OcptOnSetRole.setAndProps =>
+      isWide
+          ? tr.onSetHelpShotPicturesWide
+          : tr.onSetHelpShotPicturesSetAndProps(tr.onSetPrepSegmentPrepare),
+    OcptOnSetRole.scriptSupervisor ||
+    OcptOnSetRole.cinematographer ||
+    OcptOnSetRole.sound ||
+    OcptOnSetRole.production ||
+    OcptOnSetRole.hairMakeUpCostume => null,
   };
   final (takeTitle, takeBody) = switch (kind) {
     OcptOnSetHelpKind.scriptSupervisor => (
@@ -117,7 +131,11 @@ List<OcptModeHelpPage> ocptOnSetHelpPagesOf(
   );
 
   return [
-    page(OcptOnSetHelpShotDrawing(isWide: isWide), tr.onSetHelpShotTitle, shotBody),
+    page(
+      OcptOnSetHelpShotDrawing(isWide: isWide),
+      tr.onSetHelpShotTitle,
+      picturesBody == null ? shotBody : "$shotBody $picturesBody",
+    ),
     page(
       OcptOnSetHelpTakeDrawing(kind: kind, isSound: role == OcptOnSetRole.sound, gesture: gesture),
       takeTitle,

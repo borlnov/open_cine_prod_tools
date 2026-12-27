@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/models/ocpt_call_sheet_export_result.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_schedule_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_convocation.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
 import 'package:open_cine_prod_tools/types/ocpt_device_save_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_export_destination.dart';
 import 'package:open_cine_prod_tools/types/ocpt_share_status.dart';
@@ -149,7 +150,7 @@ class OcptExportWriteService extends AbsOcptService {
     OcptExportOutcome? outcome;
     try {
       final directory = await _shareService.stagingDirectory();
-      final path = p.join(directory.path, fileName);
+      final path = p.join(directory.path, ocptFileNameWithoutFolders(fileName));
       await File(path).writeAsBytes(bytes, flush: true);
 
       final shared = await _shareService.shareFiles(
@@ -183,7 +184,7 @@ class OcptExportWriteService extends AbsOcptService {
     required String fileName,
     required Uint8List bytes,
   }) async {
-    final path = p.join(folderPath, fileName);
+    final path = p.join(folderPath, ocptFileNameWithoutFolders(fileName));
     var isWritten = false;
     try {
       await File(path).writeAsBytes(bytes, flush: true);
@@ -290,7 +291,9 @@ class OcptExportWriteService extends AbsOcptService {
     final directory = await _shareService.stagingDirectory();
     OcptExportOutcome? outcome = const OcptExportFailed();
     if (await writeBytesInFolder(folderPath: directory.path, fileName: fileName, bytes: bytes)) {
-      final status = await _deviceSaveService.saveStagedFile(p.join(directory.path, fileName));
+      final status = await _deviceSaveService.saveStagedFile(
+        p.join(directory.path, ocptFileNameWithoutFolders(fileName)),
+      );
       outcome = _outcomeOfSave(status);
     }
     await _shareService.discardStagingDirectory(directory.path);

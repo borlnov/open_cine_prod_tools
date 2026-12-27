@@ -50,6 +50,12 @@ class OcptStoryboardBoard extends StatelessWidget {
   /// withheld.
   final ValueChanged<String>? onImportRequested;
 
+  /// The ids of the shots a picture is being imported into.
+  final Set<String> importingShotIds;
+
+  /// The ids of the panels whose picture is being replaced.
+  final Set<String> replacingPanelIds;
+
   /// Called with a panel's id when its own `Replace image` action is clicked, or null while
   /// withheld.
   final ValueChanged<String>? onReplaceRequested;
@@ -105,6 +111,8 @@ class OcptStoryboardBoard extends StatelessWidget {
     required this.onReplaceRequested,
     required this.onDeleteRequested,
     required this.onPanelReordered,
+    this.importingShotIds = const {},
+    this.replacingPanelIds = const {},
     required this.activeAnnotationTool,
     required this.selectedAnnotationId,
     required this.onAnnotationDrawn,
@@ -129,7 +137,7 @@ class OcptStoryboardBoard extends StatelessWidget {
     }
 
     return OcptRevealScrollTarget(
-      indexOf: _shotIndexOf,
+      indexOf: (tableName, rowId) => rowIndexOf(shots, tableName, rowId),
       builder: (context, controller) => ListView.separated(
         controller: controller,
         padding: const EdgeInsets.all(4),
@@ -154,6 +162,8 @@ class OcptStoryboardBoard extends StatelessWidget {
             onPanelSelected: onPanelSelected,
             onImportRequested: onImportRequested == null ? null : () => onImportRequested!(shot.id),
             onReplaceRequested: onReplaceRequested,
+            isImporting: importingShotIds.contains(shot.id),
+            replacingPanelIds: replacingPanelIds,
             onDeleteRequested: onDeleteRequested,
             onPanelReordered: onPanelReordered == null
                 ? null
@@ -169,9 +179,9 @@ class OcptStoryboardBoard extends StatelessWidget {
     );
   }
 
-  /// Get the index of the row of the shot a `shots` row names, or null for any other row: a panel
-  /// is found through the shot that holds it.
-  int? _shotIndexOf(String tableName, String rowId) {
+  /// Get the index, in a list separating [shots], of the row of the shot a `shots` row names, or
+  /// null for any other row: a panel is found through the shot that holds it.
+  static int? rowIndexOf(List<OcptShot> shots, String tableName, String rowId) {
     if (tableName != 'shots') {
       return null;
     }

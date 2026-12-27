@@ -13,8 +13,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_bloc
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_pictures_body.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_role_parts.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// The body of the on-set mode for the set decoration, props and effects department, who ask what
@@ -23,14 +23,15 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 /// Two segments: what the breakdown plans for the sequence being shot, first and marked as the
 /// current one, and for the one that follows it and the one after (props, set dressing, vehicles,
 /// animals and special equipment, one 56 px row each with its quantity and note), and the
-/// continuity notes and photos of the props and the set. The body only reads: the segment is a
-/// choice of the view, never written.
+/// continuity notes and photos of the props and the set. What to prepare opens on the storyboard
+/// strip and the floor plan of the shot shown ([OcptOnSetPicturesBody]). The body only reads: the
+/// segment is a choice of the view, never written.
 class OcptOnSetSetPropsBody extends StatelessWidget {
   /// The mode's state.
   final OcptOnSetState state;
 
-  /// Whether the two segments are offered, which is not the case where the continuity sits in a
-  /// column of its own and the body only ever holds what to prepare.
+  /// Whether the two segments are offered, which is not the case in the wide layout, where the
+  /// continuity sits in a column of its own and the body only ever holds what to prepare.
   final bool hasSegments;
 
   /// Class constructor
@@ -40,7 +41,7 @@ class OcptOnSetSetPropsBody extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (!hasSegments) {
-      return _OcptOnSetSetPropsPrepare(prep: state.prep);
+      return _OcptOnSetSetPropsPrepare(state: state, isWide: true);
     }
 
     return Column(
@@ -53,7 +54,7 @@ class OcptOnSetSetPropsBody extends StatelessWidget {
         ),
         Expanded(
           child: switch (state.prepSegment) {
-            OcptOnSetPrepSegment.prepare => _OcptOnSetSetPropsPrepare(prep: state.prep),
+            OcptOnSetPrepSegment.prepare => _OcptOnSetSetPropsPrepare(state: state, isWide: false),
             OcptOnSetPrepSegment.continuity => OcptOnSetContinuityPanel(
               state: state,
               topics: ocptOnSetTopicsOf(OcptOnSetRole.setAndProps),
@@ -66,21 +67,29 @@ class OcptOnSetSetPropsBody extends StatelessWidget {
   }
 }
 
-/// What the sequence being shot and the next ones need from the department, sequence by sequence.
+/// The pictures of the shot shown, then what the sequence being shot and the next ones need from
+/// the department, sequence by sequence.
 class _OcptOnSetSetPropsPrepare extends StatelessWidget {
-  /// What the trades prepare after the current shot.
-  final OcptOnSetPrep prep;
+  /// The mode's state.
+  final OcptOnSetState state;
+
+  /// Whether the body is the centre of the wide layout.
+  final bool isWide;
 
   /// Class constructor
-  const _OcptOnSetSetPropsPrepare({required this.prep});
+  const _OcptOnSetSetPropsPrepare({required this.state, required this.isWide});
 
-  /// Build the sequences, or the line saying none follows.
+  /// Build the pictures and the sequences, or the line saying none follows.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
+    final prep = state.prep;
 
-    return OcptOnSetRoleColumn(
-      children: [
+    return OcptOnSetPicturesBody(
+      state: state,
+      shot: state.shownShot,
+      isWide: isWide,
+      after: [
         if (prep.current != null)
           _OcptOnSetSetPropsSequence(sequence: prep.current!, isCurrent: true),
         if (prep.sequences.isEmpty) OcptOnSetPrepEmptyLine(text: tr.onSetPrepNoSequence),

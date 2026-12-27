@@ -69,15 +69,16 @@ Un panneau qui couvre l'écran s'efface aussi de lui-même :
   le projet. Dans Ressources, il revient aux listes, puis quitte le projet depuis celles-ci. Le
   bouton retour de la barre d'outils quitte toujours le projet.
 
-Certaines fenêtres montent elles aussi du bas de l'écran en feuilles : étiqueter un passage,
-choisir un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une note, un conflit, et
-choisir quoi exporter ou importer. Glissez-en une vers le bas, touchez au-dessus ou utilisez le
-bouton retour pour la fermer. Les autres, dont les options d'un export, restent au milieu de
-l'écran.
+Certaines fenêtres montent elles aussi du bas de l'écran en feuilles : étiqueter un passage, choisir
+un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une note, un conflit, ce qu'un
+plan au sol montre (**Affichage**), et choisir quoi exporter ou importer. Glissez-en une vers le
+bas, touchez au-dessus ou utilisez le bouton retour pour la fermer. Les autres, dont les options
+d'un export, restent au milieu de l'écran.
 
-Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé
-seulement (pas de mode Fountain brut), et le découpage ne montre que son tableau, sans les vues
-**Storyboard** et **Plans au sol**, absentes aussi d'une tablette tenue à la verticale.
+Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé seulement
+(pas de mode Fountain brut), et les vues **Storyboard** et **Plans au sol** du découpage s'y [lisent
+seulement](../modes/shot-list.md#lire-sur-une-fenêtre-étroite), comme sur une tablette en
+disposition compacte : pour les dessiner et les modifier, il faut une fenêtre large.
 
 ![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-sheet.png)
 

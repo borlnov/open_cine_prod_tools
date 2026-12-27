@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
 
 /// How long a scenario lets the mode's 2 s field-edit debounce run out.
@@ -417,7 +418,7 @@ void main() {
 
     await harness.switchView(tester, tr.shotListBoardBoardSegmentLabel);
     await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-    await tester.pumpAndSettle();
+    await testPumpUntil(tester, () => find.byType(OcptStoryboardPanelFrame).evaluate().isNotEmpty);
 
     await openExportPanel();
     expect(harness.inPanel(find.text(tr.shotListExportStoryboardUnavailableReason)), findsNothing);

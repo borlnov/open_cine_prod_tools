@@ -12,11 +12,13 @@ const double ocptFloorPlanMinZoom = 0.25;
 /// The highest zoom [OcptFloorPlanViewportController] allows (400%).
 const double ocptFloorPlanMaxZoom = 4;
 
-/// The live, per-frame source of truth for the floor plans canvas's own zoom and pan while
-/// `OcptFloorPlanView` is mounted, owned by that view's `State` exactly like
-/// `OcptWorkspaceDockLayoutController` is owned by `_ShotListViewState` — the documented exception
-/// that precedent already documents, applied here to the canvas's own viewport
+/// The live, per-frame source of truth for a floor plan's own zoom and pan, owned by the `State`
+/// of the view which shows it — `OcptFloorPlanView`, or `OcptFloorPlanCompactView` on a narrow
+/// window — exactly like `OcptWorkspaceDockLayoutController` is owned by `_ShotListViewState`: the
+/// documented exception that precedent already documents, applied here to a plan's viewport
 /// (`docs/adr/0031-storyboard-panels-and-floor-plans-in-metres.md`).
+///
+/// What follows about the bloc is the editor's: the narrow view reports nothing to it.
 ///
 /// Dragging to pan, or turning the mouse wheel to zoom, must not emit a bloc state per frame or
 /// every frame would rebuild the whole floor plans view. [setZoom]/[panBy] update these live
@@ -42,8 +44,7 @@ class OcptFloorPlanViewportController extends ChangeNotifier {
   /// Whether a camera's own field-of-view wedge is drawn — a session view concern exactly like
   /// [_zoom]/[_pan], never synchronised, defaulted **on** so the wedge shows the moment a camera is
   /// placed, with no toggle to find first. `OcptFloorPlanSheet.of`'s own `showFieldOfView`
-  /// parameter reads this. A tray toggle wiring [setShowFieldOfView] to a checkbox is a later piece
-  /// of work; this controller only carries the flag.
+  /// parameter reads this.
   bool _showFieldOfView;
 
   /// Get the canvas's current zoom.
@@ -85,7 +86,7 @@ class OcptFloorPlanViewportController extends ChangeNotifier {
   void panBy(Offset delta) => setPan(_pan + delta);
 
   /// Set whether a camera's own field-of-view wedge is drawn, notifying listeners if it actually
-  /// changed. Not called anywhere yet — a future tray toggle's own handler.
+  /// changed: the view options' own field-of-view toggle.
   void setShowFieldOfView({required bool value}) {
     if (_showFieldOfView == value) {
       return;

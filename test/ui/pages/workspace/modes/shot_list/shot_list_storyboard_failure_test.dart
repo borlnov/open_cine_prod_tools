@@ -64,6 +64,17 @@ void main() {
   /// Give the blocs time to handle whatever was dispatched.
   Future<void> settle() => pumpEventQueue(times: 200);
 
+  /// Wait until [condition] holds, or fail: an import writes files, which pumping events does not
+  /// wait for.
+  Future<void> waitUntil(bool Function() condition) async {
+    for (var attempt = 0; !condition(); attempt++) {
+      if (attempt == 2500) {
+        fail("the awaited condition never held");
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+  }
+
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_shot_list_storyboard_failure_test_");
     projectsManager = OcptProjectsManager(
@@ -148,6 +159,14 @@ void main() {
   Future<void> lift(String verb, String table) => projectsManager.currentProject!.database
       .customStatement("DROP TRIGGER refuse_${verb.toLowerCase()}_$table");
 
+  /// Count the live panels the project holds.
+  Future<int> storedPanelCount() async {
+    final database = projectsManager.currentProject!.database;
+    final rows = await database.select(database.ocptStoryboardPanelsTable).get();
+
+    return rows.where((row) => !row.isDeleted).length;
+  }
+
   /// The handlers, each with the table and the verb that fail it, and the event it dispatches.
   final cases = <String, ({String table, String verb, OcptShotListEvent Function(_Seeded) event})>{
     "importing a frame whose panel is refused": (
@@ -213,9 +232,11 @@ void main() {
         await refuse(case_.verb, case_.table);
 
         seeded.view.add(case_.event(seeded));
+        await waitUntil(() => seeded.view.state.hasWriteError);
         await settle();
 
         expect(seeded.view.state.hasWriteError, isTrue);
+        expect(await storedPanelCount(), 2, reason: "a refused write left a panel behind");
         expect(mode.state.reloadEpoch, held.reloadEpoch, reason: "the mode read again");
         expect(seeded.view.state.selectedPanelId, isNull);
         expect(seeded.view.state.selectedAnnotationId, isNull);
@@ -223,6 +244,7 @@ void main() {
         await lift(case_.verb, case_.table);
         seeded.view.add(const OcptShotListStoryboardWriteErrorDismissedEvent());
         seeded.view.add(case_.event(seeded));
+        await waitUntil(() => mode.state.reloadEpoch != held.reloadEpoch);
         await settle();
 
         expect(seeded.view.state.hasWriteError, isFalse);
@@ -277,6 +299,7 @@ void main() {
           .loadStoryboard(
             database: projectsManager.currentProject!.database,
             screenplayId: projectsManager.currentProject!.primaryScreenplayId,
+            projectFilePath: projectsManager.currentProject!.path,
           )
           .valueOrFail;
       final panel = snapshot.panelsByShotId[seeded.shotId]!.first;

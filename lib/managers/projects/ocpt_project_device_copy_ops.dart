@@ -72,7 +72,11 @@ abstract final class OcptProjectDeviceCopyOps {
     } else if (p.equals(directory.path, mobileProjectsPath)) {
       final photoFolders = _ownedAssetFoldersOf(projectFilePath, logger: logger);
       await _deleteFiles(projectFilePath);
-      await OcptProjectMoveOps.deleteFolders(photoFolders, logger: logger);
+      await OcptProjectMoveOps.deleteOwnedAssetFolders(
+        projectFilePath: projectFilePath,
+        folders: photoFolders,
+        logger: logger,
+      );
     } else if (directory.existsSync()) {
       await directory.delete(recursive: true);
     }
@@ -88,26 +92,22 @@ abstract final class OcptProjectDeviceCopyOps {
     }
   }
 
-  /// Get the absolute path of the folders the files owned by the project at [projectFilePath] sit
-  /// in, read straight out of the project file so that looking at it never migrates it.
-  ///
-  /// Only folders inside the `assets` one beside the project are answered, since the caller deletes
-  /// them: a path that would name anything else is left out. A file that cannot be read has none.
+  /// Get the folders, relative to the project file, that the files owned by the project at
+  /// [projectFilePath] sit in, read straight out of the project file so that looking at it never
+  /// migrates it. A file that cannot be read has none.
   static List<String> _ownedAssetFoldersOf(String projectFilePath, {required LogsHelper logger}) {
     if (!File(projectFilePath).existsSync()) {
       return const [];
     }
 
-    final assetsPath = p.join(p.dirname(projectFilePath), ocptOwnedAssetsFolderName);
     var folders = const <String>[];
     try {
       final database = sqlite3.open(projectFilePath, mode: OpenMode.readOnly);
       try {
         folders = {
           for (final row in database.select('SELECT path FROM assets'))
-            if (ocptIsOwnedAssetPath(row['path'] as String))
-              p.normalize(p.dirname(ocptAssetLocalPathOf(projectFilePath, row['path'] as String))),
-        }.where((folder) => p.isWithin(assetsPath, folder)).toList();
+            ?ocptOwnedAssetFolderOfPath(row['path'] as String),
+        }.toList();
       } finally {
         database.dispose();
       }

@@ -21,3 +21,6 @@ const double ocptFloorPlanArrowStraightenToleranceM = 0.08;
 
 /// The angle, in degrees, a rotate-handle drag snaps to while `Shift` is held.
 const double ocptFloorPlanRotateSnapStepDeg = 15;
+
+/// How much one notch of the wheel zooms a floor plan.
+const double ocptFloorPlanWheelZoomStep = 0.08;

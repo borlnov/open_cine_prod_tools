@@ -682,6 +682,57 @@ void main() {
       expect(File(p.join(tempDir.path, "assets", "other", "xyz.jpg")).existsSync(), isTrue);
     });
 
+    test("moves no folder a row names outside the assets folder, and deletes none", () async {
+      final work = p.join(tempDir.path, "work");
+      final oldPath = p.join(work, "movie.ocpt");
+      final newPath = p.join(tempDir.path, "moved", "movie.ocpt");
+      await manager.createProject(name: "My Movie", filePath: oldPath);
+      final database = manager.currentProject!.database;
+      final bystanders = [
+        File(p.join(work, "keep.txt")),
+        File(p.join(tempDir.path, "other", "keep.txt")),
+        File(p.join(work, "assets", "keep.txt")),
+      ];
+      for (final file in bystanders) {
+        file
+          ..createSync(recursive: true)
+          ..writeAsStringSync("mine");
+      }
+      File(p.join(work, "assets", "photo-1", "abc.jpg"))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("image");
+      final paths = {
+        "h1": "x.jpg",
+        "h2": "../other/x.jpg",
+        "h3": "assets/x.jpg",
+        "h4": "assets/../x.jpg",
+        "photo-1": "assets/photo-1/abc.jpg",
+      };
+      for (final entry in paths.entries) {
+        await database
+            .into(database.ocptAssetsTable)
+            .insert(
+              OcptAssetsTableCompanion.insert(
+                id: entry.key,
+                kind: OcptAssetKind.onSetPhoto,
+                path: entry.value,
+                addedAt: DateTime.utc(2026, 2, 2),
+              ),
+            );
+      }
+
+      final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+      expect(result.status, OcptProjectMoveStatus.ok);
+      for (final file in bystanders) {
+        expect(file.existsSync(), isTrue, reason: file.path);
+      }
+      final moved = p.join(tempDir.path, "moved");
+      expect(File(p.join(moved, "assets", "photo-1", "abc.jpg")).readAsStringSync(), "image");
+      expect(File(p.join(moved, "keep.txt")).existsSync(), isFalse);
+      expect(Directory(p.join(tempDir.path, "work", "assets", "photo-1")).existsSync(), isFalse);
+    });
+
     test("updates the recent-projects entry to the new path, keeping its position", () async {
       final currentPath = p.join(tempDir.path, "movie.ocpt");
       final newPath = p.join(tempDir.path, "moved.ocpt");

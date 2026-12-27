@@ -39,7 +39,7 @@ OcptFloorPlanSet _setOf(List<OcptFloorPlanSymbol> symbols) => OcptFloorPlanSet(
   id: "set-1",
   name: "Cuisine",
   underlayAssetId: null,
-  underlayPath: null,
+  underlayFiles: null,
   underlayXM: null,
   underlayYM: null,
   underlayWidthM: null,

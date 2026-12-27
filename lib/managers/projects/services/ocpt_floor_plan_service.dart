@@ -12,12 +12,15 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_cascade_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_read_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_rows.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_scope_decision.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -41,7 +44,10 @@ import 'package:uuid/uuid.dart';
 /// see its own doc comment for how the two services' halves are put together by the caller.
 ///
 /// [assetsService] is the one place a set's underlay `assets` row is minted or tombstoned
-/// (`OcptAssetKind.floorPlanUnderlay`) — this service never reads or writes `assets.path` itself.
+/// (`OcptAssetKind.floorPlanUnderlay`). The image is a file the app owns beside the project
+/// (`docs/adr/0039-owned-photos-next-to-the-project.md`): [setSetUnderlay] writes it through
+/// [store] before the row, and nothing ever modifies or deletes it. A row written earlier may still
+/// hold the absolute path of a file the app does not own, which is only ever read.
 ///
 /// **The scope invariant.** A symbol's scope ([OcptFloorPlanScope], derived from its own
 /// `sceneId`/`shotId` by `ocptFloorPlanScopeOf`) must be one [_allowedScopesOf] lists for its own
@@ -63,11 +69,15 @@ class OcptFloorPlanService extends AbsOcptService {
   /// [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
+  /// What writes the two files of an underlay.
+  final OcptOwnedImageStore store;
+
   /// Class constructor
   const OcptFloorPlanService({
     required super.logger,
     required this.assetsService,
     required this.deviceId,
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -84,9 +94,14 @@ class OcptFloorPlanService extends AbsOcptService {
   Future<OcptDatabaseResult<OcptFloorPlanSnapshot>> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) => guardResult(
     "loadFloorPlans",
-    () => OcptFloorPlanReadOps.loadFloorPlans(database: database, screenplayId: screenplayId),
+    () => OcptFloorPlanReadOps.loadFloorPlans(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    ),
   );
 
   /// Forward to [OcptFloorPlanReadOps.loadSetScopeSymbolsByProjectSetId].
@@ -107,28 +122,45 @@ class OcptFloorPlanService extends AbsOcptService {
     () => OcptFloorPlanReadOps.liveSetIdsWithPlan(database: database, setIds: setIds),
   );
 
-  /// Set Resources set [setId]'s underlay to the file at [path], framed at
-  /// `(xM, yM, widthM, heightM, rotationDeg)`: creates the plan row if it doesn't exist yet
+  /// Set Resources set [setId]'s underlay to [image], framed at
+  /// `(xM, yM, widthM, heightM, rotationDeg)`: writes its files beside the project file
+  /// [projectFilePath], creates the plan row if it doesn't exist yet
   /// ([OcptFloorPlanRows.ensurePlan]), tombstones its previous underlay `assets` row (if any) and
-  /// mints a fresh one.
+  /// mints a fresh one labelled [label]. Answers the id of the new asset, or null when nothing was
+  /// written.
+  ///
+  /// The files are written first and the row after, as an on-set photo's are: a row that fails
+  /// leaves two files nobody refers to.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseOutcome> setSetUnderlay({
+  Future<OcptDatabaseResult<String>> setSetUnderlay({
     required OcptProjectDatabase database,
     required String setId,
-    required String path,
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
     required double xM,
     required double yM,
     required double widthM,
     required double heightM,
     double rotationDeg = 0,
-  }) => guardOutcome("setSetUnderlay", () async {
-    if (database.refusesUserWrite("setSetUnderlay")) {
-      return;
+  }) => guardResult("setSetUnderlay", () async {
+    if (database.refusesUserWrite("setSetUnderlay") ||
+        !await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
+      return null;
     }
 
+    final assetId = const Uuid().v4();
+    final path = ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest);
+    await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+
+    String? writtenId;
     await database.transaction(() async {
+      if (!await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
+        return;
+      }
+
       final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
       await OcptFloorPlanRows.ensurePlan(database: database, setId: setId, stamps: stamps);
 
@@ -145,10 +177,15 @@ class OcptFloorPlanService extends AbsOcptService {
         );
       }
 
-      final newAssetId = await assetsService.insertAsset(
+      writtenId = await assetsService.insertAsset(
         database: database,
+        id: assetId,
         kind: OcptAssetKind.floorPlanUnderlay,
         path: path,
+        label: label,
+        contentDigest: image.contentDigest,
+        thumbnailDigest: image.thumbnailDigest,
+        byteLength: image.byteLength,
         stamps: stamps,
       );
 
@@ -158,7 +195,7 @@ class OcptFloorPlanService extends AbsOcptService {
         rowId: setId,
         current: current,
         next: current.copyWith(
-          underlayAssetId: Value(newAssetId),
+          underlayAssetId: Value(writtenId),
           underlayXM: Value(xM),
           underlayYM: Value(yM),
           underlayWidthM: Value(widthM),
@@ -169,6 +206,8 @@ class OcptFloorPlanService extends AbsOcptService {
       );
       await stamps.flush(database);
     });
+
+    return writtenId;
   });
 
   /// Clear set [setId]'s underlay: tombstones its `assets` row (if any) and blanks its frame. A

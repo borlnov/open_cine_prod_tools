@@ -11,7 +11,9 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart'
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_annotation_overlay.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_import_progress.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_storyboard_missing_image.dart';
 
 /// One imported frame of a shot's storyboard: its image (or the placeholder, at the same aspect
 /// ratio, while the file is missing), the `rank/total` badge, its free comment and its ratio label
@@ -52,8 +54,9 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
   /// Whether the mode shows a project version being previewed read-only.
   final bool isReadOnly;
 
-  /// Called when the frame is clicked, selecting this panel.
-  final VoidCallback onTap;
+  /// Called when the frame is clicked (the board selects the panel, the narrow one opens its
+  /// image), or null while a click does nothing.
+  final VoidCallback? onTap;
 
   /// Called when this frame's own `Replace image` action is clicked, or null while withheld.
   final VoidCallback? onReplaceRequested;
@@ -61,6 +64,10 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
   /// Called when this frame's own `Delete panel` action is clicked — only asks, see the class doc
   /// comment — or null while withheld.
   final VoidCallback? onDeleteRequested;
+
+  /// Whether the picture of this panel is being replaced, the action showing it and doing nothing
+  /// meanwhile.
+  final bool isReplacing;
 
   /// The annotation tool currently on for this exact frame, or null while gestures are withheld —
   /// see the class doc comment.
@@ -104,6 +111,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
     required this.onAnnotationDrawn,
     required this.onLabelPlaced,
     required this.onAnnotationSelected,
+    this.isReplacing = false,
   });
 
   /// Build the storyboard panel frame as an [InkWell].
@@ -116,7 +124,7 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
 
     return InkWell(
       onTap: annotationsLive ? null : onTap,
-      mouseCursor: ocpt_theme.ocptClickableCursor,
+      mouseCursor: onTap == null ? MouseCursor.defer : ocpt_theme.ocptClickableCursor,
       borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,15 +145,8 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 OcptReferencedImage(
-                  path: panel.imagePath,
-                  fallbackBuilder: (context) => Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    alignment: Alignment.center,
-                    child: Icon(
-                      Icons.image_not_supported_outlined,
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
+                  path: panel.imageFiles?.smallPath,
+                  fallbackBuilder: (context) => const OcptStoryboardMissingImage(),
                 ),
                 Positioned.fill(
                   child: OcptStoryboardAnnotationOverlay(
@@ -182,10 +183,12 @@ class OcptStoryboardPanelFrame extends StatelessWidget {
                       children: [
                         if (onReplaceRequested != null)
                           IconButton(
-                            icon: const Icon(Icons.swap_horiz, size: 18),
+                            icon: isReplacing
+                                ? const OcptImportProgress(size: 18, color: Colors.white)
+                                : const Icon(Icons.swap_horiz, size: 18),
                             tooltip: tr.shotListBoardReplaceImageAction,
                             color: Colors.white,
-                            onPressed: onReplaceRequested,
+                            onPressed: isReplacing ? null : onReplaceRequested,
                           ),
                         if (onDeleteRequested != null)
                           IconButton(

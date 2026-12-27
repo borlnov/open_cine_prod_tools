@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_floor_plan_pdf_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
@@ -18,6 +19,7 @@ import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
@@ -253,11 +255,16 @@ void main() {
     List<OcptFloorPlanArrow> arrows = const [],
     String? underlayPath,
     double underlayRotationDeg = 0,
+    OcptAssetImageFiles? underlayFiles,
   }) => OcptFloorPlanSet(
     id: id,
     name: "Kitchen",
     underlayAssetId: underlayPath == null ? null : "underlay-asset",
-    underlayPath: underlayPath,
+    underlayFiles:
+        underlayFiles ??
+        (underlayPath == null
+            ? null
+            : OcptAssetImageFiles.read(projectFilePath: "", path: underlayPath)),
     underlayXM: underlayPath == null ? null : 0,
     underlayYM: underlayPath == null ? null : 0,
     underlayWidthM: underlayPath == null ? null : 3,
@@ -668,20 +675,24 @@ void main() {
   });
 
   group("the underlay", () {
-    OcptFloorPlanSnapshot snapshotWithUnderlay(String? underlayPath, {double rotationDeg = 0}) =>
-        OcptFloorPlanSnapshot.build(
-          screenplayId: "screenplay",
-          setsBySceneId: {
-            "scene-1": [
-              buildCase(
-                id: "case-1",
-                symbols: [_setSymbolOf(id: "sym-1", setId: "case-1")],
-                underlayPath: underlayPath,
-                underlayRotationDeg: rotationDeg,
-              ),
-            ],
-          },
-        );
+    OcptFloorPlanSnapshot snapshotWithUnderlay(
+      String? underlayPath, {
+      double rotationDeg = 0,
+      OcptAssetImageFiles? files,
+    }) => OcptFloorPlanSnapshot.build(
+      screenplayId: "screenplay",
+      setsBySceneId: {
+        "scene-1": [
+          buildCase(
+            id: "case-1",
+            symbols: [_setSymbolOf(id: "sym-1", setId: "case-1")],
+            underlayPath: underlayPath,
+            underlayRotationDeg: rotationDeg,
+            underlayFiles: files,
+          ),
+        ],
+      },
+    );
 
     test(
       "a set whose underlay file resolves draws differently from one whose file is missing",
@@ -698,6 +709,31 @@ void main() {
         expect(_contentStreams(resolved), isNot(_contentStreams(missing)));
       },
     );
+
+    test("an owned underlay prints its image, else its thumbnail", () async {
+      final projectFilePath = "${tempDir.path}/movie.ocpt";
+      final path = ocptOwnedImageRelativePath(
+        assetId: "asset-1",
+        contentDigest: "0123456789abcdef",
+      );
+      Future<Uint8List> generateNow() => generate(
+        snapshot: snapshotOf(1),
+        floorPlanSnapshot: snapshotWithUnderlay(
+          path,
+          files: OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
+        ),
+      );
+      final without = await generateNow();
+
+      for (final owned in [path, ocptOwnedImageThumbnailPathOf(path)]) {
+        final file = File(ocptAssetLocalPathOf(projectFilePath, owned));
+        await file.parent.create(recursive: true);
+        await file.writeAsBytes(_onePixelPng);
+
+        expect(_contentStreams(await generateNow()), isNot(_contentStreams(without)));
+        await file.delete();
+      }
+    });
 
     test("a set with no underlay at all still exports without throwing", () async {
       final bytes = await generate(

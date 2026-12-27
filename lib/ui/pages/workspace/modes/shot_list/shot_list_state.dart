@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_mode_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_package_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state_derived.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_state_derived.dart';
@@ -81,9 +82,8 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
 
   /// Which of the mode's centre views is currently shown, persisted through
   /// `OcptPropertiesManager.shotListLastCentreView`. The switch offering it is
-  /// `OcptShotListCentreHeader`; a compact width shows the table regardless of this value (see
-  /// `OcptShotListState.isBoardShown` on the mode side — the mode itself decides that, this state
-  /// only ever carries what the user last picked).
+  /// `OcptShotListCentreHeader`; a compact width shows the same views, read only for the board and
+  /// the floor plans.
   final OcptShotListCentreView centreView;
 
   /// The whole storyboard of the selected episode's screenplay, as last read by
@@ -524,6 +524,10 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
   /// Copy this state with the data a reload read, each given part replacing its counterpart.
   ///
   /// A null part is kept as it is. [reloadEpoch] moves by one, whichever parts were given.
+  ///
+  /// A [selectedSetId] the new data no longer links to the selected sequence falls back to that
+  /// sequence's first set, or to none, and so does no selection once the sequence has a set. When
+  /// a selected set went, the selection moves as it does when the set is removed here.
   OcptShotListState copyWithReloadedData({
     required OcptShotListSnapshot? snapshot,
     required OcptShotFieldSuggestions? suggestions,
@@ -532,16 +536,26 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
     required List<OcptLocation>? locations,
     required Map<String, List<OcptFloorPlanSymbol>>? setScopeSymbolsBySetId,
     required List<OcptRole>? roles,
-  }) => copyWith(
-    snapshot: snapshot,
-    suggestions: suggestions,
-    storyboardSnapshot: storyboardSnapshot,
-    floorPlanSnapshot: floorPlanSnapshot,
-    locations: locations,
-    setScopeSymbolsBySetId: setScopeSymbolsBySetId,
-    roles: roles,
-    reloadEpoch: reloadEpoch + 1,
-  );
+  }) {
+    final reloaded = copyWith(
+      snapshot: snapshot,
+      suggestions: suggestions,
+      storyboardSnapshot: storyboardSnapshot,
+      floorPlanSnapshot: floorPlanSnapshot,
+      locations: locations,
+      setScopeSymbolsBySetId: setScopeSymbolsBySetId,
+      roles: roles,
+      reloadEpoch: reloadEpoch + 1,
+    );
+    if (reloaded.selectedSet != null) {
+      return reloaded;
+    }
+
+    final firstSetId = reloaded.setsOfSelectedSequence.firstOrNull?.id;
+    return selectedSetId == null
+        ? reloaded.copyWith(selectedSetId: firstSetId)
+        : reloaded.copyWithRemovedSetFallback(setId: firstSetId);
+  }
 
   /// Copy this state as loaded when no project is open: the preferences restored, no snapshot,
   /// and no version previewed.
@@ -642,16 +656,19 @@ class OcptShotListState extends BlocStateForMixin<OcptShotListState>
   );
 
   /// Copy this state with shot [shotId] of sequence [sequenceId] selected, the inspector tab
-  /// showing.
-  OcptShotListState copyWithSelectedShot({required String sequenceId, required String shotId}) =>
-      copyWith(
-        selectedSequenceId: sequenceId,
-        selectedShotId: shotId,
-        rightDockTab: OcptShotListRightDockTab.inspector,
-        lastRightDockTab: OcptShotListRightDockTab.inspector,
-        selectionEpoch: selectionEpoch + 1,
-        selectionCause: OcptShotListSelectionCause.shot,
-      );
+  /// showing when [isInspectorOpened], the right dock left as it is otherwise.
+  OcptShotListState copyWithSelectedShot({
+    required String sequenceId,
+    required String shotId,
+    required bool isInspectorOpened,
+  }) => copyWith(
+    selectedSequenceId: sequenceId,
+    selectedShotId: shotId,
+    rightDockTab: isInspectorOpened ? OcptShotListRightDockTab.inspector : null,
+    lastRightDockTab: isInspectorOpened ? OcptShotListRightDockTab.inspector : null,
+    selectionEpoch: selectionEpoch + 1,
+    selectionCause: OcptShotListSelectionCause.shot,
+  );
 
   /// Copy this state with [snapshot] as the shot list that holds the freshly created [shotId] of
   /// sequence [sequenceId], selected with the inspector tab showing.

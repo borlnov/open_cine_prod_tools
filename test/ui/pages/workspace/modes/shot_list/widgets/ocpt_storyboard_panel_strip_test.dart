@@ -6,10 +6,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_storyboard_panel_strip.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_import_progress.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve, and sets the test
 /// surface past the 800 px compact breakpoint (`docs/architecture/foundations.md`), matching every
@@ -36,8 +39,24 @@ OcptStoryboardPanel _panel(String id, {String comment = ""}) => OcptStoryboardPa
   shotId: "shot-1",
   sortKey: id,
   imageAssetId: null,
-  imagePath: null,
+  imageFiles: null,
   comment: comment,
+  annotations: const [],
+);
+
+/// A panel of [id] whose picture has both of its files.
+OcptStoryboardPanel _picturedPanel(String id) => OcptStoryboardPanel(
+  id: id,
+  shotId: "shot-1",
+  sortKey: id,
+  imageAssetId: "asset",
+  imageFiles: const OcptAssetImageFiles(
+    imagePath: "/nowhere/image.jpg",
+    thumbnailPath: "/nowhere/thumbnail.jpg",
+    isImageOnDevice: true,
+    isThumbnailOnDevice: true,
+  ),
+  comment: "",
   annotations: const [],
 );
 
@@ -264,5 +283,77 @@ void main() {
       find.byType(OcptStoryboardPanelStrip),
     );
     expect(restoredStrip.effectiveOnReordered, isNotNull);
+  });
+
+  testWidgets("a frame draws the thumbnail of its picture", (tester) async {
+    final replaced = <String>[];
+    var imports = 0;
+
+    await _pumpStrip(
+      tester,
+      OcptStoryboardPanelStrip(
+        panels: [_picturedPanel("p1")],
+        aspectRatio: 16 / 9,
+        height: 160,
+        selectedPanelId: null,
+        isReadOnly: false,
+        onPanelSelected: (_) {},
+        onReplaceRequested: replaced.add,
+        onDeleteRequested: (_) {},
+        onImportRequested: () => imports++,
+        onReordered: (_, __) {},
+        activeAnnotationTool: null,
+        selectedAnnotationId: null,
+        onAnnotationDrawn: (_, __, ___, ____, _____, ______) {},
+        onLabelPlaced: (_, __, ___) {},
+        onAnnotationSelected: (_) {},
+      ),
+    );
+
+    expect(
+      tester.widget<OcptReferencedImage>(find.byType(OcptReferencedImage)).path,
+      "/nowhere/thumbnail.jpg",
+    );
+    expect(imports, 0);
+  });
+
+  testWidgets("while pictures are imported, the slot and the replace action show it and do "
+      "nothing", (tester) async {
+    final replaced = <String>[];
+    var imports = 0;
+
+    await _pumpStrip(
+      tester,
+      OcptStoryboardPanelStrip(
+        panels: [_panel("p1")],
+        aspectRatio: 16 / 9,
+        height: 160,
+        selectedPanelId: null,
+        isReadOnly: false,
+        onPanelSelected: (_) {},
+        onReplaceRequested: replaced.add,
+        onDeleteRequested: (_) {},
+        onImportRequested: () => imports++,
+        onReordered: (_, __) {},
+        activeAnnotationTool: null,
+        selectedAnnotationId: null,
+        onAnnotationDrawn: (_, __, ___, ____, _____, ______) {},
+        onLabelPlaced: (_, __, ___) {},
+        onAnnotationSelected: (_) {},
+        isImporting: true,
+        replacingPanelIds: const {"p1"},
+      ),
+    );
+
+    expect(find.byType(OcptImportProgress), findsNWidgets(2));
+    expect(find.byIcon(Icons.add_photo_alternate_outlined), findsNothing);
+    expect(find.byIcon(Icons.swap_horiz), findsNothing);
+
+    await tester.tap(find.byType(OcptImportProgress).first, warnIfMissed: false);
+    await tester.tap(find.byType(OcptImportProgress).last, warnIfMissed: false);
+    await tester.pump();
+
+    expect(imports, 0);
+    expect(replaced, isEmpty);
   });
 }

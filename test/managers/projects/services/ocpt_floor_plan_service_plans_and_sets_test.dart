@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -24,8 +26,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../on_set_photo_test_doubles.dart';
 import 'ocpt_floor_plan_service_test_doubles.dart';
 
 /// Run the tests of the floor plan service plans and sets.
@@ -96,6 +100,17 @@ void main() {
   const screenplayId = "screenplay-1";
 
   late OcptProjectDatabase database;
+
+  late Directory projectDirectory;
+
+  late String projectFilePath;
+
+  setUp(() async {
+    projectDirectory = await Directory.systemTemp.createTemp("ocpt_owned_image_test_");
+    projectFilePath = p.join(projectDirectory.path, "movie.ocpt");
+  });
+
+  tearDown(() => projectDirectory.delete(recursive: true));
 
   setUp(() async {
     database = OcptProjectDatabase.memory();
@@ -177,7 +192,11 @@ void main() {
   group("loadFloorPlans", () {
     test("returns an empty snapshot for a screenplay with no linked sets", () async {
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       expect(snapshot.setsById, isEmpty);
@@ -198,7 +217,11 @@ void main() {
           .valueOrFail);
 
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       final tabs = snapshot.setsOfScene(sceneId);
@@ -229,7 +252,11 @@ void main() {
           .maybeValueOrFail;
 
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       final firstTab = snapshot.setsOfScene(scenes[0]).single;
@@ -260,7 +287,11 @@ void main() {
           .maybeValueOrFail;
 
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       // The store carries every scope on the one shared row; narrowing a scene-scope symbol down
@@ -273,7 +304,11 @@ void main() {
       final (sceneId, setId) = await seedLinkedSet();
 
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       final tab = snapshot.setsOfScene(sceneId).single;
@@ -323,7 +358,9 @@ void main() {
           .setSetUnderlay(
             database: database,
             setId: setId,
-            path: "/tmp/plan.jpg",
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
             xM: 1,
             yM: 2,
             widthM: 5,
@@ -356,7 +393,9 @@ void main() {
           .setSetUnderlay(
             database: database,
             setId: setId,
-            path: "/tmp/plan.jpg",
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
             xM: 0,
             yM: 0,
             widthM: 4,

@@ -37,6 +37,11 @@ Photos et documents sont **référencés par leur chemin, pas incorporés** dans
 fichier a été déplacé ou supprimé, la fiche le signale : c'est une situation normale. Remettez le
 fichier à son emplacement, ou référencez-le à nouveau depuis la fiche.
 
+Les images de storyboard et les fonds de plan au sol sont à part : le projet en garde [sa propre
+copie](../modes/shot-list.md#les-images-du-projet). Une image signalée absente de l'appareil n'est
+pas encore arrivée, ou a été copiée sans son dossier `assets`. Une ancienne image d'un projet
+partagé peut aussi n'avoir jamais été copiée : remplacez-la.
+
 ## La correction orthographique ne souligne rien
 
 Deux réglages doivent être actifs : la **langue du scénario** (réglages du projet — pas

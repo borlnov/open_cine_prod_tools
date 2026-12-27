@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_safe_file_name.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_connection_row.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_invite_column.dart';
@@ -196,7 +197,7 @@ class _OcptSharingInviteViewState extends State<OcptSharingInviteView> {
     }
 
     await globalGetIt().get<FileSaverManager>().saveFileFromBytes(
-      fileName: "${widget.projectName}-invite-qr.png",
+      fileName: ocptFileNameWithoutFolders("${widget.projectName}-invite-qr.png"),
       bytes: byteData.buffer.asUint8List(),
     );
   }

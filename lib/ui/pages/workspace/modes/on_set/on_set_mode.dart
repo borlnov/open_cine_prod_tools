@@ -10,8 +10,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_on_set_metrics.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
@@ -93,7 +93,7 @@ class OcptOnSetMode extends StatelessWidget {
   final OcptOnSetPhotoPicker? photoPicker;
 
   /// What reduces the picture of a photo, or null for the real encoder.
-  final OcptOnSetPhotoEncoder? photoEncoder;
+  final OcptOwnedImageEncoder? photoEncoder;
 
   /// Whether the device is a phone or a tablet, or null to ask the platform: it decides between
   /// the choice of a camera and a gallery and a file chooser, and between the touch and the pointer

@@ -27,6 +27,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// A router manager whose [pop] only records that it was called: these bloc tests don't build a
 /// real GoRouter for it to operate on.
@@ -502,21 +503,34 @@ void main() {
           .replacePanelImage(
             database: project.database,
             panelId: firstPanelId,
-            path: "/tmp/first.jpg",
+            projectFilePath: project.path,
+            image: testEncodedPhoto()!,
+            label: "first.jpg",
           )
           .okOrFail;
       await storyboardService
           .replacePanelImage(
             database: project.database,
             panelId: secondPanelId,
-            path: "/tmp/second.jpg",
+            projectFilePath: project.path,
+            image: testEncodedPhoto()!,
+            label: "second.jpg",
           )
           .okOrFail;
 
       final bloc = buildBloc();
       final state = await waitForState(bloc, (state) => !state.isLoading);
 
-      expect(state.storyboardThumbnailPathByShotId, {fixture.shotId: "/tmp/first.jpg"});
+      final storyboard = await storyboardService
+          .loadStoryboard(
+            database: project.database,
+            screenplayId: project.primaryScreenplayId,
+            projectFilePath: project.path,
+          )
+          .valueOrFail;
+      final thumbnailPath = storyboard.panelsOfShot(fixture.shotId).first.imageFiles!.thumbnailPath;
+      expect(thumbnailPath, endsWith(".thumb.jpg"));
+      expect(state.storyboardThumbnailPathByShotId, {fixture.shotId: thumbnailPath});
 
       await bloc.close();
     });
@@ -535,7 +549,9 @@ void main() {
           .replacePanelImage(
             database: project.database,
             panelId: secondPanelId,
-            path: "/tmp/second.jpg",
+            projectFilePath: project.path,
+            image: testEncodedPhoto()!,
+            label: "second.jpg",
           )
           .okOrFail;
 

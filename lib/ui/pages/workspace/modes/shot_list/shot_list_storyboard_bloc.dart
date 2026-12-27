@@ -13,19 +13,25 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_edit_bases.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_pending_edits.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_picture_import_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -59,7 +65,8 @@ class OcptShotListStoryboardBloc
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
 
-  /// The service used to read and write the board's panels: `addPanel`, `replacePanelImage`,
+  /// The service used to read and write the board's panels: `addPanelWithImage`,
+  /// `replacePanelImage`,
   /// `reorderPanel`, `updatePanelComment`, `deletePanel` and the marks' own CRUD.
   final OcptStoryboardService _storyboardService;
 
@@ -70,14 +77,23 @@ class OcptShotListStoryboardBloc
   /// The delay between the last comment edit and its autosave write.
   final Duration _fieldEditDebounce;
 
+  /// What reduces a picture picked to the files of a panel's image.
+  final OcptOwnedImageEncoder _encoder;
+
+  /// The sync manager a new image is announced to, or null for the registered one.
+  final OcptSyncManager? _syncManager;
+
   /// {@macro open_cine_prod_tools.viewBlocConstructorWithDebounce}
   OcptShotListStoryboardBloc({
     required super.modeBloc,
     OcptProjectsManager? projectsManager,
     OcptStoryboardService? storyboardService,
     this._fileSelectorManager,
+    OcptOwnedImageEncoder? encoder,
+    this._syncManager,
     this._fieldEditDebounce = OcptShotListBloc.defaultFieldEditDebounce,
-  }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
+  }) : _encoder = encoder ?? const OcptOwnedImageEncoder(),
+       _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _storyboardService =
            storyboardService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).storyboardService,
@@ -102,6 +118,7 @@ class OcptShotListStoryboardBloc
     on<OcptShotListAnnotationDeletionRequestedEvent>(_onAnnotationDeletionRequested);
     on<OcptShotListStoryboardFieldEditFlushRequestedEvent>(_onFieldEditFlushRequested);
     on<OcptShotListStoryboardWriteErrorDismissedEvent>(_onWriteErrorDismissed);
+    on<OcptShotListStoryboardImageErrorDismissedEvent>(_onImageErrorDismissed);
   }
 
   /// Clear what the mode's selection move invalidates, and drop what the mode's fresh data no
@@ -265,101 +282,207 @@ class OcptShotListStoryboardBloc
     emitter(state.copyWithBoardPanelSize(size: event.size));
   }
 
-  /// Pick a frame through the native "open" dialog, filtered to JPEG and PNG
-  /// (`ocptStoryboardPanelImageFileExtensions`), append a new panel of shot `event.shotId` and
-  /// point it at the file picked, then select the new panel once the mode holds it. A cancelled
-  /// dialog changes nothing at all.
+  /// Pick a picture through the native "open" dialog, filtered to JPEG and PNG
+  /// (`ocptStoryboardPanelImageFileExtensions`), reduce it, append a new panel of shot
+  /// `event.shotId` holding a copy of it, then select the new panel once the mode holds it. A
+  /// cancelled dialog changes nothing at all, and a picture that cannot be read creates no panel.
+  ///
+  /// Nothing is picked for a shot already importing: reducing a picture takes seconds.
   Future<void> _onPanelImportRequested(
     OcptShotListPanelImportRequestedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    final path = await _pickPanelImagePath(fileTypeLabel: event.fileTypeLabel);
-    if (path == null) {
-      return;
-    }
-
+    final shotId = event.shotId;
     final project = _projectsManager.currentProject;
-    if (project == null) {
+    if (project == null || state.importingShotIds.contains(shotId)) {
       return;
     }
 
-    final created = await _storyboardService.addPanel(
-      database: project.database,
-      shotId: event.shotId,
+    final selectionEpoch = modeBloc.state.selectionEpoch;
+    final file = await _pickPanelImage(fileTypeLabel: event.fileTypeLabel);
+    if (file == null || state.importingShotIds.contains(shotId)) {
+      return;
+    }
+
+    emitter(state.copyWithShotImport(shotId: shotId, isImporting: true));
+    // What the user had selected when the reduction started: theirs to keep if they change it.
+    final selectedPanelId = state.selectedPanelId;
+    final activeAnnotationTool = state.activeAnnotationTool;
+    final selectedAnnotationId = state.selectedAnnotationId;
+
+    final imported = await _importPanel(project: project, shotId: shotId, file: file);
+
+    final panelId = imported.panelId;
+    final isSelectionUnchanged =
+        modeBloc.state.selectionEpoch == selectionEpoch &&
+        state.selectedPanelId == selectedPanelId &&
+        state.activeAnnotationTool == activeAnnotationTool &&
+        state.selectedAnnotationId == selectedAnnotationId;
+    var next = _withImportError(
+      state.copyWithShotImport(shotId: shotId, isImporting: false),
+      imported.status,
     );
-    if (created.isError) {
-      emitter(state.copyToWriteFailed());
-      return;
+    if (panelId != null && isSelectionUnchanged) {
+      next = next.copyWithSelectedPanel(panelId: panelId);
     }
-
-    final panelId = created.value;
-    if (panelId == null) {
-      return;
-    }
-
-    final imported = await _storyboardService.replacePanelImage(
-      database: project.database,
-      panelId: panelId,
-      path: path,
-    );
-    if (imported.isError) {
-      emitter(state.copyToWriteFailed());
-      return;
-    }
-
-    if (await modeBloc.reload({OcptShotListReloadScope.storyboard})) {
-      emitter(state.copyWithSelectedPanel(panelId: panelId));
-    }
+    // One emit, so that what listens for an error sees it once.
+    emitter(next);
   }
 
-  /// Pick a fresh frame the same way [_onPanelImportRequested] does and re-point panel
-  /// `event.panelId` at it, dispatched by its frame's own `Replace image` action. A cancelled
-  /// dialog leaves the panel's current image untouched.
+  /// Reduce [file] and write it as a new panel of shot [shotId] of [project], and answer how that
+  /// came out, with the id of the panel to select when the mode holds it.
+  Future<({OcptPictureImportStatus status, String? panelId})> _importPanel({
+    required OcptOpenProjectModel project,
+    required String shotId,
+    required XFile file,
+  }) async {
+    final image = await _encoder.encodeFile(file, spec: OcptOwnedImageSpec.storyboardPanelImage);
+    if (!_isStillOpen(project)) {
+      return (status: OcptPictureImportStatus.dropped, panelId: null);
+    }
+    if (image == null) {
+      return (status: OcptPictureImportStatus.unreadable, panelId: null);
+    }
+
+    final added = await _storyboardService.addPanelWithImage(
+      database: project.database,
+      shotId: shotId,
+      projectFilePath: project.path,
+      image: image,
+      label: file.name,
+    );
+    if (added.isError) {
+      return (status: OcptPictureImportStatus.writeFailed, panelId: null);
+    }
+
+    final written = added.value;
+    if (written == null) {
+      return (status: OcptPictureImportStatus.dropped, panelId: null);
+    }
+    _announce(written.assetId);
+
+    final isRead = await _readStoryboardAgain();
+
+    return (status: OcptPictureImportStatus.done, panelId: isRead ? written.panelId : null);
+  }
+
+  /// Have the mode read the storyboard again once a picture was written, or, when it was left in
+  /// the meantime, tell the open modes to. Answers whether this mode now holds what was written.
+  Future<bool> _readStoryboardAgain() async {
+    var isRead = false;
+    if (!isClosing && !modeBloc.isClosing) {
+      isRead = await modeBloc.reload({OcptShotListReloadScope.storyboard});
+    }
+    if (isClosing || modeBloc.isClosing) {
+      ocptAnnouncePictureRows(const {'storyboard_panels'}, syncManager: _syncManager);
+    }
+
+    return isRead;
+  }
+
+  /// Copy [next] with the error [status] calls for, if any.
+  OcptShotListStoryboardState _withImportError(
+    OcptShotListStoryboardState next,
+    OcptPictureImportStatus status,
+  ) => switch (status) {
+    OcptPictureImportStatus.unreadable => next.copyWithUnreadableImage(),
+    OcptPictureImportStatus.writeFailed => next.copyToWriteFailed(),
+    OcptPictureImportStatus.done || OcptPictureImportStatus.dropped => next,
+  };
+
+  /// Pick a fresh picture the same way [_onPanelImportRequested] does and have panel
+  /// `event.panelId` hold a copy of it, dispatched by its frame's own `Replace image` action. A
+  /// cancelled dialog, or a picture that cannot be read, leaves the panel's current image
+  /// untouched.
   Future<void> _onPanelReplaceRequested(
     OcptShotListPanelReplaceRequestedEvent event,
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
-    final path = await _pickPanelImagePath(fileTypeLabel: event.fileTypeLabel);
-    if (path == null) {
-      return;
-    }
-
+    final panelId = event.panelId;
     final project = _projectsManager.currentProject;
-    if (project == null) {
+    if (project == null || state.replacingPanelIds.contains(panelId)) {
       return;
     }
 
-    final shown = modeBloc.state.storyboardSnapshot?.panelsByShotId.values
-        .expand((panels) => panels)
-        .firstWhereOrNull((panel) => panel.id == event.panelId);
+    // What the user saw when asking: the image another device may change while this one is
+    // reduced.
+    final shown = _storedPanels().firstWhereOrNull((panel) => panel.id == panelId);
+    final file = await _pickPanelImage(fileTypeLabel: event.fileTypeLabel);
+    if (file == null || state.replacingPanelIds.contains(panelId)) {
+      return;
+    }
+
+    emitter(state.copyWithPanelReplacement(panelId: panelId, isReplacing: true));
+    final status = await _replacePanel(
+      project: project,
+      panelId: panelId,
+      shown: shown,
+      file: file,
+    );
+    emitter(
+      _withImportError(
+        state.copyWithPanelReplacement(panelId: panelId, isReplacing: false),
+        status,
+      ),
+    );
+  }
+
+  /// Reduce [file] and write it as the image of panel [panelId] of [project], [shown] being the
+  /// panel as the user saw it, and answer how that came out.
+  Future<OcptPictureImportStatus> _replacePanel({
+    required OcptOpenProjectModel project,
+    required String panelId,
+    required OcptStoryboardPanel? shown,
+    required XFile file,
+  }) async {
+    final image = await _encoder.encodeFile(file, spec: OcptOwnedImageSpec.storyboardPanelImage);
+    if (!_isStillOpen(project)) {
+      return OcptPictureImportStatus.dropped;
+    }
+    if (image == null) {
+      return OcptPictureImportStatus.unreadable;
+    }
+
     final replaced = await ocptRunWithEditBases(
       {
-        if (shown != null)
-          ('storyboard_panels', event.panelId): {'imageAssetId': shown.imageAssetId},
+        if (shown != null) ('storyboard_panels', panelId): {'imageAssetId': shown.imageAssetId},
       },
       () => _storyboardService.replacePanelImage(
         database: project.database,
-        panelId: event.panelId,
-        path: path,
+        panelId: panelId,
+        projectFilePath: project.path,
+        image: image,
+        label: file.name,
       ),
     );
     if (replaced.isError) {
-      emitter(state.copyToWriteFailed());
-      return;
+      return OcptPictureImportStatus.writeFailed;
     }
 
-    await modeBloc.reload({OcptShotListReloadScope.storyboard});
+    final assetId = replaced.value;
+    if (assetId == null) {
+      return OcptPictureImportStatus.dropped;
+    }
+    _announce(assetId);
+    await _readStoryboardAgain();
+
+    return OcptPictureImportStatus.done;
   }
 
+  /// Tell whether [project] is still the one open, its database included: reducing a picture takes
+  /// long enough to close it, or to start previewing one of its versions.
+  bool _isStillOpen(OcptOpenProjectModel project) =>
+      identical(_projectsManager.currentProject?.database, project.database);
+
+  /// Send the files of the new asset [assetId] to the other devices.
+  void _announce(String assetId) => ocptAnnounceAssetAdded(assetId, syncManager: _syncManager);
+
   /// Show the native "open" dialog filtered to [ocptStoryboardPanelImageFileExtensions] and return
-  /// the path picked, or null when the user cancelled it, when it failed, or when the
-  /// platform gave a file with no path at all.
+  /// the file picked, or null when the user cancelled it or when it failed.
   ///
-  /// **The file itself is never read here** (`docs/adr/0013-binary-assets-referenced-by-path.md`):
-  /// mirrors `OcptResourcesBloc._pickFilePath` exactly, a pick going to [FileSelectorManager]
-  /// directly rather than through `OcptExportManager` since there is nothing to decode, only a
-  /// path to keep.
-  Future<String?> _pickPanelImagePath({required String fileTypeLabel}) async {
+  /// It goes to [FileSelectorManager] directly rather than through `OcptExportManager`, since
+  /// there is nothing to decode as a document.
+  Future<XFile?> _pickPanelImage({required String fileTypeLabel}) async {
     final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
 
     final selection = await fileSelectorManager.openSelectorIgnoringCase(
@@ -367,12 +490,7 @@ class OcptShotListStoryboardBloc
       label: fileTypeLabel,
     );
 
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null) {
-      return null;
-    }
-
-    return file.path.isEmpty ? null : file.path;
+    return selection.status.isSuccess ? selection.value : null;
   }
 
   /// Move panel `event.panelId` of shot `event.shotId` to `event.newPosition`, writing exactly one
@@ -623,6 +741,14 @@ class OcptShotListStoryboardBloc
     Emitter<OcptShotListStoryboardState> emitter,
   ) async {
     emitter(state.copyWithWriteErrorDismissed());
+  }
+
+  /// Dismiss the unreadable picture error currently shown.
+  Future<void> _onImageErrorDismissed(
+    OcptShotListStoryboardImageErrorDismissedEvent event,
+    Emitter<OcptShotListStoryboardState> emitter,
+  ) async {
+    emitter(state.copyWithUnreadableImageDismissed());
   }
 
   /// Get every panel the mode's storyboard holds, whichever shot it belongs to.

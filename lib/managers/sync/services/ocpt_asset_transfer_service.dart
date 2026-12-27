@@ -3,15 +3,24 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' show FileSystemException;
+import 'dart:typed_data';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_fetch_queue.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_relay_poll.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_owned_asset_files.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_wanted_asset_file.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_fetch_rank.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_relay_answer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
@@ -24,8 +33,9 @@ const ocptDefaultAssetRetryDelays = [
   Duration(seconds: 15),
 ];
 
-/// Move the files of the owned assets of one project (the photos of the continuity view, today)
-/// between this replica and its remote storage, as blobs keyed by their digest.
+/// Move the files of the owned assets of one project (the continuity photos, the storyboard
+/// images, the floor plan underlays) between this replica and its remote storage, as blobs keyed by
+/// their digest.
 ///
 /// It knows nothing of what a file shows: an asset with a relative path and a digest has files to
 /// move, and any device that holds one may upload it. The three ways it works:
@@ -34,28 +44,37 @@ const ocptDefaultAssetRetryDelays = [
 ///   [pushChangesets] sends the row, then the image goes up, so that a device that receives the row
 ///   finds its thumbnail already there.
 /// - **On receive**: a thumbnail is fetched as soon as the row of its asset is on this device (the
-///   table of assets is watched). A relay that does not hold it yet answers "unknown blob", and the
-///   fetch is tried again after [retryDelays], then at each ping of
-///   [OcptRemoteStorage.newWorkStream]. An image is fetched ahead for the assets [prefetch] names,
-///   and on demand for [requestImage].
+///   table of assets is watched). An image is fetched ahead for the assets whose kind calls for it
+///   ([ocptIsAssetFetchedAhead]) and those [prefetch] names, and on demand for [requestImage]. An
+///   [OcptAssetFetchQueue] decides when each file is asked for; an [OcptAssetRelayPoll] decides
+///   when a ping of [OcptRemoteStorage.newWorkStream] asks the relay what it holds, so that only
+///   that is asked for again.
 /// - **On connection** ([catchUp]): the blobs the relay lacks are uploaded, and what is wanted and
 ///   missing here is fetched.
 ///
-/// A file written here goes through [OcptOnSetPhotoStore], so a download is kept only if it hashes
+/// A file written here goes through [OcptOwnedImageStore], so a download is kept only if it hashes
 /// to its digest. Nothing is ever deleted. Nothing blocks the caller: every method answers when it
 /// is done and none throws, a failure being recorded in `asset_blob_transfers` and shown as a state
 /// ([changes] announces that something moved). A relay that does not carry blobs
 /// ([isRelaySupported] false) stops every transfer until the next [catchUp].
 class OcptAssetTransferService extends AbsOcptService {
-  /// How many files move at once.
+  /// How many files are uploaded at once.
   static const _parallelism = 4;
+
+  /// Up to how many awaited files the relay is asked about one by one rather than for its list.
+  static const _askedOneByOne = 4;
+
+  /// How long to wait after each listing that failed, the last one repeating.
+  static const _listingRetryDelays = [
+    Duration(seconds: 2),
+    Duration(seconds: 5),
+    Duration(seconds: 15),
+    Duration(seconds: 30),
+    Duration(minutes: 1),
+  ];
 
   /// How long a burst of changes waits before [changes] announces it.
   static const _announceDelay = Duration(milliseconds: 100);
-
-  /// How long a burst of writes to the assets, or of pings, waits before the files they call for
-  /// are looked for.
-  static const _scanDelay = Duration(milliseconds: 200);
 
   /// The project's writable file.
   final OcptProjectDatabase database;
@@ -73,8 +92,11 @@ class OcptAssetTransferService extends AbsOcptService {
   /// How long to wait before each new try of a blob the relay did not hold.
   final List<Duration> retryDelays;
 
+  /// How long at least between two listings of the relay asked for by pings.
+  final Duration pingListingInterval;
+
   /// What writes a downloaded file.
-  final OcptOnSetPhotoStore store;
+  final OcptOwnedImageStore store;
 
   /// Get the current time.
   final DateTime Function() _now;
@@ -82,14 +104,14 @@ class OcptAssetTransferService extends AbsOcptService {
   /// What [changes] emits.
   final StreamController<void> _changes = StreamController<void>.broadcast();
 
+  /// What [arrivals] emits.
+  final StreamController<OcptAssetKind> _arrivals = StreamController<OcptAssetKind>.broadcast();
+
   /// The ids of the assets whose image is fetched ahead.
   final Set<String> _prefetchedAssetIds = {};
 
   /// The ids of the assets whose image somebody asked for.
   final Set<String> _demandedAssetIds = {};
-
-  /// The fetches in flight, by digest.
-  final Map<String, Future<OcptBlobStatus>> _fetches = {};
 
   /// The uploads in flight, by digest: a file goes up once at a time, whoever asks. Each tells
   /// whether it is settled, as [_uploadOnce] does.
@@ -104,8 +126,11 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The digests of the images being downloaded.
   final Set<String> _downloadingImages = {};
 
-  /// The timers waiting to try a blob again, by digest.
-  final Map<String, Timer> _retryTimers = {};
+  /// The writes of downloaded files under way, which [stop] waits for.
+  final Set<Future<void>> _writes = {};
+
+  /// What decides when each missing file is fetched.
+  late final OcptAssetFetchQueue _queue;
 
   /// Whether [start] has run and [stop] has not been called since.
   bool _isRunning = false;
@@ -119,8 +144,14 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The subscription to the writes made to the table of assets.
   StreamSubscription<Object?>? _assetsSubscription;
 
-  /// The timer that looks for the files wanted once the writes paused.
-  Timer? _scanTimer;
+  /// What decides when a ping asks the relay what it holds.
+  late final OcptAssetRelayPoll _poll;
+
+  /// The timer that runs again a catch-up whose listing failed, or null.
+  Timer? _catchUpRetryTimer;
+
+  /// How many listings of the catch-up failed in a row.
+  int _catchUpFailures = 0;
 
   /// The timer that announces a burst of changes.
   Timer? _announceTimer;
@@ -135,13 +166,18 @@ class OcptAssetTransferService extends AbsOcptService {
   /// Get the digests of the images being downloaded right now.
   Set<String> get downloadingImages => Set.unmodifiable(_downloadingImages);
 
-  /// Emit, shortly after it happened, that a file arrived, a blob was sent or a transfer failed:
-  /// whoever shows the state of the files reads it again. Carries nothing else.
+  /// Emit, shortly after it happened, that a blob was sent or could not be, and that the fetch of a
+  /// continuity photo moved: whoever shows the state of the files reads it again. Carries nothing
+  /// else. The fetch of a storyboard image or an underlay is told by [arrivals] alone.
   Stream<void> get changes => _changes.stream;
+
+  /// Emit the kind of the asset each file downloaded here belongs to, one event per file. A send,
+  /// a failure and a file already here emit nothing.
+  Stream<OcptAssetKind> get arrivals => _arrivals.stream;
 
   /// Class constructor
   ///
-  /// [retryDelays] and [now] are what a test replaces.
+  /// [retryDelays], [pingListingInterval] and [now] are what a test replaces.
   OcptAssetTransferService({
     required super.logger,
     required this.database,
@@ -149,9 +185,24 @@ class OcptAssetTransferService extends AbsOcptService {
     required this.storage,
     this.pushChangesets,
     this.retryDelays = ocptDefaultAssetRetryDelays,
-    this.store = const OcptOnSetPhotoStore(),
+    this.pingListingInterval = const Duration(seconds: 3),
+    this.store = const OcptOwnedImageStore(),
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now;
+  }) : _now = now ?? DateTime.now {
+    _queue = OcptAssetFetchQueue(
+      logger: logger,
+      loadWanted: _wantedMissing,
+      fetch: _fetch,
+      retryDelays: retryDelays,
+      now: _now,
+    );
+    _poll = OcptAssetRelayPoll(
+      ask: _askRelay,
+      interval: pingListingInterval,
+      failureDelays: _listingRetryDelays,
+    );
+    _queue.onNewWanted = _poll.reset;
+  }
 
   /// Start reacting to the assets that arrive and to the new work the relay announces. Does
   /// nothing when already started. Nothing moves until a row arrives, a ping comes or [catchUp] is
@@ -162,10 +213,10 @@ class OcptAssetTransferService extends AbsOcptService {
     }
     _isRunning = true;
 
-    _newWorkSubscription = storage.newWorkStream.listen((_) => _scheduleScan(retryFailed: true));
+    _newWorkSubscription = storage.newWorkStream.listen((_) => _poll.ping());
     _assetsSubscription = database
         .tableUpdates(TableUpdateQuery.onTable(database.ocptAssetsTable))
-        .listen((_) => _scheduleScan());
+        .listen((_) => _queue.scheduleScan());
   }
 
   /// Stop every transfer and release what was held: the subscriptions, the timers and [changes].
@@ -176,16 +227,19 @@ class OcptAssetTransferService extends AbsOcptService {
     _newWorkSubscription = null;
     await _assetsSubscription?.cancel();
     _assetsSubscription = null;
-    _scanTimer?.cancel();
-    _scanTimer = null;
+    _queue.stop();
+    _poll.stop();
+    _catchUpRetryTimer?.cancel();
+    _catchUpRetryTimer = null;
     _announceTimer?.cancel();
     _announceTimer = null;
-    for (final timer in _retryTimers.values) {
-      timer.cancel();
-    }
-    _retryTimers.clear();
+    // A file half written would outlive a project closed and deleted at once.
+    await Future.wait(_writes.toList());
     if (!_changes.isClosed) {
       await _changes.close();
+    }
+    if (!_arrivals.isClosed) {
+      await _arrivals.close();
     }
   }
 
@@ -194,49 +248,91 @@ class OcptAssetTransferService extends AbsOcptService {
   ///
   /// What could not go (no connection, a relay that is full) stays to be sent by the next
   /// [catchUp]; an asset with no files to move is left alone.
-  Future<void> noteAssetAdded(String assetId) => _guarded('noteAssetAdded', () async {
+  Future<void> noteAssetAdded(String assetId) => noteAssetsAdded([assetId]);
+
+  /// Send the files of the assets [assetIds], which were just added, as [noteAssetAdded] sends
+  /// those of one, with a single [pushChangesets] between their thumbnails and their images.
+  Future<void> noteAssetsAdded(List<String> assetIds) => _guarded('noteAssetsAdded', () async {
     if (!_isRunning || !_isRelaySupported) {
       await pushChangesets?.call();
       return;
     }
 
-    final files = await OcptAssetTransferOps.loadOwnedFilesOf(database, assetId);
-    if (files == null) {
+    final added = assetIds.toSet();
+    final files = [
+      for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
+        if (added.contains(asset.assetId)) asset,
+    ];
+    if (files.isEmpty) {
       return;
     }
 
-    final thumbnailDigest = files.thumbnailDigest;
-    if (thumbnailDigest != null) {
-      await _upload(thumbnailDigest, files.thumbnailPath);
-    }
+    await _runPooled([
+      for (final asset in files)
+        if (asset.thumbnailDigest case final digest?) () => _upload(digest, asset.thumbnailPath),
+    ]);
     await pushChangesets?.call();
-    await _upload(files.imageDigest, files.imagePath);
+    await _runPooled([
+      for (final asset in files) () => _upload(asset.imageDigest, asset.imagePath),
+    ]);
   });
 
   /// Fetch ahead, from now on, the image of each asset of [assetIds], replacing the ones named
-  /// before. The images already on this device are left alone.
+  /// before. The images already on this device are left alone, and naming the same assets again
+  /// asks for nothing.
   void prefetch(Set<String> assetIds) {
+    if (assetIds.length == _prefetchedAssetIds.length &&
+        _prefetchedAssetIds.containsAll(assetIds)) {
+      return;
+    }
+
     _prefetchedAssetIds
       ..clear()
       ..addAll(assetIds);
-    _scheduleScan();
+    _queue.scheduleScan();
   }
 
   /// Fetch the image of the asset [assetId] now, and answer how it came out: [OcptBlobStatus.ok]
   /// when it is on this device, [OcptBlobStatus.unknownBlob] when the relay does not hold it.
   ///
-  /// The asset is then wanted for as long as the transfers run, so that it is tried again at each
-  /// ping of new work. An asset with no image to fetch answers [OcptBlobStatus.unknownBlob].
+  /// The asset is then wanted for as long as the transfers run, so that it is tried again until it
+  /// arrives. An asset with no image to fetch answers [OcptBlobStatus.unknownBlob].
   Future<OcptBlobStatus> requestImage(String assetId) async {
     var status = OcptBlobStatus.unknownBlob;
     await _guarded('requestImage', () async {
-      final files = await OcptAssetTransferOps.loadOwnedFilesOf(database, assetId);
-      if (files == null) {
+      final files = await OcptAssetTransferOps.loadOwnedFiles(database);
+      final asset = files.where((candidate) => candidate.assetId == assetId).firstOrNull;
+      if (asset == null) {
         return;
       }
 
       _demandedAssetIds.add(assetId);
-      status = await _fetch(files.imageDigest, files.imagePath, isImage: true);
+      if (_exists(asset.imagePath)) {
+        status = OcptBlobStatus.ok;
+        return;
+      }
+      if (!_isRunning || !_isRelaySupported) {
+        status = OcptBlobStatus.unsupported;
+        return;
+      }
+
+      final outcome = await _queue.fetchNow(
+        OcptWantedAssetFile(
+          path: asset.imagePath,
+          digest: asset.imageDigest,
+          kind: asset.kind,
+          rank: OcptAssetFetchRank.asked,
+          copyPaths: _pathsByDigest(files)[asset.imageDigest]!..remove(asset.imagePath),
+        ),
+      );
+      status = switch (outcome) {
+        OcptAssetFetchOutcome.arrived => OcptBlobStatus.ok,
+        OcptAssetFetchOutcome.refused => OcptBlobStatus.rejected,
+        OcptAssetFetchOutcome.unreachable => OcptBlobStatus.unreachable,
+        OcptAssetFetchOutcome.dropped => OcptBlobStatus.unsupported,
+        OcptAssetFetchOutcome.absent ||
+        OcptAssetFetchOutcome.writeFailed => OcptBlobStatus.unknownBlob,
+      };
     });
 
     return status;
@@ -274,6 +370,8 @@ class OcptAssetTransferService extends AbsOcptService {
       return;
     }
 
+    _catchUpRetryTimer?.cancel();
+    _catchUpRetryTimer = null;
     final listed = await storage.listBlobs();
     final ids = listed.value;
     if (listed.status == OcptBlobStatus.unsupported) {
@@ -282,8 +380,10 @@ class OcptAssetTransferService extends AbsOcptService {
       return;
     }
     if (!listed.status.isSuccess || ids == null) {
+      _retryCatchUp();
       return;
     }
+    _catchUpFailures = 0;
     _isRelaySupported = true;
 
     final onRelay = ids.toSet();
@@ -314,8 +414,24 @@ class OcptAssetTransferService extends AbsOcptService {
     // Every thumbnail is on the relay before an image leaves, since a batch runs in parallel.
     await _runPooled(thumbnails);
     await _runPooled(images);
-    await _fetchWanted(isRetry: false);
+    _queue.onListing(onRelay, isReconnection: true);
+    await _queue.drain();
     _signalChange();
+  }
+
+  /// Run the catch-up again after a delay that grows while its listing keeps failing: without it
+  /// nothing is sent until the next connection.
+  void _retryCatchUp() {
+    if (!_isRunning) {
+      return;
+    }
+
+    final last = _listingRetryDelays.length - 1;
+    _catchUpRetryTimer = Timer(
+      _listingRetryDelays[_catchUpFailures < last ? _catchUpFailures : last],
+      () => unawaited(catchUp()),
+    );
+    _catchUpFailures++;
   }
 
   /// Send the file at [relativePath] as the blob [digest], once at a time for a digest, unless it
@@ -350,13 +466,13 @@ class OcptAssetTransferService extends AbsOcptService {
       return true;
     }
 
-    final file = File(ocptAssetLocalPathOf(projectFilePath, relativePath));
-    if (!file.existsSync()) {
+    final bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
+    if (bytes == null) {
       return true;
     }
 
     var isSettled = true;
-    final put = await storage.putBlob(digest, await file.readAsBytes());
+    final put = await storage.putBlob(digest, bytes);
     switch (put.status) {
       case OcptBlobStatus.ok:
         await OcptAssetTransferOps.recordOnRelay(database, digest, _now());
@@ -378,165 +494,246 @@ class OcptAssetTransferService extends AbsOcptService {
     return isSettled;
   }
 
-  /// Fetch the blob [digest] to [relativePath], once at a time for a digest, and answer how it came
-  /// out. A file already on this device is [OcptBlobStatus.ok] with nothing asked.
-  Future<OcptBlobStatus> _fetch(String digest, String relativePath, {required bool isImage}) async {
-    final running = _fetches[digest];
-    if (running != null) {
-      return running;
+  /// Fetch [file], copying it from a file of the project holding the same bytes when there is one.
+  Future<OcptAssetFetchOutcome> _fetch(OcptWantedAssetFile file) async {
+    if (!_isRunning || !_isRelaySupported || _exists(file.path)) {
+      return OcptAssetFetchOutcome.dropped;
     }
 
-    final fetching = _fetchOnce(digest, relativePath, isImage: isImage);
-    _fetches[digest] = fetching;
-    try {
-      return await fetching;
-    } finally {
-      unawaited(_fetches.remove(digest));
-    }
-  }
-
-  /// Fetch the blob [digest] to [relativePath] and settle what its answer calls for.
-  Future<OcptBlobStatus> _fetchOnce(
-    String digest,
-    String relativePath, {
-    required bool isImage,
-  }) async {
-    if (_exists(relativePath)) {
-      return OcptBlobStatus.ok;
-    }
-    if (!_isRunning || !_isRelaySupported) {
-      return OcptBlobStatus.unsupported;
+    for (final copyPath in file.copyPaths.where(_exists)) {
+      final bytes = await _readCopy(copyPath);
+      if (bytes == null) {
+        continue;
+      }
+      final copied = await _write(file, bytes);
+      // A damaged copy is refused, and the file is then asked of the relay.
+      if (copied != OcptAssetFetchOutcome.refused) {
+        return copied;
+      }
     }
 
+    // Only the continuity photos show how their files travel. A storyboard image or an underlay is
+    // told by [arrivals], and a signal for each would have the on-set mode read everything again
+    // for the whole of a download.
+    final isStateShown = file.kind == OcptAssetKind.onSetPhoto;
+    final isImage = file.rank != OcptAssetFetchRank.thumbnail;
     if (isImage) {
-      _downloadingImages.add(digest);
-      _signalChange();
+      _downloadingImages.add(file.digest);
+      if (isStateShown) {
+        _signalChange();
+      }
     }
-    var status = OcptBlobStatus.unreachable;
     try {
-      final got = await storage.getBlob(digest);
-      status = got.status;
+      final got = await storage.getBlob(file.digest);
       final bytes = got.value;
-      if (status == OcptBlobStatus.ok && bytes != null) {
-        final isKept = await store.writeDownloaded(
-          projectFilePath: projectFilePath,
-          relativePath: relativePath,
-          bytes: bytes,
-          digest: digest,
-        );
-        if (isKept) {
-          _retryTimers.remove(digest)?.cancel();
-          await OcptAssetTransferOps.recordOnRelay(database, digest, _now());
-        } else {
-          status = OcptBlobStatus.rejected;
-          await _recordFailure(digest, OcptAssetTransferFailure.digestMismatch);
-        }
-      } else if (status == OcptBlobStatus.unknownBlob) {
-        await _recordFailure(digest, OcptAssetTransferFailure.unknownBlob);
-        await _scheduleRetry(digest, relativePath, isImage: isImage);
-      } else if (status == OcptBlobStatus.unsupported) {
-        _isRelaySupported = false;
-      } else {
-        await _recordFailure(
-          digest,
-          status == OcptBlobStatus.rejected
-              ? OcptAssetTransferFailure.rejected
-              : OcptAssetTransferFailure.unreachable,
-        );
+      if (!_isRunning) {
+        return OcptAssetFetchOutcome.dropped;
+      }
+
+      switch (got.status) {
+        case OcptBlobStatus.ok when bytes != null:
+          final written = await _write(file, bytes);
+          if (written == OcptAssetFetchOutcome.arrived) {
+            await OcptAssetTransferOps.recordOnRelay(database, file.digest, _now());
+          } else if (written == OcptAssetFetchOutcome.refused) {
+            await _recordFailure(file.digest, OcptAssetTransferFailure.digestMismatch);
+          }
+
+          return written;
+        case OcptBlobStatus.unknownBlob:
+          await _recordFailure(file.digest, OcptAssetTransferFailure.unknownBlob);
+
+          return OcptAssetFetchOutcome.absent;
+        case OcptBlobStatus.unsupported:
+          _isRelaySupported = false;
+          _signalChange();
+
+          return OcptAssetFetchOutcome.dropped;
+        case OcptBlobStatus.rejected:
+          // Any error of the relay or of a proxy, a busy one included: it is tried again.
+          await _recordFailure(file.digest, OcptAssetTransferFailure.rejected);
+
+          return OcptAssetFetchOutcome.unreachable;
+        default:
+          await _recordFailure(file.digest, OcptAssetTransferFailure.unreachable);
+
+          return OcptAssetFetchOutcome.unreachable;
       }
     } finally {
-      _downloadingImages.remove(digest);
-      _signalChange();
+      _downloadingImages.remove(file.digest);
+      if (isStateShown) {
+        _signalChange();
+      }
     }
-
-    return status;
   }
 
-  /// Try the blob [digest] again after the delay its failures so far call for, if one is left.
-  Future<void> _scheduleRetry(String digest, String relativePath, {required bool isImage}) async {
-    final records = await OcptAssetTransferOps.loadRecords(database);
-    final attempts = records[digest]?.attempts ?? 0;
-    if (!_isRunning || attempts < 1 || attempts > retryDelays.length) {
-      return;
+  /// Read the file at [relativePath], or null when it cannot be read.
+  Future<Uint8List?> _readCopy(String relativePath) async {
+    Uint8List? bytes;
+    try {
+      bytes = await store.read(projectFilePath: projectFilePath, relativePath: relativePath);
+    } on FileSystemException catch (error) {
+      logger.w('A file could not be read: ${error.runtimeType}');
     }
 
-    _retryTimers.remove(digest)?.cancel();
-    _retryTimers[digest] = Timer(retryDelays[attempts - 1], () {
-      _retryTimers.remove(digest);
-      if (_isRunning) {
-        unawaited(
-          _guarded('retry', () async {
-            if (await _isStillWanted(digest, isImage: isImage)) {
-              await _fetch(digest, relativePath, isImage: isImage);
-            }
-          }),
+    return bytes;
+  }
+
+  /// Write [bytes] as [file], unless the transfers stopped, and tell how it came out.
+  Future<OcptAssetFetchOutcome> _write(OcptWantedAssetFile file, Uint8List bytes) async {
+    if (!_isRunning) {
+      return OcptAssetFetchOutcome.dropped;
+    }
+
+    final writing = store.writeDownloaded(
+      projectFilePath: projectFilePath,
+      relativePath: file.path,
+      bytes: bytes,
+      digest: file.digest,
+    );
+    final settled = writing.then<void>((_) {}, onError: (_) {});
+    _writes.add(settled);
+    // Null while the write has not answered, as when it failed.
+    bool? isKept;
+    try {
+      isKept = await writing;
+    } on FileSystemException catch (error) {
+      logger.w('A downloaded file could not be written: ${error.runtimeType}');
+    } finally {
+      _writes.remove(settled);
+    }
+
+    if (isKept == null) {
+      return OcptAssetFetchOutcome.writeFailed;
+    }
+    if (!isKept) {
+      return OcptAssetFetchOutcome.refused;
+    }
+    if (!_arrivals.isClosed) {
+      _arrivals.add(file.kind);
+    }
+
+    return OcptAssetFetchOutcome.arrived;
+  }
+
+  /// Get the paths of the files of [assets], images and thumbnails, by the digest they hash to.
+  Map<String, List<String>> _pathsByDigest(List<OcptOwnedAssetFiles> assets) {
+    final paths = <String, List<String>>{};
+    for (final asset in assets) {
+      paths.putIfAbsent(asset.imageDigest, () => []).add(asset.imagePath);
+      if (asset.thumbnailDigest case final digest?) {
+        paths.putIfAbsent(digest, () => []).add(asset.thumbnailPath);
+      }
+    }
+
+    return paths;
+  }
+
+  /// Get the files this device wants and lacks: every thumbnail, and the image of each asset
+  /// fetched ahead, prefetched or asked for. None while the relay carries no files.
+  Future<List<OcptWantedAssetFile>> _wantedMissing() async {
+    if (!_isRunning || !_isRelaySupported) {
+      return const [];
+    }
+
+    final assets = await OcptAssetTransferOps.loadOwnedFiles(database);
+    final paths = _pathsByDigest(assets);
+    OcptWantedAssetFile wanted(
+      OcptOwnedAssetFiles asset,
+      String digest,
+      String path,
+      OcptAssetFetchRank rank,
+    ) => OcptWantedAssetFile(
+      path: path,
+      digest: digest,
+      kind: asset.kind,
+      rank: rank,
+      copyPaths: [
+        for (final other in paths[digest]!)
+          if (other != path) other,
+      ],
+    );
+
+    final missing = <OcptWantedAssetFile>[];
+    for (final asset in assets) {
+      final thumbnailDigest = asset.thumbnailDigest;
+      if (thumbnailDigest != null && !_exists(asset.thumbnailPath)) {
+        missing.add(
+          wanted(asset, thumbnailDigest, asset.thumbnailPath, OcptAssetFetchRank.thumbnail),
         );
       }
-    });
-  }
-
-  /// Tell whether the blob [digest] is still one to fetch: a thumbnail always, an image while its
-  /// asset is prefetched or was asked for.
-  Future<bool> _isStillWanted(String digest, {required bool isImage}) async {
-    final wanted = await _wantedMissing();
-
-    return wanted.any((blob) => blob.digest == digest && blob.isImage == isImage);
-  }
-
-  /// Get the blobs this device wants and lacks: every thumbnail, and the image of each asset
-  /// prefetched or asked for.
-  Future<List<({String digest, String path, bool isImage})>> _wantedMissing() async {
-    final wanted = <({String digest, String path, bool isImage})>[];
-    for (final files in await OcptAssetTransferOps.loadOwnedFiles(database)) {
-      final thumbnailDigest = files.thumbnailDigest;
-      if (thumbnailDigest != null && !_exists(files.thumbnailPath)) {
-        wanted.add((digest: thumbnailDigest, path: files.thumbnailPath, isImage: false));
-      }
-      final isImageWanted =
-          _prefetchedAssetIds.contains(files.assetId) || _demandedAssetIds.contains(files.assetId);
-      if (isImageWanted && !_exists(files.imagePath)) {
-        wanted.add((digest: files.imageDigest, path: files.imagePath, isImage: true));
+      final isAsked =
+          _prefetchedAssetIds.contains(asset.assetId) || _demandedAssetIds.contains(asset.assetId);
+      if ((isAsked || asset.isFetchedAhead) && !_exists(asset.imagePath)) {
+        missing.add(
+          wanted(
+            asset,
+            asset.imageDigest,
+            asset.imagePath,
+            isAsked ? OcptAssetFetchRank.asked : OcptAssetFetchRank.ahead,
+          ),
+        );
       }
     }
 
-    return wanted;
+    return missing;
   }
 
-  /// Fetch every blob [_wantedMissing] lists, the thumbnails first. At a ping ([isRetry]) only the
-  /// ones that already failed are asked for again, which is what a new upload by another device
-  /// answers; elsewhere all of them are.
-  Future<void> _fetchWanted({required bool isRetry}) async {
-    final wanted = await _wantedMissing();
-    final records = isRetry
-        ? await OcptAssetTransferOps.loadRecords(database)
-        : const <String, OcptAssetBlobTransferRow>{};
-    wanted.sort((a, b) => (a.isImage ? 1 : 0).compareTo(b.isImage ? 1 : 0));
-    await _runPooled([
-      for (final blob in wanted)
-        if (!isRetry || records[blob.digest]?.failure != null)
-          () => _fetch(blob.digest, blob.path, isImage: blob.isImage),
-    ]);
-  }
-
-  /// Run [tasks], [_parallelism] at a time.
+  /// Run [tasks], [_parallelism] at a time. One that fails, as on a full disk, is logged and
+  /// leaves the others to run.
   Future<void> _runPooled(List<Future<void> Function()> tasks) async {
     for (var start = 0; start < tasks.length; start += _parallelism) {
       final end = start + _parallelism < tasks.length ? start + _parallelism : tasks.length;
-      await Future.wait([for (final task in tasks.sublist(start, end)) task()]);
+      await Future.wait([for (final task in tasks.sublist(start, end)) _guarded('file', task)]);
     }
   }
 
-  /// Look for the files wanted once the writes of the assets, or the pings, paused.
-  void _scheduleScan({bool retryFailed = false}) {
-    if (!_isRunning) {
-      return;
+  /// Ask the relay which of the files awaited it holds, one by one when they are few, and tell the
+  /// queue. Never while nothing can be written.
+  Future<OcptAssetRelayAnswer> _askRelay() async {
+    var answer = OcptAssetRelayAnswer.failed;
+    await _guarded('ping', () async {
+      final awaited = _queue.awaitedDigests;
+      if (!_isRunning || !_isRelaySupported || awaited.isEmpty) {
+        answer = OcptAssetRelayAnswer.nothingAwaited;
+        return;
+      }
+      if (_queue.isWritePaused || _catchUpRun != null) {
+        answer = OcptAssetRelayAnswer.held;
+        return;
+      }
+
+      final held = await _heldAmong(awaited);
+      if (held == null || !_isRunning) {
+        return;
+      }
+
+      answer = _queue.onListing(held) ? OcptAssetRelayAnswer.brought : OcptAssetRelayAnswer.nothing;
+    });
+
+    return answer;
+  }
+
+  /// Get what the relay holds among [awaited] at least, or null when it could not tell.
+  Future<Set<String>?> _heldAmong(Set<String> awaited) async {
+    if (awaited.length > _askedOneByOne) {
+      final listed = await storage.listBlobs();
+
+      return listed.status.isSuccess ? listed.value?.toSet() : null;
     }
 
-    _scanTimer?.cancel();
-    _scanTimer = Timer(_scanDelay, () {
-      _scanTimer = null;
-      unawaited(_guarded('scan', () => _fetchWanted(isRetry: retryFailed)));
-    });
+    final held = <String>{};
+    var hasFailed = false;
+    for (final digest in awaited) {
+      final status = (await storage.hasBlob(digest)).status;
+      if (status == OcptBlobStatus.ok) {
+        held.add(digest);
+      } else if (status != OcptBlobStatus.unknownBlob) {
+        hasFailed = true;
+      }
+    }
+
+    return hasFailed && held.isEmpty ? null : held;
   }
 
   /// Record that a try of [digest] failed for [failure].
@@ -545,7 +742,7 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// Tell whether the file at [relativePath] is on this device.
   bool _exists(String relativePath) =>
-      File(ocptAssetLocalPathOf(projectFilePath, relativePath)).existsSync();
+      store.holds(projectFilePath: projectFilePath, relativePath: relativePath);
 
   /// Announce on [changes], once the burst that is going on has paused.
   void _signalChange() {

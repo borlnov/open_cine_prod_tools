@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -49,7 +50,7 @@ import 'shot_list_storyboard_bloc_test_doubles.dart';
 /// The fixed device id every stamping test double in this file uses.
 Future<String> _testDeviceId() async => "test-device";
 
-/// A storyboard service whose panel creation, reordering and comment writes always fail, to
+/// A storyboard service whose imports and comment writes always fail, to
 /// exercise the board's write error path.
 class _FailingStoryboardService extends OcptStoryboardService {
   /// Class constructor
@@ -60,11 +61,14 @@ class _FailingStoryboardService extends OcptStoryboardService {
         deviceId: _testDeviceId,
       );
 
-  /// Fail as a refused panel creation does.
+  /// Fail as a refused import does.
   @override
-  Future<OcptDatabaseResult<String>> addPanel({
+  Future<OcptDatabaseResult<({String panelId, String assetId})>> addPanelWithImage({
     required OcptProjectDatabase database,
     required String shotId,
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) async => const OcptDatabaseResult(
     status: OcptDatabaseStatus.databaseError,
     extraInfo: "panel creation intentionally failed for the test",
@@ -111,8 +115,13 @@ class _HoldingStoryboardService extends OcptStoryboardService {
   Future<OcptDatabaseResult<OcptStoryboardSnapshot>> loadStoryboard({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
-    final snapshot = await super.loadStoryboard(database: database, screenplayId: screenplayId);
+    final snapshot = await super.loadStoryboard(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
     if (heldReads > 0) {
       heldReads--;
       holdCount++;
@@ -141,6 +150,7 @@ class _ReadFailingStoryboardService extends OcptStoryboardService {
   Future<OcptDatabaseResult<OcptStoryboardSnapshot>> loadStoryboard({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
     if (failsReads) {
       return const OcptDatabaseResult(
@@ -148,7 +158,11 @@ class _ReadFailingStoryboardService extends OcptStoryboardService {
         extraInfo: "storyboard read intentionally failed for the test",
       );
     }
-    return super.loadStoryboard(database: database, screenplayId: screenplayId);
+    return super.loadStoryboard(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
   }
 }
 
@@ -315,8 +329,9 @@ void main() {
   /// Creates a shot in the first scene of [twoSceneText] and returns its id, waiting for the
   /// selection the creation event always makes.
   Future<String> createShot(OcptShotListBloc bloc) async {
+    final shotCount = bloc.state.totalShotCount;
     bloc.add(const OcptShotListShotCreationRequestedEvent());
-    final created = await waitForState(bloc, (state) => state.totalShotCount == 1);
+    final created = await waitForState(bloc, (state) => state.totalShotCount == shotCount + 1);
     return created.selectedShotId!;
   }
 
@@ -388,6 +403,7 @@ void main() {
       OcptShotListAnnotationDeletionRequestedEvent() => "annotation deletion",
       OcptShotListStoryboardFieldEditFlushRequestedEvent() => "flush",
       OcptShotListStoryboardWriteErrorDismissedEvent() => "dismiss",
+      OcptShotListStoryboardImageErrorDismissedEvent() => "dismiss image error",
     };
 
     test("every event of its hierarchy has a handler", () async {
@@ -419,8 +435,9 @@ void main() {
         OcptShotListAnnotationDeletionRequestedEvent(annotationId: "a"),
         OcptShotListStoryboardFieldEditFlushRequestedEvent(),
         OcptShotListStoryboardWriteErrorDismissedEvent(),
+        OcptShotListStoryboardImageErrorDismissedEvent(),
       ];
-      expect(events.map(nameOf).toSet(), hasLength(15));
+      expect(events.map(nameOf).toSet(), hasLength(16));
 
       // A bloc asserts, in debug mode, that an event it is given has a handler registered.
       for (final event in events) {
@@ -705,7 +722,11 @@ void main() {
 
           final project = projectsManager.currentProject!;
           final snapshot = await projectsManager.storyboardService
-              .loadStoryboard(database: project.database, screenplayId: project.primaryScreenplayId)
+              .loadStoryboard(
+                database: project.database,
+                screenplayId: project.primaryScreenplayId,
+                projectFilePath: project.path,
+              )
               .valueOrFail;
           expect(
             snapshot.panelsOfShot(mounted.shotId).single.comment,

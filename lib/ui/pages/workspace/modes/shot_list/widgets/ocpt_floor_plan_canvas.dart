@@ -42,9 +42,6 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_floor_plan_symbol_live_over
 /// for why a wheel gesture, unlike the tool bar's zoom buttons, needs a debounce of its own.
 const Duration _wheelZoomSettleDelay = Duration(milliseconds: 300);
 
-/// How much one scroll-wheel notch multiplies the zoom by.
-const double _wheelZoomStep = 0.08;
-
 /// The floor plans canvas: a `CustomPaint` of the `OcptFloorPlanSheet` the current focus builds
 /// for [floorPlanSet], under a `GestureDetector`.
 ///
@@ -844,7 +841,7 @@ class _OcptFloorPlanCanvasState extends State<OcptFloorPlanCanvas> {
     widget.onSymbolSelected(null);
   }
 
-  /// Zoom in/out one [_wheelZoomStep] per scroll-wheel notch, live on
+  /// Zoom in/out one [ocptFloorPlanWheelZoomStep] per scroll-wheel notch, live on
   /// [OcptFloorPlanCanvas.viewportController] with no bloc emission, then (re)starts the debounce
   /// that eventually settles it into [OcptFloorPlanCanvas.onZoomSettled] — see
   /// `OcptFloorPlanViewportController`'s own doc comment.
@@ -853,7 +850,9 @@ class _OcptFloorPlanCanvasState extends State<OcptFloorPlanCanvas> {
       return;
     }
 
-    final factor = event.scrollDelta.dy > 0 ? (1 - _wheelZoomStep) : (1 + _wheelZoomStep);
+    final factor = event.scrollDelta.dy > 0
+        ? (1 - ocptFloorPlanWheelZoomStep)
+        : (1 + ocptFloorPlanWheelZoomStep);
     widget.viewportController.setZoom(widget.viewportController.zoom * factor);
 
     final onZoomSettled = widget.onZoomSettled;

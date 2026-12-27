@@ -885,5 +885,61 @@ void main() {
       expect(packagedEntries(), contains("assets/asset-photo/0123456789abcdef.jpg"));
       expect(packagedEntries(), isNot(contains("assets/asset-photo/0123456789abcdef.thumb.jpg")));
     });
+
+    test("an owned storyboard image and an owned underlay make the round trip", () async {
+      const files = {
+        "assets/asset-panel/0123456789abcdef.jpg": "the panel bytes",
+        "assets/asset-panel/0123456789abcdef.thumb.jpg": "the panel thumbnail",
+        "assets/asset-plan/fedcba9876543210.jpg": "the plan bytes",
+        "assets/asset-plan/fedcba9876543210.thumb.jpg": "the plan thumbnail",
+      };
+      for (final file in files.entries) {
+        File(p.join(workspace.path, file.key))
+          ..createSync(recursive: true)
+          ..writeAsStringSync(file.value);
+      }
+      const rows = {
+        "asset-panel": (
+          OcptAssetKind.storyboardPanelImage,
+          "assets/asset-panel/0123456789abcdef.jpg",
+        ),
+        "asset-plan": (OcptAssetKind.floorPlanUnderlay, "assets/asset-plan/fedcba9876543210.jpg"),
+      };
+      for (final row in rows.entries) {
+        await database
+            .into(database.ocptAssetsTable)
+            .insert(
+              OcptAssetsTableCompanion.insert(
+                id: row.key,
+                kind: row.value.$1,
+                path: row.value.$2,
+                addedAt: DateTime.utc(2026, 4),
+              ),
+            );
+      }
+
+      final exported = await export();
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: p.join(workspace.path, "imports"),
+      );
+
+      expect(exported.value!.skippedAssets, isEmpty);
+      expect(exported.value!.packagedAssetCount, 2);
+      expect(imported.status, OcptProjectPackageStatus.ok);
+      final folder = p.dirname(imported.value!.projectFilePath);
+      for (final file in files.entries) {
+        expect(File(p.join(folder, file.key)).readAsStringSync(), file.value);
+      }
+      final unpacked = sqlite3.open(imported.value!.projectFilePath, mode: OpenMode.readOnly);
+      addTearDown(unpacked.dispose);
+      expect(
+        {
+          for (final row in unpacked.select("SELECT id, path FROM assets"))
+            row["id"] as String: row["path"] as String,
+        },
+        {for (final row in rows.entries) row.key: row.value.$2},
+      );
+    });
   });
 }

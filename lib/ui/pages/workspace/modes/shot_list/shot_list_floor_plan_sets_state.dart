@@ -106,6 +106,13 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
   /// dismissed.
   final bool hasWriteError;
 
+  /// The ids of the sets a picture is being imported into as their underlay.
+  final Set<String> importingUnderlaySetIds;
+
+  /// Whether the last picture picked could not be read; shown as a transient SnackBar then
+  /// dismissed.
+  final bool hasUnreadableImageError;
+
   /// Class constructor
   const OcptShotListFloorPlanSetsState({
     required this.pendingFieldEdits,
@@ -122,6 +129,8 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
     required this.floorPlanOnionSkinOpacity,
     required this.isFloorPlanMetricsShown,
     required this.hasWriteError,
+    this.importingUnderlaySetIds = const {},
+    this.hasUnreadableImageError = false,
   });
 
   /// Build the state of floor plans nothing has been done on yet.
@@ -139,7 +148,9 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
       isFloorPlanOnionSkinNextShown = true,
       floorPlanOnionSkinOpacity = 0.4,
       isFloorPlanMetricsShown = false,
-      hasWriteError = false;
+      hasWriteError = false,
+      importingUnderlaySetIds = const {},
+      hasUnreadableImageError = false;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   @override
@@ -158,6 +169,8 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
     double? floorPlanOnionSkinOpacity,
     bool? isFloorPlanMetricsShown,
     bool? hasWriteError,
+    Set<String>? importingUnderlaySetIds,
+    bool? hasUnreadableImageError,
   }) => OcptShotListFloorPlanSetsState(
     pendingFieldEdits: pendingFieldEdits ?? this.pendingFieldEdits,
     floorPlanZoom: floorPlanZoom ?? this.floorPlanZoom,
@@ -178,6 +191,8 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
     floorPlanOnionSkinOpacity: floorPlanOnionSkinOpacity ?? this.floorPlanOnionSkinOpacity,
     isFloorPlanMetricsShown: isFloorPlanMetricsShown ?? this.isFloorPlanMetricsShown,
     hasWriteError: hasWriteError ?? this.hasWriteError,
+    importingUnderlaySetIds: importingUnderlaySetIds ?? this.importingUnderlaySetIds,
+    hasUnreadableImageError: hasUnreadableImageError ?? this.hasUnreadableImageError,
   );
 
   /// Copy this state with [props] as the props of the selected sequence.
@@ -267,6 +282,25 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
   /// Copy this state with the write error dismissed.
   OcptShotListFloorPlanSetsState copyWithWriteErrorDismissed() => copyWith(hasWriteError: false);
 
+  /// Copy this state with the import of a picture as the underlay of set [setId] started or over,
+  /// as [isImporting] says.
+  OcptShotListFloorPlanSetsState copyWithUnderlayImport({
+    required String setId,
+    required bool isImporting,
+  }) => copyWith(
+    importingUnderlaySetIds: isImporting
+        ? {...importingUnderlaySetIds, setId}
+        : importingUnderlaySetIds.difference({setId}),
+  );
+
+  /// Copy this state with the unreadable picture error raised.
+  OcptShotListFloorPlanSetsState copyWithUnreadableImage() =>
+      copyWith(hasUnreadableImageError: true);
+
+  /// Copy this state with the unreadable picture error dismissed.
+  OcptShotListFloorPlanSetsState copyWithUnreadableImageDismissed() =>
+      copyWith(hasUnreadableImageError: false);
+
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
   List<Object?> get props => [
@@ -285,5 +319,7 @@ class OcptShotListFloorPlanSetsState extends BlocStateForMixin<OcptShotListFloor
     floorPlanOnionSkinOpacity,
     isFloorPlanMetricsShown,
     hasWriteError,
+    importingUnderlaySetIds,
+    hasUnreadableImageError,
   ];
 }

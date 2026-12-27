@@ -87,6 +87,7 @@ class _FlakyStoryboardService extends OcptStoryboardService {
   Future<OcptDatabaseResult<OcptStoryboardSnapshot>> loadStoryboard({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
     if (isFailing) {
       return const OcptDatabaseResult(
@@ -95,7 +96,11 @@ class _FlakyStoryboardService extends OcptStoryboardService {
       );
     }
 
-    return super.loadStoryboard(database: database, screenplayId: screenplayId);
+    return super.loadStoryboard(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
   }
 }
 

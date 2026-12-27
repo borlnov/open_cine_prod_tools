@@ -9,6 +9,7 @@ import 'dart:typed_data';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/export/services/ocpt_storyboard_pdf_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
@@ -17,6 +18,7 @@ import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 
@@ -195,7 +197,7 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: "asset-1",
-              imagePath: missingPath,
+              imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: missingPath),
               comment: "",
               annotations: const [],
             ),
@@ -219,7 +221,9 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: path == null ? null : "asset-1",
-              imagePath: path,
+              imageFiles: path == null
+                  ? null
+                  : OcptAssetImageFiles.read(projectFilePath: "", path: path),
               comment: "",
               annotations: const [],
             ),
@@ -238,6 +242,43 @@ void main() {
 
       expect(_contentStreams(withImage), isNot(_contentStreams(withoutImage)));
     });
+
+    test("an owned picture prints from its thumbnail while its image is not there", () async {
+      final projectFilePath = "${tempDir.path}/movie.ocpt";
+      final path = ocptOwnedImageRelativePath(
+        assetId: "asset-1",
+        contentDigest: "0123456789abcdef",
+      );
+      OcptStoryboardSnapshot snapshotNow() => OcptStoryboardSnapshot(
+        screenplayId: "screenplay",
+        panelsByShotId: {
+          "shot-0": [
+            OcptStoryboardPanel(
+              id: "panel-1",
+              shotId: "shot-0",
+              sortKey: "a",
+              imageAssetId: "asset-1",
+              imageFiles: OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
+              comment: "",
+              annotations: const [],
+            ),
+          ],
+        },
+      );
+      final without = await generate(snapshot: snapshotOf(1), storyboardSnapshot: snapshotNow());
+
+      final thumbnail = File(
+        ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(path)),
+      );
+      await thumbnail.parent.create(recursive: true);
+      await thumbnail.writeAsBytes(_onePixelPng);
+      final withThumbnail = await generate(
+        snapshot: snapshotOf(1),
+        storyboardSnapshot: snapshotNow(),
+      );
+
+      expect(_contentStreams(withThumbnail), isNot(_contentStreams(without)));
+    });
   });
 
   group("annotation geometry", () {
@@ -252,7 +293,7 @@ void main() {
                   shotId: "shot-0",
                   sortKey: "a",
                   imageAssetId: "asset-1",
-                  imagePath: imagePath,
+                  imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
                   comment: "",
                   annotations: annotations,
                 ),
@@ -294,7 +335,7 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: "asset-1",
-              imagePath: imagePath,
+              imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
               comment: "",
               annotations: [
                 OcptStoryboardAnnotation(
@@ -338,7 +379,7 @@ void main() {
                 shotId: "shot-0",
                 sortKey: "a",
                 imageAssetId: "asset-1",
-                imagePath: imagePath,
+                imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
                 comment: "",
                 annotations: const [
                   OcptStoryboardAnnotation(
@@ -369,7 +410,7 @@ void main() {
                 shotId: "shot-0",
                 sortKey: "a",
                 imageAssetId: "asset-1",
-                imagePath: imagePath,
+                imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
                 comment: "",
                 annotations: const [
                   OcptStoryboardAnnotation(

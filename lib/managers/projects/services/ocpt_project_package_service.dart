@@ -46,7 +46,8 @@ import 'package:sqlite3/sqlite3.dart';
 /// - the database itself, at whatever schema version it is in;
 /// - every referenced file that still exists, copied into the archive, its row rewritten to point
 ///   inside the package (a path travelling verbatim would leak the exporter's home directory
-///   layout, and would resolve to nothing anyway);
+///   layout, and would resolve to nothing anyway). A file the app owns travels at its relative
+///   path, its row left alone;
 /// - a referenced file that is **gone** does not travel: it is reported before the write
 ///   ([scanAssets]) and recorded in the manifest for the import to report again, and its row keeps
 ///   the path it always had, since a report has to be able to name what is missing;
@@ -568,9 +569,14 @@ class OcptProjectPackageService extends AbsOcptService {
           continue;
         }
 
-        final absolutePath = p.absolute(
-          _nativePathForEntry(destinationDirectory.path, asset.entry),
-        );
+        // The manifest may come from anywhere: a row is never pointed outside the folder. It is
+        // left as it is, naming a file that is not there.
+        final entryPath = _nativePathForEntry(destinationDirectory.path, asset.entry);
+        if (!_isWithinDestination(destinationDirectory.path, entryPath)) {
+          continue;
+        }
+
+        final absolutePath = p.absolute(entryPath);
         database.execute("UPDATE assets SET path = ? WHERE id = ?", [absolutePath, asset.assetId]);
       }
     } finally {
@@ -737,9 +743,9 @@ class OcptProjectPackageService extends AbsOcptService {
   /// A row whose file is gone is left exactly as it was: the import has to be able to report *which
   /// file* is missing, and the row is drawn as a dangling reference on either machine anyway.
   ///
-  /// A file the app owns (a relative path: an on-set photo) travels at **that same relative path**
-  /// and its row is left alone, with its thumbnail beside it when there is one: the import unpacks
-  /// both next to the project file, where the row already points.
+  /// A file the app owns (a relative path, such as an on-set photo or a storyboard image) travels
+  /// at **that same relative path** and its row is left alone, with its thumbnail beside it when
+  /// there is one: the import unpacks both next to the project file, where the row already points.
   void _planAndRewriteAssets(
     Database staged, {
     required String projectFilePath,
@@ -753,7 +759,11 @@ class OcptProjectPackageService extends AbsOcptService {
         continue;
       }
 
-      if (!_referencedFileExists(projectFilePath, row.path)) {
+      // A row whose id names no folder of its own would give an entry the import refuses with the
+      // whole package.
+      final isUnusable =
+          !ocptIsOwnedAssetPath(row.path) && ocptOwnedAssetFolderOfId(row.id) == null;
+      if (isUnusable || !_referencedFileExists(projectFilePath, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
         continue;
       }
@@ -797,7 +807,7 @@ class OcptProjectPackageService extends AbsOcptService {
     String path,
     List<OcptPackagedAsset> packaged,
   ) {
-    final thumbnailPath = ocptOnSetPhotoThumbnailPathOf(path);
+    final thumbnailPath = ocptOwnedImageThumbnailPathOf(path);
     for (final relativePath in [path, thumbnailPath]) {
       final localPath = ocptAssetLocalPathOf(projectFilePath, relativePath);
       if (relativePath == path || File(localPath).existsSync()) {

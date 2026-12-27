@@ -455,7 +455,8 @@ The per-column merge converges on the stamp that wins; what loses is kept
   as long text, short or ignored; `ocpt_conflict_policy_test` fails on a column nobody classified.
   The table-to-mode mapping stays in `ocpt_conflict_mode.dart`.
 - **Quiet writes.** `sync_quiet_ticks` (local) holds the versions of the replica's own stamps that
-  were written while applying a changeset (`engine`) and the tick of a version restore (`restore`).
+  were written while applying a changeset, or by the copy of a picture a row only referenced
+  (`foundations.md`, "Binary assets") (`engine`), and the tick of a version restore (`restore`).
   Neither is read as an edit: an engine write never raises anything, a restore is told in the
   journal and never as a card.
 - **Deciding.** `OcptConflictService.resolveField` keeps (the decision alone), takes the other
@@ -949,14 +950,18 @@ reconciliation.
 Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
-`thumbnailDigest`: the continuity photos, ADR 0039) do not travel in a changeset: the row does, the
-bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,
-`listBlobs`, answering an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`,
-`quotaExceeded`, `rejected`, `unreachable`). The blob id is the digest of the file.
-`OcptRelayRemoteStorage` speaks the relay routes above, telling the `404` of a relay that knows
-blobs and does not hold this one (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`)
-from the `404` of an older relay with no such route (`unsupported`); `OcptFolderRemoteStorage` keeps
-them in a `blobs/` folder, checking the digest as the relay does.
+`thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
+0039 and 0045) do not travel in a changeset: the row does, the bytes go through the transport's blob
+calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, answering an
+`OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
+`rejected`, `unreachable`). The blob id is the digest of the file. `OcptRelayRemoteStorage` speaks
+the relay routes above, telling the `404` of a relay that knows blobs and does not hold this one
+(`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`) from the `404` of an older relay with
+no such route (`unsupported`); `OcptFolderRemoteStorage` keeps them in a `blobs/` folder, checking
+the digest as the relay does.
+
+Only a path of the owned shape (`ocptIsOwnedAssetPath`, `foundations.md`) is moved: a row naming
+anything else is passed over, and the others travel.
 
 `OcptAssetTransferService` (`lib/managers/sync/services/`) moves them and knows nothing of what a
 file shows. `OcptSyncManager.startSyncSession` builds one beside the session and the presence
@@ -964,13 +969,36 @@ service when it is given the project file path, and stops it with them.
 
 - **On add** — `announceAssetAdded` (called by the mode once the row is written): the thumbnail
   goes up, then the session's `pushLocalEditsNow` sends the row, then the image goes up, so that a
-  device receiving the row finds its thumbnail already on the relay.
+  device receiving the row finds its thumbnail already on the relay. `announceAssetsAdded` does the
+  same for a group (the copies of a referenced-image adoption): every thumbnail, one push, every
+  image.
 - **On receive** — the table of assets is watched: every thumbnail whose file is missing is
-  fetched. A relay that does not hold it yet answers `unknownBlob`; the fetch is tried again after
-  2, 5 and 15 s, then at each ping of new work (a stored blob pings the relay's subscribers).
-  Images are fetched ahead for the assets the mode names (`prefetchAssets`: the photos of the day's
-  sequences) and on demand (`requestAssetImage`: opening the viewer); an image asked for is wanted
-  again at each ping.
+  fetched. The image of every storyboard panel and floor plan underlay is fetched too, after the
+  thumbnails (`ocptIsAssetFetchedAhead`). The images of the continuity photos are fetched ahead for
+  the assets the mode names (`prefetchAssets`: the photos of the day's sequences; naming the same
+  ones again asks for nothing) and on demand (`requestAssetImage`: opening the viewer). Two assets
+  holding one picture share its digest: the second copies the file of the first.
+- **When each file is asked for** (`OcptAssetFetchQueue`) — the missing files are read one reading
+  at a time, one more queued behind it, and fetched four at once at most: those that failed last,
+  otherwise thumbnails, then the images named or asked for, then the images fetched ahead. An
+  explicit request does not wait. A file is left alone for one of these reasons:
+  - *the relay does not hold it* (`unknownBlob`): tried again after 2, 5 and 15 s, then only once
+    the relay is found to hold it;
+  - *the relay cannot be reached or answers an error* (a proxy's 502, a busy relay's 429
+    included): nothing is fetched for 2, 5, 15, 30 s then every minute, after which one file is
+    tried and the rest follows if it arrives;
+  - *a file cannot be written* (a full disk): the same, after 30 s, 1, 2, 5 then every 10 minutes,
+    and only a written file ends it. The half-written `.part` file is removed;
+  - *what the relay hands out is not the file* (a wrong digest): asked again at the next
+    connection.
+
+  A fetch that throws is planned again, and so is a reading of the files that fails.
+- **What a ping asks** (`OcptAssetRelayPoll`) — a stored blob pings the relay's subscribers. When a
+  file is awaited, the service then asks the relay what it holds: `hasBlob` on each when they are
+  four or fewer, `listBlobs` otherwise, and only what is held is fetched. One question at a time,
+  at most every 3 s, with the last ping answered; the interval doubles up to 5 minutes while the
+  answers bring nothing, and goes back to 3 s when one does or a new file is wanted. A question
+  that fails is asked again after a growing delay, and none is asked during a write pause.
 - **On connection** — the transfers run `catchUp` each time the session reaches "in sync" after
   not being so, and again at the first in-sync status after a return to the foreground (the
   manager re-arms them, see above). One catch-up runs at a time: asked for again meanwhile, one
@@ -978,21 +1006,31 @@ service when it is given the project file path, and stops it with them.
   catch-up share one guard by digest, which a failed upload frees for the next pass; whoever was
   waiting for an upload that could not reach the relay sends the file once more itself). The relay's
   `listBlobs` says which files it lacks, which are uploaded (thumbnails first, by any device that
-  holds them), and what is wanted and missing here is fetched. A listing
+  holds them), and what is wanted and missing here is fetched, a file the relay was known to lack
+  waiting for the listing to hold it. A listing
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
-  next catch-up.
+  next catch-up. A listing that fails runs the catch-up again after 2, 5, 15, 30 s then every
+  minute.
 
-A downloaded file is kept only if it hashes to its digest (`OcptOnSetPhotoStore.writeDownloaded`:
+A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
 row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
 local like the delivery cursors, out of the version payload and its digest. "Downloaded" is the
 presence of the file; "uploaded" is `uploadedAt`, which a catch-up resets for a blob a relay no
 longer lists, so a re-pointed project sends its files again.
 
-`OcptAssetTransferReader` turns files, rows and the service's live state into the
-`OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides each state, see
+`OcptAssetTransferReader` turns the files and rows of the continuity photos and the service's live
+state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides
+each state, see
 [`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
 for a project that has no session, and `assetTransferChanges` announces that it moved.
+
+**A file that arrives is shown.** `OcptSyncManager.assetArrivals` tells the kinds of the assets
+whose files were just downloaded (never a send nor a failure), at most once a second, the last
+arrival of a burst included (`OcptAssetArrivalsThrottle`). The modes showing storyboard panels or
+floor plan underlays read their data again (`MixinOcptModeBloc.reloadScopesForArrivedAssets`: the
+shot list, the on-set mode, the schedule for its thumbnails), keeping their selection and what is
+being typed.
 
 **A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
 files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads

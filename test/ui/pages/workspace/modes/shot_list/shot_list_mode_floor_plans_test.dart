@@ -148,7 +148,7 @@ void main() {
       return bloc;
     }
 
-    testWidgets("a compact width offers the table only, the Floor plans segment never shown", (
+    testWidgets("a compact width offers the Floor plans segment, with no plan to edit", (
       tester,
     ) async {
       tester.view.physicalSize = const Size(700, 1000);
@@ -160,9 +160,12 @@ void main() {
       await tester.pumpAndSettle();
 
       final tr = Tr.of(tester.element(find.byType(OcptShotListMode)));
-      expect(find.text(tr.shotListBoardTableSegmentLabel), findsNothing);
-      expect(find.text(tr.shotListFloorPlanSegmentLabel), findsNothing);
+      await tester.tap(find.text(tr.shotListFloorPlanSegmentLabel));
+      await tester.pumpAndSettle();
+
+      expect(find.text(tr.shotListFloorPlanCompactEmptyHint), findsOneWidget);
       expect(find.byType(OcptFloorPlanCanvas), findsNothing);
+      expect(find.byType(OcptFloorPlanSetGallery), findsNothing);
     });
 
     testWidgets("the empty-state gallery fills the centre until the sequence has a linked set", (

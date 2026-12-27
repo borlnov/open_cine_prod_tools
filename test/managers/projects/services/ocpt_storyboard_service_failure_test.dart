@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -24,8 +26,10 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../on_set_photo_test_doubles.dart';
 
 /// The fixed device id every stamp this file's writes carry.
 const _deviceId = "device-1";
@@ -101,6 +105,17 @@ void main() {
   const screenplayId = "screenplay-1";
 
   late OcptProjectDatabase database;
+
+  late Directory projectDirectory;
+
+  late String projectFilePath;
+
+  setUp(() async {
+    projectDirectory = await Directory.systemTemp.createTemp("ocpt_owned_image_test_");
+    projectFilePath = p.join(projectDirectory.path, "movie.ocpt");
+  });
+
+  tearDown(() => projectDirectory.delete(recursive: true));
   late _Fixture rows;
 
   const tables = ["storyboard_panels", "storyboard_annotations", "assets"];
@@ -134,7 +149,13 @@ void main() {
     final first = await storyboardService.addPanel(database: database, shotId: shot).valueOrFail;
     final second = await storyboardService.addPanel(database: database, shotId: shot).valueOrFail;
     await storyboardService
-        .replacePanelImage(database: database, panelId: first, path: "/frames/one.png")
+        .replacePanelImage(
+          database: database,
+          panelId: first,
+          projectFilePath: projectFilePath,
+          image: testEncodedPhoto()!,
+          label: "frame.jpg",
+        )
         .okOrFail;
     final mark = await storyboardService
         .addAnnotation(
@@ -165,7 +186,9 @@ void main() {
     "replacePanelImage": (r) async => (await storyboardService.replacePanelImage(
       database: database,
       panelId: r.firstPanel,
-      path: "/frames/two.png",
+      projectFilePath: projectFilePath,
+      image: testEncodedPhoto()!,
+      label: "frame.jpg",
     )).status,
     "reorderPanel": (r) async => (await storyboardService.reorderPanel(
       database: database,
@@ -202,6 +225,7 @@ void main() {
     "loadStoryboard": (r) async => (await storyboardService.loadStoryboard(
       database: database,
       screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
     )).status,
   };
 
@@ -302,7 +326,11 @@ void main() {
 
     test("a read is not refused", () async {
       final read = await storyboardService
-          .loadStoryboard(database: preview, screenplayId: screenplayId)
+          .loadStoryboard(
+            database: preview,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       expect(read.panelsByShotId, isEmpty);
@@ -330,7 +358,9 @@ void main() {
       final replaced = await storyboardService.replacePanelImage(
         database: database,
         panelId: rows.firstPanel,
-        path: "/frames/two.png",
+        projectFilePath: projectFilePath,
+        image: testEncodedPhoto()!,
+        label: "frame.jpg",
       );
 
       expect(replaced.status, OcptDatabaseStatus.databaseError);

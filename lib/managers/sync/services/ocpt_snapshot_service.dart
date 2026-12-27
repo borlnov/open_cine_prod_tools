@@ -21,9 +21,10 @@ import 'package:uuid/uuid.dart';
 /// project turned into bytes and back.
 ///
 /// **The snapshot payload is the portable project package**, less the files of the owned assets
-/// whose row carries a digest (the continuity photos): a device that joins gets their rows and
-/// downloads the files by digest through its own `OcptAssetTransferService`, so a snapshot stays
-/// the size of the data. [OcptProjectPackageService]
+/// whose row carries a digest (the continuity photos, the storyboard images, the floor plan
+/// underlays): a device that joins gets their rows and downloads the files by digest through its
+/// own `OcptAssetTransferService`, so a snapshot stays the size of the data.
+/// [OcptProjectPackageService]
 /// already zips a project's `.ocpt` and every file it references into one archive somebody can
 /// send — that archive *is* the opaque snapshot `OcptRemoteStorage` carries, so this service is
 /// nothing but byte↔file plumbing around it over a scratch temporary directory: [buildSnapshot]

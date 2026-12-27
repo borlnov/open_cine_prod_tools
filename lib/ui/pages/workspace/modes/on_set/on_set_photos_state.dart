@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
@@ -18,7 +18,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   final bool isProcessing;
 
   /// The two files of the new photo once reduced, or null while they are not ready.
-  final OcptOnSetEncodedPhoto? draft;
+  final OcptEncodedImage? draft;
 
   /// Whether the new photo is about the whole sequence rather than the shot shown.
   final bool isWholeSequence;
@@ -86,7 +86,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   OcptOnSetPhotosState copyWith({
     bool? isSheetOpen,
     bool? isProcessing,
-    OcptOnSetEncodedPhoto? draft,
+    OcptEncodedImage? draft,
     bool forceDraftValue = false,
     bool? isWholeSequence,
     OcptOnSetTopic? topic,
@@ -127,7 +127,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   );
 
   /// Copy this state with the picture reduced into [draft].
-  OcptOnSetPhotosState copyWithDraft({required OcptOnSetEncodedPhoto draft}) =>
+  OcptOnSetPhotosState copyWithDraft({required OcptEncodedImage draft}) =>
       copyWith(isProcessing: false, draft: draft);
 
   /// Copy this state with the sheet of a new photo closed and what it held dropped.

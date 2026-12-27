@@ -209,6 +209,27 @@ void main() {
       },
     );
 
+    test('a project name holding separators shares a file of the staging folder', () async {
+      final staging = Directory(p.join(tempDir.path, "a", "b"))..createSync(recursive: true);
+      final shareService = _FakeShareService(directory: staging);
+      final manager = OcptExportManager(
+        fileSelectorManager: FileSelectorManager(),
+        saveLocationService: FakeSaveLocationService(),
+        platformManager: _StubPlatformManager(isMobile: true),
+        shareService: shareService,
+      );
+
+      await manager.exportFountain(
+        fountainText: fountainText,
+        projectName: "../../../escaped",
+        fileTypeLabel: "Fountain screenplay",
+      );
+
+      final shared = shareService.lastPaths!.single;
+      expect(p.isWithin(staging.path, p.normalize(shared)), isTrue);
+      expect(File(p.join(tempDir.path, "a", "escaped.fountain")).existsSync(), isFalse);
+    });
+
     test('a share sheet that the user dismissed reports null, like a cancelled dialog', () async {
       final manager = OcptExportManager(
         fileSelectorManager: FileSelectorManager(),

@@ -4,6 +4,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
@@ -56,6 +57,7 @@ class _ReadFailingFloorPlanService extends OcptFloorPlanService {
   Future<OcptDatabaseResult<OcptFloorPlanSnapshot>> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
     if (failsReads) {
       return const OcptDatabaseResult(
@@ -63,7 +65,11 @@ class _ReadFailingFloorPlanService extends OcptFloorPlanService {
         extraInfo: "floor plans read intentionally failed for the test",
       );
     }
-    return super.loadFloorPlans(database: database, screenplayId: screenplayId);
+    return super.loadFloorPlans(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
   }
 }
 
@@ -367,9 +373,43 @@ void main() {
     );
     final state = await waitForState(bloc, (state) => state.selectedSet!.underlayAssetId != null);
 
-    expect(state.selectedSet!.underlayPath, "/plans/kitchen.png");
+    final underlayPath = state.selectedSet!.underlayPath;
+    expect(underlayPath, contains("assets/${state.selectedSet!.underlayAssetId}/"));
     expect(state.selectedSet!.underlayWidthM, isNotNull);
     expect(state.selectedSet!.underlayHeightM, isNotNull);
+
+    await closeAll(sets, bloc);
+  });
+
+  test("an underlay that cannot be read writes nothing, and says so each time", () async {
+    await writeScreenplay(twoSceneText);
+    final bloc = buildBloc();
+    final sets = buildSets(
+      bloc,
+      fileSelectorManager: StubFileSelectorManager(
+        pickedPath: "/plans/broken.png",
+        pickedBytes: Uint8List.fromList([1, 2, 3]),
+      ),
+    );
+    await waitForState(bloc, (state) => !state.isLoading);
+    final setId = await createCase(bloc, sets);
+    final database = projectsManager.currentProject!.database;
+
+    for (var round = 0; round < 2; round++) {
+      final told = sets.stream.firstWhere((state) => state.hasUnreadableImageError);
+      sets.add(
+        OcptShotListFloorPlanUnderlayImportRequestedEvent(setId: setId, fileTypeLabel: "Images"),
+      );
+      await told.timeout(const Duration(seconds: 5));
+      await pumpEventQueue();
+
+      expect(sets.state.importingUnderlaySetIds, isEmpty);
+      expect(await database.select(database.ocptAssetsTable).get(), isEmpty);
+
+      sets.add(const OcptShotListFloorPlanSetsImageErrorDismissedEvent());
+      await pumpEventQueue();
+      expect(sets.state.hasUnreadableImageError, isFalse);
+    }
 
     await closeAll(sets, bloc);
   });
@@ -409,7 +449,7 @@ void main() {
     expect(transformed.selectedSet!.underlayXM, 2);
     expect(transformed.selectedSet!.underlayYM, 1);
     expect(transformed.selectedSet!.underlayHeightM, 3);
-    expect(transformed.selectedSet!.underlayPath, "/plans/kitchen.png");
+    expect(transformed.selectedSet!.underlayPath, imported.selectedSet!.underlayPath);
     // The very defect this fixes: dragging the underlay must never mint a fresh `assets` row
     // and tombstone the old one — it keeps writing the very same one.
     expect(transformed.selectedSet!.underlayAssetId, assetId);

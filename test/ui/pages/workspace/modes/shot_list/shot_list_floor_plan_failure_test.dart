@@ -30,6 +30,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../referenced_image_test_doubles.dart';
 import 'shot_list_floor_plan_sets_bloc_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter.
@@ -108,6 +109,17 @@ void main() {
     await mode.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
   }
 
+  /// Wait until [condition] holds, or fail: an import writes files, which pumping events does not
+  /// wait for.
+  Future<void> waitUntil(bool Function() condition) async {
+    for (var attempt = 0; !condition(); attempt++) {
+      if (attempt == 2500) {
+        fail("the awaited condition never held");
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+    }
+  }
+
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_shot_list_floor_plan_failure_test_");
     projectsManager = OcptProjectsManager(
@@ -177,17 +189,11 @@ void main() {
           toSymbolId: character,
         )
         .valueOrFail;
-    await service
-        .setSetUnderlay(
-          database: project.database,
-          setId: setId,
-          path: "/plans/old.png",
-          xM: 0,
-          yM: 0,
-          widthM: 4,
-          heightM: 3,
-        )
-        .okOrFail;
+    await testReferenceSetUnderlay(
+      database: project.database,
+      setId: setId,
+      path: "/plans/old.png",
+    );
 
     // A second shot, the one the mode focuses, to copy the first one's blocking onto.
     mode.add(const OcptShotListShotCreationRequestedEvent());
@@ -436,6 +442,7 @@ void main() {
         await refuse(case_.verb, case_.table);
 
         case_.dispatch(seeded);
+        await waitUntil(case_.hasFailed);
         await settle();
 
         expect(case_.hasFailed(), isTrue);
@@ -446,6 +453,7 @@ void main() {
         placements.add(const OcptShotListFloorPlanPlacementsWriteErrorDismissedEvent());
         sets.add(const OcptShotListFloorPlanSetsWriteErrorDismissedEvent());
         case_.dispatch(seeded);
+        await waitUntil(() => mode.state.reloadEpoch != held.reloadEpoch);
         await settle();
 
         expect(canvas.state.hasWriteError, isFalse);

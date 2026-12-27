@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 
 import 'services/ocpt_asset_transfer_test_doubles.dart';
@@ -165,5 +166,26 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 100));
     expect(storage.putCounts[photo.imageDigest], 1);
     expect(storage.putCounts[photo.thumbnailDigest], 1);
+  });
+
+  test('a burst of files arriving is told at most once a second', () async {
+    final photos = [for (var n = 0; n < 50; n++) TestPhoto('b$n', 'board $n')];
+    for (final burst in photos) {
+      await device.addPhoto(burst, withFiles: false, kind: OcptAssetKind.storyboardPanelImage);
+      storage.blobs[burst.imageDigest] = burst.image;
+      storage.blobs[burst.thumbnailDigest] = burst.thumbnail;
+    }
+    final told = <Set<OcptAssetKind>>[];
+    final watch = Stopwatch()..start();
+    final subscription = manager.assetArrivals.listen(told.add);
+
+    await startSession();
+    await eventually(() => photos.every((burst) => device.has(burst.imagePath)));
+    await Future<void>.delayed(const Duration(milliseconds: 1200));
+
+    expect(told, isNotEmpty);
+    expect(told.length, lessThanOrEqualTo(watch.elapsed.inSeconds + 1));
+    expect(told.expand((kinds) => kinds).toSet(), {OcptAssetKind.storyboardPanelImage});
+    await subscription.cancel();
   });
 }

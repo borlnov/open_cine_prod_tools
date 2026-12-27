@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_reader.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 
@@ -44,6 +45,18 @@ void main() {
     await onRelay(photo.imageDigest);
 
     expect((await describe()).entryOf('a1').state, OcptAssetTransferState.onDevice);
+  });
+
+  test('says nothing of the storyboard images and floor plan underlays', () async {
+    await device.addPhoto(TestPhoto('a1', 'cuff'));
+    await device.addPhoto(TestPhoto('a2', 'board'), kind: OcptAssetKind.storyboardPanelImage);
+    await device.addPhoto(
+      TestPhoto('a3', 'plan'),
+      withFiles: false,
+      kind: OcptAssetKind.floorPlanUnderlay,
+    );
+
+    expect((await describe()).entries.keys, ['a1']);
   });
 
   test('both files and the image not on the relay yet: waiting to upload', () async {

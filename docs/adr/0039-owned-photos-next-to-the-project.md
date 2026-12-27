@@ -11,6 +11,8 @@ SPDX-License-Identifier: Apache-2.0
 Accepted. Amends [0013](0013-binary-assets-referenced-by-path.md): the app now writes files of its
 own beside the project, and still never touches a file it only references.
 How the files reach the other devices is [0043](0043-files-travel-through-the-relay-as-blobs.md).
+Completed by [0045](0045-storyboard-images-and-underlays-are-owned.md): storyboard images and floor
+plan underlays are owned files too.
 
 ## Context
 

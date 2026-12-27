@@ -39,6 +39,10 @@ class OcptFloorPlanFocusStrip extends StatelessWidget {
   /// Called with a shot's id when its own chip is clicked.
   final ValueChanged<String> onShotChipSelected;
 
+  /// Whether the strip says the arrow keys walk the shots, which only a surface listening to them
+  /// does.
+  final bool isWalkHintShown;
+
   /// Class constructor
   const OcptFloorPlanFocusStrip({
     super.key,
@@ -48,6 +52,7 @@ class OcptFloorPlanFocusStrip extends StatelessWidget {
     required this.previousShotId,
     required this.nextShotId,
     required this.onShotChipSelected,
+    this.isWalkHintShown = true,
   });
 
   /// Build the floor plan focus strip as a [Container].
@@ -80,7 +85,7 @@ class OcptFloorPlanFocusStrip extends StatelessWidget {
                 onTap: () => onShotChipSelected(shot.id),
               ),
             ],
-            if (shots.isNotEmpty) ...[
+            if (shots.isNotEmpty && isWalkHintShown) ...[
               const SizedBox(width: 12),
               Text(
                 tr.shotListFloorPlanFocusWalkHint,

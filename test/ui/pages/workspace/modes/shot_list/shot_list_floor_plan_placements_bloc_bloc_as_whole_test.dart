@@ -96,8 +96,13 @@ class _HoldingFloorPlanService extends OcptFloorPlanService {
   Future<OcptDatabaseResult<OcptFloorPlanSnapshot>> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
-    final snapshot = await super.loadFloorPlans(database: database, screenplayId: screenplayId);
+    final snapshot = await super.loadFloorPlans(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
     if (heldReads > 0) {
       heldReads--;
       holdCount++;
@@ -438,7 +443,11 @@ void main() {
       expect(placements.state.pendingFieldEdits, isNotEmpty);
       final project = projectsManager.currentProject!;
       final snapshot = await projectsManager.floorPlanService
-          .loadFloorPlans(database: project.database, screenplayId: project.primaryScreenplayId)
+          .loadFloorPlans(
+            database: project.database,
+            screenplayId: project.primaryScreenplayId,
+            projectFilePath: project.path,
+          )
           .valueOrFail;
       final stored = snapshot.setsById[mounted.setId]!.symbols
           .firstWhere((symbol) => symbol.id == mounted.symbolId)

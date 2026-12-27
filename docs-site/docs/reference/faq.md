@@ -20,9 +20,10 @@ Yes, entirely — including spell checking, whose dictionaries ship with the app
 
 ## How do I back up a project?
 
-Copy its `.ocpt` file, simply. To send a complete project to someone, export it as an **`.ocptz`**
-package (see [Exporting your work](../exports/exporting-your-work.md)). Consider also [project
-versions](../concepts/project-versions.md) to set milestones inside a project.
+Export it as an **`.ocptz`** package (see [Exporting your
+work](../exports/exporting-your-work.md)): it holds the project with its images and documents, and
+is also how you send it to someone. Copying the `.ocpt` file alone leaves them behind. Consider also
+[project versions](../concepts/project-versions.md) to set milestones inside a project.
 
 ## Can I manage a series?
 

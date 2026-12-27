@@ -20,21 +20,13 @@ const double _summaryMaxWidth = 240;
 /// `Export XLSX` for the table, `Panel size ▾` for the board), built by the mode.
 ///
 /// Purely presentational, like the breakdown mode's own header: every click is reported upward,
-/// nothing here reads a manager. On a **compact width** the table is the only view
-/// ([isBoardAvailable]/[isFloorPlansAvailable] both false), the board and the floor plans being
-/// large-screen views in v1, and no switch is drawn at all.
+/// nothing here reads a manager.
 class OcptShotListCentreHeader extends StatelessWidget {
   /// The sequence currently shown, whose title and summary this header prints.
   final OcptShotSequence sequence;
 
   /// Which centre view is currently shown.
   final OcptShotListCentreView centreView;
-
-  /// Whether the board segment is offered at all — false at a compact width.
-  final bool isBoardAvailable;
-
-  /// Whether the floor plans segment is offered at all — false at a compact width.
-  final bool isFloorPlansAvailable;
 
   /// The total number of panels across [sequence]'s shots, appended to the summary line while the
   /// board is shown (`Sequence 12 · 5 shots · 6 panels`); ignored while [centreView] isn't
@@ -44,21 +36,20 @@ class OcptShotListCentreHeader extends StatelessWidget {
   /// Called with the view just picked, when it differs from [centreView].
   final ValueChanged<OcptShotListCentreView> onCentreViewSelected;
 
-  /// What the active view needs on the header's trailing edge, built by the mode.
-  final Widget trailing;
+  /// What the active view needs on the header's trailing edge, built by the mode, or null while it
+  /// needs nothing.
+  final Widget? trailing;
 
   /// Get [boardPanelCount] when the board is what is actually shown, null otherwise — the summary
   /// only ever prints the panel count for the view that made it meaningful.
   int? get _summaryPanelCount =>
-      isBoardAvailable && centreView == OcptShotListCentreView.board ? boardPanelCount : null;
+      centreView == OcptShotListCentreView.board ? boardPanelCount : null;
 
   /// Class constructor
   const OcptShotListCentreHeader({
     super.key,
     required this.sequence,
     required this.centreView,
-    required this.isBoardAvailable,
-    required this.isFloorPlansAvailable,
     required this.boardPanelCount,
     required this.onCentreViewSelected,
     required this.trailing,
@@ -84,9 +75,10 @@ class OcptShotListCentreHeader extends StatelessWidget {
       spacing: 16,
       runSpacing: 8,
       children: [
-        // A switch with a single segment would be a control that does nothing.
-        if (isBoardAvailable || isFloorPlansAvailable)
-          OcptViewSwitch<OcptShotListCentreView>(
+        // The segments cannot wrap: they are scaled down where a phone is too narrow for them.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          child: OcptViewSwitch<OcptShotListCentreView>(
             value: centreView,
             onChanged: onCentreViewSelected,
             segments: [
@@ -94,23 +86,22 @@ class OcptShotListCentreHeader extends StatelessWidget {
                 value: OcptShotListCentreView.table,
                 label: tr.shotListBoardTableSegmentLabel,
               ),
-              if (isBoardAvailable)
-                OcptViewSwitchSegment(
-                  value: OcptShotListCentreView.board,
-                  label: tr.shotListBoardBoardSegmentLabel,
-                ),
-              if (isFloorPlansAvailable)
-                OcptViewSwitchSegment(
-                  value: OcptShotListCentreView.floorPlans,
-                  label: tr.shotListFloorPlanSegmentLabel,
-                ),
+              OcptViewSwitchSegment(
+                value: OcptShotListCentreView.board,
+                label: tr.shotListBoardBoardSegmentLabel,
+              ),
+              OcptViewSwitchSegment(
+                value: OcptShotListCentreView.floorPlans,
+                label: tr.shotListFloorPlanSegmentLabel,
+              ),
             ],
           ),
+        ),
         SizedBox(
           width: _summaryMaxWidth,
           child: _SequenceSummary(sequence: sequence, boardPanelCount: _summaryPanelCount),
         ),
-        trailing,
+        ?trailing,
       ],
     );
   }

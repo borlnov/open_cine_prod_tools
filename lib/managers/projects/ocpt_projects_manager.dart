@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_images.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_device_copy_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_move_ops.dart';
@@ -116,7 +117,7 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// [projectVersionsService]: previewing swaps the database the modes read through for an in-memory
 /// one hydrated from the version's payload, and re-emits the project on [currentProjectStream].
 class OcptProjectsManager extends AbsWithLifeCycle
-    with MixinOcptProjectSettings, MixinOcptProjectName {
+    with MixinOcptProjectSettings, MixinOcptProjectName, MixinOcptReferencedImages {
   /// The extension used by project files, without the leading dot.
   ///
   /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a

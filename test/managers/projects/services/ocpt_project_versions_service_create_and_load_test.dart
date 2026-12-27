@@ -41,6 +41,7 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../referenced_image_test_doubles.dart';
 
 /// Run the tests of the project versions service create and load.
 void main() {
@@ -660,9 +661,7 @@ void main() {
       final panelId = (await storyboardService
           .addPanel(database: database, shotId: "shot-1")
           .valueOrFail);
-      await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/frames/shot-1.png")
-          .okOrFail;
+      await testReferencePanelImage(database: database, panelId: panelId, path: "/shot-1.png");
       await storyboardService
           .updatePanelComment(database: database, panelId: panelId, comment: "Push in on the door")
           .okOrFail;
@@ -783,7 +782,7 @@ void main() {
       final restoredAsset = await (preview.select(
         preview.ocptAssetsTable,
       )..where((table) => table.id.equals(restoredPanel.imageAssetId!))).getSingle();
-      expect(restoredAsset.path, "/frames/shot-1.png");
+      expect(restoredAsset.path, "/shot-1.png");
 
       final restoredAnnotation = await (preview.select(
         preview.ocptStoryboardAnnotationsTable,

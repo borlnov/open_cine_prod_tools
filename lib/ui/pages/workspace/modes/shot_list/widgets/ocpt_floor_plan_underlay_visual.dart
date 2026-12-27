@@ -39,7 +39,7 @@ class OcptFloorPlanUnderlayVisual extends StatelessWidget {
         child: Transform.rotate(
           angle: rotationDeg * math.pi / 180,
           child: OcptReferencedImage(
-            path: floorPlanSet.underlayPath,
+            path: floorPlanSet.underlayFiles?.largePath,
             fit: BoxFit.fill,
             fallbackBuilder: (context) =>
                 ColoredBox(color: Theme.of(context).colorScheme.surfaceContainerHighest),

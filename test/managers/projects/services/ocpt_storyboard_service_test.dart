@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -21,11 +23,14 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../on_set_photo_test_doubles.dart';
 
 /// The fixed device id every stamp this file's writes carry.
 const _deviceId = "device-1";
@@ -99,6 +104,17 @@ void main() {
 
   late OcptProjectDatabase database;
 
+  late Directory projectDirectory;
+
+  late String projectFilePath;
+
+  setUp(() async {
+    projectDirectory = await Directory.systemTemp.createTemp("ocpt_owned_image_test_");
+    projectFilePath = p.join(projectDirectory.path, "movie.ocpt");
+  });
+
+  tearDown(() => projectDirectory.delete(recursive: true));
+
   setUp(() async {
     database = OcptProjectDatabase.memory();
     await database
@@ -158,7 +174,11 @@ Action.
   group("loadStoryboard", () {
     test("returns an empty snapshot for a screenplay with no shots", () async {
       final snapshot = await storyboardService
-          .loadStoryboard(database: database, screenplayId: screenplayId)
+          .loadStoryboard(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       expect(snapshot.panelsByShotId, isEmpty);
@@ -184,7 +204,11 @@ Action.
           .maybeValueOrFail;
 
       final snapshot = await storyboardService
-          .loadStoryboard(database: database, screenplayId: screenplayId)
+          .loadStoryboard(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       final panels = snapshot.panelsOfShot(shotId);
@@ -201,18 +225,36 @@ Action.
           .valueOrFail);
 
       final beforeImport = await storyboardService
-          .loadStoryboard(database: database, screenplayId: screenplayId)
+          .loadStoryboard(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
       expect(beforeImport.panelsOfShot(shotId).single.imagePath, isNull);
 
       await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame.jpg")
+          .replacePanelImage(
+            database: database,
+            panelId: panelId,
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
+          )
           .okOrFail;
 
       final afterImport = await storyboardService
-          .loadStoryboard(database: database, screenplayId: screenplayId)
+          .loadStoryboard(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
-      expect(afterImport.panelsOfShot(shotId).single.imagePath, "/tmp/frame.jpg");
+      final asset = (await readLiveAssets()).single;
+      final panel = afterImport.panelsOfShot(shotId).single;
+      expect(panel.imagePath, ocptAssetLocalPathOf(projectFilePath, asset.path));
+      expect(panel.imageFiles!.isImageOnDevice, isTrue);
+      expect(panel.imageFiles!.isThumbnailOnDevice, isTrue);
     });
   });
 
@@ -235,6 +277,19 @@ Action.
   });
 
   group("replacePanelImage", () {
+    test("writes no file for a panel that is not there", () async {
+      final written = await storyboardService.replacePanelImage(
+        database: database,
+        panelId: "no-such-panel",
+        projectFilePath: projectFilePath,
+        image: testEncodedPhoto()!,
+        label: "frame.jpg",
+      );
+
+      expect(written.value, isNull);
+      expect(Directory(p.join(p.dirname(projectFilePath), "assets")).existsSync(), isFalse);
+    });
+
     test("mints a fresh asset on first import and re-points imageAssetId", () async {
       final shotId = await seedShot();
       final panelId = (await storyboardService
@@ -242,7 +297,13 @@ Action.
           .valueOrFail);
 
       await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame-1.jpg")
+          .replacePanelImage(
+            database: database,
+            panelId: panelId,
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
+          )
           .okOrFail;
 
       final panel = (await readPanels()).single;
@@ -251,8 +312,24 @@ Action.
       final assets = await readLiveAssets();
       expect(assets, hasLength(1));
       expect(assets.single.id, panel.imageAssetId);
-      expect(assets.single.path, "/tmp/frame-1.jpg");
       expect(assets.single.kind, OcptAssetKind.storyboardPanelImage);
+
+      final image = testEncodedPhoto()!;
+      final asset = assets.single;
+      expect(
+        asset.path,
+        ocptOwnedImageRelativePath(assetId: asset.id, contentDigest: image.contentDigest),
+      );
+      expect(asset.label, "frame.jpg");
+      expect(asset.contentDigest, image.contentDigest);
+      expect(asset.thumbnailDigest, image.thumbnailDigest);
+      expect(asset.byteLength, image.imageBytes.length);
+      final imageFile = File(ocptAssetLocalPathOf(projectFilePath, asset.path));
+      expect(await imageFile.readAsBytes(), image.imageBytes);
+      final thumbnailFile = File(
+        ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(asset.path)),
+      );
+      expect(await thumbnailFile.readAsBytes(), image.thumbnailBytes);
     });
 
     test(
@@ -264,12 +341,24 @@ Action.
             .valueOrFail);
 
         await storyboardService
-            .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame-1.jpg")
+            .replacePanelImage(
+              database: database,
+              panelId: panelId,
+              projectFilePath: projectFilePath,
+              image: testEncodedPhoto()!,
+              label: "frame.jpg",
+            )
             .okOrFail;
         final firstAssetId = (await readPanels()).single.imageAssetId!;
 
         await storyboardService
-            .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame-2.jpg")
+            .replacePanelImage(
+              database: database,
+              panelId: panelId,
+              projectFilePath: projectFilePath,
+              image: testEncodedPhoto()!,
+              label: "frame.jpg",
+            )
             .okOrFail;
 
         final panel = (await readPanels()).single;
@@ -278,7 +367,7 @@ Action.
 
         final liveAssets = await readLiveAssets();
         expect(liveAssets, hasLength(1));
-        expect(liveAssets.single.path, "/tmp/frame-2.jpg");
+        expect(liveAssets.single.path, startsWith("assets/${panel.imageAssetId}/"));
 
         final allAssets = await database.select(database.ocptAssetsTable).get();
         final tombstoned = allAssets.singleWhere((row) => row.id == firstAssetId);
@@ -343,7 +432,13 @@ Action.
           .addPanel(database: database, shotId: shotId)
           .valueOrFail);
       await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame.jpg")
+          .replacePanelImage(
+            database: database,
+            panelId: panelId,
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
+          )
           .okOrFail;
       final assetId = (await readPanels()).single.imageAssetId!;
       await storyboardService
@@ -436,7 +531,13 @@ Action.
           .addPanel(database: database, shotId: shotId)
           .valueOrFail);
       await storyboardService
-          .replacePanelImage(database: database, panelId: panelId, path: "/tmp/frame.jpg")
+          .replacePanelImage(
+            database: database,
+            panelId: panelId,
+            projectFilePath: projectFilePath,
+            image: testEncodedPhoto()!,
+            label: "frame.jpg",
+          )
           .okOrFail;
       final assetId = (await readPanels()).single.imageAssetId!;
       await storyboardService

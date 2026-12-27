@@ -35,6 +35,7 @@ import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_screenplay_characters_of.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shot_list_selection.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_reload_scope.dart';
@@ -250,6 +251,16 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   @override
   Set<OcptShotListReloadScope> reloadScopesForAppliedChanges(OcptAppliedChanges changes) =>
       OcptShotListReloadScope.values.toSet();
+
+  /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesForArrivedAssets}
+  ///
+  /// In this mode: the board for a panel's image, the floor plans for an underlay.
+  @protected
+  @override
+  Set<OcptShotListReloadScope> reloadScopesForArrivedAssets(Set<OcptAssetKind> kinds) => {
+    if (kinds.contains(OcptAssetKind.storyboardPanelImage)) OcptShotListReloadScope.storyboard,
+    if (kinds.contains(OcptAssetKind.floorPlanUnderlay)) OcptShotListReloadScope.floorPlans,
+  };
 
   /// {@macro open_cine_prod_tools.MixinOcptModeBloc.reloadScopesIn}
   ///
@@ -550,7 +561,7 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
   }
 
   /// Select a shot, together with the sequence holding it, and open the right dock on its
-  /// inspector tab.
+  /// inspector tab unless the event keeps the dock as it is.
   ///
   /// Flushes any pending field edit first, so switching shots right after typing never loses it.
   /// A shot id that no longer exists in the current snapshot (a stale click on a list rebuilt
@@ -566,9 +577,17 @@ class OcptShotListBloc extends BlocForMixin<OcptShotListState>
       return;
     }
 
-    await _persistLastRightDockTab(OcptShotListRightDockTab.inspector);
+    if (event.isInspectorOpened) {
+      await _persistLastRightDockTab(OcptShotListRightDockTab.inspector);
+    }
 
-    emitter(state.copyWithSelectedShot(sequenceId: sequence.id, shotId: event.shotId));
+    emitter(
+      state.copyWithSelectedShot(
+        sequenceId: sequence.id,
+        shotId: event.shotId,
+        isInspectorOpened: event.isInspectorOpened,
+      ),
+    );
   }
 
   /// Create a shot at the end of the selected scene sequence, reload the shot list and select

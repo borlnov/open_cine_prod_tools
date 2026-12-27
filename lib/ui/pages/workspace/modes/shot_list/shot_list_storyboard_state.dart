@@ -55,6 +55,16 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
   /// Whether the last write the board made failed; shown as a transient SnackBar then dismissed.
   final bool hasWriteError;
 
+  /// The ids of the shots a picture is being imported into as a new panel.
+  final Set<String> importingShotIds;
+
+  /// The ids of the panels whose picture is being replaced.
+  final Set<String> replacingPanelIds;
+
+  /// Whether the last picture picked could not be read; shown as a transient SnackBar then
+  /// dismissed.
+  final bool hasUnreadableImageError;
+
   /// Class constructor
   const OcptShotListStoryboardState({
     required this.selectedPanelId,
@@ -63,6 +73,9 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
     required this.selectedAnnotationId,
     required this.pendingFieldEdits,
     required this.hasWriteError,
+    this.importingShotIds = const {},
+    this.replacingPanelIds = const {},
+    this.hasUnreadableImageError = false,
   });
 
   /// Build the state of a board nothing has been done on yet.
@@ -72,7 +85,10 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
       activeAnnotationTool = null,
       selectedAnnotationId = null,
       pendingFieldEdits = const {},
-      hasWriteError = false;
+      hasWriteError = false,
+      importingShotIds = const {},
+      replacingPanelIds = const {},
+      hasUnreadableImageError = false;
 
   /// Get the panel [selectedPanelId] identifies among the selected shot of [modeState], or null if
   /// none
@@ -106,6 +122,9 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
     bool forceSelectedAnnotationIdValue = false,
     Map<OcptShotListPendingEditKey, String>? pendingFieldEdits,
     bool? hasWriteError,
+    Set<String>? importingShotIds,
+    Set<String>? replacingPanelIds,
+    bool? hasUnreadableImageError,
   }) => OcptShotListStoryboardState(
     selectedPanelId: selectedPanelId ?? (forceSelectedPanelIdValue ? null : this.selectedPanelId),
     boardPanelSize: boardPanelSize ?? this.boardPanelSize,
@@ -115,6 +134,9 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
         selectedAnnotationId ?? (forceSelectedAnnotationIdValue ? null : this.selectedAnnotationId),
     pendingFieldEdits: pendingFieldEdits ?? this.pendingFieldEdits,
     hasWriteError: hasWriteError ?? this.hasWriteError,
+    importingShotIds: importingShotIds ?? this.importingShotIds,
+    replacingPanelIds: replacingPanelIds ?? this.replacingPanelIds,
+    hasUnreadableImageError: hasUnreadableImageError ?? this.hasUnreadableImageError,
   );
 
   /// Copy this state with [pendingFieldEdits] as what is still pending once the panels that are
@@ -203,6 +225,35 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
   /// Copy this state with the write error dismissed.
   OcptShotListStoryboardState copyWithWriteErrorDismissed() => copyWith(hasWriteError: false);
 
+  /// Copy this state with the import of a picture into shot [shotId] started or over, as
+  /// [isImporting] says.
+  OcptShotListStoryboardState copyWithShotImport({
+    required String shotId,
+    required bool isImporting,
+  }) => copyWith(
+    importingShotIds: isImporting
+        ? {...importingShotIds, shotId}
+        : importingShotIds.difference({shotId}),
+  );
+
+  /// Copy this state with the replacement of the picture of panel [panelId] started or over, as
+  /// [isReplacing] says.
+  OcptShotListStoryboardState copyWithPanelReplacement({
+    required String panelId,
+    required bool isReplacing,
+  }) => copyWith(
+    replacingPanelIds: isReplacing
+        ? {...replacingPanelIds, panelId}
+        : replacingPanelIds.difference({panelId}),
+  );
+
+  /// Copy this state with the unreadable picture error raised.
+  OcptShotListStoryboardState copyWithUnreadableImage() => copyWith(hasUnreadableImageError: true);
+
+  /// Copy this state with the unreadable picture error dismissed.
+  OcptShotListStoryboardState copyWithUnreadableImageDismissed() =>
+      copyWith(hasUnreadableImageError: false);
+
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
   List<Object?> get props => [
@@ -213,5 +264,8 @@ class OcptShotListStoryboardState extends BlocStateForMixin<OcptShotListStoryboa
     selectedAnnotationId,
     pendingFieldEdits,
     hasWriteError,
+    importingShotIds,
+    replacingPanelIds,
+    hasUnreadableImageError,
   ];
 }

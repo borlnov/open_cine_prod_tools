@@ -2,11 +2,12 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-/// What subject an `assets` row's referenced file illustrates or documents.
+/// What subject an `assets` row's file illustrates or documents.
 ///
-/// See `docs/adr/0013-binary-assets-referenced-by-path.md`: the row holds a path, never bytes, and
-/// this is what a reader uses to know which owner column of the row to expect populated and what
-/// kind of thumbnail to attempt.
+/// See `docs/adr/0013-binary-assets-referenced-by-path.md`: the row holds a path, never bytes —
+/// the path of a file the app only reads, or of one it wrote itself
+/// (`docs/adr/0039-owned-photos-next-to-the-project.md`) — and this is what a reader uses to know
+/// which owner column of the row to expect populated and what kind of thumbnail to attempt.
 enum OcptAssetKind {
   /// A person's headshot/photo.
   personPhoto,

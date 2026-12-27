@@ -6,20 +6,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_palette_drag_payload.dart';
-import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_tool.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_prop_chip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_tray_sequence_camera.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_view_options.dart';
 
 /// The floor plans canvas's own two-tier **palette**, down the left of the canvas, replacing
 /// `OcptFloorPlanLayerTray`: its group headers say **where a placed element lands** — a
 /// `Set · <name> — shared` group (the
 /// one merged [OcptFloorPlanLayer.set] layer, always editable) and a `Shot <code> — this shot only`
 /// group (camera, character, light) — plus a `View` group absorbing the old tray's own toggles
-/// (layer visibility, the underlay, onion skin, metrics, field of view).
+/// (layer visibility, the underlay, onion skin, metrics, field of view), held by
+/// [OcptFloorPlanViewOptions].
 ///
 /// **No tool is ever dimmed**: every entry is always available, `isReadOnly` withholding the write
 /// the moment one is picked or
@@ -288,37 +289,28 @@ class OcptFloorPlanPalette extends StatelessWidget {
           ],
           const Divider(height: 16),
           _GroupTitle(title: tr.shotListFloorPlanPaletteViewGroupTitle),
-          _LayerRow(
-            palette: this,
-            layer: OcptFloorPlanLayer.set,
-            label: tr.shotListFloorPlanLayerSetLabel,
-          ),
-          _CamerasRow(palette: this),
-          _LayerRow(
-            palette: this,
-            layer: OcptFloorPlanLayer.characters,
-            label: tr.shotListFloorPlanLayerCharactersLabel,
-          ),
-          _LayerRow(
-            palette: this,
-            layer: OcptFloorPlanLayer.lights,
-            label: tr.shotListFloorPlanLayerLightsLabel,
-          ),
-          _LayerRow(
-            palette: this,
-            layer: OcptFloorPlanLayer.props,
-            label: tr.shotListFloorPlanLayerPropsLabel,
-          ),
-          const Divider(height: 16),
-          _OnionSkinBlock(palette: this),
-          const Divider(height: 16),
-          _OcptFloorPlanMetricsToggleRow(
+          OcptFloorPlanViewOptions(
+            hiddenLayers: hiddenLayers,
+            layerElementCounts: layerElementCounts,
+            sequenceCameras: sequenceCameras,
+            hiddenCameraSymbolIds: hiddenCameraSymbolIds,
+            isOnionSkinPreviousShown: isOnionSkinPreviousShown,
+            isOnionSkinNextShown: isOnionSkinNextShown,
+            onionSkinOpacity: onionSkinOpacity,
+            isMetricsOffered: true,
             isMetricsShown: isMetricsShown,
+            isShowFieldOfViewShown: isShowFieldOfViewShown,
+            isUnderlayHidden: isUnderlayHidden,
+            hasUnderlay: hasUnderlay,
+            onLayerVisibilityToggled: onLayerVisibilityToggled,
+            onCameraVisibilityToggled: onCameraVisibilityToggled,
+            onOnionSkinToggled: onOnionSkinToggled,
+            onOnionSkinOpacityChanged: onOnionSkinOpacityChanged,
             onMetricsToggled: onMetricsToggled,
+            onShowFieldOfViewToggled: onShowFieldOfViewToggled,
+            onUnderlayVisibilityToggled: onUnderlayVisibilityToggled,
+            onUnderlayClearRequested: onUnderlayClearRequested,
           ),
-          _ShowFieldOfViewToggle(palette: this),
-          const Divider(height: 16),
-          _UnderlayRow(palette: this),
         ],
       ),
     );
@@ -601,384 +593,6 @@ class _AddPropButton extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-/// The cameras row, expanded into one sub-row per [OcptFloorPlanPalette.sequenceCameras] entry with
-/// its own eye — its own title carries that list's own count, exactly like a plain layer row (each
-/// entry already carries its own individual eye, so the title itself has none to withhold).
-class _CamerasRow extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// Class constructor
-  const _CamerasRow({required this.palette});
-
-  /// Build the cameras row as an [ExpansionTile].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-
-    return ExpansionTile(
-      initiallyExpanded: true,
-      tilePadding: const EdgeInsets.symmetric(horizontal: 12),
-      childrenPadding: EdgeInsets.zero,
-      title: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: Color(ocptFloorPlanLayerColorArgb(OcptFloorPlanLayer.cameras)),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              tr.shotListFloorPlanLayerRowWithCountLabel(
-                tr.shotListFloorPlanLayerCamerasLabel,
-                palette.sequenceCameras.length,
-              ),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-        ],
-      ),
-      children: palette.sequenceCameras.isEmpty
-          ? [
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                child: Text(
-                  tr.shotListFloorPlanNoCamerasHint,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ]
-          : [
-              for (final camera in palette.sequenceCameras)
-                _CameraRow(palette: palette, camera: camera),
-            ],
-    );
-  }
-}
-
-/// One camera's own sub-row of [_CamerasRow]: its derived label and a trailing eye.
-class _CameraRow extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// The camera this part draws.
-  final OcptFloorPlanTraySequenceCamera camera;
-
-  /// Class constructor
-  const _CameraRow({required this.palette, required this.camera});
-
-  /// Build the camera row as a [Padding].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-    final isHidden = palette.hiddenCameraSymbolIds.contains(camera.symbolId);
-
-    return Padding(
-      padding: const EdgeInsets.only(left: 30, right: 12, top: 2, bottom: 2),
-      child: Row(
-        children: [
-          Expanded(child: Text(camera.label, style: theme.textTheme.bodySmall)),
-          IconButton(
-            iconSize: 16,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: isHidden
-                ? tr.shotListFloorPlanShowLayerAction
-                : tr.shotListFloorPlanHideLayerAction,
-            onPressed: () => palette.onCameraVisibilityToggled(camera.symbolId),
-            icon: Icon(isHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The `Onion skin` block: the previous/next toggles and the opacity slider.
-class _OnionSkinBlock extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// Class constructor
-  const _OnionSkinBlock({required this.palette});
-
-  /// Build the onion skin block as a [Column].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-          child: Text(
-            tr.shotListFloorPlanOnionSkinGroupTitle,
-            style: theme.textTheme.labelSmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        CheckboxListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          controlAffinity: ListTileControlAffinity.leading,
-          value: palette.isOnionSkinPreviousShown,
-          onChanged: (_) => palette.onOnionSkinToggled(true),
-          title: Text(tr.shotListFloorPlanOnionSkinPreviousLabel, style: theme.textTheme.bodySmall),
-        ),
-        CheckboxListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          controlAffinity: ListTileControlAffinity.leading,
-          value: palette.isOnionSkinNextShown,
-          onChanged: (_) => palette.onOnionSkinToggled(false),
-          title: Text(tr.shotListFloorPlanOnionSkinNextLabel, style: theme.textTheme.bodySmall),
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Row(
-            children: [
-              Text(tr.shotListFloorPlanOnionSkinOpacityLabel, style: theme.textTheme.bodySmall),
-              Expanded(
-                child: Slider(
-                  value: palette.onionSkinOpacity,
-                  min: 0.05,
-                  onChanged: palette.onOnionSkinOpacityChanged,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-/// The field-of-view overlay's own toggle row: every camera's own wedge, on by default.
-class _ShowFieldOfViewToggle extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// Class constructor
-  const _ShowFieldOfViewToggle({required this.palette});
-
-  /// Build the show field of view toggle as a [CheckboxListTile].
-  @override
-  Widget build(BuildContext context) => CheckboxListTile(
-    dense: true,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-    controlAffinity: ListTileControlAffinity.leading,
-    value: palette.isShowFieldOfViewShown,
-    onChanged: (_) => palette.onShowFieldOfViewToggled(),
-    title: Text(
-      Tr.of(context).shotListFloorPlanFieldOfViewToggleLabel,
-      style: Theme.of(context).textTheme.bodySmall,
-    ),
-  );
-}
-
-/// One `View` group layer row: a leading colour swatch, the label with its own
-/// [OcptFloorPlanPalette.layerElementCounts] count, and a trailing eye toggling its visibility. No
-/// radio dot: every remaining layer places through its own palette entry or tool, not through an
-/// "active layer" pick — the set layer having merged into one (`OcptFloorPlanLayer.set`) is the
-/// only sequence layer left, and every shot layer already has its own dedicated entry above.
-///
-/// The eye is withheld (disabled, not hidden) while the layer's own count is `0` and it isn't
-/// already hidden — nothing to hide — but stays enabled while hidden regardless of the count, so
-/// a layer hidden before its last element was removed can still be shown again.
-class _LayerRow extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// The layer this part draws.
-  final OcptFloorPlanLayer layer;
-
-  /// The label this part draws.
-  final String label;
-
-  /// Class constructor
-  const _LayerRow({required this.palette, required this.layer, required this.label});
-
-  /// Build the layer row as a [Padding].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-    final isHidden = palette.hiddenLayers.contains(layer);
-    final count = palette.layerElementCounts[layer] ?? 0;
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: [
-          Container(
-            width: 10,
-            height: 10,
-            decoration: BoxDecoration(
-              color: Color(ocptFloorPlanLayerColorArgb(layer)),
-              shape: BoxShape.circle,
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              tr.shotListFloorPlanLayerRowWithCountLabel(label, count),
-              style: theme.textTheme.bodySmall,
-            ),
-          ),
-          IconButton(
-            iconSize: 16,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: isHidden
-                ? tr.shotListFloorPlanShowLayerAction
-                : tr.shotListFloorPlanHideLayerAction,
-            onPressed: (isHidden || count > 0)
-                ? () => palette.onLayerVisibilityToggled(layer)
-                : null,
-            icon: Icon(isHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The underlay's own row: its label and a trailing eye toggling its visibility.
-class _UnderlayRow extends StatelessWidget {
-  /// {@macro open_cine_prod_tools.floorPlanPalettePartOwner}
-  final OcptFloorPlanPalette palette;
-
-  /// Class constructor
-  const _UnderlayRow({required this.palette});
-
-  /// Build the underlay row as a [Padding].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              tr.shotListFloorPlanUnderlayRowLabel,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: palette.hasUnderlay ? null : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-          if (palette.onUnderlayClearRequested != null)
-            IconButton(
-              iconSize: 16,
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-              tooltip: tr.shotListFloorPlanClearUnderlayAction,
-              onPressed: palette.onUnderlayClearRequested,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          IconButton(
-            iconSize: 16,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: palette.isUnderlayHidden
-                ? tr.shotListFloorPlanShowLayerAction
-                : tr.shotListFloorPlanHideLayerAction,
-            onPressed: palette.hasUnderlay ? palette.onUnderlayVisibilityToggled : null,
-            icon: Icon(
-              palette.isUnderlayHidden ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// The metrics overlay's own toggle row: a [CheckboxListTile] plus a help button whose press shows
-/// or hides an inline paragraph underneath, explaining what the overlay draws (the distance from
-/// the selected object to every other visible one, or, with a camera selected, the distance to the
-/// subject). A real [IconButton] rather than a [Tooltip] — a `Tooltip`'s tap trigger still needs a
-/// long press once it sits inside a `CheckboxListTile`'s `secondary` slot, which never reaches a
-/// touch device — and its own open/closed state is this row's own local UI state, never bloc
-/// state, mirroring the editor page's own `help`/`help_outline` toggle icon
-/// (`lib/ui/pages/editor/editor_page.dart`).
-class _OcptFloorPlanMetricsToggleRow extends StatefulWidget {
-  /// Whether the metrics overlay is shown.
-  final bool isMetricsShown;
-
-  /// Called when the metrics toggle is clicked.
-  final VoidCallback onMetricsToggled;
-
-  /// Class constructor
-  const _OcptFloorPlanMetricsToggleRow({
-    required this.isMetricsShown,
-    required this.onMetricsToggled,
-  });
-
-  /// Create the [_OcptFloorPlanMetricsToggleRowState] holding the state of the floor plan metrics
-  /// toggle row.
-  @override
-  State<_OcptFloorPlanMetricsToggleRow> createState() => _OcptFloorPlanMetricsToggleRowState();
-}
-
-/// [_OcptFloorPlanMetricsToggleRow]'s own state: just whether the help paragraph is open.
-class _OcptFloorPlanMetricsToggleRowState extends State<_OcptFloorPlanMetricsToggleRow> {
-  /// Whether the help paragraph is showing.
-  bool _isHelpOpen = false;
-
-  /// Build the floor plan metrics toggle row as a [Column].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final tr = Tr.of(context);
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        CheckboxListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 12),
-          controlAffinity: ListTileControlAffinity.leading,
-          value: widget.isMetricsShown,
-          onChanged: (_) => widget.onMetricsToggled(),
-          title: Text(tr.shotListFloorPlanMetricsToggleLabel, style: theme.textTheme.bodySmall),
-          secondary: IconButton(
-            iconSize: 16,
-            padding: EdgeInsets.zero,
-            constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-            tooltip: tr.shotListFloorPlanMetricsHelpAction,
-            isSelected: _isHelpOpen,
-            onPressed: () => setState(() => _isHelpOpen = !_isHelpOpen),
-            icon: Icon(_isHelpOpen ? Icons.help : Icons.help_outline),
-          ),
-        ),
-        if (_isHelpOpen)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
-            child: Text(
-              tr.shotListFloorPlanMetricsHelpText,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          ),
-      ],
     );
   }
 }

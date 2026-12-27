@@ -23,12 +23,12 @@ bool ocptShotListCanOpenHelp({
   required bool hasRevealRequest,
 }) => !isReadOnly && hasSequence && !hasRevealRequest;
 
-/// Make the pages of the help of the shot list mode: adding a shot, opening it, covering the
-/// screenplay text, and, on a wide layout only, the board and the floor plans.
+/// Make the four pages of the help of the shot list mode: adding a shot, opening it, covering the
+/// screenplay text, and the board and the floor plans.
 ///
 /// [context] is the context of the dialog, whose width is the one of the window: it says whether
-/// the mode is laid out compactly, where the add button floats and the board and the floor plans do
-/// not exist.
+/// the mode is laid out compactly, where the add button floats over the table and the board and the
+/// floor plans are only read.
 List<OcptModeHelpPage> ocptShotListHelpPagesOf(BuildContext context) {
   final tr = Tr.of(context);
   final isCompact = ocptIsCompactWidth(MediaQuery.sizeOf(context).width);
@@ -62,14 +62,18 @@ List<OcptModeHelpPage> ocptShotListHelpPagesOf(BuildContext context) {
         tr.shotListCoverageSelectAction,
       ),
     ),
-    if (!isCompact)
-      OcptModeHelpPage(
-        drawing: const OcptModeHelpFramed(child: OcptShotListHelpViewsDrawing()),
-        title: tr.shotListHelpViewsTitle,
-        body: tr.shotListHelpViewsBody(
-          tr.shotListBoardBoardSegmentLabel,
-          tr.shotListFloorPlanSegmentLabel,
-        ),
-      ),
+    OcptModeHelpPage(
+      drawing: const OcptModeHelpFramed(child: OcptShotListHelpViewsDrawing()),
+      title: tr.shotListHelpViewsTitle,
+      body: isCompact
+          ? tr.shotListHelpViewsCompactBody(
+              tr.shotListBoardBoardSegmentLabel,
+              tr.shotListFloorPlanSegmentLabel,
+            )
+          : tr.shotListHelpViewsBody(
+              tr.shotListBoardBoardSegmentLabel,
+              tr.shotListFloorPlanSegmentLabel,
+            ),
+    ),
   ];
 }

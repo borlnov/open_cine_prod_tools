@@ -8,8 +8,10 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow_shape.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_sheet.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol_shape.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_floor_plan_geometry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_tray_sequence_camera.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_floor_plan_canvas_painter.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_floor_plan_metric_line.dart';
 
@@ -57,6 +59,81 @@ OcptFloorPlanSheet ocptFloorPlanVisibleSheetOf({
     ],
     arrows: full.arrows,
   );
+}
+
+/// Get the number of elements each layer of [floorPlanSet] draws under [focusShotId]'s focus,
+/// with the ghosts of [previousShotId] and [nextShotId] when given. No visibility filter applies,
+/// so hiding a layer never zeroes its own count.
+Map<OcptFloorPlanLayer, int> ocptFloorPlanLayerCountsOf({
+  required OcptFloorPlanSet floorPlanSet,
+  required String focusSceneId,
+  required String? focusShotId,
+  required Map<String, int> shotRankByShotId,
+  required String? previousShotId,
+  required String? nextShotId,
+}) {
+  final sheet = OcptFloorPlanSheet.of(
+    floorPlanSet: floorPlanSet,
+    focusSceneId: focusSceneId,
+    focusShotId: focusShotId,
+    shotRankByShotId: shotRankByShotId,
+    previousShotId: previousShotId,
+    nextShotId: nextShotId,
+  );
+
+  final counts = <OcptFloorPlanLayer, int>{};
+  for (final symbol in sheet.symbols) {
+    // The faint ghost of an overridden original is the same element as its override, drawn again
+    // at its old place: counting it would count that element twice.
+    if (symbol.isOverriddenOriginalGhost) {
+      continue;
+    }
+    counts[symbol.layer] = (counts[symbol.layer] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/// Tell whether each of [shots] has a live camera symbol on [floorPlanSet], keyed by shot id: the
+/// focus strip's own filled or hollow dots. Empty while there is no set.
+Map<String, bool> ocptFloorPlanCameraPresenceOf({
+  required List<OcptShot> shots,
+  required OcptFloorPlanSet? floorPlanSet,
+}) {
+  if (floorPlanSet == null) {
+    return const {};
+  }
+  final shotIdsWithCamera = {
+    for (final symbol in floorPlanSet.symbols)
+      if (symbol.layer == OcptFloorPlanLayer.cameras && symbol.shotId != null) symbol.shotId!,
+  };
+  return {for (final shot in shots) shot.id: shotIdsWithCamera.contains(shot.id)};
+}
+
+/// Get every live camera symbol of [floorPlanSet] for the sequence [focusSceneId], numbered, for
+/// the expandable cameras row of the view options. Built from the very same
+/// `OcptFloorPlanSheet.of` the plan is drawn from, so the two labels can never disagree.
+List<OcptFloorPlanTraySequenceCamera> ocptFloorPlanSequenceCamerasOf({
+  required OcptFloorPlanSet? floorPlanSet,
+  required String? focusSceneId,
+  required Map<String, int> shotRankByShotId,
+}) {
+  if (floorPlanSet == null || focusSceneId == null) {
+    return const [];
+  }
+  final sheet = OcptFloorPlanSheet.of(
+    floorPlanSet: floorPlanSet,
+    focusSceneId: focusSceneId,
+    focusShotId: null,
+    shotRankByShotId: shotRankByShotId,
+  );
+  return [
+    for (final symbol in sheet.symbols)
+      if (symbol.layer == OcptFloorPlanLayer.cameras)
+        OcptFloorPlanTraySequenceCamera(
+          symbolId: symbol.symbolId,
+          label: symbol.cameraLabel ?? "?",
+        ),
+  ];
 }
 
 /// Get the metrics overlay's own lines, from [selected] to every other symbol [sheet] draws — empty

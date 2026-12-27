@@ -28,22 +28,13 @@ abstract final class OcptAssetTransferOps {
         if (ocptIsOwnedAssetPath(row.path))
           OcptOwnedAssetFiles(
             assetId: row.id,
+            kind: row.kind,
             imagePath: row.path,
-            thumbnailPath: ocptOnSetPhotoThumbnailPathOf(row.path),
+            thumbnailPath: ocptOwnedImageThumbnailPathOf(row.path),
             imageDigest: row.contentDigest!,
             thumbnailDigest: row.thumbnailDigest,
           ),
     ];
-  }
-
-  /// Load the files of the live asset [assetId], or null when it has none to move.
-  static Future<OcptOwnedAssetFiles?> loadOwnedFilesOf(
-    OcptProjectDatabase database,
-    String assetId,
-  ) async {
-    final all = await loadOwnedFiles(database);
-
-    return all.where((files) => files.assetId == assetId).firstOrNull;
   }
 
   /// Load every row of `asset_blob_transfers`, by digest.

@@ -9,13 +9,14 @@ import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photos_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_platform_on_set_photo_picker.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
@@ -57,7 +58,7 @@ class OcptOnSetPhotosBloc
   final OcptOnSetPhotoPicker _picker;
 
   /// What reduces a picture to the files of a photo.
-  final OcptOnSetPhotoEncoder _encoder;
+  final OcptOwnedImageEncoder _encoder;
 
   /// The push of a gesture to the other devices once it is written.
   final OcptOnSetGesturePush _gesturePush;
@@ -76,7 +77,7 @@ class OcptOnSetPhotosBloc
     OcptProjectsManager? projectsManager,
     OcptOnSetPhotosService? photosService,
     OcptOnSetPhotoPicker? picker,
-    OcptOnSetPhotoEncoder? encoder,
+    OcptOwnedImageEncoder? encoder,
     OcptSyncManager? syncManager,
     bool? isMobile,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
@@ -84,7 +85,7 @@ class OcptOnSetPhotosBloc
            photosService ??
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).onSetPhotosService,
        _picker = picker ?? OcptPlatformOnSetPhotoPicker(),
-       _encoder = encoder ?? const OcptOnSetPhotoEncoder(),
+       _encoder = encoder ?? const OcptOwnedImageEncoder(),
        _gesturePush = OcptOnSetGesturePush(syncManager: syncManager),
        _isMobile = isMobile ?? globalGetIt().get<PlatformManager>().isMobile,
        super(const OcptOnSetPhotosState.init());
@@ -192,7 +193,11 @@ class OcptOnSetPhotosBloc
     emitter(state.copyToProcessing());
     addToMode(const OcptOnSetPanelToggledEvent(panel: OcptOnSetPanel.photo));
 
-    final encoded = await _encoder.encode(bytes, alreadyReduced: pick.isAlreadyReduced);
+    final encoded = await _encoder.encode(
+      bytes,
+      alreadyReduced: pick.isAlreadyReduced,
+      spec: OcptOwnedImageSpec.onSetPhoto,
+    );
     if (isClosing || !state.isSheetOpen) {
       return;
     }

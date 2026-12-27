@@ -46,7 +46,7 @@ import 'package:pdf/widgets.dart' as pw;
 /// own shapes onto the page — and hands every metre through the very same conversion from there on,
 /// so the two can never disagree about what a given scale looks like.
 ///
-/// **The underlay prints as the real referenced image, read at render time, exactly like a
+/// **The underlay prints as the real image, read at render time, exactly like a
 /// storyboard panel's own frame** (`OcptStoryboardPdfService`, same `pw.MemoryImage`, JPEG/PNG
 /// technique) — it is the visual reference the whole schematic is aligned against on screen, so a
 /// floor plan printed without it would be missing the point of having one. It is drawn as a
@@ -141,7 +141,7 @@ class OcptFloorPlanPdfService extends AbsOcptService {
 
     final pages = <pw.Page>[];
     for (final floorPlanSet in floorPlanSnapshot.setsOfScene(sequence.sceneId)) {
-      final underlayImage = await _readImageOrNull(floorPlanSet.underlayPath);
+      final underlayImage = await _readImageOrNull(floorPlanSet.underlayFiles?.largePath);
       pages.addAll(
         _pagesOfSet(
           painter: painter,

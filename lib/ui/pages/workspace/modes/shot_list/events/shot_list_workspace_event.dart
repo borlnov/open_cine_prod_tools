@@ -34,18 +34,23 @@ class OcptShotListSequenceSelectedEvent extends OcptShotListWorkspaceEvent {
 /// Select the shot [shotId], dispatched by a table row and by a shot entry of the left dock.
 ///
 /// Selecting a shot also selects the sequence holding it (so clicking a shot in the left dock's
-/// tree switches the centre table too) and opens the right dock on its inspector tab, matching
-/// the mock-up's "clicking a row opens the inspector" behaviour.
+/// tree switches the centre table too) and, unless [isInspectorOpened] is false, opens the right
+/// dock on its inspector tab, matching the mock-up's "clicking a row opens the inspector"
+/// behaviour.
 class OcptShotListShotSelectedEvent extends OcptShotListWorkspaceEvent {
   /// The id of the shot to select.
   final String shotId;
 
+  /// Whether the right dock opens on the inspector. When false, the selection changes and the
+  /// dock stays as it is.
+  final bool isInspectorOpened;
+
   /// Class constructor
-  const OcptShotListShotSelectedEvent({required this.shotId});
+  const OcptShotListShotSelectedEvent({required this.shotId, this.isInspectorOpened = true});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, shotId];
+  List<Object?> get props => [...super.props, shotId, isInspectorOpened];
 }
 
 /// Toggle the visibility of the left (sequences) dock.

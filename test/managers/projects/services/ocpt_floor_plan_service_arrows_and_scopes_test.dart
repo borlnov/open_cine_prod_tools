@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -28,6 +30,7 @@ import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_override_level.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_set_element_shape.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_floor_plan_service_test_doubles.dart';
@@ -100,6 +103,17 @@ void main() {
   const screenplayId = "screenplay-1";
 
   late OcptProjectDatabase database;
+
+  late Directory projectDirectory;
+
+  late String projectFilePath;
+
+  setUp(() async {
+    projectDirectory = await Directory.systemTemp.createTemp("ocpt_owned_image_test_");
+    projectFilePath = p.join(projectDirectory.path, "movie.ocpt");
+  });
+
+  tearDown(() => projectDirectory.delete(recursive: true));
 
   setUp(() async {
     database = OcptProjectDatabase.memory();
@@ -470,7 +484,11 @@ void main() {
           )
           .maybeValueOrFail;
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
       return (sceneId, setId, snapshot.setsById[setId]!.symbols.single);
     }
@@ -514,7 +532,11 @@ void main() {
           .updateSymbol(database: database, symbolId: override.id, isHidden: const Value(false))
           .okOrFail;
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
       final existing = snapshot.setsById.values.single.symbols.firstWhere(
         (symbol) => symbol.id == override.id,
@@ -589,7 +611,11 @@ void main() {
           )
           .valueOrFail);
       final snapshot = await floorPlanService
-          .loadFloorPlans(database: database, screenplayId: screenplayId)
+          .loadFloorPlans(
+            database: database,
+            screenplayId: screenplayId,
+            projectFilePath: projectFilePath,
+          )
           .valueOrFail;
 
       final isWritten = await floorPlanService

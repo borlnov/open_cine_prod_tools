@@ -2,12 +2,15 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_canvas.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_floor_plan_set_tabs.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/ocpt_shot_inspector_panel.dart';
@@ -18,9 +21,39 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/widgets/
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_version_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_versions_panel.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_project_working_copy_card.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 import 'shot_list_mode_scenarios_test_doubles.dart';
+
+/// A messenger that also records the message of every notice it is asked to show: a notice raised
+/// twice in a row replaces the first before any frame, so the screen alone cannot tell.
+class _RecordingMessenger extends ScaffoldMessenger {
+  /// The messages of the notices raised so far.
+  final List<String> raised;
+
+  /// Class constructor
+  const _RecordingMessenger({required this.raised, required super.child});
+
+  /// Create the state recording the notices.
+  @override
+  ScaffoldMessengerState createState() => _RecordingMessengerState();
+}
+
+/// The state of a [_RecordingMessenger].
+class _RecordingMessengerState extends ScaffoldMessengerState {
+  /// Record the message of [snackBar], then show it.
+  @override
+  ScaffoldFeatureController<SnackBar, SnackBarClosedReason> showSnackBar(
+    SnackBar snackBar, {
+    AnimationStyle? snackBarAnimationStyle,
+  }) {
+    (widget as _RecordingMessenger).raised.add((snackBar.content as OcptNoticeContent).message);
+
+    return super.showSnackBar(snackBar, snackBarAnimationStyle: snackBarAnimationStyle);
+  }
+}
 
 /// Run the tests of the shot list mode lifecycle scenarios.
 void main() {
@@ -180,7 +213,11 @@ void main() {
     // The working copy file holds it already, though the debounce never ran out.
     final fileDatabase = harness.projectsManager.currentProject!.fileDatabase;
     final stored = await harness.projectsManager.storyboardService
-        .loadStoryboard(database: fileDatabase, screenplayId: harness.screenplayId)
+        .loadStoryboard(
+          database: fileDatabase,
+          screenplayId: harness.screenplayId,
+          projectFilePath: harness.projectsManager.currentProject!.path,
+        )
         .valueOrFail;
     expect(stored.panelsByShotId[shotIds.single]!.single.comment, "Late note");
 
@@ -253,6 +290,44 @@ void main() {
     expect(floorPlans.setsById[setId]!.symbols, isEmpty);
   });
 
+  testWidgets("an unreadable picture raises one notice each time, on the board and the canvas "
+      "alike", (tester) async {
+    await harness.seedShots(1);
+    await harness.seedLinkedSet("KITCHEN");
+    harness.fileSelectorManager.pickedBytes = Uint8List.fromList([1, 2, 3]);
+    await harness.mount(tester);
+    final raised = <String>[];
+    await tester.pumpWidget(
+      harness.wrap(
+        _RecordingMessenger(
+          raised: raised,
+          child: const Scaffold(body: OcptShotListMode()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final tr = harness.trOf(tester);
+
+    /// Tap [control] and wait for the notice its import raises, then for any that would follow.
+    Future<void> import(Finder control) async {
+      final count = raised.length;
+      await tester.tap(control);
+      await testPumpUntil(tester, () => raised.length > count);
+      await tester.pumpAndSettle();
+    }
+
+    await harness.switchView(tester, tr.shotListBoardBoardSegmentLabel);
+    await import(find.byIcon(Icons.add_photo_alternate_outlined));
+    expect(raised, [tr.shotListImageUnreadable]);
+    await import(find.byIcon(Icons.add_photo_alternate_outlined));
+    expect(raised, [tr.shotListImageUnreadable, tr.shotListImageUnreadable]);
+
+    raised.clear();
+    await harness.switchView(tester, tr.shotListFloorPlanSegmentLabel);
+    await import(find.text(tr.shotListFloorPlanImportUnderlayAction));
+    expect(raised, [tr.shotListImageUnreadable]);
+  });
+
   testWidgets("a failing write raises the error snackbar from the table, the board and the "
       "canvas alike", (tester) async {
     await harness.seedShots(1);
@@ -276,7 +351,7 @@ void main() {
     failures.failPanelCreation = true;
     await harness.switchView(tester, tr.shotListBoardBoardSegmentLabel);
     await tester.tap(find.byIcon(Icons.add_photo_alternate_outlined));
-    await tester.pumpAndSettle();
+    await testPumpUntil(tester, () => writeError.evaluate().isNotEmpty);
     expect(writeError, findsOneWidget);
     expect(find.byType(OcptStoryboardPanelFrame), findsNothing);
     await tester.pump(const Duration(seconds: 6));

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_storyboard_aspect_ratio.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_shot_sheet_state.dart';
@@ -42,7 +43,8 @@ class OcptOnSetShotSheetPanel extends StatelessWidget {
             shot: shot,
             title: tr.shotListInspectorHeaderTitle(ocptShotCodeLabelOf(tr, shot)),
             characters: ocptOnSetKnownCharacters(state.shotLists),
-            storyboardPath: state.storyboardThumbnailPathByShotId[shot.id],
+            storyboardPanel: state.storyboardPicturesOf(shot.id).firstOrNull,
+            storyboardAspectRatio: ocptAspectRatioOf(shot.recordingFormat),
             onFieldChanged: isReadOnly
                 ? null
                 : (field, value) => bloc.add(

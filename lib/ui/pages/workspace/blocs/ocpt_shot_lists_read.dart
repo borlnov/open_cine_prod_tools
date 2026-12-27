@@ -9,18 +9,20 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
 /// What a mode that reads the whole project's shots reads in one go: the project's live episodes,
-/// each one's own shot list in the same order, and the image path of every shot's first storyboard
-/// panel, keyed by shot id (a shot whose first panel has no image has no entry), and the image
-/// paths of all of a shot's panels in their order (a panel with no image has none).
+/// each one's own shot list in the same order, the file drawn for the image of every shot's first
+/// storyboard panel, keyed by shot id (a shot whose first panel has no image, or none of its files
+/// here, has no entry), and all of a shot's panels, with or without an image, in their order (a
+/// shot with none has no entry).
 typedef OcptShotListsRead = ({
   List<OcptEpisode> episodes,
   List<OcptShotListSnapshot> shotLists,
   Map<String, String> storyboardThumbnailPathByShotId,
-  Map<String, List<String>> storyboardPanelPathsByShotId,
+  Map<String, List<OcptStoryboardPanel>> storyboardPanelsByShotId,
 });
 
 /// Read every live episode's own whole shot list, in the same order — a mode reading across the
@@ -50,7 +52,7 @@ Future<OcptDatabaseResult<OcptShotListsRead>> ocptReadShotLists({
   final episodes = episodesRead.value!;
   final shotLists = <OcptShotListSnapshot>[];
   final thumbnailPathByShotId = <String, String>{};
-  final panelPathsByShotId = <String, List<String>>{};
+  final panelsByShotId = <String, List<OcptStoryboardPanel>>{};
   for (final episode in episodes) {
     final shotListRead = await shotListService.loadShotList(
       database: database,
@@ -66,23 +68,20 @@ Future<OcptDatabaseResult<OcptShotListsRead>> ocptReadShotLists({
     final storyboardRead = await storyboardService.loadStoryboard(
       database: database,
       screenplayId: episode.id,
+      projectFilePath: project.path,
     );
     if (storyboardRead.isError) {
       return OcptDatabaseResult(status: storyboardRead.status, extraInfo: storyboardRead.extraInfo);
     }
 
     for (final entry in storyboardRead.value!.panelsByShotId.entries) {
-      final imagePath = entry.value.firstOrNull?.imagePath;
+      final imagePath = entry.value.firstOrNull?.imageFiles?.smallPath;
       if (imagePath != null) {
         thumbnailPathByShotId[entry.key] = imagePath;
       }
 
-      final paths = [
-        for (final panel in entry.value)
-          if (panel.imagePath != null) panel.imagePath!,
-      ];
-      if (paths.isNotEmpty) {
-        panelPathsByShotId[entry.key] = paths;
+      if (entry.value.isNotEmpty) {
+        panelsByShotId[entry.key] = entry.value;
       }
     }
   }
@@ -93,7 +92,7 @@ Future<OcptDatabaseResult<OcptShotListsRead>> ocptReadShotLists({
       episodes: episodes,
       shotLists: shotLists,
       storyboardThumbnailPathByShotId: thumbnailPathByShotId,
-      storyboardPanelPathsByShotId: panelPathsByShotId,
+      storyboardPanelsByShotId: panelsByShotId,
     ),
   );
 }

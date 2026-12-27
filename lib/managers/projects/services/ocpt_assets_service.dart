@@ -17,10 +17,11 @@ import 'package:uuid/uuid.dart';
 ///
 /// {@macro open_cine_prod_tools.tombstones}
 ///
-/// **No byte of a referenced file is ever read, copied or written here**, by this service or by
-/// any of its callers: see `docs/adr/0013-binary-assets-referenced-by-path.md` and
-/// `OcptAssetsTable`'s own doc comment. The app stores the path and nothing else, and a path that
-/// resolves to nothing later is a normal state the UI reports rather than an error.
+/// **No byte of a file is ever read, copied or written here.** A caller that owns the file (a
+/// continuity photo, a storyboard image, a floor plan underlay) writes it itself before asking for
+/// the row, see `docs/adr/0013-binary-assets-referenced-by-path.md` and `OcptAssetsTable`'s own
+/// doc comment. A path that resolves to nothing later is a normal state the UI reports rather than
+/// an error.
 ///
 /// It exists because **four different owners reference files the same way** and only one of them
 /// used to: the row is the same row whether a person, a location or an element owns it, and the
@@ -56,6 +57,8 @@ class OcptAssetsService extends AbsOcptService {
   /// and carries the digests and the [byteLength] of the files the app wrote for it
   /// (`docs/adr/0039-owned-photos-next-to-the-project.md`). Its [path] is then relative to the
   /// project file, and its [id] is given, since the path holds it and so is known before the row.
+  /// A storyboard panel image and a floor plan underlay are owned files too, inserted the same way
+  /// with their [id], digests and [byteLength], their caller having written the files.
   ///
   /// **Unguarded on purpose**: every caller is a service method that has already refused the write
   /// on a previewed database and is running inside its own transaction, so a second guard here

@@ -127,6 +127,7 @@ class OcptShotListReader {
       _storyboardService.loadStoryboard(
         database: project.database,
         screenplayId: _screenplayIdOf(project),
+        projectFilePath: project.path,
       );
 
   /// Read the whole floor plans of the selected episode's screenplay — every live set of every
@@ -139,6 +140,7 @@ class OcptShotListReader {
       _floorPlanService.loadFloorPlans(
         database: project.database,
         screenplayId: _screenplayIdOf(project),
+        projectFilePath: project.path,
       );
 
   /// Read the project's whole Resources catalogue — every location and its own sets, each

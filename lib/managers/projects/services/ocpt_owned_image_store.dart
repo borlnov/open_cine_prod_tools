@@ -1,0 +1,101 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+
+/// Writes and reads the files of an owned image beside the project: the one place that puts a file
+/// the app owns on the disk. A path that names no owned file ([ocptIsOwnedAssetPath]) is neither
+/// read nor written, whoever asks.
+///
+/// An image is written **once and never modified or deleted** (`docs/adr/0039-owned-photos-next-to-
+/// the-project.md`): the name of the file holds a digest of its bytes, so a second write of the
+/// same image is the same file, and removing an image from the project only buries its row.
+class OcptOwnedImageStore {
+  /// Class constructor
+  const OcptOwnedImageStore();
+
+  /// Write [image]'s file at [imagePath] and its thumbnail beside it, both relative to the project
+  /// file [projectFilePath], and create the folder they sit in. A file that is already there is
+  /// left alone.
+  ///
+  /// Each file is written under a temporary name and renamed, so a crash never leaves half of a
+  /// file under the final name. Raise a [FileSystemException] when [imagePath] names no owned file.
+  Future<void> write({
+    required String projectFilePath,
+    required String imagePath,
+    required OcptEncodedImage image,
+  }) async {
+    if (!ocptIsOwnedAssetPath(imagePath)) {
+      throw const FileSystemException('Not the path of an owned file');
+    }
+
+    await _writeOnce(ocptAssetLocalPathOf(projectFilePath, imagePath), image.imageBytes);
+    await _writeOnce(
+      ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(imagePath)),
+      image.thumbnailBytes,
+    );
+  }
+
+  /// Write the [bytes] a relay sent as the file at [relativePath] of the project file
+  /// [projectFilePath], **only when they hash to [digest]**, and answer whether they were kept.
+  ///
+  /// A file already there is left alone and counts as kept. A download that does not match its
+  /// digest, or whose [relativePath] names no owned file, is dropped, so that a file under a name
+  /// is always the file that name stands for. The write is the same as an added image's: a
+  /// temporary name, then a rename.
+  Future<bool> writeDownloaded({
+    required String projectFilePath,
+    required String relativePath,
+    required Uint8List bytes,
+    required String digest,
+  }) async {
+    if (!ocptIsOwnedAssetPath(relativePath) || await ocptFileDigestOf(bytes) != digest) {
+      return false;
+    }
+
+    await _writeOnce(ocptAssetLocalPathOf(projectFilePath, relativePath), bytes);
+
+    return true;
+  }
+
+  /// Tell whether the owned file at [relativePath] of the project file [projectFilePath] is on
+  /// this device.
+  bool holds({required String projectFilePath, required String relativePath}) =>
+      ocptIsOwnedAssetPath(relativePath) &&
+      File(ocptAssetLocalPathOf(projectFilePath, relativePath)).existsSync();
+
+  /// Read the owned file at [relativePath] of the project file [projectFilePath], or answer null
+  /// when it is not on this device or [relativePath] names no owned file.
+  Future<Uint8List?> read({required String projectFilePath, required String relativePath}) async =>
+      holds(projectFilePath: projectFilePath, relativePath: relativePath)
+      ? File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes()
+      : null;
+
+  /// Write [bytes] at [target] unless a file is already there.
+  Future<void> _writeOnce(String target, List<int> bytes) async {
+    final file = File(target);
+    if (file.existsSync()) {
+      return;
+    }
+
+    await file.parent.create(recursive: true);
+    final partial = File('$target.part');
+    var isWritten = false;
+    try {
+      await partial.writeAsBytes(bytes, flush: true);
+      await partial.rename(target);
+      isWritten = true;
+    } finally {
+      // Nothing half written is left to take room.
+      if (!isWritten && partial.existsSync()) {
+        await partial.delete();
+      }
+    }
+  }
+}

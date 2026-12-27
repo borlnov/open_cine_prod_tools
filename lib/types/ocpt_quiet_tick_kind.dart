@@ -7,8 +7,9 @@ enum OcptQuietTickKind {
   /// The restore of a project version: its writes are told in the journal and never raise a card.
   restore,
 
-  /// A write the engine made for itself while applying a changeset (what is derived from a text,
-  /// a conflict row, a scrub): it never raises anything.
+  /// A write the app made for itself: while applying a changeset (what is derived from a text, a
+  /// conflict row, a scrub), or when it copies a picture a row only referenced into a file of its
+  /// own. It never raises anything.
   engine,
 
   /// The writes of an ordinary save of a screenplay's text: the scenes, the cast, the coverage and

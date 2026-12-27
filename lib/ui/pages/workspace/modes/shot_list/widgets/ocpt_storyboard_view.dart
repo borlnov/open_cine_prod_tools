@@ -50,6 +50,8 @@ class OcptStoryboardView extends StatelessWidget {
       panelSize: board.boardPanelSize,
       selectedShotId: mode.selectedShotId,
       selectedPanelId: board.selectedPanelId,
+      importingShotIds: board.importingShotIds,
+      replacingPanelIds: board.replacingPanelIds,
       isReadOnly: isReadOnly,
       onShotSelected: (shotId) => modeBloc.add(OcptShotListShotSelectedEvent(shotId: shotId)),
       onPanelSelected: (panelId) =>

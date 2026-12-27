@@ -15,8 +15,10 @@ import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_pending_edit_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
@@ -119,12 +121,16 @@ void main() {
     FileSelectorManager? fileSelectorManager,
     OcptStoryboardService? storyboardService,
     Duration fieldEditDebounce = const Duration(milliseconds: 30),
+    OcptOwnedImageEncoder? encoder,
+    OcptSyncManager? syncManager,
   }) => OcptShotListStoryboardBloc(
     modeBloc: modeBloc,
     projectsManager: projectsManager,
     storyboardService: storyboardService,
     fileSelectorManager: fileSelectorManager ?? StubFileSelectorManager(pickedPath: null),
     fieldEditDebounce: fieldEditDebounce,
+    encoder: encoder,
+    syncManager: syncManager,
   );
 
   /// Waits for the first state of [bloc] matching [predicate] (the current one included).
@@ -214,7 +220,8 @@ void main() {
     );
 
     final panel = mode.state.panelsOfShot(shotId).single;
-    expect(panel.imagePath, "/frames/shot.png");
+    expect(panel.imagePath, contains("assets/${panel.imageAssetId}/"));
+    expect(File(panel.imagePath!).existsSync(), isTrue);
     expect(panel.comment, isEmpty);
     expect(board.state.selectedPanelId, panel.id);
 
@@ -241,12 +248,12 @@ void main() {
     final mounted = await mountWithAPanel();
     final mode = mounted.mode;
 
+    final assetId = mode.state.panelsOfShot(mounted.shotId).single.imageAssetId;
+
     mounted.board.add(
       OcptShotListPanelReplaceRequestedEvent(panelId: mounted.panelId, fileTypeLabel: "Images"),
     );
-    // The stub always answers the very same path, so wait past the moment `addPanel`'s own
-    // event lands and assert the panel count never grows: only its image is re-pointed.
-    await Future<void>.delayed(const Duration(milliseconds: 50));
+    await waitUntil(() => mode.state.panelsOfShot(mounted.shotId).first.imageAssetId != assetId);
 
     expect(mode.state.panelsOfShot(mounted.shotId).single.id, mounted.panelId);
     expect(mode.state.panelsOfShot(mounted.shotId), hasLength(1));
@@ -390,6 +397,7 @@ void main() {
     final shotId = mounted.shotId;
 
     mode.add(const OcptShotListCentreViewSelectedEvent(view: OcptShotListCentreView.board));
+    final imagePath = mode.state.panelsOfShot(shotId).single.imagePath;
 
     mode.add(const OcptProjectVersionCreationRequestedEvent(name: "With a panel", note: ""));
     final withVersion = await waitForState(mode, (state) => state.projectVersions.isNotEmpty);
@@ -402,7 +410,8 @@ void main() {
     expect(previewing.centreView, OcptShotListCentreView.board);
     final previewedPanels = previewing.panelsOfShot(shotId);
     expect(previewedPanels, hasLength(1));
-    expect(previewedPanels.single.imagePath, "/frames/a.png");
+    expect(previewedPanels.single.imagePath, imagePath);
+    expect(previewedPanels.single.imageFiles!.isImageOnDevice, isTrue);
 
     mode.add(const OcptProjectVersionPreviewExitRequestedEvent());
     final backToWorkingCopy = await waitForState(mode, (state) => state.previewedVersionId == null);

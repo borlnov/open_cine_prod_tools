@@ -128,8 +128,13 @@ class _HoldingFloorPlanService extends OcptFloorPlanService {
   Future<OcptDatabaseResult<OcptFloorPlanSnapshot>> loadFloorPlans({
     required OcptProjectDatabase database,
     required String screenplayId,
+    required String projectFilePath,
   }) async {
-    final snapshot = await super.loadFloorPlans(database: database, screenplayId: screenplayId);
+    final snapshot = await super.loadFloorPlans(
+      database: database,
+      screenplayId: screenplayId,
+      projectFilePath: projectFilePath,
+    );
     if (holdsNextRead) {
       holdsNextRead = false;
       holdCount++;

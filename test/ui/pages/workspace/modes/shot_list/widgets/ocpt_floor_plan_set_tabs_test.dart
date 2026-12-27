@@ -34,7 +34,7 @@ OcptFloorPlanSet _set({required String id, required String name}) => OcptFloorPl
   id: id,
   name: name,
   underlayAssetId: null,
-  underlayPath: null,
+  underlayFiles: null,
   underlayXM: null,
   underlayYM: null,
   underlayWidthM: null,
