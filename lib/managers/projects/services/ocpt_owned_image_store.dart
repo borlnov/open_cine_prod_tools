@@ -67,7 +67,16 @@ class OcptOwnedImageStore {
 
     await file.parent.create(recursive: true);
     final partial = File('$target.part');
-    await partial.writeAsBytes(bytes, flush: true);
-    await partial.rename(target);
+    var isWritten = false;
+    try {
+      await partial.writeAsBytes(bytes, flush: true);
+      await partial.rename(target);
+      isWritten = true;
+    } finally {
+      // Nothing half written is left to take room.
+      if (!isWritten && partial.existsSync()) {
+        await partial.delete();
+      }
+    }
   }
 }
