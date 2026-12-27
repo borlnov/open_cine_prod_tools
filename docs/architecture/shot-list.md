@@ -315,10 +315,16 @@ of the two views, which only dispatches selections and view preferences: what wr
   sync without waiting for it. The picked file is only ever read, so editing it afterwards changes
   nothing in the project. A row written before the app kept its own copy still holds an absolute
   path and is read as it stands.
+- **An import lands without taking over.** A new panel and its image are one write
+  (`addPanelWithImage`), so a failure leaves no empty panel, and a shot or a set deleted while the
+  picture was reduced gets nothing. The new panel is selected only when the mode's selection and the
+  board's panel, tool and mark are still what they were when the reduction started. An import whose
+  mode was left in the meantime announces its rows as a local change, so that the mode open by then
+  reads them.
 - **A read says what is on this device.** `loadStoryboard` and `loadFloorPlans` take the project
   file's path and give each panel and set an `OcptAssetImageFiles` (the resolved paths, and which
   of them exist at that moment), so a reload after a file arrived is a different snapshot. A small
-  frame (board, strip, inspector, set thumbnail, shot sheet, schedule row) draws `smallPath`, the
+  frame (board, strip, inspector, shot sheet, schedule row) draws `smallPath`, the
   thumbnail first; the full screen viewer, the underlay and the PDFs draw `largePath`, the image
   first. A missing file stays a normal state.
   **The board** (`OcptStoryboardBoard`) lists the selected sequence's shots as rows: an
