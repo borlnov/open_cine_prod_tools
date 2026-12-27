@@ -66,6 +66,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// - `HEAD /projects/<projectId>/blobs/<blobId>` — `200` with no body when the project holds the
 ///   blob, `404` with no body and an `X-Ocpt-Error: unknownBlob` header when it does not, which is
 ///   what tells a relay that does not hold the blob from an older one that has no such route.
+/// - `DELETE /projects/<projectId>/blobs/<blobId>` — deletes the blob, gives its room back to the
+///   quota and records the deletion ([OcptRelayStore.deleteBlob]). Answers `204` whether the
+///   project held the blob or not, and `400` [OcptSyncErrorCode.malformed] for a malformed id. It
+///   notifies nobody, and the same blob may be put again.
 /// - `GET /projects/<projectId>/blobs` — answers `200` with the JSON list of the blob ids the
 ///   project holds, as plain strings in ascending order, for reconciliation.
 ///
@@ -173,6 +177,7 @@ class OcptRelayServer {
       ..put('/projects/<projectId>/blobs/<blobId>', _putBlob)
       ..head('/projects/<projectId>/blobs/<blobId>', _headBlob)
       ..get('/projects/<projectId>/blobs/<blobId>', _getBlob)
+      ..delete('/projects/<projectId>/blobs/<blobId>', _deleteBlob)
       ..get('/projects/<projectId>/blobs', _getBlobs);
 
     return router.call;
@@ -418,6 +423,26 @@ class OcptRelayServer {
     }
 
     return shelf.Response(404, headers: {_errorHeader: OcptSyncErrorCode.unknownBlob.name});
+  }
+
+  /// Handle `DELETE /projects/<projectId>/blobs/<blobId>`: authenticate and delete the blob,
+  /// answering `204` whether the project held it or not.
+  Future<shelf.Response> _deleteBlob(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final blobId = request.params['blobId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+    if (!OcptBlobId.isValid(blobId)) {
+      return _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob id');
+    }
+
+    if (store.deleteBlob(projectId, blobId)) {
+      onEvent?.call('blob deleted: project=$projectId');
+    }
+
+    return shelf.Response(204);
   }
 
   /// Handle `GET /projects/<projectId>/blobs`: authenticate and answer with the ids of the blobs

@@ -73,9 +73,14 @@ token as every other route:
 | `GET /projects/<id>/blobs/<blobId>` | the raw bytes, or `404` |
 | `HEAD /projects/<id>/blobs/<blobId>` | `200` or `404`, no body |
 | `GET /projects/<id>/blobs` | the JSON array of the blob ids the project holds |
+| `DELETE /projects/<id>/blobs/<blobId>` | `204`, held or not; `400` bad id |
 
-A relay older than blobs answers `404` to all four; the app and the reconciliation below then carry
-on without photos. Nothing needs migrating: the table is created on the next start.
+A delete overwrites the bytes in the database file, gives the room back to the quota and records
+the deletion, so that reconciliation carries it to another relay. The same blob may be put again.
+
+A relay older than blobs answers `404` to all five; the app and the reconciliation below then carry
+on without photos. One older than the delete route answers `404` to it alone, and keeps what it was
+asked to delete. Nothing needs migrating: the tables are created on the next start.
 
 ## Running it
 

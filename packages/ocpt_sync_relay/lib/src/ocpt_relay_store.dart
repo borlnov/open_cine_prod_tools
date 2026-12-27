@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:sqlite3/sqlite3.dart';
+import 'package:uuid/uuid.dart';
 
 /// The default per-blob cap, in bytes: 20 MiB. The one place this default is stated — the server,
 /// the store and `buildRelayServerFromEnvironment` all read it from here.
@@ -49,7 +50,9 @@ enum OcptRelayBlobPutOutcome {
 /// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed
 /// by the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only
 /// that it is bytes under an id, capped per blob ([maxBlobBytes]) and per project
-/// ([blobQuotaBytes]).
+/// ([blobQuotaBytes]). A blob may be deleted ([deleteBlob]), which overwrites its bytes in the
+/// database file and records the deletion ([listBlobDeletions]) so that another relay can apply it
+/// too. The store never learns why.
 class OcptRelayStore {
   /// The path that opens a private in-memory database instead of a file.
   static const _inMemoryPath = ':memory:';
@@ -60,7 +63,8 @@ class OcptRelayStore {
   /// The most bytes of blobs one project may hold; [putBlob] refuses one that would exceed it.
   final int blobQuotaBytes;
 
-  /// The database holding the projects, their changesets, their snapshots and their blobs.
+  /// The database holding the projects, their changesets, their snapshots, their blobs and the
+  /// record of the blobs deleted.
   final Database _db;
 
   /// Open (creating if absent) the database at [path], and create the schema below if it is not
@@ -74,6 +78,9 @@ class OcptRelayStore {
     this.maxBlobBytes = defaultRelayMaxBlobBytes,
     this.blobQuotaBytes = defaultRelayBlobQuotaBytes,
   }) : _db = path == _inMemoryPath ? sqlite3.openInMemory() : sqlite3.open(path) {
+    // What is deleted is overwritten rather than left in the file's free pages: a deleted blob may
+    // be personal data somebody asked to have erased.
+    _db.execute('PRAGMA secure_delete = ON');
     _createSchemaIfAbsent();
   }
 
@@ -260,6 +267,55 @@ class OcptRelayStore {
     return [for (final row in rows) row['blobId'] as String];
   }
 
+  /// Delete [projectId]'s blob [blobId] and record the deletion under a new id, giving its room
+  /// back to the quota. Tell whether there was a blob to delete: nothing is recorded when the
+  /// project does not hold it.
+  ///
+  /// Nothing forbids putting the same blob again afterwards.
+  bool deleteBlob(String projectId, String blobId) {
+    if (!hasBlob(projectId, blobId)) {
+      return false;
+    }
+    _recordDeletion(projectId, OcptBlobDeletion(deletionId: const Uuid().v4(), blobId: blobId));
+
+    return true;
+  }
+
+  /// Get every deletion [projectId] has recorded, oldest first.
+  List<OcptBlobDeletion> listBlobDeletions(String projectId) {
+    final rows = _db.select(
+      'SELECT deletionId, blobId FROM blob_deletions WHERE projectId = ? ORDER BY rowid',
+      [projectId],
+    );
+
+    return [
+      for (final row in rows)
+        OcptBlobDeletion(
+          deletionId: row['deletionId'] as String,
+          blobId: row['blobId'] as String,
+        ),
+    ];
+  }
+
+  /// Delete the blob [deletion] names, held or not, and record [deletion], in one transaction.
+  void _recordDeletion(String projectId, OcptBlobDeletion deletion) {
+    _db.execute('BEGIN');
+    try {
+      _db.execute('DELETE FROM blobs WHERE projectId = ? AND blobId = ?', [
+        projectId,
+        deletion.blobId,
+      ]);
+      _db.execute(
+        'INSERT INTO blob_deletions (projectId, deletionId, blobId, deletedAt) VALUES (?, ?, ?, ?)',
+        [projectId, deletion.deletionId, deletion.blobId, DateTime.now().toUtc().toIso8601String()],
+      );
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+  }
+
   /// Get the total size, in bytes, of the blobs [projectId] holds.
   int blobBytesUsed(String projectId) {
     final rows = _db.select(
@@ -390,6 +446,17 @@ class OcptRelayStore {
         blobId TEXT NOT NULL,
         bytes BLOB NOT NULL,
         PRIMARY KEY (projectId, blobId)
+      );
+    ''');
+    // What was deleted, so that a relay reconciling with this one deletes it too. Created like the
+    // other tables, so an older database gains it on the next start.
+    _db.execute('''
+      CREATE TABLE IF NOT EXISTS blob_deletions (
+        projectId  TEXT NOT NULL,
+        deletionId TEXT NOT NULL,
+        blobId     TEXT NOT NULL,
+        deletedAt  TEXT NOT NULL,
+        PRIMARY KEY (projectId, deletionId)
       );
     ''');
     // Relay-local bookkeeping only, never synchronised and never read by any route a replica

@@ -831,9 +831,9 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 ## The relay server
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
-holds four tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
-an assigned per-project sequence, its snapshots, its blobs. `OcptRelayServer` is a `shelf` handler
-over it with nine routes — five for the log and the live socket, four for blobs (below):
+holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
+an assigned per-project sequence, its snapshots, its blobs, and the record of the blobs deleted. `OcptRelayServer` is a `shelf` handler
+over it with ten routes — five for the log and the live socket, five for blobs (below):
 `POST/GET …/changesets` (append returns the assigned sequence; read is since a required
 `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the `…/events` WebSocket,
 which is bidirectional: it pings a project's subscribers whenever a replica appends, and rebroadcasts
@@ -863,6 +863,13 @@ project authorisation as the rest, in the same error-body format:
   from "this relay has no such route".
 - `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
   reconciliation.
+- `DELETE …/blobs/<blobId>` — `204`, whether the blob was held or not; `400 malformed` for a
+  malformed id. When it was held, its bytes are deleted (and overwritten in the database file,
+  `PRAGMA secure_delete`), its room is given back to the quota and a row
+  `blob_deletions(projectId, deletionId, blobId, deletedAt)` is written, `deletionId` being a UUID
+  the relay mints (`OcptBlobDeletion`). Deleting a blob not held records nothing. No ping is sent,
+  and a later `PUT` of the same blob is accepted, so that a file may legitimately be put back. The
+  relay is never told why a blob is deleted, and deletes it whatever still refers to it.
 
 **Limits**: 20 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
 `blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are

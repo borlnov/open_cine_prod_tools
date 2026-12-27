@@ -77,6 +77,47 @@ void main() {
 
     tearDown(() => store.close());
 
+    test('a delete removes the blob, records it and answers 204', () async {
+      final bytes = [1, 2, 3, 4];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+
+      final deleted = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id');
+      final again = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id');
+
+      expect(deleted.statusCode, 204);
+      expect(again.statusCode, 204);
+      expect(store.hasBlob('project-1', id), isFalse);
+      expect(store.listBlobDeletions('project-1'), hasLength(1));
+      expect((await _put(handler, id, bytes)).statusCode, 204);
+      expect(store.hasBlob('project-1', id), isTrue);
+    });
+
+    test('a delete under a malformed id is 400 malformed', () async {
+      final response = await _send(handler, 'DELETE', '/projects/project-1/blobs/not-a-digest');
+
+      expect(response.statusCode, 400);
+      expect(await _errorCodeOf(response), OcptSyncErrorCode.malformed);
+    });
+
+    test('a delete needs the token of the project', () async {
+      final bytes = [1, 2];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+
+      final none = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id', token: null);
+      final other = await _send(
+        handler,
+        'DELETE',
+        '/projects/project-1/blobs/$id',
+        token: 'token-2',
+      );
+
+      expect(none.statusCode, 401);
+      expect(other.statusCode, 401);
+      expect(store.hasBlob('project-1', id), isTrue);
+    });
+
     test('a put is stored, answers 204 and is read back raw', () async {
       final bytes = [1, 2, 3, 4];
       final id = _idOf(bytes);
