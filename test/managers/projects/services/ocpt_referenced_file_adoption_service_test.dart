@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:act_foundation/act_foundation.dart';
@@ -11,15 +12,17 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_image_adoption_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_document_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_quiet_tick_kind.dart';
 import 'package:path/path.dart' as p;
 
+import '../../../file_access_test_doubles.dart';
 import '../../../on_set_photo_test_doubles.dart';
 import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
 import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
@@ -54,7 +57,7 @@ class _CountingEncoder extends FakeOwnedImageEncoder {
   }
 }
 
-/// Run the tests of [OcptReferencedImageAdoptionService].
+/// Run the tests of [OcptReferencedFileAdoptionService].
 void main() {
   setUpAll(() => OcptGlobalManager.instance);
 
@@ -75,10 +78,10 @@ void main() {
     await tempDir.delete(recursive: true);
   });
 
-  OcptReferencedImageAdoptionService buildService([
+  OcptReferencedFileAdoptionService buildService([
     OcptOwnedImageEncoder? other,
     FakeLogger? logger,
-  ]) => OcptReferencedImageAdoptionService(
+  ]) => OcptReferencedFileAdoptionService(
     logger: logger ?? const SilentLogger(),
     deviceId: () async => _deviceId,
     encoder: other ?? encoder,
@@ -118,7 +121,7 @@ void main() {
   )..where((table) => table.id.equals(id))).getSingle();
 
   Future<List<String>> adopt(
-    OcptReferencedImageAdoptionService service, {
+    OcptReferencedFileAdoptionService service, {
     bool Function()? isStillOpen,
     void Function(String)? onAdopted,
   }) async {
@@ -223,20 +226,147 @@ void main() {
     expect(encoder.asked, hasLength(1));
   });
 
-  test('the pictures of the Resources are never touched', () async {
-    final photo = original('face.jpg');
-    for (final kind in OcptAssetKind.values) {
-      if (kind != OcptAssetKind.storyboardPanelImage && kind != OcptAssetKind.floorPlanUnderlay) {
-        await insertAsset('asset-${kind.name}', photo, kind: kind);
-      }
+  /// Write a document the user owns, and answer its absolute path.
+  String originalDocument(String name, {List<int>? bytes}) {
+    final file = File(p.join(tempDir.path, 'originals', name));
+    file.parent.createSync(recursive: true);
+    file.writeAsBytesSync(bytes ?? utf8.encode('document $name'));
+
+    return file.path;
+  }
+
+  test('the photos of the resources are reduced with a thumbnail', () async {
+    const kinds = [
+      OcptAssetKind.personPhoto,
+      OcptAssetKind.locationPhoto,
+      OcptAssetKind.elementPhoto,
+    ];
+    final photo = original('face.jpg', width: 3000);
+    for (final kind in kinds) {
+      await insertAsset('asset-${kind.name}', photo, kind: kind);
     }
 
-    expect(await adopt(buildService()), isEmpty);
-    for (final row in await replica.database.select(replica.database.ocptAssetsTable).get()) {
-      expect(row.path, photo);
-      expect(row.contentDigest, isNull);
+    expect(await adopt(buildService()), hasLength(kinds.length));
+    expect(encoder.asked, List.filled(kinds.length, OcptOwnedImageSpec.resourcePhoto));
+    for (final kind in kinds) {
+      final row = await asset('asset-${kind.name}');
+      expect(ocptIsOwnedAssetPath(row.path), isTrue, reason: kind.name);
+      expect(row.label, 'face.jpg');
+      expect(row.thumbnailDigest, isNotNull);
+      expect(ownedFile(row.path).existsSync(), isTrue);
+      expect(ownedFile(ocptOwnedImageThumbnailPathOf(row.path)).existsSync(), isTrue);
     }
+    expect(File(photo).existsSync(), isTrue);
+  });
+
+  test('documents and receipts are copied as they are, without a thumbnail', () async {
+    final permit = originalDocument('permit.PDF');
+    final receipt = originalDocument('receipt.jpg');
+    await insertAsset('a-document', permit, kind: OcptAssetKind.document, label: 'Permit');
+    await insertAsset('b-receipt', receipt, kind: OcptAssetKind.receipt);
+
+    expect(await adopt(buildService()), ['a-document', 'b-receipt']);
+
+    final document = await asset('a-document');
+    expect(document.path, startsWith('assets/a-document/'));
+    expect(document.path, endsWith('.pdf'));
+    expect(document.label, 'Permit');
+    expect(document.thumbnailDigest, isNull);
+    expect(document.byteLength, File(permit).lengthSync());
+    expect(ownedFile(document.path).readAsBytesSync(), File(permit).readAsBytesSync());
+    expect((await asset('b-receipt')).label, 'receipt.jpg');
+    expect(encoder.asked, isEmpty);
+  });
+
+  test('a document too big, of another type or unreadable stays an address', () async {
+    final logger = FakeLogger();
+    final big = originalDocument('big.pdf', bytes: Uint8List(ocptOwnedDocumentMaxBytes + 1));
+    await insertAsset('a-big', big, kind: OcptAssetKind.document);
+    await insertAsset('b-type', originalDocument('run.exe'), kind: OcptAssetKind.receipt);
+    final folder = Directory(p.join(tempDir.path, 'originals', 'folder.pdf'))
+      ..createSync(recursive: true);
+    await insertAsset('c-folder', folder.path, kind: OcptAssetKind.document);
+    await insertAsset('d-photo', originalDocument('face.exe'), kind: OcptAssetKind.personPhoto);
+    final before = await replica.database.select(replica.database.ocptAssetsTable).get();
+
+    expect(await adopt(buildService(null, logger)), isEmpty);
+
+    expect(await replica.database.select(replica.database.ocptAssetsTable).get(), before);
     expect(Directory(p.join(tempDir.path, 'assets')).existsSync(), isFalse);
+    for (final record in logger.recordsAtLevel(LogsLevel.warn)) {
+      expect(record.message.toString(), isNot(contains(tempDir.path)));
+    }
+  });
+
+  test('a file that was not there at one opening is copied at the next', () async {
+    final path = p.join(tempDir.path, 'originals', 'late.pdf');
+    await insertAsset('a-late', path, kind: OcptAssetKind.document);
+
+    expect(await adopt(buildService()), isEmpty);
+    originalDocument('late.pdf');
+
+    expect(await adopt(buildService()), ['a-late']);
+  });
+
+  test('an on-set photo is never touched', () async {
+    final photo = original('face.jpg');
+    await insertAsset('a-photo', photo, kind: OcptAssetKind.onSetPhoto);
+
+    expect(await adopt(buildService()), isEmpty);
+    expect((await asset('a-photo')).path, photo);
+  });
+
+  test('the files written for a row that changed meanwhile are taken back', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final other = original('two.jpg');
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final running = adopt(buildService());
+    await encoder.reached.future;
+    await replica.setColumns('assets', 'a-panel', {'path': other});
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect((await asset('a-panel')).path, other);
+    expect(Directory(p.join(tempDir.path, 'assets', 'a-panel')).existsSync(), isFalse);
+  });
+
+  test('a file already beside the project is not taken back with the others', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final folder = Directory(p.join(tempDir.path, 'assets', 'a-panel'))
+      ..createSync(recursive: true);
+    final kept = File(p.join(folder.path, 'kept.txt'))..writeAsStringSync('kept');
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final running = adopt(buildService());
+    await encoder.reached.future;
+    await replica.setColumns('assets', 'a-panel', {'is_deleted': 1});
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect(folder.listSync().map((entry) => entry.path), [kept.path]);
+  });
+
+  test('an address another device wrote is never asked of the disk', () async {
+    await replica.database
+        .into(replica.database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(projectId: 'p', relayBaseUrl: 'https://r.example/'),
+        );
+    projectFilePath = p.join(tempDir.path, 'project', 'movie.ocpt');
+    Directory(p.dirname(projectFilePath)).createSync();
+    await insertAsset('a-outside', original('outside.pdf'), kind: OcptAssetKind.document);
+    await insertAsset('b-server', r'\\serveur\partage\secret.pdf', kind: OcptAssetKind.document);
+    await replica.database.customStatement(
+      "UPDATE row_field_versions SET device_id = 'device-b' WHERE column_name = 'path'",
+    );
+
+    late List<String> adopted;
+    final asked = await recordFileAccess(() async => adopted = await adopt(buildService()));
+
+    expect(adopted, isEmpty);
+    expect(asked.where((path) => path.contains('outside.pdf')), isEmpty);
+    expect(asked.where((path) => path.contains('secret.pdf')), isEmpty);
   });
 
   test('a removed image, an absent original and an empty path leave the row as it is', () async {

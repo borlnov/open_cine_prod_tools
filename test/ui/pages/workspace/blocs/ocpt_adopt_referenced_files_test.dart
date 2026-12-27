@@ -9,7 +9,7 @@ import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dar
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_images.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_files.dart';
 
 /// A projects manager copying the pictures a test names, one event loop turn apart.
 class _AdoptingProjectsManager extends Fake implements OcptProjectsManager {
@@ -24,7 +24,7 @@ class _AdoptingProjectsManager extends Fake implements OcptProjectsManager {
 
   /// Tell each of [ids] to [onAdopted].
   @override
-  Future<OcptDatabaseResult<List<String>>> adoptReferencedImages({
+  Future<OcptDatabaseResult<List<String>>> adoptReferencedFiles({
     void Function(String assetId)? onAdopted,
   }) async {
     for (final id in ids) {
@@ -60,7 +60,7 @@ class _RecordingSyncManager extends Fake implements OcptSyncManager {
   void announceLocalChanges(OcptAppliedChanges changes) => this.changes.add(changes);
 }
 
-/// Run the tests of [ocptAdoptReferencedImages].
+/// Run the tests of [ocptAdoptReferencedFiles].
 void main() {
   const assetsChanged = OcptAppliedChanges(tableNames: {'assets'}, screenplayIds: {});
 
@@ -68,7 +68,7 @@ void main() {
     final syncManager = _RecordingSyncManager();
     final during = <int>[];
 
-    final run = await ocptAdoptReferencedImages(
+    final run = await ocptAdoptReferencedFiles(
       projectsManager: _AdoptingProjectsManager([
         'a',
         'b',
@@ -89,7 +89,7 @@ void main() {
   test('a long run is read again along the way', () async {
     final syncManager = _RecordingSyncManager();
 
-    final run = await ocptAdoptReferencedImages(
+    final run = await ocptAdoptReferencedFiles(
       projectsManager: _AdoptingProjectsManager(['a', 'b']),
       syncManager: syncManager,
       reloadInterval: Duration.zero,
@@ -107,7 +107,7 @@ void main() {
   test('the files of one group are sent before those of the next', () async {
     final syncManager = _RecordingSyncManager()..gate = Completer<void>();
 
-    final run = ocptAdoptReferencedImages(
+    final run = ocptAdoptReferencedFiles(
       projectsManager: _AdoptingProjectsManager(['a', 'b']),
       syncManager: syncManager,
       reloadInterval: Duration.zero,
@@ -129,7 +129,7 @@ void main() {
   test('a run that copies nothing says nothing', () async {
     final syncManager = _RecordingSyncManager();
 
-    final run = await ocptAdoptReferencedImages(
+    final run = await ocptAdoptReferencedFiles(
       projectsManager: _AdoptingProjectsManager(const []),
       syncManager: syncManager,
     );

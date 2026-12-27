@@ -81,6 +81,18 @@ class OcptOwnedImageStore {
     return true;
   }
 
+  /// Delete the owned files at [relativePaths] of the project file [projectFilePath], which the
+  /// caller has just written and no row ends up naming, and the folder of their asset when that
+  /// leaves it empty. A file that cannot be deleted stays: nothing refers to it.
+  Future<void> takeBack({
+    required String projectFilePath,
+    required List<String> relativePaths,
+  }) async {
+    for (final relativePath in relativePaths.where(ocptIsOwnedAssetPath)) {
+      await _deleteWithEmptyFolder(File(ocptAssetLocalPathOf(projectFilePath, relativePath)));
+    }
+  }
+
   /// Tell whether the owned file at [relativePath] of the project file [projectFilePath] is on
   /// this device.
   bool holds({required String projectFilePath, required String relativePath}) =>
@@ -113,6 +125,21 @@ class OcptOwnedImageStore {
       if (!isWritten && partial.existsSync()) {
         await partial.delete();
       }
+    }
+  }
+
+  /// Delete [file] when it is there, then its folder when that is left empty, leaving either where
+  /// the disk refuses.
+  Future<void> _deleteWithEmptyFolder(File file) async {
+    try {
+      if (file.existsSync()) {
+        await file.delete();
+      }
+      if (file.parent.existsSync() && file.parent.listSync().isEmpty) {
+        await file.parent.delete();
+      }
+    } on FileSystemException {
+      // Nothing refers to what stays.
     }
   }
 }

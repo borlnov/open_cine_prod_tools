@@ -10,28 +10,28 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
 /// How long the open modes go at least between two reads during a run of copies.
-const ocptAdoptedImagesReloadInterval = Duration(seconds: 5);
+const ocptAdoptedFilesReloadInterval = Duration(seconds: 5);
 
-/// What the open modes are told once rows of pictures were written.
-const _ocptAdoptedImagesChanges = OcptAppliedChanges(tableNames: {'assets'}, screenplayIds: {});
+/// What the open modes are told once rows of files were written.
+const _ocptAdoptedFilesChanges = OcptAppliedChanges(tableNames: {'assets'}, screenplayIds: {});
 
-/// Copy the pictures the open project still references into files the app owns (see
-/// [OcptProjectsManager.adoptReferencedImages]), send them to the other devices, and have the
+/// Copy the files the open project still references into files the app owns (see
+/// [OcptProjectsManager.adoptReferencedFiles]), send them to the other devices, and have the
 /// open modes read again: at the end of the run, and at most once per [reloadInterval] along it.
-/// The pictures copied since the previous time are sent then too, together, so that a run over many
-/// of them does not make the other devices read once per picture.
+/// The files copied since the previous time are sent then too, together, so that a run over many
+/// of them does not make the other devices read once per file.
 ///
 /// What a project's opening and the restore of a version both ask for, without waiting for it: a
-/// picture takes seconds to reduce. Answers what the run came to, once the copies are sent: a
+/// file may take seconds to copy. Answers what the run came to, once the copies are sent: a
 /// failure is logged by the service, and what was copied before it is still sent and shown.
 ///
 /// The sync manager is [syncManager], else the one the global manager registered, else none, which
 /// is the case of a test that registers no manager: the copies are then made and nothing is told.
 @useResult
-Future<OcptDatabaseResult<List<String>>> ocptAdoptReferencedImages({
+Future<OcptDatabaseResult<List<String>>> ocptAdoptReferencedFiles({
   required OcptProjectsManager projectsManager,
   OcptSyncManager? syncManager,
-  Duration reloadInterval = ocptAdoptedImagesReloadInterval,
+  Duration reloadInterval = ocptAdoptedFilesReloadInterval,
 }) async {
   var manager = syncManager;
   final managers = AbsGlobalManager.instance?.managers;
@@ -46,7 +46,7 @@ Future<OcptDatabaseResult<List<String>>> ocptAdoptReferencedImages({
   var sending = Future<void>.value();
 
   void tell() {
-    manager?.announceLocalChanges(_ocptAdoptedImagesChanges);
+    manager?.announceLocalChanges(_ocptAdoptedFilesChanges);
     final sender = manager;
     if (sender != null) {
       final group = List.of(unsent);
@@ -56,7 +56,7 @@ Future<OcptDatabaseResult<List<String>>> ocptAdoptReferencedImages({
     sinceReload.reset();
   }
 
-  final adopted = await projectsManager.adoptReferencedImages(
+  final adopted = await projectsManager.adoptReferencedFiles(
     onAdopted: (assetId) {
       unsent.add(assetId);
       if (sinceReload.elapsed >= reloadInterval) {

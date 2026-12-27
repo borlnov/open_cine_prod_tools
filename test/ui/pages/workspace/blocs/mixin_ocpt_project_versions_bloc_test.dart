@@ -114,7 +114,7 @@ class _CountingProjectsManager extends OcptProjectsManager {
 
 /// A projects manager counting the runs of copies of referenced pictures it is asked for.
 class _AdoptionCountingProjectsManager extends OcptProjectsManager {
-  /// How many times [adoptReferencedImages] was called.
+  /// How many times [adoptReferencedFiles] was called.
   int adoptionCount = 0;
 
   /// Class constructor
@@ -123,11 +123,11 @@ class _AdoptionCountingProjectsManager extends OcptProjectsManager {
 
   /// Count the run, then delegate to the real one.
   @override
-  Future<OcptDatabaseResult<List<String>>> adoptReferencedImages({
+  Future<OcptDatabaseResult<List<String>>> adoptReferencedFiles({
     void Function(String assetId)? onAdopted,
   }) {
     adoptionCount++;
-    return super.adoptReferencedImages(onAdopted: onAdopted);
+    return super.adoptReferencedFiles(onAdopted: onAdopted);
   }
 }
 

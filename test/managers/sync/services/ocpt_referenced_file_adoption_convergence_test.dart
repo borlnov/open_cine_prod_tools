@@ -10,7 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_image_adoption_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -135,7 +135,7 @@ void main() {
   }
 
   Future<List<String>> adopt(OcptSyncReplica replica) async {
-    final service = OcptReferencedImageAdoptionService(
+    final service = OcptReferencedFileAdoptionService(
       logger: const SilentLogger(),
       deviceId: () async => replica.deviceId,
       encoder: FakeOwnedImageEncoder(),

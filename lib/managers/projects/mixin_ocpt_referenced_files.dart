@@ -5,20 +5,20 @@
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_image_adoption_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
-/// The pictures the open project still references on this device, which the app copies for itself.
-mixin MixinOcptReferencedImages {
+/// The files the open project still references on this device, which the app copies for itself.
+mixin MixinOcptReferencedFiles {
   /// The service making the copies, one for the life of the manager so that runs go one at a time.
-  late final OcptReferencedImageAdoptionService referencedImageAdoptionService =
-      OcptReferencedImageAdoptionService(
-        logger: settingsLogger.createSubLogger(subCategory: 'referenced_images'),
+  late final OcptReferencedFileAdoptionService referencedFileAdoptionService =
+      OcptReferencedFileAdoptionService(
+        logger: settingsLogger.createSubLogger(subCategory: 'referenced_files'),
         deviceId: recentProjectsStore.loadOrCreateDeviceId,
       );
 
-  /// Get the project whose pictures are concerned, null when none is open.
+  /// Get the project whose files are concerned, null when none is open.
   OcptOpenProjectModel? get currentProject;
 
   /// Get the logger the failures of a copy are written to, through a sub-logger.
@@ -27,13 +27,13 @@ mixin MixinOcptReferencedImages {
   /// Get the preferences holding this device's id.
   OcptPropertiesManager get recentProjectsStore;
 
-  /// Copy the pictures the [currentProject] still references into files the app owns, and answer
+  /// Copy the files the [currentProject] still references into files the app owns, and answer
   /// the ids of the assets copied, each also told to [onAdopted] once its row is written.
   ///
   /// The project file is written, even while a version is previewed. The run stops once that
-  /// project is closed. See [OcptReferencedImageAdoptionService.adopt].
+  /// project is closed. See [OcptReferencedFileAdoptionService.adopt].
   @useResult
-  Future<OcptDatabaseResult<List<String>>> adoptReferencedImages({
+  Future<OcptDatabaseResult<List<String>>> adoptReferencedFiles({
     void Function(String assetId)? onAdopted,
   }) async {
     final project = currentProject;
@@ -43,7 +43,7 @@ mixin MixinOcptReferencedImages {
 
     final database = project.fileDatabase;
 
-    return referencedImageAdoptionService.adopt(
+    return referencedFileAdoptionService.adopt(
       database: database,
       projectFilePath: project.path,
       isStillOpen: () => identical(currentProject?.fileDatabase, database),

@@ -10,9 +10,9 @@ import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_images.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_files.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_image_adoption_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
@@ -72,7 +72,7 @@ class _GatedEncoder extends FakeOwnedImageEncoder {
 }
 
 /// The mixin over a project a test chooses.
-class _Manager with MixinOcptReferencedImages {
+class _Manager with MixinOcptReferencedFiles {
   /// What reduces the pictures.
   final OcptOwnedImageEncoder encoder;
 
@@ -81,11 +81,11 @@ class _Manager with MixinOcptReferencedImages {
   OcptOpenProjectModel? currentProject;
 
   /// The service, over [encoder].
-  final OcptReferencedImageAdoptionService _service;
+  final OcptReferencedFileAdoptionService _service;
 
   /// Get [_service], in place of the one the mixin builds.
   @override
-  OcptReferencedImageAdoptionService get referencedImageAdoptionService => _service;
+  OcptReferencedFileAdoptionService get referencedFileAdoptionService => _service;
 
   /// Get the unused logger.
   @override
@@ -97,14 +97,14 @@ class _Manager with MixinOcptReferencedImages {
 
   /// Class constructor
   _Manager(this.encoder)
-    : _service = OcptReferencedImageAdoptionService(
+    : _service = OcptReferencedFileAdoptionService(
         logger: const SilentLogger(),
         deviceId: () async => 'device-a',
         encoder: encoder,
       );
 }
 
-/// Run the tests of [MixinOcptReferencedImages].
+/// Run the tests of [MixinOcptReferencedFiles].
 void main() {
   late Directory tempDir;
   final databases = <OcptProjectDatabase>[];
@@ -155,7 +155,7 @@ void main() {
     final encoder = _GatedEncoder(gate: gate);
     final manager = _Manager(encoder)..currentProject = first;
 
-    final running = manager.adoptReferencedImages();
+    final running = manager.adoptReferencedFiles();
     await encoder.reached.future;
     manager.currentProject = second;
     gate.complete();
@@ -177,7 +177,7 @@ void main() {
     final encoder = _GatedEncoder(gate: gate);
     final manager = _Manager(encoder)..currentProject = _Project(open.path, open.fileDatabase);
 
-    final running = manager.adoptReferencedImages();
+    final running = manager.adoptReferencedFiles();
     await encoder.reached.future;
     manager.currentProject = open;
     gate.complete();

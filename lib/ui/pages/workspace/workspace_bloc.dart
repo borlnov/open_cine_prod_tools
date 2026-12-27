@@ -20,7 +20,7 @@ import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_images.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_files.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 
@@ -53,7 +53,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 /// react to.
 ///
 /// The same open also copies the pictures the project still references into files the app owns
-/// ([ocptAdoptReferencedImages]), without the workspace waiting for it.
+/// ([ocptAdoptReferencedFiles]), without the workspace waiting for it.
 ///
 /// It is likewise where a project that asked to be re-hosted on launch has its own relay brought
 /// back up: [_maybeAutoStartHosting] runs [OcptRelayHostManager.maybeAutoStartHosting] on the same
@@ -207,7 +207,7 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     // Not awaited: a picture takes seconds to reduce, and the workspace is already usable. Asked
     // for once the session had its chance to start, so that each copy goes to the other devices.
     unawaited(
-      ocptAdoptReferencedImages(projectsManager: _projectsManager, syncManager: _syncManager),
+      ocptAdoptReferencedFiles(projectsManager: _projectsManager, syncManager: _syncManager),
     );
   }
 

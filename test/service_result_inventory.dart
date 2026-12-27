@@ -48,12 +48,15 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptOwnedImageEncoder.encode':
       'Answers null for a picture that cannot be decoded or that fails in its isolate, which the '
       'photos bloc turns into a refusal notice; it reads and writes no row.',
-  'catch:OcptReferencedImageAdoptionService._copyOf':
-      'A file of one picture that cannot be read or written leaves that row alone and the others '
-      'are still copied: what the database raises is not caught.',
+  'catch:OcptReferencedFileAdoptionService._copyOf':
+      'A file that cannot be read or written leaves its row alone and the others are still '
+      'copied: an error of the programmer is not caught.',
   'catch:OcptReferencedFileAccess._resolve':
       'Answers null for a file or folder that cannot be resolved, which the access reads as a '
       'file not to follow; it reads and writes no row.',
+  'catch:OcptOwnedImageStore._deleteWithEmptyFolder':
+      'Takes back files a failed copy wrote: one that cannot be deleted stays, referred to by no '
+      'row; it reads and writes no row.',
   'catch:_decodeOrNull':
       'Answers null for bytes a decoder throws on, which the encoder turns into a refusal; it '
       'reads and writes no row.',
