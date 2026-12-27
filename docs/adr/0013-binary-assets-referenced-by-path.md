@@ -10,7 +10,8 @@ SPDX-License-Identifier: Apache-2.0
 
 Accepted. Amended by [0039](0039-owned-photos-next-to-the-project.md): an on-set photo is a file
 the app owns and writes beside the project; the referenced files this record is about are still
-never touched.
+never touched. Amended by [0045](0045-storyboard-images-and-underlays-are-owned.md): a storyboard
+image and a floor plan underlay are copied too, and are no longer references.
 
 ## Context
 
