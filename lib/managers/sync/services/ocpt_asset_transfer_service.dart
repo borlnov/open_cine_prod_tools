@@ -166,8 +166,9 @@ class OcptAssetTransferService extends AbsOcptService {
   /// Get the digests of the images being downloaded right now.
   Set<String> get downloadingImages => Set.unmodifiable(_downloadingImages);
 
-  /// Emit, shortly after it happened, that a file arrived, a blob was sent or a transfer failed:
-  /// whoever shows the state of the files reads it again. Carries nothing else.
+  /// Emit, shortly after it happened, that a blob was sent or could not be, and that the fetch of a
+  /// continuity photo moved: whoever shows the state of the files reads it again. Carries nothing
+  /// else. The fetch of a storyboard image or an underlay is told by [arrivals] alone.
   Stream<void> get changes => _changes.stream;
 
   /// Emit the kind of the asset each file downloaded here belongs to, one event per file. A send,
