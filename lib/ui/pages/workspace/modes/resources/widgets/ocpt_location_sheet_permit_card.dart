@@ -214,7 +214,7 @@ class _Document extends StatelessWidget {
               onPressed: isImporting ? null : onPermitDocumentPickRequested,
               child: Text(
                 permitDocument == null
-                    ? tr.resourcesReferenceDocumentAction
+                    ? tr.resourcesAddDocumentAction
                     : tr.resourcesReplaceDocumentAction,
               ),
             ),

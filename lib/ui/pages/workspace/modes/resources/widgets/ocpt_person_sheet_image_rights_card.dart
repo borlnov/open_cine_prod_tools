@@ -106,7 +106,7 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.attach_file, size: 14),
-                label: Text(tr.resourcesReferenceDocumentAction),
+                label: Text(tr.resourcesAddDocumentAction),
                 onPressed: onDocumentPickRequested,
               ),
             ),

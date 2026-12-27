@@ -7177,42 +7177,42 @@
   },
   "resourcesLocationPermitDocumentLabel": "Document",
   "@resourcesLocationPermitDocumentLabel": {
-    "description": "Label of the referenced filming permit document",
+    "description": "Label of the filming permit document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReferenceDocumentAction": "Reference a document…",
-  "@resourcesReferenceDocumentAction": {
-    "description": "Action opening the picker referencing a document by path",
+  "resourcesAddDocumentAction": "Add a document…",
+  "@resourcesAddDocumentAction": {
+    "description": "Action opening the picker adding a document to the project",
     "context": "Displayed in the resources mode's location sheet (permit) and person sheet (image rights card)",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReplaceDocumentAction": "Reference another document…",
+  "resourcesReplaceDocumentAction": "Replace the document…",
   "@resourcesReplaceDocumentAction": {
-    "description": "Action opening the picker replacing the document a location references",
+    "description": "Action opening the picker replacing a location's document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesRemoveDocumentTooltip": "Drop this reference",
+  "resourcesRemoveDocumentTooltip": "Remove this document",
   "@resourcesRemoveDocumentTooltip": {
-    "description": "Tooltip of the control dropping a referenced document, leaving the file untouched",
+    "description": "Tooltip of the control removing a document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPermitValidFromLabel": "Valid from",
   "@resourcesLocationPermitValidFromLabel": {
-    "description": "Label of the date the referenced permit document becomes valid",
+    "description": "Label of the date the permit document becomes valid",
     "context": "Displayed in the resources mode's location sheet, under the permit document",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPermitValidUntilLabel": "Valid until",
   "@resourcesLocationPermitValidUntilLabel": {
-    "description": "Label of the date the referenced permit document stops being valid",
+    "description": "Label of the date the permit document stops being valid",
     "context": "Displayed in the resources mode's location sheet, under the permit document",
     "type": "text",
     "placeholders": {}
@@ -7226,14 +7226,14 @@
   },
   "resourcesLocationPhotosCardTitle": "Scouting photos",
   "@resourcesLocationPhotosCardTitle": {
-    "description": "Title of the card holding a location's referenced scouting photos",
+    "description": "Title of the card holding a location's scouting photos",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPhotosCount": "{count, plural, one{{count} photo} other{{count} photos}}",
   "@resourcesLocationPhotosCount": {
-    "description": "Number of photos referenced for a location",
+    "description": "Number of scouting photos of a location",
     "context": "Displayed beside the scouting photos card's own title",
     "type": "text",
     "placeholders": {
@@ -7242,37 +7242,37 @@
       }
     }
   },
-  "resourcesAddPhotoAction": "+ Reference a photo",
+  "resourcesAddPhotoAction": "+ Add a photo",
   "@resourcesAddPhotoAction": {
-    "description": "Action opening the picker referencing a photo by path",
+    "description": "Action opening the picker adding a photo to the project",
     "context": "Displayed on the empty tile of the scouting photos grid",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesRemovePhotoTooltip": "Drop this reference",
+  "resourcesRemovePhotoTooltip": "Remove this photo",
   "@resourcesRemovePhotoTooltip": {
-    "description": "Tooltip of the control dropping a referenced photo, leaving the file untouched",
+    "description": "Tooltip of the control removing a photo",
     "context": "Displayed over a tile of the scouting photos grid",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReferencePhotoAction": "Reference a photo…",
-  "@resourcesReferencePhotoAction": {
-    "description": "Menu entry opening the picker referencing a record's photo by path",
+  "resourcesAddPhotoMenuAction": "Add a photo…",
+  "@resourcesAddPhotoMenuAction": {
+    "description": "Menu entry opening the picker adding a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
   },
   "resourcesReplacePhotoAction": "Replace the photo…",
   "@resourcesReplacePhotoAction": {
-    "description": "Menu entry opening the picker replacing the photo a record already references",
+    "description": "Menu entry opening the picker replacing a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
   },
   "resourcesRemovePhotoAction": "Remove the photo",
   "@resourcesRemovePhotoAction": {
-    "description": "Menu entry dropping a record's photo reference, leaving the file untouched",
+    "description": "Menu entry removing a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
@@ -7313,21 +7313,21 @@
   },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
-    "description": "Marker shown for a referenced file whose path no longer resolves to anything",
+    "description": "Marker shown for a document whose file is not there",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesImageFileTypeLabel": "Images",
   "@resourcesImageFileTypeLabel": {
-    "description": "Label of the file type filter of the native picker, when referencing a photo",
+    "description": "Label of the file type filter of the native picker, when adding a photo",
     "context": "Displayed in the platform's own open dialog",
     "type": "text",
     "placeholders": {}
   },
   "resourcesDocumentFileTypeLabel": "Documents",
   "@resourcesDocumentFileTypeLabel": {
-    "description": "Label of the file type filter of the native picker, when referencing a document",
+    "description": "Label of the file type filter of the native picker, when adding a document",
     "context": "Displayed in the platform's own open dialog",
     "type": "text",
     "placeholders": {}
@@ -14336,14 +14336,14 @@
   },
   "budgetCashJournalVoucherAttachedTooltip": "This entry carries a voucher.",
   "@budgetCashJournalVoucherAttachedTooltip": {
-    "description": "Tooltip of a cash book row's own small voucher marker, while the referenced file resolves",
+    "description": "Tooltip of a cash book row's own small voucher marker, while the receipt's file is there",
     "context": "Displayed on hover over the icon next to a row's own label in the budget mode's cash book",
     "type": "text",
     "placeholders": {}
   },
   "budgetCashJournalVoucherFileMissingTooltip": "This entry carries a voucher, but its file cannot be found.",
   "@budgetCashJournalVoucherFileMissingTooltip": {
-    "description": "Tooltip of a cash book row's own small voucher marker, while the referenced file no longer resolves",
+    "description": "Tooltip of a cash book row's own small voucher marker, while the receipt's file is not there",
     "context": "Displayed on hover over the icon next to a row's own label in the budget mode's cash book",
     "type": "text",
     "placeholders": {}
@@ -14607,21 +14607,21 @@
   },
   "budgetEntryDialogReceiptEmptyHint": "No receipt attached.",
   "@budgetEntryDialogReceiptEmptyHint": {
-    "description": "Hint shown in the entry dialog's own receipt field while no file is referenced",
+    "description": "Hint shown in the entry dialog's own receipt field while there is no receipt",
     "context": "Displayed in OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
   },
   "budgetEntryDialogReceiptAttachAction": "Attach receipt",
   "@budgetEntryDialogReceiptAttachAction": {
-    "description": "Action opening the native file selector to reference a receipt, while none is referenced yet",
+    "description": "Action opening the native file selector to add a receipt, while there is none yet",
     "context": "Displayed under OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
   },
   "budgetEntryDialogReceiptReplaceAction": "Replace receipt",
   "@budgetEntryDialogReceiptReplaceAction": {
-    "description": "Action opening the native file selector to replace the receipt already referenced",
+    "description": "Action opening the native file selector to replace the receipt",
     "context": "Displayed under OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
@@ -17296,7 +17296,7 @@
       }
     }
   },
-  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing, referenced by its own path rather than kept inside the project.",
+  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing: the app copies it into the project when the entry is saved.",
   "@budgetHelpCashFlowBody5": {
     "description": "Sixth paragraph of the budget mode's help panel for the tools drawer's Cash flow page",
     "context": "Displayed on the budget mode's own Help tab while the tools drawer's Cash flow page is on screen",

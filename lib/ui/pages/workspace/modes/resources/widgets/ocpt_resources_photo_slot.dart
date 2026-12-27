@@ -172,9 +172,7 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
           MenuItemButton(
             leadingIcon: const Icon(Icons.image_outlined, size: 16),
             onPressed: onPhotoPickRequested,
-            child: Text(
-              hasPhoto ? tr.resourcesReplacePhotoAction : tr.resourcesReferencePhotoAction,
-            ),
+            child: Text(hasPhoto ? tr.resourcesReplacePhotoAction : tr.resourcesAddPhotoMenuAction),
           ),
         if (hasPhoto && onPhotoCleared != null)
           MenuItemButton(
