@@ -51,7 +51,7 @@ only ever read when a project is created.
 | `OCPT_RELAY_PORT` | no | `8080` | The TCP port the relay listens on. |
 | `OCPT_RELAY_ADDRESS` | no | `0.0.0.0` | The address the relay binds to. `0.0.0.0` is what makes it reachable from outside its own container; change it only if you know you need to. |
 | `OCPT_RELAY_DB_PATH` | no | `relay.sqlite` | The SQLite file the relay's changesets, snapshots and blobs are stored in. The Docker image sets this to `/data/relay.sqlite`, matching the named volume the compose file mounts there. |
-| `OCPT_RELAY_MAX_BLOB_BYTES` | no | `2097152` (2 MiB) | The largest blob, in bytes, one upload may carry. A larger upload is refused with `413`. |
+| `OCPT_RELAY_MAX_BLOB_BYTES` | no | `20971520` (20 MiB) | The largest blob, in bytes, one upload may carry. A larger upload is refused with `413`. |
 | `OCPT_RELAY_BLOB_QUOTA_BYTES` | no | `2147483648` (2 GiB) | How many bytes of blobs one project may hold in all. An upload past it is refused with `507`. |
 
 Generate an enrolment secret with any source of high-entropy randomness, for example:
@@ -135,6 +135,10 @@ TLS-terminating reverse proxy (Caddy, nginx, Traefik, or similar), which is deli
 bundled here: a self-hoster who already runs one for other services should not be made to run a
 second. Whatever fronts this relay is what keeps a bearer token off the wire; point it at the
 address/port above and it takes care of the rest.
+
+The proxy must let request bodies as large as one blob through, 20 MiB by default (or whatever
+`OCPT_RELAY_MAX_BLOB_BYTES` says), or larger files are refused before they reach the relay. nginx,
+for one, stops at 1 MiB unless told otherwise (`client_max_body_size 20m;`).
 
 ## License
 

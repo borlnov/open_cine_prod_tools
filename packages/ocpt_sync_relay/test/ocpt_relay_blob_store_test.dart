@@ -22,11 +22,11 @@ void main() {
     setUp(() => store = OcptRelayStore(':memory:', maxBlobBytes: 100, blobQuotaBytes: 250));
     tearDown(() => store.close());
 
-    test('the defaults are 2 MiB per blob and 2 GiB per project', () {
+    test('the defaults are 20 MiB per blob and 2 GiB per project', () {
       final defaults = OcptRelayStore(':memory:');
       addTearDown(defaults.close);
 
-      expect(defaults.maxBlobBytes, 2 * 1024 * 1024);
+      expect(defaults.maxBlobBytes, 20 * 1024 * 1024);
       expect(defaults.blobQuotaBytes, 2 * 1024 * 1024 * 1024);
     });
 

@@ -864,11 +864,14 @@ project authorisation as the rest, in the same error-body format:
 - `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
   reconciliation.
 
-**Limits**: 2 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
+**Limits**: 20 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
 `blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are
 stated once, in `ocpt_relay_store.dart`) and configurable through `OCPT_RELAY_MAX_BLOB_BYTES` and
 `OCPT_RELAY_BLOB_QUOTA_BYTES`. The store enforces them, so a blob copied in by reconciliation obeys
-the same caps as one uploaded. There is no chunking: the size is capped at the source.
+the same caps as one uploaded. There is no chunking: the size is capped at the source. A reverse
+proxy in front of a relay has to let request bodies of the per-blob cap through (the relay's README
+says how). The app's client gives one blob request 5 minutes (below), which 20 MiB fits into from
+about 0.6 Mbit/s.
 
 **A snapshot lets the log below it be pruned.** A snapshot at sequence *N* is a complete,
 self-consistent state, so `uploadSnapshot` deletes every changeset at or below *N* in the same

@@ -982,15 +982,15 @@ the persistence, the project versions, the sync-ready data model and the read-on
   anything else.
   `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
-  it is transparent, resized and encoded. An image heavier than 2 MiB, what a relay accepts for one
-  file by default, loses quality, then pixels, until it fits. The same source gives the same bytes,
-  hence the same digest. The files are **never modified or deleted**: removing an asset, or what it
-  belongs to, tombstones the row and leaves them, and a file that is not on this device is a normal
-  state. The eight columns the table gained (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`,
-  `contentDigest`, `thumbnailDigest`, `byteLength`) are in the version payload, its digest,
-  `applyPayload` and `hydratePreview` like the others, the subject and the digests are `ignored` by
-  the conflict policy, and a folded sequence or a merged role re-points them. Only the rows travel
-  in a version, never the files.
+  it is transparent, resized and encoded. An image heavier than 2 MiB, which every relay accepts
+  for one file by default, an older one included, loses quality, then pixels, until it fits.
+  The same source gives the same bytes, hence the same digest. The files are **never modified or
+  deleted**: removing an asset, or what it belongs to, tombstones the row and leaves them, and a
+  file that is not on this device is a normal state. The eight columns the table gained (`sceneId`,
+  `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`, `byteLength`) are in
+  the version payload, its digest, `applyPayload` and `hydratePreview` like the others, the subject
+  and the digests are `ignored` by the conflict policy, and a folded sequence or a merged role
+  re-points them. Only the rows travel in a version, never the files.
   **A storyboard image or an underlay may still be a reference**, on a row made before the app kept
   its own copy. `OcptReferencedImageAdoptionService` turns such rows into owned ones, on any device
   that may: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones

@@ -8,9 +8,9 @@ import 'dart:typed_data';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:sqlite3/sqlite3.dart';
 
-/// The default per-blob cap, in bytes: 2 MiB. The one place this default is stated — the server,
+/// The default per-blob cap, in bytes: 20 MiB. The one place this default is stated — the server,
 /// the store and `buildRelayServerFromEnvironment` all read it from here.
-const defaultRelayMaxBlobBytes = 2 * 1024 * 1024;
+const defaultRelayMaxBlobBytes = 20 * 1024 * 1024;
 
 /// The default per-project blob quota, in bytes: 2 GiB. The one place this default is stated.
 const defaultRelayBlobQuotaBytes = 2 * 1024 * 1024 * 1024;

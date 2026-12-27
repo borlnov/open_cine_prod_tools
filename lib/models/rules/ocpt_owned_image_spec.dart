@@ -4,8 +4,8 @@
 
 import 'package:equatable/equatable.dart';
 
-/// The most an image the app owns may weigh, in bytes: what a relay accepts for one file by
-/// default, 2 MiB.
+/// The most an image the app owns may weigh, in bytes: 2 MiB, which every relay accepts for one
+/// file by default, an older one included.
 const _ocptOwnedImageMaxBytes = 2 * 1024 * 1024;
 
 /// How one kind of image the app owns is reduced: the size and the quality of its image and of its
