@@ -41,12 +41,14 @@ void main() {
 
   group('what names a file the app owns', () {
     final project = p.join(p.separator, 'work', 'movie.ocpt');
-    const valid = [
+    final valid = [
       'assets/abc/0123456789abcdef.jpg',
       r'assets\abc\0123456789abcdef.jpg',
       'assets/abc/0123456789abcdef.thumb.jpg',
       'assets/5f0c6a0e-9b1d-4c3a-8f57-0d2a1b3c4d5e/0123456789abcdef.jpg',
       'assets/console/nulle.jpg',
+      for (final extension in ['pdf', 'jpg', 'jpeg', 'png', 'webp', 'bmp', 'gif'])
+        'assets/abc/0123456789abcdef.$extension',
     ];
     const hostile = [
       '',
@@ -81,6 +83,15 @@ void main() {
       'other/abc/x.jpg',
       './assets/abc/x.jpg',
       'C:assets/abc/x.jpg',
+      'assets/abc/x.exe',
+      'assets/abc/x.desktop',
+      'assets/abc/x.bat',
+      'assets/abc/x',
+      'assets/abc/pdf',
+      'assets/abc/.pdf',
+      'assets/abc/x.PDF',
+      'assets/abc/x.Jpg',
+      'assets/abc/x.pdf.exe',
     ];
 
     for (final path in valid) {
@@ -130,6 +141,21 @@ void main() {
         ocptOwnedImageThumbnailPathOf(path),
         'assets/id-1/${'a' * ocptOwnedImageShortDigestLength}.thumb.jpg',
       );
+    });
+  });
+
+  group('ocptOwnedDocumentRelativePath', () {
+    test('names the file after the asset, the short digest and the extension', () {
+      final digest = 'b' * 64;
+
+      final path = ocptOwnedDocumentRelativePath(
+        assetId: 'id-1',
+        contentDigest: digest,
+        extension: 'pdf',
+      );
+
+      expect(path, 'assets/id-1/${'b' * ocptOwnedImageShortDigestLength}.pdf');
+      expect(ocptIsOwnedAssetPath(path), isTrue);
     });
   });
 

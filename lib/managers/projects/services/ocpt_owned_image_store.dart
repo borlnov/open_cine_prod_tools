@@ -9,7 +9,8 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
-/// Writes and reads the files of an owned image beside the project: the one place that puts a file
+/// Writes and reads the files of an owned asset (an image with its thumbnail, or a document)
+/// beside the project: the one place that puts a file
 /// the app owns on the disk. A path that names no owned file ([ocptIsOwnedAssetPath]) is neither
 /// read nor written, whoever asks.
 ///
@@ -40,6 +41,22 @@ class OcptOwnedImageStore {
       ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(imagePath)),
       image.thumbnailBytes,
     );
+  }
+
+  /// Write the [bytes] of a document at [documentPath], relative to the project file
+  /// [projectFilePath], and create the folder it sits in, as [write] does an image.
+  ///
+  /// Raise a [FileSystemException] when [documentPath] names no owned file.
+  Future<void> writeDocument({
+    required String projectFilePath,
+    required String documentPath,
+    required Uint8List bytes,
+  }) async {
+    if (!ocptIsOwnedAssetPath(documentPath)) {
+      throw const FileSystemException('Not the path of an owned file');
+    }
+
+    await _writeOnce(ocptAssetLocalPathOf(projectFilePath, documentPath), bytes);
   }
 
   /// Write the [bytes] a relay sent as the file at [relativePath] of the project file

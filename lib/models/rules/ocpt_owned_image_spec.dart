@@ -42,6 +42,16 @@ class OcptOwnedImageSpec extends Equatable {
     maxBytes: _ocptOwnedImageMaxBytes,
   );
 
+  /// The sizes of a photo of the resources (a person, a location, an element): a portrait or a
+  /// scouting view, read at the size of a screen.
+  static const resourcePhoto = OcptOwnedImageSpec(
+    longSide: 2048,
+    quality: 80,
+    thumbnailLongSide: 640,
+    thumbnailQuality: 75,
+    maxBytes: _ocptOwnedImageMaxBytes,
+  );
+
   /// The length, in pixels, the long side of the image is brought down to.
   final int longSide;
 
