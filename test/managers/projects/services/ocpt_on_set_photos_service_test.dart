@@ -108,7 +108,7 @@ void main() {
     final image = File(ocptAssetLocalPathOf(projectPath, row.path));
     expect(image.readAsBytesSync(), encoded.imageBytes);
     expect(
-      File(ocptAssetLocalPathOf(projectPath, ocptOnSetPhotoThumbnailPathOf(row.path))).existsSync(),
+      File(ocptAssetLocalPathOf(projectPath, ocptOwnedImageThumbnailPathOf(row.path))).existsSync(),
       isTrue,
     );
   });

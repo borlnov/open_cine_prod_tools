@@ -39,10 +39,10 @@ class TestPhoto {
   String get thumbnailDigest => blobIdOf(thumbnail);
 
   /// The path of the image relative to the project file.
-  String get imagePath => ocptOnSetPhotoRelativePath(assetId: assetId, contentDigest: imageDigest);
+  String get imagePath => ocptOwnedImageRelativePath(assetId: assetId, contentDigest: imageDigest);
 
   /// The path of the thumbnail relative to the project file.
-  String get thumbnailPath => ocptOnSetPhotoThumbnailPathOf(imagePath);
+  String get thumbnailPath => ocptOwnedImageThumbnailPathOf(imagePath);
 
   /// Create the photo [assetId] whose files hold [name].
   TestPhoto(this.assetId, String name)

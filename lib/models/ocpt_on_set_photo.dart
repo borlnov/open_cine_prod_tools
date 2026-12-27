@@ -53,7 +53,7 @@ class OcptOnSetPhoto extends Equatable {
   final String sortKey;
 
   /// Get the path of the thumbnail relative to the project file.
-  String get thumbnailPath => ocptOnSetPhotoThumbnailPathOf(path);
+  String get thumbnailPath => ocptOwnedImageThumbnailPathOf(path);
 
   /// Tell whether the photo is about a shot rather than a whole sequence.
   bool get isOfShot => shotId != null;

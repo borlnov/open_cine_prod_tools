@@ -6,8 +6,8 @@ import 'dart:async';
 import 'dart:typed_data';
 
 import 'package:image/image.dart' as img;
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo_pick.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 
@@ -28,8 +28,8 @@ Uint8List testPngBytes({int width = 32, int height = 32}) {
 }
 
 /// Encode [source] as an on-set photo, synchronously, or fail the test with null.
-OcptOnSetEncodedPhoto? testEncodedPhoto({Uint8List? source}) =>
-    ocptEncodeOnSetPhoto(source ?? testJpegBytes(), alreadyReduced: true);
+OcptEncodedImage? testEncodedPhoto({Uint8List? source}) =>
+    ocptEncodeOwnedImage(source ?? testJpegBytes(), alreadyReduced: true);
 
 /// A picker answering what a test says, and remembering what it was asked.
 class FakeOnSetPhotoPicker extends OcptOnSetPhotoPicker {
@@ -52,18 +52,18 @@ class FakeOnSetPhotoPicker extends OcptOnSetPhotoPicker {
 }
 
 /// An encoder that runs in the test's own isolate, and may be held back until a test lets it go.
-class FakeOnSetPhotoEncoder extends OcptOnSetPhotoEncoder {
+class FakeOwnedImageEncoder extends OcptOwnedImageEncoder {
   /// When not null, [encode] waits for it to complete before answering.
   Completer<void>? gate;
 
   /// Class constructor
-  FakeOnSetPhotoEncoder({this.gate});
+  FakeOwnedImageEncoder({this.gate});
 
   /// Encode [source] in place, once the gate lets it.
   @override
-  Future<OcptOnSetEncodedPhoto?> encode(Uint8List source, {required bool alreadyReduced}) async {
+  Future<OcptEncodedImage?> encode(Uint8List source, {required bool alreadyReduced}) async {
     await gate?.future;
 
-    return ocptEncodeOnSetPhoto(source, alreadyReduced: alreadyReduced);
+    return ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced);
   }
 }

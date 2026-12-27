@@ -29,7 +29,7 @@ abstract final class OcptAssetTransferOps {
           OcptOwnedAssetFiles(
             assetId: row.id,
             imagePath: row.path,
-            thumbnailPath: ocptOnSetPhotoThumbnailPathOf(row.path),
+            thumbnailPath: ocptOwnedImageThumbnailPathOf(row.path),
             imageDigest: row.contentDigest!,
             thumbnailDigest: row.thumbnailDigest,
           ),

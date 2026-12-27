@@ -12,8 +12,8 @@ import 'package:image/image.dart' as img;
 import 'package:open_cine_prod_tools/models/rules/ocpt_image_format.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_spec.dart';
 
-/// The two JPEG files of an on-set photo, ready to be written, with what names them.
-class OcptOnSetEncodedPhoto extends Equatable {
+/// The two JPEG files of an owned image, ready to be written, with what names them.
+class OcptEncodedImage extends Equatable {
   /// The bytes of the image, a JPEG of at most [ocptOnSetPhotoLongSide] pixels on its long side.
   final Uint8List imageBytes;
 
@@ -30,7 +30,7 @@ class OcptOnSetEncodedPhoto extends Equatable {
   int get byteLength => imageBytes.length;
 
   /// Class constructor
-  const OcptOnSetEncodedPhoto({
+  const OcptEncodedImage({
     required this.imageBytes,
     required this.thumbnailBytes,
     required this.contentDigest,
@@ -42,7 +42,7 @@ class OcptOnSetEncodedPhoto extends Equatable {
   List<Object?> get props => [contentDigest, thumbnailDigest];
 }
 
-/// Reduce a picture to the image and the thumbnail of an on-set photo, off the UI thread.
+/// Reduce a picture to the image and the thumbnail of an owned image, off the UI thread.
 ///
 /// A picture the platform picker already reduced at capture (`alreadyReduced`) keeps its bytes when
 /// they are a JPEG at the right size and carry no rotation to bake in; any other picture is
@@ -50,16 +50,16 @@ class OcptOnSetEncodedPhoto extends Equatable {
 /// JPEG of quality [ocptOnSetPhotoQuality]. The thumbnail is made from that reduced image. What is
 /// written must be a JPEG: Linux and Windows display no HEIC, so whatever does not come out as one
 /// is refused.
-class OcptOnSetPhotoEncoder {
+class OcptOwnedImageEncoder {
   /// Class constructor
-  const OcptOnSetPhotoEncoder();
+  const OcptOwnedImageEncoder();
 
   /// Encode [source], or answer null when it is not a picture, or does not come out as a JPEG.
-  Future<OcptOnSetEncodedPhoto?> encode(Uint8List source, {required bool alreadyReduced}) async {
-    OcptOnSetEncodedPhoto? encoded;
+  Future<OcptEncodedImage?> encode(Uint8List source, {required bool alreadyReduced}) async {
+    OcptEncodedImage? encoded;
     try {
       encoded = await Isolate.run(
-        () => ocptEncodeOnSetPhoto(source, alreadyReduced: alreadyReduced),
+        () => ocptEncodeOwnedImage(source, alreadyReduced: alreadyReduced),
       );
     } catch (_) {
       encoded = null;
@@ -69,10 +69,10 @@ class OcptOnSetPhotoEncoder {
   }
 }
 
-/// Encode [source] into the two files of an on-set photo (see [OcptOnSetPhotoEncoder]), or answer
+/// Encode [source] into the two files of an owned image (see [OcptOwnedImageEncoder]), or answer
 /// null when it cannot be decoded or does not come out as a JPEG. Synchronous and free of any
 /// platform channel, so an isolate may run it.
-OcptOnSetEncodedPhoto? ocptEncodeOnSetPhoto(Uint8List source, {required bool alreadyReduced}) {
+OcptEncodedImage? ocptEncodeOwnedImage(Uint8List source, {required bool alreadyReduced}) {
   final decoded = _decodeOrNull(source);
   if (decoded == null) {
     return null;
@@ -99,7 +99,7 @@ OcptOnSetEncodedPhoto? ocptEncodeOnSetPhoto(Uint8List source, {required bool alr
     return null;
   }
 
-  return OcptOnSetEncodedPhoto(
+  return OcptEncodedImage(
     imageBytes: imageBytes,
     thumbnailBytes: thumbnailBytes,
     contentDigest: sha256.convert(imageBytes).toString(),

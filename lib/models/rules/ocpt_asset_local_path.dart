@@ -8,14 +8,14 @@ import 'package:path/path.dart' as p;
 /// asset.
 const ocptOwnedAssetsFolderName = 'assets';
 
-/// The extension the files of an on-set photo are written with.
-const ocptOnSetPhotoExtension = '.jpg';
+/// The extension the files of an owned image are written with.
+const ocptOwnedImageExtension = '.jpg';
 
 /// The ending that tells a thumbnail from the image it is the sibling of.
-const ocptOnSetPhotoThumbnailSuffix = '.thumb.jpg';
+const ocptOwnedImageThumbnailSuffix = '.thumb.jpg';
 
 /// How many characters of the digest of an image the name of its file keeps.
-const ocptOnSetPhotoShortDigestLength = 16;
+const ocptOwnedImageShortDigestLength = 16;
 
 /// Resolve the file an `assets.path` names on this machine.
 ///
@@ -39,24 +39,24 @@ String ocptAssetLocalPathOf(String projectFilePath, String path) {
 bool ocptIsOwnedAssetPath(String path) =>
     path.isNotEmpty && !p.isAbsolute(path) && !p.windows.isAbsolute(path);
 
-/// Get the path, relative to the project file and written with `/`, of the image of the on-set
-/// photo [assetId] whose bytes have the SHA-256 [contentDigest]: `assets/{assetId}/{short
+/// Get the path, relative to the project file and written with `/`, of the image of the owned
+/// asset [assetId] whose bytes have the SHA-256 [contentDigest]: `assets/{assetId}/{short
 /// digest}.jpg`.
-String ocptOnSetPhotoRelativePath({required String assetId, required String contentDigest}) {
-  final short = contentDigest.length > ocptOnSetPhotoShortDigestLength
-      ? contentDigest.substring(0, ocptOnSetPhotoShortDigestLength)
+String ocptOwnedImageRelativePath({required String assetId, required String contentDigest}) {
+  final short = contentDigest.length > ocptOwnedImageShortDigestLength
+      ? contentDigest.substring(0, ocptOwnedImageShortDigestLength)
       : contentDigest;
 
-  return '$ocptOwnedAssetsFolderName/$assetId/$short$ocptOnSetPhotoExtension';
+  return '$ocptOwnedAssetsFolderName/$assetId/$short$ocptOwnedImageExtension';
 }
 
 /// Get the path of the thumbnail sitting beside the image [imagePath] (`….jpg` gives
 /// `….thumb.jpg`).
-String ocptOnSetPhotoThumbnailPathOf(String imagePath) {
-  if (imagePath.endsWith(ocptOnSetPhotoExtension)) {
-    return '${imagePath.substring(0, imagePath.length - ocptOnSetPhotoExtension.length)}'
-        '$ocptOnSetPhotoThumbnailSuffix';
+String ocptOwnedImageThumbnailPathOf(String imagePath) {
+  if (imagePath.endsWith(ocptOwnedImageExtension)) {
+    return '${imagePath.substring(0, imagePath.length - ocptOwnedImageExtension.length)}'
+        '$ocptOwnedImageThumbnailSuffix';
   }
 
-  return '$imagePath$ocptOnSetPhotoThumbnailSuffix';
+  return '$imagePath$ocptOwnedImageThumbnailSuffix';
 }

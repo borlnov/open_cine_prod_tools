@@ -6,8 +6,8 @@ import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_on_set_photo.dart';
@@ -22,7 +22,7 @@ import 'package:uuid/uuid.dart';
 /// `OcptAssetKind.onSetPhoto` per photo, and the two files the app wrote beside the project.
 ///
 /// A photo is about **exactly one of a sequence, a shot and a take**. Its files are written
-/// once and never modified or deleted (`OcptOnSetPhotoStore`); taking a photo off buries its row,
+/// once and never modified or deleted (`OcptOwnedImageStore`); taking a photo off buries its row,
 /// and a shot or a take that is deleted buries its photos (`OcptOnSetPhotoOps`). The row itself is
 /// minted and buried by [OcptAssetsService], the only place that creates or tombstones an asset
 /// reference.
@@ -34,14 +34,14 @@ class OcptOnSetPhotosService extends AbsOcptService {
   final OcptAssetsService assetsService;
 
   /// What writes the two files of a photo.
-  final OcptOnSetPhotoStore store;
+  final OcptOwnedImageStore store;
 
   /// Class constructor
   const OcptOnSetPhotosService({
     required super.logger,
     required this.deviceId,
     required this.assetsService,
-    this.store = const OcptOnSetPhotoStore(),
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// Get every live on-set photo of the project, in the order they were added.
@@ -80,7 +80,7 @@ class OcptOnSetPhotosService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> addPhoto({
     required OcptProjectDatabase database,
     required String projectFilePath,
-    required OcptOnSetEncodedPhoto photo,
+    required OcptEncodedImage photo,
     String? shotId,
     String? sceneId,
     String? takeId,
@@ -98,8 +98,8 @@ class OcptOnSetPhotosService extends AbsOcptService {
     }
 
     final id = const Uuid().v4();
-    final path = ocptOnSetPhotoRelativePath(assetId: id, contentDigest: photo.contentDigest);
-    await store.write(projectFilePath: projectFilePath, imagePath: path, photo: photo);
+    final path = ocptOwnedImageRelativePath(assetId: id, contentDigest: photo.contentDigest);
+    await store.write(projectFilePath: projectFilePath, imagePath: path, image: photo);
 
     await database.transaction(() async {
       final lastLive =

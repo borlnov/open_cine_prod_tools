@@ -18,8 +18,8 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_picker.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_active_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
@@ -411,7 +411,7 @@ class OnSetScenarioHarness {
     Size size = const Size(390, 844),
     OcptOnSetMetrics metrics = OcptOnSetMetrics.touch,
     OcptOnSetPhotoPicker? photoPicker,
-    OcptOnSetPhotoEncoder? photoEncoder,
+    OcptOwnedImageEncoder? photoEncoder,
     bool isMobile = true,
   }) async {
     tester.view.physicalSize = size;
@@ -425,7 +425,7 @@ class OnSetScenarioHarness {
         OcptOnSetMode(
           metrics: metrics,
           photoPicker: photoPicker ?? FakeOnSetPhotoPicker(),
-          photoEncoder: photoEncoder ?? FakeOnSetPhotoEncoder(),
+          photoEncoder: photoEncoder ?? FakeOwnedImageEncoder(),
           isMobile: isMobile,
         ),
       ),
@@ -439,7 +439,7 @@ class OnSetScenarioHarness {
         key: key,
         metrics: metrics,
         photoPicker: FakeOnSetPhotoPicker(),
-        photoEncoder: FakeOnSetPhotoEncoder(),
+        photoEncoder: FakeOwnedImageEncoder(),
         isMobile: true,
       );
 

@@ -797,7 +797,7 @@ class OcptProjectPackageService extends AbsOcptService {
     String path,
     List<OcptPackagedAsset> packaged,
   ) {
-    final thumbnailPath = ocptOnSetPhotoThumbnailPathOf(path);
+    final thumbnailPath = ocptOwnedImageThumbnailPathOf(path);
     for (final relativePath in [path, thumbnailPath]) {
       final localPath = ocptAssetLocalPathOf(projectFilePath, relativePath);
       if (relativePath == path || File(localPath).existsSync()) {

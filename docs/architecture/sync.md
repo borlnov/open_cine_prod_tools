@@ -982,7 +982,7 @@ service when it is given the project file path, and stops it with them.
   that is `unsupported` marks the relay as carrying no photos and stops every transfer until the
   next catch-up.
 
-A downloaded file is kept only if it hashes to its digest (`OcptOnSetPhotoStore.writeDownloaded`:
+A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
 row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
 local like the delivery cursors, out of the version payload and its digest. "Downloaded" is the

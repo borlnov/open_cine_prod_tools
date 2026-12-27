@@ -322,12 +322,12 @@ are rows) and 0043 (files travel through the relay as blobs).
     the reduced image (`ocpt_on_set_photo_spec.dart`). On Android and iOS `image_picker` reduces at
     capture and the encoder only makes the thumbnail, keeping the bytes when they are a JPEG of the
     right size with no rotation to bake in; on a desktop, which has no camera, a file chooser (the
-    ACT `FileSelectorManager`) hands over any picture and `OcptOnSetPhotoEncoder` decodes it,
+    ACT `FileSelectorManager`) hands over any picture and `OcptOwnedImageEncoder` decodes it,
     rotates it upright, resizes it and encodes it, in an isolate. **What is written must be a
     JPEG**: the first bytes are read, and a picture that does not come out as one (a HEIC iOS did
     not convert) is refused with a notice rather than stored in a format Linux and Windows cannot
     show.
-  - **Who does what.** `OcptOnSetPhotosService` writes the two files through `OcptOnSetPhotoStore`
+  - **Who does what.** `OcptOnSetPhotosService` writes the two files through `OcptOwnedImageStore`
     (to a temporary name then renamed, an existing file left alone), then asks `OcptAssetsService`
     for the row; the platform picker is the `OcptOnSetPhotoPicker` seam
     (`OcptPlatformOnSetPhotoPicker`), which `OcptOnSetMode` takes from a test.

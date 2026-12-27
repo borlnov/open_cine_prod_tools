@@ -7,7 +7,7 @@ import 'dart:io';
 
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_photo_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -41,7 +41,7 @@ const ocptDefaultAssetRetryDelays = [
 /// - **On connection** ([catchUp]): the blobs the relay lacks are uploaded, and what is wanted and
 ///   missing here is fetched.
 ///
-/// A file written here goes through [OcptOnSetPhotoStore], so a download is kept only if it hashes
+/// A file written here goes through [OcptOwnedImageStore], so a download is kept only if it hashes
 /// to its digest. Nothing is ever deleted. Nothing blocks the caller: every method answers when it
 /// is done and none throws, a failure being recorded in `asset_blob_transfers` and shown as a state
 /// ([changes] announces that something moved). A relay that does not carry blobs
@@ -74,7 +74,7 @@ class OcptAssetTransferService extends AbsOcptService {
   final List<Duration> retryDelays;
 
   /// What writes a downloaded file.
-  final OcptOnSetPhotoStore store;
+  final OcptOwnedImageStore store;
 
   /// Get the current time.
   final DateTime Function() _now;
@@ -149,7 +149,7 @@ class OcptAssetTransferService extends AbsOcptService {
     required this.storage,
     this.pushChangesets,
     this.retryDelays = ocptDefaultAssetRetryDelays,
-    this.store = const OcptOnSetPhotoStore(),
+    this.store = const OcptOwnedImageStore(),
     DateTime Function()? now,
   }) : _now = now ?? DateTime.now;
 

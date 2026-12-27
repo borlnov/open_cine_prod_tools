@@ -39,16 +39,16 @@ void main() {
     });
   });
 
-  group('ocptOnSetPhotoRelativePath', () {
+  group('ocptOwnedImageRelativePath', () {
     test('names the file after the asset and the short digest', () {
       final digest = 'a' * 64;
 
-      final path = ocptOnSetPhotoRelativePath(assetId: 'id-1', contentDigest: digest);
+      final path = ocptOwnedImageRelativePath(assetId: 'id-1', contentDigest: digest);
 
-      expect(path, 'assets/id-1/${'a' * ocptOnSetPhotoShortDigestLength}.jpg');
+      expect(path, 'assets/id-1/${'a' * ocptOwnedImageShortDigestLength}.jpg');
       expect(
-        ocptOnSetPhotoThumbnailPathOf(path),
-        'assets/id-1/${'a' * ocptOnSetPhotoShortDigestLength}.thumb.jpg',
+        ocptOwnedImageThumbnailPathOf(path),
+        'assets/id-1/${'a' * ocptOwnedImageShortDigestLength}.thumb.jpg',
       );
     });
   });
