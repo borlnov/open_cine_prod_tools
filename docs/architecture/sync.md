@@ -951,14 +951,14 @@ Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
 `thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
-0039) do not travel in a changeset: the row does, the
-bytes go through the transport's blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`,
-`listBlobs`, answering an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`,
-`quotaExceeded`, `rejected`, `unreachable`). The blob id is the digest of the file.
-`OcptRelayRemoteStorage` speaks the relay routes above, telling the `404` of a relay that knows
-blobs and does not hold this one (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`)
-from the `404` of an older relay with no such route (`unsupported`); `OcptFolderRemoteStorage` keeps
-them in a `blobs/` folder, checking the digest as the relay does.
+0039 and 0045) do not travel in a changeset: the row does, the bytes go through the transport's blob
+calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, answering an
+`OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
+`rejected`, `unreachable`). The blob id is the digest of the file. `OcptRelayRemoteStorage` speaks
+the relay routes above, telling the `404` of a relay that knows blobs and does not hold this one
+(`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`) from the `404` of an older relay with
+no such route (`unsupported`); `OcptFolderRemoteStorage` keeps them in a `blobs/` folder, checking
+the digest as the relay does.
 
 `OcptAssetTransferService` (`lib/managers/sync/services/`) moves them and knows nothing of what a
 file shows. `OcptSyncManager.startSyncSession` builds one beside the session and the presence

@@ -277,8 +277,7 @@ of the two views, which only dispatches selections and view preferences: what wr
   turned by a swipe or a chevron and zoomed by a pinch; full screen, a panel with no mark shows its
   whole image, uncropped, since no mark has to be placed on it. An image whose file is not on this
   device is drawn by `OcptStoryboardMissingImage`, which the pager words ("Image not on this
-  device") and the board, the strip and the shot sheet show as its icon alone: the sync transfers
-  only the files the app owns, so these reach another device in a snapshot or a package alone. A
+  device") and the board, the strip and the shot sheet show as its icon alone. A
   zoomed picture is moved by the drag rather than turned, and a second finger holds the pages still.
   When the list changes under it, the pager stays on the panel it shows, or takes the page at its
   index once that panel is gone.
@@ -304,17 +303,17 @@ of the two views, which only dispatches selections and view preferences: what wr
   `addAnnotation`/`updateAnnotation`/`deleteAnnotation`, and the unguarded `tombstonePanelsOfShot`
   a shot's own deletion cascades through). Importing a frame is **filtered to JPEG and PNG**, so
   what draws on screen always prints — the `pdf` package embeds only those two formats.
-- **An imported image is a file the app owns** (ADR 0039), a storyboard frame and a floor plan
-  underlay alike. The view bloc reads the picked file and reduces it in an isolate
-  (`OcptOwnedImageEncoder.encodeFile`, sized by `OcptOwnedImageSpec`) before anything is written:
+- **An imported image is a file the app owns** (ADR 0045, `foundations.md`, "Binary assets"), a
+  storyboard frame and a floor plan underlay alike. The view bloc reads the picked file and reduces
+  it (`OcptOwnedImageEncoder.encodeFile`) before anything is written:
   a file that cannot be read as an image writes nothing, and no panel, and raises a message of its
   own. The import control shows a small indicator meanwhile and takes no second request, and a
   project closed in the meantime is written nothing. The service then writes the image and its
   thumbnail under `assets/<assetId>/` beside the `.ocpt` before the row (`assets.path` is that
   relative path, `assets.label` the picked file's name), and the bloc announces the asset to the
   sync without waiting for it. The picked file is only ever read, so editing it afterwards changes
-  nothing in the project. A row written before the app kept its own copy still holds an absolute
-  path and is read as it stands.
+  nothing in the project. A row written before the app kept its own copy holds an absolute path
+  until a device that has the file copies it, and is read as it stands meanwhile.
 - **An import lands without taking over.** A new panel and its image are one write
   (`addPanelWithImage`), so a failure leaves no empty panel, and a shot or a set deleted while the
   picture was reduced gets nothing. The new panel is selected only when the mode's selection and the
@@ -520,7 +519,7 @@ of the two views, which only dispatches selections and view preferences: what wr
   (ADR 0013, on paper). `OcptFloorPlanPdfService` draws the very same `OcptFloorPlanSheet` the
   canvas draws, **never ghosted**: one page per shot that carries a live camera on a given set, or
   one bare page for a set that carries none, the scale bar and the reference silhouette printed on
-  every page exactly as they draw on screen, the underlay printed as the real referenced image and
+  every page exactly as they draw on screen, the underlay printed as the real image and
   falling back to a schematic frame under the very same missing-file rule. The storyboard dialog's
   own `Include the floor plans after each sequence` toggle reuses the floor plans service's own
   page-building method rather than drawing a second copy of them, so the two documents can travel

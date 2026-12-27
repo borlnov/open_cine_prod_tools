@@ -285,7 +285,8 @@ sit.
   geometry the on-screen overlay reads (`ocptStoryboardAnnotationPointOf`,
   `lib/models/rules/ocpt_storyboard_annotation_geometry.dart`, the one function both read so a mark
   can never draw at two different places between screen and paper), its comment under it. **A panel's
-  image is read at render time**, off its resolved path (`pw.MemoryImage`, JPEG and PNG) — a missing
+  image is read at render time**, off the image on this device or else its thumbnail
+  (`pw.MemoryImage`, JPEG and PNG) — a missing
   or undecodable file prints the placeholder frame instead, carrying the label's own `file not
   found` text, never a thrown error: the ADR 0013 state, on paper. A shot with no panel at all prints
   a `no panel yet` note in its place. Its dialog (page format, shots per page, an `Include the floor
@@ -299,7 +300,7 @@ sit.
   key information, and one bare page for a set that carries none. Every shape reads the same pure
   geometry the canvas reads (`lib/models/rules/ocpt_floor_plan_geometry.dart`), and the scale bar
   and the 0.5 m reference silhouette print bottom-right on every page, exactly as they draw on
-  screen. The underlay prints as the real referenced image, the same render-time rule the
+  screen. The underlay prints as the real image, the same render-time rule the
   storyboard's own panels follow — a missing or undecodable file falls back to a schematic frame
   rather than the photo, the fallback rather than the rule. Courier Prime throughout, as in every
   other document. Its card in the export panel goes straight to the native save dialog, the page

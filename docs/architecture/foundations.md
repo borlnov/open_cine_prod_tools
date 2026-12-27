@@ -940,7 +940,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`lib/models/rules/ocpt_row_stamp_key.dart`), the app's single encoding of one.
   `OcptPropertiesManager.loadOrCreateDeviceId()` mints and keeps this replica's UUID.
 
-- Binary assets (ADR 0013): a photo or a signed document is **referenced, never embedded**. The
+- Binary assets (ADR 0013): a photo or a signed document is **never embedded**. The
   `assets` table holds a path, a kind and its subject's id; no bytes ever enter the `.ocpt`, so
   megabytes never reach a changeset sync designed around small per-column edits. Two kinds,
   `storyboardPanelImage` and `floorPlanUnderlay` (`shot-list.md`), set **none** of the table's
@@ -948,9 +948,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   the *owning* row instead of the other way round (`storyboard_panels.imageAssetId`,
   `floor_plan_sets.underlayAssetId`), so there is nothing to list from either kind's own side, and a
   new owner column would have added a fifth for no reader to use. A missing file is
-  a normal state rather than an error — the UI shows the reference with a "file not found" marker —
-  and it is the honest cost of the choice: a `.ocpt` sent to a colleague arrives without its
-  photos, and a restored version restores a reference that may now dangle. **`OcptAssetsService`
+  a normal state rather than an error — the UI says the file is not there —
+  and it is the honest cost of the choice: a bare `.ocpt` sent to a colleague arrives without its
+  pictures, and a restored version restores a path that may now dangle. **`OcptAssetsService`
   is the one place a row of that table is minted or tombstoned** (`insertAsset`/`tombstoneAsset`,
   unguarded because their callers already refused the write and are already inside their own
   transaction; `removeAsset` and `updateAssetValidity`, guarded, are the user's own gestures). A row
@@ -959,45 +959,48 @@ the persistence, the project versions, the sync-ready data model and the read-on
   means "nobody has recorded dates", never "valid forever"**, which is why
   `OcptSchedulePermitNotValidAlert` stays silent rather than advancing a claim nobody entered. The
   pair is typed on the location sheet's own permit card, under the referenced document and **only
-  once one is referenced** — there being nothing to date otherwise. The six services that reference
+  once one is referenced** — there being nothing to date otherwise. The services that add
   a file hold it rather than each writing the table their own way, so a photo, a scouting photo, a
   permit, a signed release, a storyboard frame and a floor plan underlay are all created and dropped
-  alike. What a reference **looks like** is
+  alike. What a picture or a document **looks like** is
   decided once too, by `OcptReferencedImage` (the image draws, or the caller's fallback does, a
   missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
-  **Three kinds are files the app owns** (ADR 0039, which amends 0013). The first is
-  `OcptAssetKind.onSetPhoto`, a continuity photo of the on-set mode (`on-set.md`). The app writes
-  its two JPEG files once beside the `.ocpt`, `assets/<assetId>/<short digest>.jpg` and the sibling
-  `….thumb.jpg`, and the row's `path` holds that **relative** path.
-  `ocptAssetLocalPathOf(projectFilePath, path)` (`lib/models/rules/ocpt_asset_local_path.dart`) is
-  the one rule that resolves a path: an absolute one is a reference and comes back as it is, so
-  every other kind keeps working, a relative one is resolved against the folder of the project file.
-  The files are **never modified or deleted**: removing a photo, or deleting its shot or its take,
-  tombstones the row and leaves them, and a file that is not on this device is a grey tile. The
-  eight columns the table gained (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`,
-  `thumbnailDigest`, `byteLength`) are in the version payload, its digest, `applyPayload` and
-  `hydratePreview` like the others, the subject and the digests are `ignored` by the conflict
-  policy, and a folded sequence or a merged role re-points them. Only the rows travel in a version,
-  never the files.
-  **A storyboard frame and a floor plan underlay are owned files too**, and a row made before they
-  were still names a file of the user's by its absolute path.
-  `OcptReferencedImageAdoptionService` turns those rows into owned ones, on any device that can:
-  from the files already in `assets/<assetId>/` (only an image whose bytes are the ones its name
-  stands for, with its thumbnail), else from the original when this device has it, else the row is
-  left alone. The same row is updated in place (`path`, the two digests, `byteLength`, and `label`
-  with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move, and the
-  user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the workspace
-  opens a project (after its sync session started) and after a version restore, since a restored
-  row may name a path again: on a device without the original, the picture comes back from
-  `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first
-  left). Each picture is checked against the open project before and after it is reduced, and the
-  row is read again in the writing transaction, so that one removed or replaced meanwhile is not
-  written. The copies are announced to the other devices in groups, one group after another, and
-  the open modes read again: at the end of the run and at most once every five seconds along it, so
-  that a run over many pictures does not push them one by one. A preview does not stop
-  it: it writes the project file.
+  **Three kinds are files the app owns** (ADR 0039 and 0045): `onSetPhoto`, a continuity photo of
+  the on-set mode (`on-set.md`), `storyboardPanelImage` and `floorPlanUnderlay`. Every other kind is
+  a **reference**. The app writes the two JPEG files of an owned asset once beside the `.ocpt`,
+  `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's `path` holds
+  that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
+  (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
+  one comes back as it is, a relative one is resolved against the folder of the project file.
+  `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
+  (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
+  it is transparent, resized and encoded. An image heavier than 2 MiB, what a relay accepts for one
+  file by default, loses quality, then pixels, until it fits. The same source gives the same bytes,
+  hence the same digest. The files are **never modified or deleted**: removing an asset, or what it
+  belongs to, tombstones the row and leaves them, and a file that is not on this device is a normal
+  state. The eight columns the table gained (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`,
+  `contentDigest`, `thumbnailDigest`, `byteLength`) are in the version payload, its digest,
+  `applyPayload` and `hydratePreview` like the others, the subject and the digests are `ignored` by
+  the conflict policy, and a folded sequence or a merged role re-points them. Only the rows travel
+  in a version, never the files.
+  **A storyboard image or an underlay may still be a reference**, on a row made before the app kept
+  its own copy. `OcptReferencedImageAdoptionService` turns such rows into owned ones, on any device
+  that can: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones
+  its name stands for, with its thumbnail), else from the original when this device has it, else the
+  row is left alone. The same row is updated in place (`path`, the two digests, `byteLength`, and
+  `label` with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move,
+  and the user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the
+  workspace opens a project (after its sync session started) and after a version restore, since a
+  restored row may name a path again: on a device without the original, the picture comes back from
+  `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first left).
+  Each picture is checked against the open project before and after it is reduced, and the row is
+  read again in the writing transaction, so that one removed or replaced meanwhile is not written.
+  The copies are announced to the other devices in groups, one group after another, and the open
+  modes read again: at the end of the run and at most once every five seconds along it, so that a
+  run over many pictures does not push them one by one. A preview does not stop it: it writes the
+  project file.
   The copy is nobody's edit: its tick is recorded as the engine's (`sync_quiet_ticks`, `sync.md`),
   without which a device replacing or removing the picture meanwhile would be shown an edit meeting
   a delete, and two different files under one path an overwritten `path`. It does change the rows a
@@ -1045,9 +1048,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   therefore local — no tombstone, no `sortKey`, no stamps, never captured, never hashed, never
   restored.
 
-- The portable project package (ADR 0021): a `.ocpt` holds no bytes of what it references (ADR
-  0013), so a project *sent* to somebody arrives with every reference dangling. A **package** is
-  what travels instead: one zip, extension **`.ocptz`**, holding `manifest.json`, `project.ocpt`
+- The portable project package (ADR 0021): a `.ocpt` holds no bytes of any asset (ADR
+  0013), so a project *sent* to somebody as that file alone arrives with no picture or document.
+  A **package** is what travels instead: one zip, extension **`.ocptz`**, holding `manifest.json`, `project.ocpt`
   (fixed name, the display name living in the manifest) and `assets/<assetId>/<file name>`, written
   and read by `OcptProjectPackageService` (`lib/managers/projects/services/`) through
   `package:archive`, streamed to disk (`ZipFileEncoder`/`InputFileStream`) and never assembled in
@@ -1068,7 +1071,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
   to an absolute path on import; a skipped one keeps the path it always had, so either end can name
   what is missing. **A file the app owns travels at its relative path**: the image and its
-  thumbnail of an on-set photo are added to the archive under the very path the row holds, the
+  thumbnail of an owned asset are added to the archive under the very path the row holds, the
   manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
   absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
   An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe
