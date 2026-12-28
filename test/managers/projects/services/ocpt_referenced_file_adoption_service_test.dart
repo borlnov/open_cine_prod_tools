@@ -415,6 +415,36 @@ void main() {
     expect(ownedFile(written).existsSync(), isTrue);
   });
 
+  test('a file the row names is left when the copy beside it is damaged', () async {
+    final source = original('one.jpg');
+    await insertAsset('a-panel', source);
+    final image = (await FakeOwnedImageEncoder().encode(
+      File(source).readAsBytesSync(),
+      alreadyReduced: false,
+      spec: OcptOwnedImageSpec.storyboardPanelImage,
+    ))!;
+    final target = ocptOwnedImageRelativePath(
+      assetId: 'a-panel',
+      contentDigest: image.contentDigest,
+    );
+    ownedFile(ocptOwnedImageThumbnailPathOf(target))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('half');
+    final service = OcptReferencedFileAdoptionService(
+      logger: const SilentLogger(),
+      deviceId: () async => _deviceId,
+      encoder: encoder,
+      // Another device's copy of the same picture is merged while this one writes it.
+      store: _HookedStore(
+        afterWrite: (path) => replica.setColumns('assets', 'a-panel', {'path': path}),
+      ),
+    );
+
+    expect(await adopt(service), isEmpty);
+
+    expect(ownedFile(target).existsSync(), isTrue);
+  });
+
   test('a file already where the copy is written is left with a row that changed', () async {
     final path = original('one.jpg');
     await insertAsset('a-panel', path);

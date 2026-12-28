@@ -380,7 +380,12 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
       }
     } finally {
       if (!isWhole) {
-        await store.takeBack(projectFilePath: projectFilePath, relativePaths: written);
+        await _takeBackUnnamed(
+          database: database,
+          assetId: row.id,
+          projectFilePath: projectFilePath,
+          written: written,
+        );
       }
     }
     if (!isWhole) {
