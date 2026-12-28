@@ -577,9 +577,9 @@ class OcptAssetTransferService extends AbsOcptService {
       }
     }
 
-    // Only the continuity photos and the documents show how their files travel. A storyboard image or an underlay is
-    // told by [arrivals], and a signal for each would have the on-set mode read everything again
-    // for the whole of a download.
+    // Only the continuity photos and the documents show how their files travel. A storyboard image
+    // or an underlay is told by [arrivals], and a signal for each would have the on-set mode read
+    // everything again for the whole of a download.
     final isDocument = ocptIsDocumentAssetKind(file.kind);
     final isStateShown = isDocument || file.kind == OcptAssetKind.onSetPhoto;
     final isImage = file.rank != OcptAssetFetchRank.thumbnail;
