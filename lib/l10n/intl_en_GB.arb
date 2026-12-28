@@ -17347,12 +17347,16 @@
       }
     }
   },
-  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing: the app copies it into the project when the entry is saved.",
+  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing: the app copies it into the project when the entry is saved. In a shared project, another device fetches it only when somebody presses “{download}”.",
   "@budgetHelpCashFlowBody5": {
     "description": "Sixth paragraph of the budget mode's help panel for the tools drawer's Cash flow page",
     "context": "Displayed on the budget mode's own Help tab while the tools drawer's Cash flow page is on screen",
     "type": "text",
-    "placeholders": {}
+    "placeholders": {
+      "download": {
+        "type": "String"
+      }
+    }
   },
   "budgetHelpResourcesBody1": "This page states what pays for the film — a subsidy, a cash contribution, a contribution in kind — and what the film itself earns, a taking. Adding a valuation is not the same gesture as adding real money, which is why the page's own Add menu names each of the four rather than offering one blank row.",
   "@budgetHelpResourcesBody1": {
@@ -26242,6 +26246,41 @@
   "resourcesHelpSampleMonitor": "Monitor",
   "@resourcesHelpSampleMonitor": {
     "description": "Name of the second sample element of a help drawing",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpFilesTitle": "Photos and documents",
+  "@resourcesHelpFilesTitle": {
+    "description": "Title of the help page on photos and documents",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpFilesBody": "A photo or a document added to a sheet is copied into the project: press a photo to see it large. In a shared project, another device’s document arrives by name only: “{download}” fetches it, then “{open}” shows it.",
+  "@resourcesHelpFilesBody": {
+    "description": "Body of the help page on photos and documents; download and open are the buttons of a document",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "download": {
+        "type": "String"
+      },
+      "open": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpSampleRelease": "Image release, Léa Martin.pdf",
+  "@resourcesHelpSampleRelease": {
+    "description": "Name of the sample signed release drawn in the help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSamplePermit": "Filming permit.pdf",
+  "@resourcesHelpSamplePermit": {
+    "description": "Name of the sample filming permit drawn in the help",
     "context": "Help of the resources mode",
     "type": "text",
     "placeholders": {}

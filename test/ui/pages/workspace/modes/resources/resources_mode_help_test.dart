@@ -322,6 +322,29 @@ void main() {
     });
   });
 
+  group('page 6: photos and documents', () {
+    testWidgets('it names the buttons of a document and draws them', (tester) async {
+      await harness.mount(tester);
+      final tr = harness.trOf(tester);
+      await harness.tap(tester, find.byIcon(Icons.more_vert));
+      await harness.tap(tester, find.text(tr.modeHelpMenuEntry));
+      for (var turn = 0; turn < 5; turn++) {
+        await harness.tap(tester, find.text(tr.modeHelpNextAction));
+      }
+
+      expect(find.text(tr.resourcesHelpFilesTitle), findsOneWidget);
+      expect(
+        find.text(
+          tr.resourcesHelpFilesBody(tr.documentFileDownloadAction, tr.documentFileOpenAction),
+        ),
+        findsOneWidget,
+      );
+      for (final label in [tr.documentFileDownloadAction, tr.documentFileOpenAction]) {
+        expect(find.descendant(of: dialog, matching: find.text(label)), findsOneWidget);
+      }
+    });
+  });
+
   group('the room', () {
     const sizes = <String, Size>{
       'a 360 x 640 phone': Size(360, 640),
@@ -366,12 +389,12 @@ void main() {
           await tester.pumpAndSettle();
           final tr = Tr.of(tester.element(find.byType(OcptModeHelpDialog)));
 
-          for (var page = 0; page < 5; page++) {
+          for (var page = 0; page < 6; page++) {
             expect(tester.takeException(), isNull);
-            final button = find.text(page < 4 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
+            final button = find.text(page < 5 ? tr.modeHelpNextAction : tr.modeHelpDoneAction);
             expect(button, findsOneWidget);
             expect(tester.getBottomLeft(button).dy, lessThanOrEqualTo(entry.value.height));
-            if (page < 4) {
+            if (page < 5) {
               await tester.tap(button);
               await tester.pumpAndSettle();
             }
