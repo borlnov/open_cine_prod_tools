@@ -17,6 +17,10 @@ abstract final class OcptProjectVersionsOwnedFilesOps {
   /// device's address for it: bringing the address back would lose the copy, and the file the
   /// address names may be gone or be one this device may not follow. A label the version has none
   /// of is kept with an owned file too, since it is what names the file.
+  ///
+  /// A row both sides hold with an empty path is one whose person was erased: it keeps the digests
+  /// [database] has, which say which files were theirs, over those of a version taken before they
+  /// were known.
   static Future<List<OcptAssetRow>> withOwnedFilesKept({
     required OcptProjectDatabase database,
     required List<OcptAssetRow> versionRows,
@@ -36,6 +40,13 @@ abstract final class OcptProjectVersionsOwnedFilesOps {
             contentDigest: Value(current.contentDigest),
             thumbnailDigest: Value(current.thumbnailDigest),
             byteLength: Value(current.byteLength),
+          )
+        else if (currentById[row.id] case final current?
+            when row.path.isEmpty && current.path.isEmpty)
+          row.copyWith(
+            contentDigest: Value(current.contentDigest ?? row.contentDigest),
+            thumbnailDigest: Value(current.thumbnailDigest ?? row.thumbnailDigest),
+            byteLength: Value(current.byteLength ?? row.byteLength),
           )
         else
           row,
