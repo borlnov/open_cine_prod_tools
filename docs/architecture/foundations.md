@@ -994,12 +994,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   **A row may still be a reference**, one made before the app kept its own copy. **Which address a
   device may follow is one rule**, `OcptReferencedFileAccess` (`lib/managers/projects/services/`),
   loaded once per read and asked before the disk is touched, since on Windows merely testing
-  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address
-  in a project paired to no relay, or when the `path` stamp of `row_field_versions` is this
-  device's own or absent; otherwise only a file that lies inside the project's folder, as written
-  and once both are resolved. Anything else is the empty path, a missing file. Every
-  `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy goes through it; a new
-  installation is a new device id.
+  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address in
+  a project paired to no relay, or when the `path` stamp of `row_field_versions` is this device's
+  own or absent; otherwise only a file that lies inside the project's folder, as written and once
+  both are resolved (`ocptForeignAddressWithin`: on Windows the forms that may open a server, a
+  device or a root without its drive are refused, and the form compared is the one read). Anything
+  else is the empty path, a missing file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export,
+  package and copy goes through it; a new installation is a new device id.
   `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
   photos of people, locations and elements, boards and underlays reduced with a thumbnail,
   documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`
