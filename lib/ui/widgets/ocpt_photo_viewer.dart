@@ -7,31 +7,36 @@ import 'dart:ui' show ImageFilter;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_photo_spec.dart';
-import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
-import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 
-/// The full-screen viewer of a continuity photo: the whole image fitted to the screen, which a
+/// The most a photo can be enlarged in [OcptPhotoViewer].
+const ocptPhotoViewerMaxZoom = 4.0;
+
+/// What [OcptPhotoViewer] shows of a photo whose image is not on this device: the thumbnail at
+/// `thumbnailPath`, the sentence `message` saying why, a progress ring while `isInProgress`, and
+/// the thumbnail blurred when `isBlurred`.
+typedef OcptPhotoViewerWaiting = ({
+  String thumbnailPath,
+  String message,
+  bool isInProgress,
+  bool isBlurred,
+});
+
+/// The full-screen viewer of a photo of the project: the whole image fitted to the screen, which a
 /// pinch or a wheel enlarges up to four times, so that a label or a button of a cuff is read.
 ///
 /// The viewer asks to be closed and, when [onDeleteRequested] is not null, to delete the photo;
-/// the delete button is withheld under a read-only preview. An image missing from this device is
-/// a normal state: a grey screen says so. When only the thumbnail is on this device and the image
-/// is being downloaded (`transfer`), the viewer shows the thumbnail enlarged and blurred under a
-/// progress ring, and the sharp image replaces it once it is there; when the relay does not hold
-/// the image yet, it says so instead of the ring.
-class OcptOnSetPhotoViewer extends StatelessWidget {
+/// the delete button is withheld when the callback is null. An image missing from this device is
+/// a normal state: a grey screen says so. While [waiting] is given, the viewer shows its thumbnail
+/// and sentence instead, and the sharp image replaces them once the caller drops it.
+class OcptPhotoViewer extends StatelessWidget {
   /// The path of the image on this device.
   final String imagePath;
 
   /// The caption of the photo, possibly empty.
   final String caption;
 
-  /// The path of the thumbnail on this device, shown blurred while the image is on its way.
-  final String thumbnailPath;
-
-  /// Where the files of the photo stand.
-  final OcptAssetTransferEntry transfer;
+  /// What to show while the image is not on this device, or null to draw the image.
+  final OcptPhotoViewerWaiting? waiting;
 
   /// Called when the viewer is closed.
   final VoidCallback onClosed;
@@ -40,14 +45,13 @@ class OcptOnSetPhotoViewer extends StatelessWidget {
   final VoidCallback? onDeleteRequested;
 
   /// Class constructor
-  const OcptOnSetPhotoViewer({
+  const OcptPhotoViewer({
     super.key,
     required this.imagePath,
     required this.caption,
-    this.thumbnailPath = "",
-    this.transfer = OcptAssetTransferEntry.unknown,
+    this.waiting,
     required this.onClosed,
-    required this.onDeleteRequested,
+    this.onDeleteRequested,
   });
 
   /// Build the viewer as a [Column]: a bar holding the caption and the buttons, then the image.
@@ -89,13 +93,10 @@ class OcptOnSetPhotoViewer extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: transfer.state == OcptAssetTransferState.thumbnailOnly
-                ? _OcptOnSetPhotoPreview(
-                    thumbnailPath: thumbnailPath,
-                    isNotOnRelay: transfer.isImageNotOnRelay,
-                  )
+            child: waiting != null
+                ? _OcptPhotoViewerPreview(waiting: waiting!)
                 : InteractiveViewer(
-                    maxScale: ocptOnSetPhotoMaxZoom,
+                    maxScale: ocptPhotoViewerMaxZoom,
                     child: SizedBox.expand(
                       child: Image.file(
                         File(imagePath),
@@ -126,47 +127,55 @@ class OcptOnSetPhotoViewer extends StatelessWidget {
   }
 }
 
-/// The viewer of a photo whose image is not on this device yet: its thumbnail enlarged and blurred,
-/// with a progress ring while the image is downloaded, or a line saying the relay does not hold it.
-class _OcptOnSetPhotoPreview extends StatelessWidget {
-  /// The path of the thumbnail on this device.
-  final String thumbnailPath;
-
-  /// Whether the relay was asked for the image and does not hold it.
-  final bool isNotOnRelay;
+/// The viewer of a photo whose image is not on this device: its thumbnail, with the ring and the
+/// sentence over it.
+class _OcptPhotoViewerPreview extends StatelessWidget {
+  /// What to show.
+  final OcptPhotoViewerWaiting waiting;
 
   /// Class constructor
-  const _OcptOnSetPhotoPreview({required this.thumbnailPath, required this.isNotOnRelay});
+  const _OcptPhotoViewerPreview({required this.waiting});
 
-  /// Build the blurred thumbnail with the ring or the line over it.
+  /// Build the thumbnail with the ring and the sentence over it.
   @override
   Widget build(BuildContext context) {
-    final tr = Tr.of(context);
     final theme = Theme.of(context);
+    final thumbnail = Image.file(
+      File(waiting.thumbnailPath),
+      fit: BoxFit.contain,
+      errorBuilder: (context, error, stackTrace) =>
+          ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
+    );
 
     return Stack(
       fit: StackFit.expand,
       children: [
-        ImageFiltered(
-          imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Image.file(
-            File(thumbnailPath),
-            fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) =>
-                ColoredBox(color: theme.colorScheme.surfaceContainerHighest),
-          ),
-        ),
-        Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            spacing: 12,
-            children: [
-              if (!isNotOnRelay) const CircularProgressIndicator(),
-              Text(
-                isNotOnRelay ? tr.onSetPhotoImageNotOnRelay : tr.onSetPhotoDownloading,
-                style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
-              ),
-            ],
+        if (waiting.isBlurred)
+          ImageFiltered(imageFilter: ImageFilter.blur(sigmaX: 12, sigmaY: 12), child: thumbnail)
+        else
+          thumbnail,
+        Align(
+          alignment: waiting.isBlurred ? Alignment.center : Alignment.bottomCenter,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 12,
+              children: [
+                if (waiting.isInProgress) const CircularProgressIndicator(),
+                DecoratedBox(
+                  decoration: const BoxDecoration(color: Colors.black54),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    child: Text(
+                      waiting.message,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodyMedium?.copyWith(color: Colors.white),
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ],

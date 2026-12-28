@@ -20,10 +20,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_floor_plan.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_tile.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_prep_parts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_storyboard_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_view.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import '../../../../../on_set_photo_test_doubles.dart';
@@ -423,12 +423,12 @@ void main() {
       await tester.pump();
       await tester.tap(find.byType(OcptOnSetPhotoTile));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
+      expect(find.byType(OcptPhotoViewer), findsOneWidget);
 
       // Closing the viewer goes back to the body it was opened from, not to the continuity view.
       await tester.tap(find.byTooltip(tr.onSetSheetCloseTooltip));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+      expect(find.byType(OcptPhotoViewer), findsNothing);
       expect(find.byType(OcptOnSetPhotoTile), findsOneWidget);
       expect(find.text('Red coat'), findsOneWidget);
     });

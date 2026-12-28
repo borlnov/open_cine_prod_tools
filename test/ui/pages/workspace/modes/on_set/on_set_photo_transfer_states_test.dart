@@ -10,7 +10,8 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart'
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_continuity_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_tile.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer_panel.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 
 /// Mount [child] on a phone-sized surface.
 Future<void> _mount(WidgetTester tester, Widget child) async {
@@ -48,13 +49,17 @@ Widget _tile(OcptAssetTransferState state, {String? deviceName, ValueChanged<Str
     );
 
 /// Build a viewer of a photo whose files stand as [transfer] says.
-Widget _viewer(OcptAssetTransferEntry transfer) => OcptOnSetPhotoViewer(
-  imagePath: '/nowhere/p1.jpg',
-  thumbnailPath: '/nowhere/p1.thumb.jpg',
-  caption: 'Cuff',
-  transfer: transfer,
-  onClosed: () {},
-  onDeleteRequested: null,
+Widget _viewer(OcptAssetTransferEntry transfer) => Builder(
+  builder: (context) => OcptPhotoViewer(
+    imagePath: '/nowhere/p1.jpg',
+    caption: 'Cuff',
+    waiting: ocptOnSetPhotoWaitingOf(
+      Tr.of(context),
+      transfer,
+      thumbnailPath: '/nowhere/p1.thumb.jpg',
+    ),
+    onClosed: () {},
+  ),
 );
 
 /// An entry in [state] for the viewer.

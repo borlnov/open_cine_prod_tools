@@ -6,13 +6,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_state.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
+
+/// Get what the viewer shows while only the thumbnail of a continuity photo is on this device, as
+/// [transfer] says, or null when the image is to be drawn: the thumbnail at [thumbnailPath],
+/// blurred, under a ring while the image is downloaded, or under the sentence saying the relay does
+/// not hold it.
+OcptPhotoViewerWaiting? ocptOnSetPhotoWaitingOf(
+  Tr tr,
+  OcptAssetTransferEntry transfer, {
+  required String thumbnailPath,
+}) {
+  if (transfer.state != OcptAssetTransferState.thumbnailOnly) {
+    return null;
+  }
+
+  return (
+    thumbnailPath: thumbnailPath,
+    message: transfer.isImageNotOnRelay ? tr.onSetPhotoImageNotOnRelay : tr.onSetPhotoDownloading,
+    isInProgress: !transfer.isImageNotOnRelay,
+    isBlurred: true,
+  );
+}
 
 /// The viewer of the photo the photos bloc shows, wired to the mode.
 ///
@@ -41,12 +64,15 @@ class OcptOnSetPhotoViewerPanel extends StatelessWidget {
       void close() => bloc.add(const OcptOnSetPhotoViewerClosedEvent());
       OcptSheetScope.maybeOf(context)?.register(close);
 
-      return OcptOnSetPhotoViewer(
+      return OcptPhotoViewer(
         key: ValueKey(photo.id),
         imagePath: ocptAssetLocalPathOf(state.projectFilePath, photo.path),
         caption: photo.label,
-        thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
-        transfer: photosState.transfers.entryOf(photo.id),
+        waiting: ocptOnSetPhotoWaitingOf(
+          Tr.of(context),
+          photosState.transfers.entryOf(photo.id),
+          thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
+        ),
         onClosed: close,
         onDeleteRequested: state.isReadOnly
             ? null
