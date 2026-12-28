@@ -184,7 +184,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
   }
 
   /// Point the row read at [copy] and answer whether it was. When it is not, the files written
-  /// for the copy are taken back, unless the row names one of them by now.
+  /// for the copy are taken back ([_takeBackUnnamed]).
   Future<bool> _keep({
     required OcptProjectDatabase database,
     required OcptAssetRow row,
@@ -193,23 +193,17 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
     required bool Function() isStillOpen,
   }) async {
     var isKept = false;
-    // What the row holds when it was not written; null when that could not be asked.
-    String? named;
     try {
       if (isStillOpen()) {
         isKept = await _writeRow(database: database, read: row, copy: copy);
-        if (!isKept) {
-          named = await _pathOf(database, row.id);
-        }
       }
     } finally {
       if (!isKept && copy.written.isNotEmpty) {
-        await store.takeBack(
+        await _takeBackUnnamed(
+          database: database,
+          assetId: row.id,
           projectFilePath: projectFilePath,
-          relativePaths: [
-            for (final path in copy.written)
-              if (path != named && path != _thumbnailPathOrNull(named)) path,
-          ],
+          written: copy.written,
         );
       }
     }
@@ -217,17 +211,47 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
     return isKept;
   }
 
-  /// Get the thumbnail path beside [path], or null when [path] is.
-  String? _thumbnailPathOrNull(String? path) =>
-      path == null ? null : ocptOwnedImageThumbnailPathOf(path);
+  /// Take back the files [written] for the asset [assetId] that its row does not name, asking the
+  /// row what it holds now: another device's identical copy may have been merged meanwhile. When
+  /// the database can no longer be asked, a project closed among others, they are all left: a file
+  /// no row names costs some room, a file a row names and lacks costs the picture.
+  Future<void> _takeBackUnnamed({
+    required OcptProjectDatabase database,
+    required String assetId,
+    required String projectFilePath,
+    required List<String> written,
+  }) async {
+    final (:isAsked, :path) = await _namedPathOf(database, assetId);
+    if (!isAsked) {
+      return;
+    }
 
-  /// Get the path the row [assetId] holds, or null when it is gone.
-  Future<String?> _pathOf(OcptProjectDatabase database, String assetId) async {
-    final row = await (database.select(
-      database.ocptAssetsTable,
-    )..where((table) => table.id.equals(assetId) & table.isDeleted.not())).getSingleOrNull();
+    await store.takeBack(
+      projectFilePath: projectFilePath,
+      relativePaths: [
+        for (final file in written)
+          if (path == null || (file != path && file != ocptOwnedImageThumbnailPathOf(path))) file,
+      ],
+    );
+  }
 
-    return row?.path;
+  /// Get the path the row [assetId] holds, null when it is gone, and whether the database could be
+  /// asked.
+  Future<({bool isAsked, String? path})> _namedPathOf(
+    OcptProjectDatabase database,
+    String assetId,
+  ) async {
+    var named = (isAsked: false, path: null as String?);
+    try {
+      final row = await (database.select(
+        database.ocptAssetsTable,
+      )..where((table) => table.id.equals(assetId) & table.isDeleted.not())).getSingleOrNull();
+      named = (isAsked: true, path: row?.path);
+    } catch (error, stackTrace) {
+      logger.w("A written file is left: ${error.runtimeType}", null, stackTrace);
+    }
+
+    return named;
   }
 
   /// Get the owned files of [row]: the ones already beside the project, else the ones made from

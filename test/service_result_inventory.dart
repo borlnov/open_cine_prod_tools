@@ -57,6 +57,9 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptReferencedFileAccess._resolve':
       'Answers null for a file or folder that cannot be resolved, which the access reads as a '
       'file not to follow; it reads and writes no row.',
+  'catch:OcptReferencedFileAdoptionService._namedPathOf':
+      'Runs when a copy already failed, where raising would hide why: a database that cannot be '
+      'asked leaves the written files where they are.',
   'catch:OcptOwnedImageStore._deleteWithEmptyFolder':
       'Takes back files a failed copy wrote: one that cannot be deleted stays, referred to by no '
       'row; it reads and writes no row.',

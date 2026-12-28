@@ -12,6 +12,7 @@ import 'package:drift/drift.dart' hide isNotNull, isNull;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
@@ -54,6 +55,26 @@ class _CountingEncoder extends FakeOwnedImageEncoder {
     }
 
     return super.encode(source, alreadyReduced: alreadyReduced, spec: spec);
+  }
+}
+
+/// A store doing something of a test's right after it wrote a picture.
+class _HookedStore extends OcptOwnedImageStore {
+  /// What is done once the files are written.
+  final Future<void> Function(String imagePath) afterWrite;
+
+  /// Class constructor
+  const _HookedStore({required this.afterWrite});
+
+  /// Write as the real store does, then do what the test asked.
+  @override
+  Future<void> write({
+    required String projectFilePath,
+    required String imagePath,
+    required OcptEncodedImage image,
+  }) async {
+    await super.write(projectFilePath: projectFilePath, imagePath: imagePath, image: image);
+    await afterWrite(imagePath);
   }
 }
 
@@ -345,6 +366,53 @@ void main() {
 
     expect(await running, isEmpty);
     expect(folder.listSync().map((entry) => entry.path), [kept.path]);
+  });
+
+  test('a file the row names is left when the project closed once it was written', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    var isOpen = true;
+    late String written;
+    final service = OcptReferencedFileAdoptionService(
+      logger: const SilentLogger(),
+      deviceId: () async => _deviceId,
+      encoder: encoder,
+      // Another device's copy of the same picture is merged, then the project is closed.
+      store: _HookedStore(
+        afterWrite: (path) async {
+          written = path;
+          await replica.setColumns('assets', 'a-panel', {'path': path});
+          isOpen = false;
+        },
+      ),
+    );
+
+    expect(await adopt(service, isStillOpen: () => isOpen), isEmpty);
+
+    expect(ownedFile(written).existsSync(), isTrue);
+    expect(ownedFile(ocptOwnedImageThumbnailPathOf(written)).existsSync(), isTrue);
+  });
+
+  test('a file is left when the database can no longer say whether a row names it', () async {
+    await insertAsset('a-panel', original('one.jpg'));
+    final database = OcptProjectDatabase.alongsideAnother(File(p.join(tempDir.path, 'c.ocpt')));
+    await database.into(database.ocptAssetsTable).insert(await asset('a-panel'));
+    late String written;
+    final service = OcptReferencedFileAdoptionService(
+      logger: const SilentLogger(),
+      deviceId: () async => _deviceId,
+      encoder: encoder,
+      store: _HookedStore(
+        afterWrite: (path) async {
+          written = path;
+          await database.close();
+        },
+      ),
+    );
+
+    final run = await service.adopt(database: database, projectFilePath: projectFilePath);
+
+    expect(run.status, OcptDatabaseStatus.databaseError);
+    expect(ownedFile(written).existsSync(), isTrue);
   });
 
   test('an address another device wrote is never asked of the disk', () async {
