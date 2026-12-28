@@ -1028,9 +1028,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   reordering character, leading dot, Windows device name or trailing dot, 180 bytes at most, the
   extension always the file's and never the label's; the name on the disk when the label gives
   none). The project's own file is never handed over: when the copy cannot be made, the opening
-  fails. Those copies hold personal data: they sit in
-  folders of their own in the temporary directory, readable by this user alone, removed when the
-  project closes and when the app starts.
+  fails. Those copies hold personal data: they sit in folders of their own in the temporary
+  directory, which on Linux and macOS are made readable by this user alone (mode 700) before the
+  file is copied in, the opening failing when that cannot be done. A folder whose file was not
+  opened goes at once, the others when the project closes and when the app starts. On Linux the
+  launcher answers success even when no application handles the file, so `canLaunchUrl`, which asks
+  for the file's default handler, is asked first.
   `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
   photos of people, locations and elements, boards and underlays reduced with a thumbnail,
   documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`

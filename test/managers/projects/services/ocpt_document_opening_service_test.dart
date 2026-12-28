@@ -40,6 +40,8 @@ void main() {
   late List<Uri> launched;
   late _RecordingShare share;
   var isLaunched = true;
+  var isHandled = true;
+  late List<int> folderModes;
 
   setUp(() async {
     directory = await Directory.systemTemp.createTemp('ocpt_opening_');
@@ -47,13 +49,20 @@ void main() {
     launched = [];
     share = _RecordingShare();
     isLaunched = true;
+    isHandled = true;
+    folderModes = [];
   });
   tearDown(() => directory.delete(recursive: true));
 
-  OcptDocumentOpeningService serviceOf() => OcptDocumentOpeningService(
+  OcptDocumentOpeningService serviceOf({
+    Future<ProcessResult> Function(String, List<String>) runProcess = Process.run,
+  }) => OcptDocumentOpeningService(
     logger: const SilentLogger(),
+    canLauncher: (uri) async => isHandled,
+    runProcess: runProcess,
     launcher: (uri) async {
       launched.add(uri);
+      folderModes.add(File(uri.toFilePath()).parent.statSync().mode & 0x1FF);
 
       return isLaunched;
     },
@@ -124,6 +133,36 @@ void main() {
     isLaunched = false;
 
     expect(await open(serviceOf(), fileOf('a.pdf')), OcptDocumentOpenStatus.failed);
+  });
+
+  test('keeps the folder of a copy to this user alone', () async {
+    await open(serviceOf(), fileOf('a.pdf'));
+
+    expect(folderModes, [0x1C0]);
+  }, testOn: 'posix');
+
+  test('opens nothing when the folder cannot be kept private', () async {
+    final service = serviceOf(runProcess: (_, _) async => ProcessResult(1, 1, '', ''));
+
+    expect(await open(service, fileOf('a.pdf')), OcptDocumentOpenStatus.failed);
+    expect(launched, isEmpty);
+    expect(temporary.listSync(), isEmpty);
+  }, testOn: 'posix');
+
+  test('tells when no application handles the file, and keeps no copy', () async {
+    isHandled = false;
+
+    expect(await open(serviceOf(), fileOf('a.pdf')), OcptDocumentOpenStatus.failed);
+    expect(launched, isEmpty);
+    expect(temporary.listSync(), isEmpty);
+  }, testOn: 'linux');
+
+  test('keeps no copy of a file the system did not open', () async {
+    isLaunched = false;
+
+    await open(serviceOf(), fileOf('a.pdf'));
+
+    expect(temporary.listSync(), isEmpty);
   });
 
   test('shares the file on a phone', () async {
