@@ -72,6 +72,13 @@ void main() {
     "ALTER TABLE shooting_days RENAME TO shooting_days_gone",
   );
 
+  /// Wait for the mode to hold both its budget and the working copy its `Versions` panel reads on
+  /// entry. The second read runs beside the first and may end after it: a state taken before then
+  /// is not the one the mode settles on.
+  Future<void> loadEverything() => bloc.stream
+      .firstWhere((state) => !state.isLoading && state.workingCopy != null)
+      .timeout(const Duration(seconds: 5));
+
   /// Give the mode time to handle whatever was dispatched.
   Future<void> settle() => pumpEventQueue(times: 200);
 
@@ -98,7 +105,7 @@ void main() {
 
   test("reading the budget again answers false and leaves the state as it was", () async {
     bloc = buildBloc();
-    await bloc.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
+    await loadEverything();
     final state = bloc.state;
     await loseTheSchedule();
 
@@ -110,7 +117,7 @@ void main() {
 
   test("a change of the project's settings reads nothing the mode does not already hold", () async {
     bloc = buildBloc();
-    await bloc.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
+    await loadEverything();
     final state = bloc.state;
     await loseTheSchedule();
 
