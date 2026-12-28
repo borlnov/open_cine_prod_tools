@@ -374,4 +374,22 @@ void main() {
     await properties.addJoinedProject(path: importedPath, projectId: 'p');
     expect(await shownPath(), expected);
   });
+
+  test('a project never shared follows what another device id of its own wrote', () async {
+    // The same person on a new computer, or after losing the settings, is another device id.
+    await addForeignAddress(outside);
+
+    expect(await shownPath(), outside);
+    expect(await missingOfExport(), isEmpty);
+    expect(await packagedNames(), contains('passport.pdf'));
+
+    final version = await manager.createProjectVersion(name: 'V1', note: '');
+    final previewed = await manager.previewVersion(version.value!.id);
+    expect(previewed.value!.isReadOnly, isTrue);
+    expect(await shownPath(), outside);
+    expect((await manager.exitPreview()).isError, isFalse);
+
+    expect((await manager.adoptReferencedFiles()).value, ['one']);
+    expect(ocptIsOwnedAssetPath(await storedPath()), isTrue);
+  });
 }

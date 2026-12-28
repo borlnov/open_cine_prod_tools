@@ -52,12 +52,15 @@ receipt is copied as it is**, without a thumbnail, and refused above 20 MiB.
 follow the address and has the file, as ADR 0045 does for the storyboard.
 
 **A file designated by an address another device wrote is followed only inside the folder of its
-own asset**, `assets/<assetId>/` beside the project file, as written and once its links are
-resolved, in any project, shared or not. That is where a join and an import unpack the files they
-carry, so neither loses one. The folder of the project would be too wide: a project moved into a
-large folder would have everything in it read, copied and sent. An address this device wrote, or
-that no stamp says who wrote, is followed as it stands. What may not be followed is a missing file,
-and the disk is not asked about it.
+own asset once the project is or has been shared**: `assets/<assetId>/` beside the project file, as
+written and once its links are resolved. A project counts as shared, then or now, when it holds a
+`sync_pairings` row or a `sync_relay_cursors` row; stopping a share leaves the cursor. That folder
+is where a join and an import unpack the files they carry, so neither loses one. The folder of the
+project would be too wide: a project moved into a large folder would have everything in it read,
+copied and sent. There, an address this device wrote, or that no stamp says who wrote, is followed
+as it stands. A project that holds neither row is followed freely, whoever signed the address: the
+same person on a new computer, or after losing the settings, is another device, and still has their
+own files copied. What may not be followed is a missing file, and the disk is not asked about it.
 
 **No other replica writes an address under a device's name**, since a changeset states the authors
 of its stamps and nothing checks them: an incoming `assets.path` that is an address and claims the
@@ -137,9 +140,9 @@ What it costs:
 - A project joined, removed from the device and joined again may show as missing a file this
   device had only pointed at. So may the project created on the device and removed from it, joined
   from an invite.
-- A referenced file is followed only for the device that wrote its address: after a new
-  installation or on a new computer, which is a new device, it reads as missing and is added again,
-  in a project never shared too.
+- In a project that is or was shared, a referenced file is followed only for the device that wrote
+  its address: after a new installation or on a new computer, which is a new device, it reads as
+  missing and is added again.
 - The mark is the device's: it is lost with the settings. The screenplay ids are what tells a
   joined project once it is neither shared nor where it was: a screenplay is never removed, and no
   change received alters an id. A project holding one of them counts as joined too, so opening an

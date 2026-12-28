@@ -99,9 +99,9 @@ class OcptProjectPackageService extends AbsOcptService {
   /// project at all — there is nothing to ask about then, and [writePackage] reports the same
   /// failure with a status of its own.
   ///
-  /// [deviceId] is this device's: a file another device named outside its asset's folder, and in
-  /// one of [joinedProjects] any such file, is reported as missing without being asked of the disk
-  /// (see [OcptReferencedFileAccess]).
+  /// [deviceId] is this device's: in a project that is or was shared, a file another device named
+  /// outside its asset's folder is reported as missing without being asked of the disk (see
+  /// [OcptReferencedFileAccess]), and so is any such file in one of [joinedProjects].
   OcptProjectPackagePreflight? scanAssets({
     required String projectFilePath,
     required String deviceId,
@@ -147,8 +147,11 @@ class OcptProjectPackageService extends AbsOcptService {
   /// facts a manager already holds.
   ///
   /// [deviceId] is this device's. A file named by an absolute address is packaged only when this
-  /// device may follow it (see [OcptReferencedFileAccess]): an address another device wrote, or
-  /// any address of one of [joinedProjects], only from inside its asset's folder.
+  /// device may follow it (see [OcptReferencedFileAccess]): in a project that is or was shared, or
+  /// with [restrictsAddresses] whatever the project, an address another device wrote only from
+  /// inside its asset's folder. [restrictsAddresses] is what a copy sent to other devices asks,
+  /// since a project being shared for the first time may not say so yet. In one of
+  /// [joinedProjects], every address is packaged only from inside its asset's folder.
   ///
   /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
   /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
@@ -166,6 +169,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String deviceId,
     required OcptJoinedProjects joinedProjects,
     bool leavesOutDigestedFiles = false,
+    bool restrictsAddresses = false,
   }) async {
     if (!File(projectFilePath).existsSync()) {
       logger.e("A project can't be packaged: no such file");
@@ -201,6 +205,7 @@ class OcptProjectPackageService extends AbsOcptService {
             projectFilePath: projectFilePath,
             deviceId: deviceId,
             joinedProjects: joinedProjects,
+            restrictsAddresses: restrictsAddresses,
           ),
           packaged: packaged,
           skipped: skipped,

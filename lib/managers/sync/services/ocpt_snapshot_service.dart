@@ -68,7 +68,7 @@ class OcptSnapshotService extends AbsOcptService {
   /// replica's own delivery cursor at the moment it decides to publish.
   ///
   /// A snapshot is read by every device, so of the files named by an address only those [deviceId],
-  /// this device's, may follow are in it.
+  /// this device's, may follow are in it, whether or not the project is paired yet.
   ///
   /// The descriptor's [OcptSnapshotDescriptor.snapshotId] is a fresh UUID (this is a new, distinct
   /// snapshot even when its content happens to match a previous one byte for byte), its
@@ -102,6 +102,7 @@ class OcptSnapshotService extends AbsOcptService {
         deviceId: deviceId,
         joinedProjects: joinedProjects,
         leavesOutDigestedFiles: true,
+        restrictsAddresses: true,
       );
       if (written.status != OcptProjectPackageStatus.ok) {
         logger.e("A project could not be packaged into a snapshot: ${written.status.name}");

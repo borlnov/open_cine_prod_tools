@@ -52,13 +52,17 @@ void main() {
     return file.path;
   }
 
-  OcptReferencedFileAccess access({String? author, bool isJoined = false}) =>
-      OcptReferencedFileAccess(
-        projectFilePath: projectFilePath,
-        deviceId: _deviceId,
-        pathAuthors: {'one': ?author},
-        isJoined: isJoined,
-      );
+  OcptReferencedFileAccess access({
+    bool isRestricted = true,
+    String? author,
+    bool isJoined = false,
+  }) => OcptReferencedFileAccess(
+    projectFilePath: projectFilePath,
+    deviceId: _deviceId,
+    isRestricted: isRestricted,
+    pathAuthors: {'one': ?author},
+    isJoined: isJoined,
+  );
 
   String followed(OcptReferencedFileAccess access, String path) =>
       access.localPathFor(assetId: 'one', path: path);
@@ -70,11 +74,12 @@ void main() {
     );
   });
 
-  test('an address is followed for this device or unstamped', () {
+  test('an address is followed for this device, unstamped, or an unshared project', () {
     final path = fileAt('outside/photo.jpg');
 
     expect(followed(access(author: _deviceId), path), path);
     expect(followed(access(), path), path);
+    expect(followed(access(isRestricted: false, author: 'device-b'), path), path);
   });
 
   test('another device address outside the project folder is not followed', () {
@@ -104,7 +109,10 @@ void main() {
     final path = fileAt('outside/photo.jpg');
 
     for (final author in [null, _deviceId, 'device-b']) {
-      expect(followed(access(author: author, isJoined: true), path), '');
+      for (final isRestricted in [true, false]) {
+        final joined = access(isRestricted: isRestricted, author: author, isJoined: true);
+        expect(followed(joined, path), '');
+      }
     }
   });
 
@@ -130,7 +138,7 @@ void main() {
   });
 
   test('an address of another system names nothing', () {
-    expect(followed(access(), _uncPath), '');
+    expect(followed(access(isRestricted: false), _uncPath), '');
   });
 
   test('an address that is not followed is never asked of the disk', () async {

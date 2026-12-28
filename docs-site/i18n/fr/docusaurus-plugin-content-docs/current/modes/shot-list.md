@@ -275,10 +275,10 @@ copie toute seule, en arrière-plan, à l'ouverture du projet (ou à la restaura
 un appareil qui les a. Le projet s'affiche alors comme modifié depuis sa dernière version. Si plus
 aucun appareil n'a un fichier, remplacez l'image.
 
-Votre ordinateur ne copie pas un de vos fichiers qu'un autre appareil a désigné, et dans un projet
-que vous avez rejoint par une invitation, il n'en copie aucun que le projet ne faisait que désigner.
-Après une réinstallation de l'application, ou sur un nouvel ordinateur, certaines anciennes images
-ne sont donc pas copiées : remplacez-les à la main.
+Dans un projet partagé, ou qui l'a été, votre ordinateur ne copie pas un de vos fichiers qu'un autre
+appareil a désigné, et dans un projet que vous avez rejoint par une invitation, il n'en copie aucun
+que le projet ne faisait que désigner. Après une réinstallation de l'application, ou sur un nouvel
+ordinateur, certaines anciennes images ne sont donc pas copiées : remplacez-les à la main.
 
 Dans un [projet partagé](../collaboration/how-collaboration-works.md), les images vont sur tous les
 appareils par le relais, toutes d'avance, dès que l'appareil est connecté. Elles s'affichent ensuite

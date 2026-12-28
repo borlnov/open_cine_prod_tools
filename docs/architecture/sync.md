@@ -1276,19 +1276,19 @@ Sync is invisible when it works; the visible surface is deliberately small.
   project. The place the new project is about to land at is marked as joined in the device's
   settings, under the invite's project id, before anything is written there, so that a join cut
   short leaves no unmarked file; the screenplay ids are added once unpacked, and no address outside
-  the project's folder is ever followed in it (ADR 0046, `foundations.md`). Every failure removes
+  its own asset's folder is ever followed in it (ADR 0046, `foundations.md`). Every failure removes
   what was unpacked and the mark, a folder that was already there being left empty; a mark that
   cannot be written gives `joinNotRecorded`. An empty relay (`OcptSyncFlowStatus.emptyRelay`), a
   refusal, an unreachable relay or a snapshot that cannot be trusted
   (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an unreadable package, not exactly one
   pairing row, a failure while pairing) each end in an `OcptJoinFailure` the status overlay words.
   The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and
-  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and
-  10 seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the
-  foreground after having been in the background (`AppLifeCycleManager`, ACT's), with the
-  downloading step staying shown as "Trying again…"; a refusal, an empty relay or an unreadable
-  snapshot would answer the same, so they are not. A text that is not an invite at all keeps the
-  short notice, and a scan its red frame.
+  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and 10
+  seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the foreground
+  after having been in the background (`AppLifeCycleManager`, ACT's), with the downloading step
+  staying shown as "Trying again…"; a refusal, an empty relay or an unreadable snapshot would answer
+  the same, so they are not. A text that is not an invite at all keeps the short notice, and a scan
+  its red frame.
 
   The snapshot is unpacked with `numberIfTaken`: a folder already holding the project's name is no
   refusal, the project lands in the first free numbered one (`Name (2)`). When the taken folder holds

@@ -131,11 +131,11 @@ des personnes qui peuvent tout y lire.
 
 Un projet fait avec une version antérieure ne faisait que désigner vos fichiers. L'application les
 copie d'elle-même, en arrière-plan, à l'ouverture du projet (ou à la restauration d'une version) sur
-un appareil qui les a. Votre appareil ne copie pas un fichier qu'un autre appareil a désigné, et
-dans un projet que vous avez rejoint par une invitation, il n'en copie aucun que le projet ne
-faisait que désigner. Un fichier resté sans
-copie (introuvable, de plus de 20 Mo, d'un autre type, illisible) est **Fichier introuvable** sur
-les autres appareils : ajoutez-le de nouveau.
+un appareil qui les a. Dans un projet partagé, ou qui l'a été, votre appareil ne copie pas un
+fichier qu'un autre appareil a désigné, et dans un projet que vous avez rejoint par une invitation,
+il n'en copie aucun que le projet ne faisait que désigner. Un fichier resté sans copie (introuvable,
+de plus de 20 Mo, d'un autre type, illisible) est **Fichier introuvable** sur les autres appareils :
+ajoutez-le de nouveau.
 
 ### Ce qu'efface la suppression d'une personne {#effacement-personne}
 
