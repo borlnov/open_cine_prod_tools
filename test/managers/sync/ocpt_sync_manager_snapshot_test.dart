@@ -580,6 +580,18 @@ void main() {
       expect((await properties.loadJoinedProjects()).entries, isEmpty);
     });
 
+    test("forgets an unsigned address of the project folder outside its asset's", () async {
+      final neighbour = p.join(workspace.path, 'joined', 'Les Vagues', 'neighbour.pdf');
+      final (joined, _) = await joinAfter([
+        'INSERT INTO assets (id, kind, path, added_at) '
+            "VALUES ('y', 'document', '$neighbour', '2026-01-01T00:00:00.000Z')",
+      ]);
+
+      final database = OcptProjectDatabase(File(joined.value!));
+      addTearDown(database.close);
+      expect((await database.select(database.ocptAssetsTable).getSingle()).path, '');
+    });
+
     test('leaves a project created here unmarked when its invite is opened', () async {
       final folder = Directory(p.join(workspace.path, 'joined', 'Les Vagues'))
         ..createSync(recursive: true);

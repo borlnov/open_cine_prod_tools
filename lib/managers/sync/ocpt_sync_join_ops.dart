@@ -190,10 +190,10 @@ abstract final class OcptSyncJoinOps {
   }
 
   /// Empty, in [database], the freshly joined project whose file is [projectFilePath], every
-  /// `assets.path` that is an address outside the folder of the project and that no stamp
+  /// `assets.path` that is an address outside the folder of its own asset and that no stamp
   /// attributes to another device than this one (ADR 0046). Unpacking a snapshot points the files
   /// it carries inside that folder; any other address the snapshot says is ours, or gives no
-  /// author, is one this device never wrote and would follow.
+  /// author, is one this device never wrote.
   static Future<void> _forgetClaimedAddresses(
     OcptProjectDatabase database,
     String projectFilePath,
@@ -203,7 +203,7 @@ abstract final class OcptSyncJoinOps {
     final assets = database.ocptAssetsTable;
     final addresses = [
       for (final row in await database.select(assets).get())
-        if (ocptIsReferencedAssetPath(row.path) && !p.isWithin(folder, row.path)) row.id,
+        if (ocptIsReferencedAssetPath(row.path) && !_isInAssetFolder(folder, row)) row.id,
     ];
     if (addresses.isEmpty) {
       return;
@@ -227,3 +227,11 @@ abstract final class OcptSyncJoinOps {
         .write(const OcptAssetsTableCompanion(path: Value('')));
   }
 }
+
+  /// Tell whether the address of [row] lies inside the folder of its own asset, beside the project
+  /// file whose folder is [projectFolder].
+  static bool _isInAssetFolder(String projectFolder, OcptAssetRow row) {
+    final folder = ocptOwnedAssetFolderOfId(row.id);
+
+    return folder != null && p.isWithin(p.joinAll([projectFolder, ...folder.split('/')]), row.path);
+  }
