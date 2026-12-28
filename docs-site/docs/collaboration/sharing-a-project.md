@@ -62,7 +62,9 @@ files per project; both limits can be changed by its operator.
 - **Update an older relay.** A relay from a version before this one carries **no file at all**, no
   photo and no document: 0.6.1 is such a version. The rest keeps synchronising, and a document
   reads "This relay does not carry files." A relay built from the code in between refuses files over
-  2 MB and deletes no file at all, so those of a deleted person remain on it.
+  2 MB and deletes no file at all, so those of a deleted person remain on it. A relay that is not
+  updated also keeps a deleted person's details in the earlier changes and copies of the project:
+  see [What deleting a person erases](../modes/resources.md#what-deleting-a-person-erases).
 - **To update it**, get the latest version of the code and rebuild it: if you run it with Docker,
   with the command you started it with, `--build` added; what it holds is kept. See [the relay's
   guide](https://github.com/borlnov/open_cine_prod_tools/blob/main/packages/ocpt_sync_relay/README.md#running-it).

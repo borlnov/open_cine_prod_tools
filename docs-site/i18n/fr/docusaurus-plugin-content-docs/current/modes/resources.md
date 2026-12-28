@@ -155,9 +155,14 @@ touchés. L'effacement n'atteint **pas** :
 - un paquet (`.ocptz`) déjà exporté, ou une copie du dossier du projet faite à la main ;
 - un relais trop ancien pour supprimer des fichiers, tant qu'il n'est pas mis à jour ;
 - la copie qu'une autre application a gardée d'un document ouvert ou partagé ;
-- ce qu'un relais garde du passé : l'historique des modifications du projet et ses anciens
-  instantanés peuvent encore contenir les informations de la personne et les noms de ses fichiers,
-  ainsi que des fichiers joints à un instantané avant l'effacement.
+- une sauvegarde de la base de données du relais faite avant la suppression.
+
+**Ce qu'un relais garde du passé.** Un relais détient aussi les anciennes modifications du projet et
+une copie complète de celui-ci. Quand tout le monde a mis à jour l'application, et que le relais est
+à jour lui aussi, les informations de la personne supprimée en sortent également, à la prochaine
+connexion d'un appareil. Un relais qui n'est pas mis à jour les garde. Un appareil resté sur une
+version antérieure de l'application peut aussi les y remettre, en partageant de nouveau le projet ou
+en changeant son relais.
 
 ## Confirmations
 

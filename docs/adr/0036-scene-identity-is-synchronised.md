@@ -93,6 +93,9 @@ it: a replica pointed at a relay already holding other replicas' changesets prun
 snapshot did not cover. It is now the `lastAppliedSequence` of that relay, held short of the lowest
 changeset this replica has parked for it, which is not in its file.
 
+*Amendment:* a relay no longer prunes its log on a snapshot upload, and keeps the copy reaching the
+furthest ([0047](0047-a-device-cleans-what-the-relay-keeps.md)). The rule above stands.
+
 ## The text of a screenplay has a lineage
 
 The text was the other column two replicas could not agree on. It was merged by a three-way line

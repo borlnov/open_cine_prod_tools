@@ -59,6 +59,10 @@ Refusing accounts leaves the instance as the only trust boundary the design has:
 one person or one production, and hosting a second person means a second instance beside the first
 — same image, its own secret, its own database file — never a second tenant inside one.
 
+*Amendment:* the upload of a snapshot no longer prunes anything, one snapshot is kept, and three
+routes replace a past changeset and keep an opaque mark
+([0047](0047-a-device-cleans-what-the-relay-keeps.md)).
+
 The server never parses a changeset, never learns a table or column name, and holds no domain
 logic. The domain model can therefore evolve without redeploying anything and without breaking an
 instance running an older build.

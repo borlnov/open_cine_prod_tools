@@ -150,9 +150,13 @@ It does **not** reach:
 - a package (`.ocptz`) already exported, or a copy of the project folder made by hand;
 - a relay that is too old to delete files, until it is updated;
 - a copy another application saved of a document you opened or shared;
-- what a relay keeps of the past: the history of the project's changes and its older snapshots of
-  the project may still hold the person's details and file names, and files packed into a snapshot
-  before the erasure.
+- a backup of the relay's database made before the deletion.
+
+**What a relay keeps of the past.** A relay also holds the earlier changes of the project and a full
+copy of it. Once everybody has updated the application, and the relay is updated too, the deleted
+person's details leave them as well, the next time a device connects. A relay that is not updated
+keeps them. A device still running an older version of the application can also put them back, by
+sharing the project again or switching its relay.
 
 ## Confirmations
 

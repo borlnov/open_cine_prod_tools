@@ -8,7 +8,9 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Status
 
-Accepted. Replaces the reference of [0013](0013-binary-assets-referenced-by-path.md) for the kinds
+Accepted, its limit on a relay's past amended by
+[0047](0047-a-device-cleans-what-the-relay-keeps.md).
+Replaces the reference of [0013](0013-binary-assets-referenced-by-path.md) for the kinds
 it still covered. Completes [0039](0039-owned-photos-next-to-the-project.md) and
 [0045](0045-storyboard-images-and-underlays-are-owned.md), and amends
 [0043](0043-files-travel-through-the-relay-as-blobs.md) (the size of a file, the deletion of one).
@@ -138,9 +140,9 @@ What it costs:
   delete, the user's original files, or a copy another application made of an opened document. Nor
   does it remove a budget receipt or a continuity photo that names or shows the person, or a file
   another record holds too.
-- A relay keeps the history of the project's changes and its older snapshots: they may still hold
-  an erased person's details and file names, and the files packed into a snapshot before the
-  erasure.
+- A relay kept the history of the project's changes and its older snapshots, which could still
+  hold an erased person's details and file names. A device now takes them out
+  ([0047](0047-a-device-cleans-what-the-relay-keeps.md), whose limits apply).
 - A project joined, removed from the device and joined again may show as missing a file this
   device had only pointed at. So may the project created on the device and removed from it, joined
   from an invite.

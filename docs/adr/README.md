@@ -103,6 +103,7 @@ number is a stable identifier other documents and commits can reference.
 | [0044](0044-the-phone-inspector-is-a-sheet-in-the-shell.md) | The phone inspector is a sheet drawn in the workspace shell | Accepted |
 | [0045](0045-storyboard-images-and-underlays-are-owned.md) | Storyboard images and underlays are owned by the project | Accepted |
 | [0046](0046-every-file-of-a-project-is-its-own.md) | Every file of a project is its own copy | Accepted |
+| [0047](0047-a-device-cleans-what-the-relay-keeps.md) | A device cleans what the relay keeps | Accepted |
 
 ## Candidates
 

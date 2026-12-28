@@ -111,8 +111,9 @@ this project read-only?".
 `OcptRemoteStorage` is the seam the engine exchanges work through — append a changeset, read
 changesets since a sequence, upload a snapshot, fetch the latest snapshot, a stream announcing new
 work, and, for presence, a `sendPresence`/`presenceStream` pair carrying opaque frames a replica
-broadcasts to and receives from its peers — speaking only `ocpt_sync_protocol`'s wire types and
-opaque bytes, never a table name. The four request operations never throw for a failure of the
+broadcasts to and receives from its peers, and the three history calls (see
+[below](#the-history-a-relay-keeps-of-erased-people)) — speaking only `ocpt_sync_protocol`'s wire
+types and opaque bytes, never a table name. The request operations never throw for a failure of the
 transport: each answers an `OcptRemoteStorageStatus` — `rejected` when the relay answered with an
 `OcptSyncError` (carried in the result's `extraInfo`), `unreachable` for anything else the transport
 hit (a refused connection, a body that is not the JSON it should be, a directory that cannot be
@@ -121,7 +122,8 @@ read), carried as an `OcptSyncTransportFailure` — and `OcptChangesetService.pu
 implementations, both converting the exceptions of their third-party layer (`package:http`,
 `dart:io`, `dart:convert`) at their own edge:
 
-- **`OcptFolderRemoteStorage`** — a plain directory (`changesets/`, `snapshots/`), no network at all.
+- **`OcptFolderRemoteStorage`** — a plain directory (`changesets/`, `snapshots/`, which keeps the
+  last copy alone, `history-mark`), no network at all.
   It exercised the whole engine before any server existed, and stays as the desktop fallback over any
   file-sync client. Its `newWorkStream` is empty (nothing to observe between launches), and it has no
   peer, so `sendPresence` is a no-op and `presenceStream` is empty too.
@@ -247,7 +249,8 @@ which does nothing when no session runs) pushes the pending edits at once: it ca
 timers, waits for the runs in flight to settle so that two never overlap, and runs one `syncOnce`;
 calls made meanwhile share one more run, started when it settles. The on-set mode calls it after
 each gesture that wrote (see `on-set.md`), never for typed text. The session is started and stopped
-explicitly — the workspace starts it when it opens a paired project and stops it on close. It
+explicitly — the workspace starts it when it opens a paired project and stops it on close. A
+`syncOnce` that succeeds may start the cleaning of the relay's history, detached from it. It
 exposes `OcptSyncStatus` (a sealed value: in sync, syncing, offline with a pending count, or an
 error): the relay rejecting a request (`rejected`) is an error, anything else — a refused
 connection, a dropped socket (`unreachable`), the project database failing under a run — is offline,
@@ -905,7 +908,8 @@ changeset removed from the log would be lost to any device that had not read it 
 leaves the log alone. It does keep one snapshot per project, the one reaching the furthest
 (`sequenceUpTo`), the newer of two reaching as far: in one transaction it deletes the previous one
 and writes the new one, and an upload stopping short of the held one is dropped, answered `204` like
-any other and pinging nobody. A relay without this still prunes.
+any other and pinging nobody. A relay without this still prunes. A device cleaning the history
+reads the held copy back for that reason.
 
 **A store opened over an older relay's database takes it over**, in one transaction, so that a start
 cut short leaves it as it was. It keeps of each project the snapshot flagged as its latest, which is
@@ -1178,9 +1182,36 @@ for a row that is gone is taken back.
 
 What this does not reach: a device that never connects again, a project that is no longer shared, a
 relay too old to delete, the version payloads and packages already written elsewhere, the files the
-user picked on their own disk, and copies another application made of an opened document. A relay
-also keeps the history of the project's changes and its older snapshots, which may hold the erased
-person's details and file names, and the files packed into a snapshot before the erasure.
+user picked on their own disk, and copies another application made of an opened document.
+
+### The history a relay keeps of erased people
+
+The log and the full copy also held their details and file names. A relay stays blind, so a device
+does the work ([ADR 0047](../adr/0047-a-device-cleans-what-the-relay-keeps.md)), with the rule that
+blanks parked changesets (`OcptErasureScrub.stripPayload`): a stamp is blanked, never dropped, and
+the changeset keeps its place, identity and format. The transport has three calls for it
+(`replaceChangeset`, `readHistoryMark`, `writeHistoryMark`), each answering `unsupported` on a relay
+of an earlier release, which is then left alone.
+
+- **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
+  detached from it: nothing waits for it, closing a project included, and it never changes the sync
+  status. With `person_erasures` or `local_erasures` naming people, it compares the relay's mark
+  with `v1:<SHA-256 of their sorted ids>`. When they differ it waits while any changeset is parked,
+  brings the local erasure up to date, reads the log from zero, replaces the changesets the rule
+  changes, publishes a new full copy at `appliedSequence`, reads back that the relay holds that very
+  copy, and writes the mark **last**. A step that fails leaves no mark, and the next successful run
+  starts again. A refusal, or a relay that keeps another copy, is not tried again for the same
+  people before the next session.
+- **Blanking as it reads**: `pullAndApply` replaces on the relay every changeset just read, applied
+  or parked, that holds data of an erased person, so that what an offline device pushes after the
+  cleaning does not stay. It forgets the mark before the first replacement, so that one that does
+  not go through is made up for by a cleaning. It runs before the cursor advances.
+- **Publishing forgets the mark.** `publishSnapshot` (pairing, switching relay, the cleaning) clears
+  it before and after the upload, since the publisher may not know of a deletion. A release before
+  this one does not, which is a limit.
+- **The copy itself** is the portable package, whose scrub runs with `secure_delete`, so that a
+  rewritten version leaves no free page holding the old text, and brings each delivery cursor back
+  behind the parked changesets it drops.
 
 ## Re-pointing to another relay
 
