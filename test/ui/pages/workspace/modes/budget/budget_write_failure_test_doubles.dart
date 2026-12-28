@@ -69,7 +69,8 @@ class BudgetFailureHarness {
   }
 
   /// Build the mode bloc on the test project and, unless [isWaitingForLoad] is false, wait until
-  /// it holds what it read.
+  /// it holds what it read: the budget, and the state of the working copy, which either may
+  /// follow.
   Future<OcptBudgetBloc> buildBloc({bool isWaitingForLoad = true}) async {
     final bloc = OcptBudgetBloc(
       seed: smallSeed,
@@ -80,7 +81,9 @@ class BudgetFailureHarness {
     );
     modeBloc = bloc;
     if (isWaitingForLoad) {
-      await bloc.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
+      await bloc.stream
+          .firstWhere((state) => !state.isLoading && state.workingCopy != null)
+          .timeout(const Duration(seconds: 5));
     }
 
     return bloc;
