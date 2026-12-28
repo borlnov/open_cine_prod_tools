@@ -29,6 +29,13 @@ void main() {
   Future<bool> isJoined(String path, [String? projectId]) =>
       properties.isJoinedProject(path: path, projectId: projectId);
 
+  /// Put [value] where the joined projects are stored.
+  Future<void> storeRaw(String value) => SharedPreferencesAsyncPlatform.instance!.setString(
+    'JOINED_PROJECTS',
+    value,
+    const SharedPreferencesOptions(),
+  );
+
   test("a project is joined by its path or by its id", () async {
     expect(await isJoined('/a/movie.ocpt', 'p'), isFalse);
 
@@ -37,6 +44,24 @@ void main() {
     expect(await isJoined('/a/movie.ocpt'), isTrue);
     expect(await isJoined('/a/../a/movie.ocpt', 'q'), isTrue);
     expect(await isJoined('/b/movie.ocpt', 'p'), isTrue);
+    expect(await isJoined('/b/movie.ocpt', 'q'), isFalse);
+  });
+
+  test("a project is joined by one of its episodes, which outlive a move and a new path", () async {
+    await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p', screenplayIds: ['s1']);
+    await properties.forgetJoinedProjectPath('/a/movie.ocpt');
+
+    expect(await isJoined('/b/movie.ocpt', 'q'), isFalse);
+    expect(
+      await properties.isJoinedProject(path: '/b/x.ocpt', screenplayIds: ['s2', 's1']),
+      isTrue,
+    );
+  });
+
+  test("an entry stored without episodes still reads", () async {
+    await storeRaw('[{"path":"/a/movie.ocpt","projectId":"p"}]');
+
+    expect(await isJoined('/a/movie.ocpt'), isTrue);
     expect(await isJoined('/b/movie.ocpt', 'q'), isFalse);
   });
 
@@ -91,13 +116,6 @@ void main() {
 
     expect(await isJoined('/a/movie.ocpt'), isTrue);
   });
-
-  /// Put [value] where the joined projects are stored.
-  Future<void> storeRaw(String value) => SharedPreferencesAsyncPlatform.instance!.setString(
-    'JOINED_PROJECTS',
-    value,
-    const SharedPreferencesOptions(),
-  );
 
   for (final (title, value) in [
     ('text that is not JSON', 'not json'),

@@ -22,9 +22,16 @@ abstract final class OcptProjectPackageAccessOps {
         for (final row in database.select("SELECT project_id FROM sync_pairings"))
           row["project_id"] as String?,
     ];
+    final screenplayIds = [
+      if (_hasTable(database, "screenplays"))
+        for (final row in database.select("SELECT id FROM screenplays")) row["id"] as String,
+    ];
     final isJoined = [null, ...projectIds].any(
-      (projectId) =>
-          joinedProjects.contains(projectFilePath: projectFilePath, projectId: projectId),
+      (projectId) => joinedProjects.contains(
+        projectFilePath: projectFilePath,
+        projectId: projectId,
+        screenplayIds: screenplayIds,
+      ),
     );
     final isRestricted =
         restrictsAddresses ||

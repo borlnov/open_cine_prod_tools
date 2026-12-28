@@ -70,15 +70,15 @@ whoever it says wrote it, unsigned and signed by this device included, and wheth
 still shared or not. Such a file was made by somebody else from its first byte, so none of its
 stamps is evidence, and a project just joined has nothing of this device's to copy: what is added
 to it since is copied as it is added. Which projects were joined is kept in the settings of the
-device (`JOINED_PROJECTS`: the path of each and its relay-side id, either one enough), never in the
-project file, and written by the join before the project can be opened; a join that cannot write it
-fails and leaves nothing. A move takes the mark along, a project found elsewhere while still shared
-is remembered there, and a project created, imported or joined where another stood does not inherit
-its path. A list that cannot be read in full counts every project as joined, and the next write
-stores that with the entries still read, so that a join, a move and a creation still succeed; what
-it costs is that no project of the device then has an address followed outside its own folders. A project already on the device
-when an invite is opened, a project created on it, and one joined before this rule keep the rule
-above.
+device (`JOINED_PROJECTS`: the path of each, its relay-side id and the ids of its screenplays, any
+one enough), never in the project file, and written by the join before the project can be opened; a
+join that cannot write it fails and leaves nothing. A move takes the mark along, a project found
+elsewhere is remembered there when opened, and a project created, imported or joined where another
+stood does not inherit its path. A list that cannot be read in full counts every project as joined,
+and the next write stores that with the entries still read, so that a join, a move and a creation
+still succeed. It costs that no project of the device then has an address followed outside its own
+folders. A project already on the device when an invite is opened, a project created on it, and one
+joined before this rule keep the rule above.
 
 A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and
 view it holds (the app declares neither) before anything writes to it. A join then empties the
@@ -137,8 +137,11 @@ What it costs:
 - A project joined, removed from the device and joined again may show as missing a file this
   device had only pointed at. So may the project created on the device and removed from it, joined
   from an invite.
-- The mark is the device's: it is lost with the settings, and a joined project renamed outside the
-  app, then no longer shared before it was opened again, is no longer recognised.
+- The mark is the device's: it is lost with the settings. The screenplay ids are what tells a
+  joined project once it is neither shared nor where it was: a screenplay is never removed, and no
+  change received alters an id. A project holding one of them counts as joined too, so opening an
+  invite to one's own project into another folder makes the original count as joined: its addresses
+  outside its own folders are no longer followed on this device.
 - Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
   type not admitted or cannot be read. They are replaced by hand.
 

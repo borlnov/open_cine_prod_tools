@@ -118,13 +118,21 @@ class OcptReferencedFileAccess {
     final isShared =
         pairings.isNotEmpty ||
         (await database.select(database.ocptSyncRelayCursorsTable).get()).isNotEmpty;
+    final screenplays = database.ocptScreenplaysTable;
+    final screenplayIds = [
+      for (final row in await (database.selectOnly(
+        screenplays,
+      )..addColumns([screenplays.id])).get())
+        row.read(screenplays.id)!,
+    ];
     final joined = await joinedProjects();
-    final isJoined =
-        joined.contains(projectFilePath: projectFilePath) ||
-        pairings.any(
-          (pairing) =>
-              joined.contains(projectFilePath: projectFilePath, projectId: pairing.projectId),
-        );
+    final isJoined = [null, ...pairings.map((pairing) => pairing.projectId)].any(
+      (projectId) => joined.contains(
+        projectFilePath: projectFilePath,
+        projectId: projectId,
+        screenplayIds: screenplayIds,
+      ),
+    );
     final assets = database.ocptAssetsTable;
     final stamps = isShared && !isJoined
         ? await (database.select(database.ocptRowFieldVersionsTable)..where(

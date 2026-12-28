@@ -176,4 +176,84 @@ void main() {
 
     expect(await properties.isJoinedProject(path: projectPath), isTrue);
   });
+
+  /// Share the open project under [projectId], as a join left it.
+  Future<void> pair(String projectId) async {
+    final database = manager.currentProject!.database;
+    await database
+        .into(database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(
+            projectId: projectId,
+            relayBaseUrl: 'https://r.example/',
+          ),
+        );
+  }
+
+  /// Close the project, rename its folder as a file manager does, and answer where its file is.
+  Future<String> renameByHand() async {
+    expect((await manager.closeCurrentProject()).isError, isFalse);
+    await Directory(p.dirname(projectPath)).rename(p.join(tempDir.path, 'renamed'));
+
+    return p.join(tempDir.path, 'renamed', 'movie.ocpt');
+  }
+
+  test('a joined project unshared then renamed by hand is still joined', () async {
+    await addAddress();
+    final screenplayId = manager.currentProject!.primaryScreenplayId;
+    await properties.addJoinedProject(
+      path: projectPath,
+      projectId: 'p',
+      screenplayIds: [screenplayId],
+    );
+
+    final renamed = await renameByHand();
+    await manager.openProject(filePath: renamed);
+
+    expect(await properties.isJoinedProject(path: renamed), isTrue);
+    expect(await missingOfExport(), ['one']);
+    expect((await manager.adoptReferencedFiles()).value, isEmpty);
+  });
+
+  test('the package of a project renamed by hand is restricted before it is opened', () async {
+    await addAddress();
+    await properties.addJoinedProject(
+      path: projectPath,
+      projectId: 'p',
+      screenplayIds: [manager.currentProject!.primaryScreenplayId],
+    );
+
+    final renamed = await renameByHand();
+    final scanned = await manager.scanProjectPackageAssets(projectFilePath: renamed);
+
+    expect(scanned!.missingAssets.map((asset) => asset.assetId), ['one']);
+  });
+
+  for (final (title, isShared) in [('its path', false), ('its relay id', true)]) {
+    test('an entry without episodes is filled when the project is found by $title', () async {
+      if (isShared) {
+        await pair('p');
+      }
+      final screenplayId = manager.currentProject!.primaryScreenplayId;
+      expect((await manager.closeCurrentProject()).isError, isFalse);
+      await properties.addJoinedProject(
+        path: isShared ? '/elsewhere/movie.ocpt' : projectPath,
+        projectId: 'p',
+      );
+
+      await manager.openProject(filePath: projectPath);
+
+      expect(await properties.isJoinedProject(path: '/x', screenplayIds: [screenplayId]), isTrue);
+    });
+  }
+
+  test('another file standing where a joined one was gives it none of its episodes', () async {
+    final screenplayId = manager.currentProject!.primaryScreenplayId;
+    expect((await manager.closeCurrentProject()).isError, isFalse);
+    await properties.addJoinedProject(path: projectPath, projectId: 'p', screenplayIds: ['other']);
+
+    await manager.openProject(filePath: projectPath);
+
+    expect(await properties.isJoinedProject(path: '/x', screenplayIds: [screenplayId]), isFalse);
+  });
 }

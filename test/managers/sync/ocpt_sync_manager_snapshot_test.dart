@@ -215,7 +215,11 @@ class _UnavailableSecretsManager extends OcptSecretsManager {
 class _UnrecordingPropertiesManager extends OcptPropertiesManager {
   /// Answer that nothing was written.
   @override
-  Future<bool> addJoinedProject({required String path, required String projectId}) async => false;
+  Future<bool> addJoinedProject({
+    required String path,
+    required String projectId,
+    Iterable<String> screenplayIds = const [],
+  }) async => false;
 }
 
 /// Run the tests of the sync manager snapshot.

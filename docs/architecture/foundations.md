@@ -1018,13 +1018,16 @@ the persistence, the project versions, the sync-ready data model and the read-on
   cursor, which `forgetRelay` zeroes and never deletes.
   **A joined project is told by the device's own settings**
   (`MixinOcptJoinedProjects` of `OcptPropertiesManager`, `OcptJoinedProjects`: `JOINED_PROJECTS`,
-  each entry a path and a relay-side project id, either matching; no cap, and removing a recent
-  project leaves it), since nothing in a received file is evidence of who wrote it. The join writes
+  each entry a path, a relay-side project id and the ids of the project's screenplays, any one
+  matching; no cap, and removing a recent project leaves it), since nothing in a received file is
+  evidence of who wrote it. The screenplay ids are the key that outlives the share and a rename made
+  outside the app: no change received removes a screenplay or alters an id. The join writes
   the entry before anything can open the project and fails, deleting its folder, when it cannot;
   `pairExistingProject` and `alreadyHere` write none. A move carries the entry to the new path
-  before anything opens the copy; `openProject` records the new path of a project matched by its id
-  alone; `createProject`, a package import and a join at a path take it from whatever stood there,
-  the id staying. An unreadable list counts every project as joined. The services are handed
+  before anything opens the copy; `openProject` records where a project stands, and its screenplays,
+  when its path, its relay id or a screenplay id matches; `createProject`, a package import and a
+  join at a path take it from whatever stood there, the ids staying. A list that cannot be read in
+  full counts every project as joined, and stays so once written again. The services are handed
   `loadJoinedProjects` as they are handed the device id (ADR 0046).
   **No other replica writes an address under this device's name.** A changeset states the author of
   each stamp itself, so the merge empties an incoming `assets.path` that is an address and claims

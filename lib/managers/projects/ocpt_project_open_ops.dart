@@ -248,22 +248,42 @@ abstract final class OcptProjectOpenOps {
     return ResultWithStatus(status: OcptProjectStatus.ok, value: project);
   }
 
-  /// Remember [filePath] as a place of the project of [database] when this device joined it
-  /// elsewhere: a file moved by hand is then still known as joined once it is no longer shared,
-  /// and no longer holds the id that told so (ADR 0046).
+  /// Remember [filePath], and the screenplays of [database], for the entries saying this device
+  /// joined the project: a file renamed by hand, then no longer shared, is still told by its
+  /// screenplays (ADR 0046). An entry matched by its path alone takes the screenplays only when it
+  /// has none, since another file may stand where the joined one was.
   static Future<void> _recordJoinedPath(
     OcptProjectDatabase database,
     String filePath,
     OcptPropertiesManager propertiesManager,
+    LogsHelper logger,
   ) async {
     final entries = (await propertiesManager.loadJoinedProjects()).entries;
-    if (entries.any((entry) => entry.isAt(filePath))) {
+    if (entries.isEmpty) {
       return;
     }
 
-    for (final pairing in await database.select(database.ocptSyncPairingsTable).get()) {
-      if (entries.any((entry) => entry.projectId == pairing.projectId)) {
-        await propertiesManager.addJoinedProject(path: filePath, projectId: pairing.projectId);
+    final screenplayIds = [
+      for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id,
+    ];
+    final projectIds = {
+      for (final row in await database.select(database.ocptSyncPairingsTable).get()) row.projectId,
+    };
+    final matched = {
+      for (final entry in entries)
+        if (projectIds.contains(entry.projectId) ||
+            entry.holdsOneOf(screenplayIds) ||
+            (entry.screenplayIds.isEmpty && entry.isAt(filePath)))
+          entry.projectId,
+    };
+    for (final projectId in matched) {
+      final isRecorded = await propertiesManager.addJoinedProject(
+        path: filePath,
+        projectId: projectId,
+        screenplayIds: screenplayIds,
+      );
+      if (!isRecorded) {
+        logger.w("Where a joined project now stands couldn't be recorded");
       }
     }
   }
@@ -344,7 +364,7 @@ abstract final class OcptProjectOpenOps {
       return _failedOpening(database: database, failure: nameRead);
     }
 
-    await _recordJoinedPath(database, filePath, propertiesManager);
+    await _recordJoinedPath(database, filePath, propertiesManager, logger);
 
     final projectName = nameRead.value!;
     final project = OcptOpenProjectModel(

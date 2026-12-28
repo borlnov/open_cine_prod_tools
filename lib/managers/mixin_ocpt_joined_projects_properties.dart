@@ -46,22 +46,38 @@ mixin MixinOcptJoinedProjects {
     return result.value ?? const OcptJoinedProjects([]);
   }
 
-  /// Tell whether the project whose file is [path], of relay-side id [projectId], was joined.
-  Future<bool> isJoinedProject({required String path, String? projectId}) async =>
-      (await loadJoinedProjects()).contains(projectFilePath: path, projectId: projectId);
+  /// Tell whether the project whose file is [path], of relay-side id [projectId], holding the
+  /// screenplays [screenplayIds], was joined.
+  Future<bool> isJoinedProject({
+    required String path,
+    String? projectId,
+    Iterable<String> screenplayIds = const [],
+  }) async => (await loadJoinedProjects()).contains(
+    projectFilePath: path,
+    projectId: projectId,
+    screenplayIds: screenplayIds,
+  );
 
-  /// Remember that the project of id [projectId], whose file is [path], was joined. Another entry
-  /// at [path] keeps its id and loses the path.
-  Future<bool> addJoinedProject({required String path, required String projectId}) =>
-      _rewriteJoinedProjects((current) {
-        final added = OcptJoinedProjectModel(path: path, projectId: projectId);
+  /// Remember that the project of id [projectId], whose file is [path] and which holds the
+  /// screenplays [screenplayIds], was joined. The screenplays already remembered for it at [path]
+  /// are kept, and another entry at [path] keeps its id and loses the path.
+  Future<bool> addJoinedProject({
+    required String path,
+    required String projectId,
+    Iterable<String> screenplayIds = const [],
+  }) => _rewriteJoinedProjects((current) {
+    bool isSame(OcptJoinedProjectModel entry) => entry.projectId == projectId && entry.isAt(path);
+    final added = OcptJoinedProjectModel(
+      path: path,
+      projectId: projectId,
+      screenplayIds: {
+        for (final entry in current.where(isSame)) ...entry.screenplayIds,
+        ...screenplayIds,
+      }.toList(),
+    );
 
-        return [
-          for (final entry in _without(current, path))
-            if (entry != added) entry,
-          added,
-        ];
-      });
+    return [..._without(current.where((entry) => !isSame(entry)), path), added];
+  });
 
   /// Forget that a joined project sits at [path], since another one is about to: its id stays.
   Future<bool> forgetJoinedProjectPath(String path) =>
@@ -74,8 +90,7 @@ mixin MixinOcptJoinedProjects {
         (current) => [
           ..._without(current, newPath),
           for (final entry in current)
-            if (entry.isAt(oldPath))
-              OcptJoinedProjectModel(path: newPath, projectId: entry.projectId),
+            if (entry.isAt(oldPath)) entry.withPath(newPath),
         ],
       );
 
@@ -84,8 +99,7 @@ mixin MixinOcptJoinedProjects {
       _rewriteJoinedProjects((current) {
         final moved = [
           for (final entry in current)
-            if (entry.isAt(oldPath))
-              OcptJoinedProjectModel(path: newPath, projectId: entry.projectId),
+            if (entry.isAt(oldPath)) entry.withPath(newPath),
         ];
         if (moved.isEmpty) {
           return current;
@@ -137,13 +151,13 @@ mixin MixinOcptJoinedProjects {
     );
   }
 
-  /// Get [entries] with those at [path] left with their id only.
+  /// Get [entries] with those at [path] left with their ids only.
   static List<OcptJoinedProjectModel> _without(
-    List<OcptJoinedProjectModel> entries,
+    Iterable<OcptJoinedProjectModel> entries,
     String path,
   ) => [
     for (final entry in entries)
-      if (entry.isAt(path)) OcptJoinedProjectModel(path: '', projectId: entry.projectId) else entry,
+      if (entry.isAt(path)) entry.withPath('') else entry,
   ];
 
   /// Parse the stored [value]: anything that is not a list of entries counts every project as
