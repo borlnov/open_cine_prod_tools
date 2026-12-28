@@ -139,13 +139,13 @@ class _OcptPhotoTile extends StatelessWidget {
                   revision: files.revision,
                   fallbackBuilder: (context) =>
                       _MissingFile(isOwned: ocptIsOwnedAssetPath(photo.path)),
-                  pictureBuilder: (context, picture) => GestureDetector(
-                    onTap: () => OcptPhotoViewerDialog.show(
+                  pictureBuilder: (context, picture) => _OcptOpenablePhoto(
+                    onOpened: () => OcptPhotoViewerDialog.show(
                       context,
                       photo: photo,
                       caption: photo.displayName,
                     ),
-                    child: MouseRegion(cursor: ocpt_theme.ocptClickableCursor, child: picture),
+                    child: picture,
                   ),
                 ),
               ),
@@ -169,6 +169,34 @@ class _OcptPhotoTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The picture of a tile, which a tap or the keyboard opens full screen.
+class _OcptOpenablePhoto extends StatelessWidget {
+  /// Called when the picture is opened.
+  final VoidCallback onOpened;
+
+  /// The picture.
+  final Widget child;
+
+  /// Class constructor
+  const _OcptOpenablePhoto({required this.onOpened, required this.child});
+
+  /// Build the picture under an [InkWell], whose focus then shows over it.
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: Tr.of(context).resourcesOpenPhotoTooltip,
+    child: Stack(
+      fit: StackFit.expand,
+      children: [
+        child,
+        Material(
+          type: MaterialType.transparency,
+          child: InkWell(onTap: onOpened, mouseCursor: ocpt_theme.ocptClickableCursor),
+        ),
+      ],
+    ),
+  );
 }
 
 /// What a tile shows in place of a thumbnail when its path resolves to nothing.
