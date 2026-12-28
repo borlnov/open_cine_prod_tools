@@ -155,4 +155,35 @@ void main() {
     expect(log(store, 'a'), [(8, 'a-1'), (9, 'a-2')]);
     store.close();
   });
+
+  test('a changeset stored without its id is replaced by it only, and then known', () {
+    onDatabase((database) {
+      database
+        ..execute(
+          'CREATE TABLE changesets (projectId TEXT NOT NULL, sequence INTEGER NOT NULL, '
+          'payload BLOB NOT NULL, PRIMARY KEY (projectId, sequence))',
+        )
+        ..execute('INSERT INTO changesets VALUES (?, ?, ?)', [
+          'a',
+          1,
+          _stored(_envelope('old').toJson()),
+        ]);
+    });
+    final store = OcptRelayStore(path);
+    Object? heldId() => onDatabase(
+      (database) => database.select('SELECT changesetId FROM changesets').single.values.single,
+    );
+    expect(heldId(), isNull);
+    OcptRelayChangesetReplaceOutcome replace(String id) =>
+        store.replaceChangeset('a', const OcptSequenceNumber(1), _envelope(id));
+
+    expect(replace('other'), OcptRelayChangesetReplaceOutcome.identityMismatch);
+    expect(heldId(), isNull);
+    expect(replace('old'), OcptRelayChangesetReplaceOutcome.replaced);
+
+    expect(heldId(), 'old');
+    expect(store.append('a', _envelope('old')), const OcptSequenceNumber(1));
+    expect(log(store, 'a'), [(1, 'old')]);
+    store.close();
+  });
 }
