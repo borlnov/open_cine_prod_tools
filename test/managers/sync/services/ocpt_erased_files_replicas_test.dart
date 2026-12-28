@@ -37,9 +37,6 @@ class _Device {
   /// The transfers, running while the device is online.
   late OcptAssetTransferService transfers;
 
-  /// Class constructor
-  _Device(this.replica, this.directory, this.storage);
-
   /// The path of the project file.
   String get projectFilePath => '${directory.path}/movie.ocpt';
 
@@ -57,6 +54,9 @@ class _Device {
       ),
     );
   }
+
+  /// Class constructor
+  _Device(this.replica, this.directory, this.storage);
 
   /// Give the person their photo, and send its files.
   Future<String> addPhoto(String name) async {

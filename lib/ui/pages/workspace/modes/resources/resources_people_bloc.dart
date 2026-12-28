@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_is_project_shared.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_picked_owned_file.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -101,21 +102,9 @@ class OcptResourcesPeopleBloc
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).peopleService,
        super(const OcptResourcesPeopleState.init());
 
-  /// Tell whether the project is shared, so that deleting a person erases them on other devices
-  /// too.
-  Future<bool> isProjectShared() async {
-    final managers = AbsGlobalManager.instance?.managers;
-    final manager =
-        _syncManager ??
-        (managers != null && managers.isRegistered<OcptSyncManager>()
-            ? managers.get<OcptSyncManager>()
-            : null);
-    final project = _projectsManager.currentProject;
-
-    return manager != null &&
-        project != null &&
-        await manager.loadPairedProjectId(project.fileDatabase) != null;
-  }
+  /// Tell whether deleting a person reaches other devices.
+  Future<bool> isProjectShared() =>
+      ocptIsProjectShared(_projectsManager.currentProject, syncManager: _syncManager);
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
