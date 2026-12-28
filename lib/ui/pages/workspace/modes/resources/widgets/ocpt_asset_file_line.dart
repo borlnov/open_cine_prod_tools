@@ -74,11 +74,14 @@ class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
   /// Whether the referenced file was there when it was last asked about.
   late bool _exists = File(widget.asset.localPath).existsSync();
 
-  /// Check again that the file exists when its path changes.
+  /// Check again that the file exists when its path, its state or its last opening changes: a
+  /// file deleted by hand is announced by nothing else.
   @override
   void didUpdateWidget(covariant OcptAssetFileLine oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.asset.localPath != oldWidget.asset.localPath) {
+    if (widget.asset.localPath != oldWidget.asset.localPath ||
+        widget.fileState != oldWidget.fileState ||
+        widget.hasOpenFailed != oldWidget.hasOpenFailed) {
       _exists = File(widget.asset.localPath).existsSync();
     }
   }
@@ -101,13 +104,15 @@ class _OcptAssetFileLineState extends State<OcptAssetFileLine> {
       OcptDocumentFileState.unreachable => tr.documentFileUnreachable,
       OcptDocumentFileState.relayWithoutFiles => tr.documentFileRelayWithoutFiles,
       OcptDocumentFileState.tooLargeForRelay => tr.documentFileTooLargeForRelay,
+      OcptDocumentFileState.notWritten => tr.fileNotWrittenOnDevice,
       OcptDocumentFileState.onDevice || OcptDocumentFileState.elsewhere || null => null,
     };
     final canDownload = switch (state) {
       OcptDocumentFileState.elsewhere ||
       OcptDocumentFileState.notOnRelay ||
       OcptDocumentFileState.unreachable ||
-      OcptDocumentFileState.relayWithoutFiles => true,
+      OcptDocumentFileState.relayWithoutFiles ||
+      OcptDocumentFileState.notWritten => true,
       _ => false,
     };
     // A file of another type is never handed to the system, whatever the row says.

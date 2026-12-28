@@ -4,16 +4,19 @@
 
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 import 'ocpt_asset_transfer_test_doubles.dart';
@@ -168,6 +171,7 @@ void main() {
 
       await service.noteAssetAdded('d1');
 
+      await eventually(() => storage.blobs.isNotEmpty);
       expect(storage.blobs.keys, [document.digest]);
     });
 
@@ -227,7 +231,7 @@ void main() {
     expect(gated.peak, 1);
     gated.gate.complete();
     await adding;
-    expect(storage.blobs, hasLength(5));
+    await eventually(() => storage.blobs.length == 5);
     expect(gated.peak, 1);
   });
 
@@ -278,6 +282,64 @@ void main() {
     expect(gated.peak, 1);
   });
 
+  test('a later group of pictures waits for no document of an earlier one', () async {
+    final gated = _GatedStorage();
+    storage = gated;
+    final document = _Document('d1', 'release');
+    await document.addTo(sharer);
+    gated.gated.add(document.digest);
+    final first = TestPhoto('p1', 'cuff');
+    final second = TestPhoto('p2', 'collar');
+    await sharer.addPhoto(first);
+    await sharer.addPhoto(second);
+    final service = serviceOf(sharer)..start();
+
+    // The groups follow each other, as the copy of the referenced files chains them.
+    var isSent = false;
+    unawaited(
+      service
+          .noteAssetsAdded(['d1', 'p1'])
+          .then((_) => service.noteAssetsAdded(['p2']))
+          .then((_) => isSent = true),
+    );
+
+    await eventually(() => isSent);
+    expect(storage.blobs, contains(second.thumbnailDigest));
+    expect(storage.blobs, contains(second.imageDigest));
+    expect(storage.blobs, isNot(contains(document.digest)));
+    gated.gate.complete();
+    await eventually(() => storage.blobs.containsKey(document.digest));
+  });
+
+  test('a download asked for goes before the documents still to be sent', () async {
+    final gated = _GatedStorage();
+    storage = gated;
+    final sent = [for (var i = 0; i < 3; i++) _Document('d$i', 'file $i')];
+    for (final document in sent) {
+      await document.addTo(sharer);
+    }
+    gated.gated.add(sent.first.digest);
+    final wanted = _Document('w1', 'permit');
+    storage.blobs[wanted.digest] = wanted.bytes;
+    await wanted.addTo(sharer, withFile: false);
+    final service = serviceOf(sharer)..start();
+
+    await service.noteAssetsAdded(['d0', 'd1', 'd2']);
+    await eventually(() => gated.running == 1);
+    final asked = service.requestImage('w1');
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    gated.gate.complete();
+
+    expect(await asked, OcptBlobStatus.ok);
+    await eventually(() => storage.blobs.length == 4);
+    expect(storage.log.where((line) => line.startsWith('put:') || line.startsWith('get:')), [
+      'put:${sent[0].digest}',
+      'get:${wanted.digest}',
+      'put:${sent[1].digest}',
+      'put:${sent[2].digest}',
+    ]);
+  });
+
   test('a file the relay finds too large is not sent again in the same session', () async {
     final small = _SmallCapStorage();
     storage = small;
@@ -294,6 +356,42 @@ void main() {
 
     expect(storage.log.where((line) => line == 'put:${document.digest}'), hasLength(1));
     expect(storage.blobs.keys, [other.digest]);
+  });
+
+  /// Put a file where the folder of the asset [assetId] goes, so that nothing can be written.
+  Future<void> block(TestDevice owner, String assetId) async {
+    final file = File('${owner.directory.path}/assets/$assetId');
+    await file.create(recursive: true);
+  }
+
+  test('a file that cannot be written here is told as such', () async {
+    final document = _Document('d1', 'release');
+    storage.blobs[document.digest] = document.bytes;
+    await document.addTo(device, withFile: false);
+    await block(device, 'd1');
+    final service = serviceOf(device)..start();
+
+    expect(await service.requestImage('d1'), OcptBlobStatus.notWritten);
+    final records = await OcptAssetTransferOps.loadRecords(device.database);
+    expect(records[document.digest]?.failure, OcptAssetTransferFailure.notWritten.name);
+  });
+
+  test('a document that cannot be written stops no picture from being asked again', () async {
+    final document = _Document('d1', 'release');
+    storage.blobs[document.digest] = document.bytes;
+    await document.addTo(device, withFile: false);
+    await block(device, 'd1');
+    final service = serviceOf(device)..start();
+    await service.requestImage('d1');
+
+    final photo = TestPhoto('p1', 'cuff');
+    await device.addPhoto(photo, withFiles: false);
+    // Past the tries the thumbnail has on its own.
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    storage.blobs[photo.thumbnailDigest] = photo.thumbnail;
+    storage.pings.add(null);
+
+    await eventually(() => device.has(photo.thumbnailPath));
   });
 
   test('a download ending after the transfers stopped leaves no file', () async {

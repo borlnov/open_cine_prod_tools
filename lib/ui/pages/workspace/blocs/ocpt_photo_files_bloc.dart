@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -23,12 +24,16 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
   /// The manager of the transfers, or null when there is none.
   final OcptSyncManager? _syncManager;
 
+  /// The manager of the project open, or null when there is none.
+  final OcptProjectsManager? _projectsManager;
+
   /// The subscription to the files arriving on this device, or null.
   StreamSubscription<Object?>? _arrivalsSubscription;
 
-  /// Class constructor. [syncManager] defaults to the one the global manager registered.
-  OcptPhotoFilesBloc({OcptSyncManager? syncManager})
-    : _syncManager = syncManager ?? _registeredSyncManager(),
+  /// Class constructor. Each manager defaults to the one the global manager registered.
+  OcptPhotoFilesBloc({OcptSyncManager? syncManager, OcptProjectsManager? projectsManager})
+    : _syncManager = syncManager ?? _registered<OcptSyncManager>(),
+      _projectsManager = projectsManager ?? _registered<OcptProjectsManager>(),
       super(const OcptPhotoFilesState.init()) {
     _arrivalsSubscription = _syncManager?.assetArrivals.listen((kinds) {
       if (!isClosed && kinds.any(ocptIsResourcePhotoAssetKind)) {
@@ -66,7 +71,10 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
         failures: {...state.failures}..remove(assetId),
       ),
     );
-    final status = await _syncManager?.requestAssetImage(assetId) ?? OcptBlobStatus.unsupported;
+    var status = await _syncManager?.requestAssetImage(assetId) ?? OcptBlobStatus.unsupported;
+    if (status == OcptBlobStatus.unsupported && await _isRelayNotReached()) {
+      status = OcptBlobStatus.unreachable;
+    }
     if (!emitter.isDone) {
       emitter(
         state.copyWith(
@@ -78,13 +86,22 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
     }
   }
 
-  /// Get the registered sync manager, or null when there is none.
-  static OcptSyncManager? _registeredSyncManager() {
+  /// Tell whether the project is paired with a relay whose transfers do not run.
+  Future<bool> _isRelayNotReached() async {
+    final manager = _syncManager;
+    final project = _projectsManager?.currentProject;
+
+    return manager != null &&
+        project != null &&
+        !manager.isTransferringAssets &&
+        await manager.loadPairedProjectId(project.fileDatabase) != null;
+  }
+
+  /// Get the registered manager [T], or null when there is none.
+  static T? _registered<T extends Object>() {
     final managers = AbsGlobalManager.instance?.managers;
 
-    return managers != null && managers.isRegistered<OcptSyncManager>()
-        ? managers.get<OcptSyncManager>()
-        : null;
+    return managers != null && managers.isRegistered<T>() ? managers.get<T>() : null;
   }
 
   /// Stop listening, then close.

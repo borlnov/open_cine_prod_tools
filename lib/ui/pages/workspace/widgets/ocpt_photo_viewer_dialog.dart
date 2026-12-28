@@ -81,13 +81,11 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
   );
 
   /// Get what is shown while the image is not on this device, or null when it is, or when there
-  /// is not even a thumbnail to show.
+  /// is no thumbnail to show and nothing that could bring the photo.
   OcptPhotoViewerWaiting? _waitingOf(BuildContext context, OcptPhotoFilesState files) {
     final photo = widget.photo;
     final thumbnailPath = photo.thumbnailLocalPath;
-    if (File(photo.localPath).existsSync() ||
-        thumbnailPath.isEmpty ||
-        !File(thumbnailPath).existsSync()) {
+    if (File(photo.localPath).existsSync() || thumbnailPath.isEmpty) {
       return null;
     }
 
@@ -96,11 +94,17 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
     final isInProgress =
         files.requestedIds.contains(photo.id) ||
         (failure == null && context.read<OcptPhotoFilesBloc?>() != null);
+    // With nothing of the photo here, it is only told missing when nothing could bring it.
+    final canBeBrought = isInProgress || (failure != null && failure != OcptBlobStatus.unsupported);
+    if (!canBeBrought && !File(thumbnailPath).existsSync()) {
+      return null;
+    }
     final message = isInProgress
         ? tr.onSetPhotoDownloading
         : switch (failure) {
             OcptBlobStatus.unknownBlob => tr.onSetPhotoImageNotOnRelay,
             OcptBlobStatus.unreachable || OcptBlobStatus.rejected => tr.photoViewerUnreachable,
+            OcptBlobStatus.notWritten => tr.fileNotWrittenOnDevice,
             _ => tr.photoViewerNotOnDevice,
           };
 

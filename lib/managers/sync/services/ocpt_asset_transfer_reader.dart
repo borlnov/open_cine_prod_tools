@@ -48,6 +48,7 @@ class OcptAssetTransferReader extends AbsOcptService {
     required String? ownDeviceId,
   }) async {
     final isTransferring = isShared && isRelaySupported;
+    final isAwaitingTransfers = !isShared && await _isPaired(database);
     final files = [
       for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
         if (asset.kind == OcptAssetKind.onSetPhoto) asset,
@@ -75,6 +76,7 @@ class OcptAssetTransferReader extends AbsOcptService {
         isImageNotOnRelay: isTransferring && !isImageOnDevice && _isNotOnRelay(imageRecord),
         isThumbnailOnDevice: isThumbnailOnDevice,
         isImageOnDevice: isImageOnDevice,
+        isImageElsewhere: isAwaitingTransfers && !isImageOnDevice,
         deviceName: author == null || author == ownDeviceId ? null : names[author],
       );
     }
@@ -87,7 +89,7 @@ class OcptAssetTransferReader extends AbsOcptService {
 
   /// Describe the file of every document and receipt of [database] the project owns, by asset id,
   /// with the same arguments as [describe]; [downloading] holds the digests of the files being
-  /// downloaded.
+  /// downloaded. A project paired with a relay is shared, whether or not its transfers run.
   ///
   /// A file on this device is [OcptDocumentFileState.onDevice], or
   /// [OcptDocumentFileState.tooLargeForRelay] while the relay is known to have refused it. A file
@@ -101,12 +103,13 @@ class OcptAssetTransferReader extends AbsOcptService {
     required Set<String> downloading,
   }) async {
     final records = await OcptAssetTransferOps.loadRecords(database);
+    final isKeptElsewhere = isShared || await _isPaired(database);
 
     return {
       for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
         if (ocptIsDocumentAssetKind(asset.kind))
           asset.assetId: _documentStateOf(
-            isShared: isShared,
+            isShared: isKeptElsewhere,
             isRelaySupported: isRelaySupported,
             isOnDevice: _exists(projectFilePath, asset.imagePath),
             isDownloading: downloading.contains(asset.imageDigest),
@@ -144,6 +147,9 @@ class OcptAssetTransferReader extends AbsOcptService {
     if (failure == OcptAssetTransferFailure.unknownBlob.name) {
       return OcptDocumentFileState.notOnRelay;
     }
+    if (failure == OcptAssetTransferFailure.notWritten.name) {
+      return OcptDocumentFileState.notWritten;
+    }
     final hasFailed =
         failure == OcptAssetTransferFailure.unreachable.name ||
         failure == OcptAssetTransferFailure.rejected.name ||
@@ -151,6 +157,10 @@ class OcptAssetTransferReader extends AbsOcptService {
 
     return hasFailed ? OcptDocumentFileState.unreachable : OcptDocumentFileState.elsewhere;
   }
+
+  /// Tell whether the project of [database] is paired with a relay.
+  Future<bool> _isPaired(OcptProjectDatabase database) async =>
+      (await database.select(database.ocptSyncPairingsTable).get()).isNotEmpty;
 
   /// Tell whether [record] says the relay was asked for the blob enough times and does not hold it.
   bool _isNotOnRelay(OcptAssetBlobTransferRow? record) =>

@@ -40,11 +40,12 @@ class _OcptBudgetCashJournalVoucherMarkerState extends State<OcptBudgetCashJourn
   /// Whether the referenced file was there when it was last asked about.
   late bool _exists = File(widget.asset.localPath).existsSync();
 
-  /// Check again that the file exists when its path changes.
+  /// Check again that the file exists when its path or its state changes.
   @override
   void didUpdateWidget(covariant OcptBudgetCashJournalVoucherMarker oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.asset.localPath != oldWidget.asset.localPath) {
+    if (widget.asset.localPath != oldWidget.asset.localPath ||
+        widget.fileState != oldWidget.fileState) {
       _exists = File(widget.asset.localPath).existsSync();
     }
   }

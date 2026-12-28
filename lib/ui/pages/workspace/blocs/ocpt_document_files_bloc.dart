@@ -6,14 +6,17 @@ import 'dart:async';
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_document_opening_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_document_file_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_document_open_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_state.dart';
@@ -24,8 +27,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_file
 /// It reads no data of a mode and writes nothing in the project, so that it works under a read-only
 /// preview and a file arriving redraws its line alone, leaving what is typed and what is selected
 /// as they are. It reads again when a transfer moves, a file arrives or a change applied from
-/// another device touches the assets.
+/// another device touches the assets, and after a file could not be opened, which is how one
+/// deleted by hand is found out.
 class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
+  /// The logger of this bloc.
+  final LogsHelper _logger = buildOcptLogsHelper('documentFiles');
+
   /// The manager of the project open, or null when there is none.
   final OcptProjectsManager? _projectsManager;
 
@@ -105,15 +112,20 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
         return;
       }
 
-      final files = await manager.describeDocumentFiles(
-        database: project.fileDatabase,
-        projectFilePath: project.path,
-      );
-      if (!emitter.isDone) {
-        emitter(state.copyWith(files: files));
+      try {
+        final files = await manager.describeDocumentFiles(
+          database: project.fileDatabase,
+          projectFilePath: project.path,
+        );
+        if (!emitter.isDone) {
+          emitter(state.copyWith(files: files));
+        }
+      } catch (error) {
+        // What was read before stays shown, and nothing waits on this read for good.
+        _logger.w('The files of the documents could not be read: ${error.runtimeType}');
       }
     });
-    _reads = read.then((_) {}, onError: (_) {});
+    _reads = read;
 
     return read;
   }
@@ -169,8 +181,21 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
       isMobile: _isMobile ?? globalGetIt().get<PlatformManager>().isMobile,
       sharePositionOrigin: event.sharePositionOrigin,
     );
-    if (status == OcptDocumentOpenStatus.failed && !emitter.isDone) {
-      emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds, asset.id}));
+    if (status != OcptDocumentOpenStatus.failed || emitter.isDone) {
+      return;
+    }
+    emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds, asset.id}));
+
+    // The file may have been deleted by hand: read where it stands again, and drop the failure
+    // when there is nothing left to open.
+    await _read(emitter);
+    final files = state.files[asset.id];
+    final isGone =
+        files != null &&
+        files != OcptDocumentFileState.onDevice &&
+        files != OcptDocumentFileState.tooLargeForRelay;
+    if (isGone && !emitter.isDone) {
+      emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds}..remove(asset.id)));
     }
   }
 

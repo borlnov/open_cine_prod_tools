@@ -7,6 +7,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -19,9 +20,16 @@ class PhotoFilesSyncManager extends Fake implements OcptSyncManager {
   /// The ids asked for.
   final asked = <String>[];
 
+  /// The relay project id the project is paired with, or null when it is not.
+  String? pairedProjectId;
+
   /// What announces the files arriving.
   // ignore: close_sinks, a test double that lives as long as its test
   final arrivals = StreamController<Set<OcptAssetKind>>.broadcast();
+
+  /// Answer that no transfer runs.
+  @override
+  bool get isTransferringAssets => false;
 
   /// Answer as the test says.
   @override
@@ -34,6 +42,10 @@ class PhotoFilesSyncManager extends Fake implements OcptSyncManager {
 
     return request.future;
   }
+
+  /// Answer as the test says.
+  @override
+  Future<String?> loadPairedProjectId(OcptProjectDatabase database) async => pairedProjectId;
 }
 
 /// Build the reference of a photo the app owns, whose files are in [folder] when written there.

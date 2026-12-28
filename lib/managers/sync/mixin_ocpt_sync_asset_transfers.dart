@@ -34,6 +34,10 @@ mixin MixinOcptSyncAssetTransfers {
   /// pictures of those kinds reads its data again. Sends and failures emit nothing.
   Stream<Set<OcptAssetKind>> get assetArrivals => assetTransfers.arrivals;
 
+  /// Tell whether files are being transferred: not before the first sync of a session ended, nor
+  /// without a session.
+  bool get isTransferringAssets => assetTransfers.isRunning;
+
   /// Push this replica's pending local edits right now.
   Future<void> pushLocalEditsNow();
 

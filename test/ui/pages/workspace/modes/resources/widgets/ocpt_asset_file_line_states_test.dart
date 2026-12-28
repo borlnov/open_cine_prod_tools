@@ -148,6 +148,21 @@ void main() {
     expect(find.text('Open'), findsOneWidget);
   });
 
+  testWidgets('looks for the file again when its state or its opening changes', (tester) async {
+    final directory = Directory.systemTemp.createTempSync('ocpt_line_');
+    addTearDown(() => directory.deleteSync(recursive: true));
+    final path = '${directory.path}/a.pdf';
+    File(path).writeAsBytesSync([1]);
+    await pump(tester, line(OcptDocumentFileState.onDevice, localPath: path));
+
+    // Deleted by hand, then found missing by the transfers of a project nobody shares.
+    File(path).deleteSync();
+    await pump(tester, line(OcptDocumentFileState.missing, localPath: path, hasOpenFailed: true));
+
+    expect(find.text('File not found'), findsOneWidget);
+    expect(find.text('Open'), findsNothing);
+  });
+
   testWidgets('the voucher marker tells there, elsewhere and missing apart', (tester) async {
     for (final (state, icon) in [
       (OcptDocumentFileState.onDevice, Icons.attach_file),

@@ -25,6 +25,14 @@ OcptPhotoViewerWaiting? ocptOnSetPhotoWaitingOf(
   OcptAssetTransferEntry transfer, {
   required String thumbnailPath,
 }) {
+  if (transfer.isImageElsewhere) {
+    return (
+      thumbnailPath: thumbnailPath,
+      message: tr.photoViewerNotOnDevice,
+      isInProgress: false,
+      isBlurred: false,
+    );
+  }
   if (transfer.state != OcptAssetTransferState.thumbnailOnly) {
     return null;
   }

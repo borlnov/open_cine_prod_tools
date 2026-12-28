@@ -45,6 +45,9 @@ class DocumentFilesSyncManager extends Fake implements OcptSyncManager {
   /// Where the files stand.
   Map<String, OcptDocumentFileState> files = {'d1': OcptDocumentFileState.elsewhere};
 
+  /// What reading the states throws, or null.
+  Error? readError;
+
   /// What the next request answers.
   Completer<OcptBlobStatus> request = Completer();
 
@@ -80,7 +83,13 @@ class DocumentFilesSyncManager extends Fake implements OcptSyncManager {
   Future<Map<String, OcptDocumentFileState>> describeDocumentFiles({
     required OcptProjectDatabase database,
     required String projectFilePath,
-  }) async => files;
+  }) async {
+    if (readError case final error?) {
+      throw error;
+    }
+
+    return files;
+  }
 
   /// Answer as the test says.
   @override

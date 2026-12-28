@@ -369,8 +369,10 @@ is here, **Download** when it is not, the reason under the name when a download 
 Both are answered by `OcptDocumentFilesBloc` (`lib/ui/pages/workspace/blocs/`), one per mode that
 shows documents (this one and the budget). It reads no data of the mode and writes nothing, so it
 stays under a read-only preview, and a file arriving redraws its line alone: what is typed and what
-is selected stay. It registers no flusher and takes no mode bloc, having nothing to hold back. A
-dialog is a route of its own, so it is handed the bloc.
+is selected stay. A file deleted by hand is announced by nothing: the bloc reads the states again
+after a failed opening, and the line looks at the disk again when its state changes. It registers no
+flusher and takes no mode bloc, having nothing to hold back. A dialog is a route of its own, so it
+is handed the bloc.
 
 ## Conflicts
 

@@ -1009,7 +1009,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   this device ends with an admitted extension. An owned file is named after its digest, so what is
   handed over is a copy under its label cleaned by `ocptReadableFileName` (no separator, control or
   reordering character, leading dot, Windows device name or trailing dot, 180 bytes at most, the
-  extension always the file's and never the label's). Those copies hold personal data: they sit in
+  extension always the file's and never the label's; the name on the disk when the label gives
+  none). The project's own file is never handed over: when the copy cannot be made, the opening
+  fails. Those copies hold personal data: they sit in
   folders of their own in the temporary directory, readable by this user alone, removed when the
   project closes and when the app starts.
   `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:

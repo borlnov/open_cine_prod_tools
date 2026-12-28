@@ -64,6 +64,9 @@ class OcptAssetTransferHub {
   /// arrival of a burst always told. Sends and failures emit nothing.
   Stream<Set<OcptAssetKind>> get arrivals => _arrivals.stream;
 
+  /// Tell whether transfers run.
+  bool get isRunning => _transfers != null;
+
   /// Class constructor
   OcptAssetTransferHub({required this._logger});
 
@@ -156,8 +159,8 @@ class OcptAssetTransferHub {
       await _transfers?.requestImage(assetId) ?? OcptBlobStatus.unsupported;
 
   /// Describe what a device shows of the files of the continuity photos of [database], the file of
-  /// the project at [projectFilePath]. A project with no running transfer is described as not
-  /// shared.
+  /// the project at [projectFilePath]. A project with no running transfer has nothing moving; one
+  /// paired with a relay has its missing images told as elsewhere.
   Future<OcptAssetTransferOverview> describe({
     required OcptProjectDatabase database,
     required String projectFilePath,
@@ -175,8 +178,8 @@ class OcptAssetTransferHub {
   }
 
   /// Describe the file of every document and receipt of [database], by asset id, the file of the
-  /// project being at [projectFilePath]. A project with no running transfer is described as not
-  /// shared.
+  /// project being at [projectFilePath]. A project neither paired with a relay nor transferring is
+  /// described as not shared.
   Future<Map<String, OcptDocumentFileState>> describeDocuments({
     required OcptProjectDatabase database,
     required String projectFilePath,

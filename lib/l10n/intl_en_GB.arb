@@ -26353,5 +26353,9 @@
   "photoViewerNotOnDevice": "The full photo is not on this device.",
   "@photoViewerNotOnDevice": {
     "description": "Shown over a thumbnail when nothing can bring the large image"
+  },
+  "fileNotWrittenOnDevice": "The file cannot be written on this device. Check the free space.",
+  "@fileNotWrittenOnDevice": {
+    "description": "A downloaded photo or document that this device could not save, as on a full disk"
   }
 }

@@ -35,7 +35,10 @@ enum OcptBlobStatus with MixinResultStatus {
 
   /// The transport itself failed (no network, a file that cannot be read, an answer that cannot be
   /// decoded); the `extraInfo` is an `OcptSyncTransportFailure`.
-  unreachable(isSuccess: false, canBeRetried: true);
+  unreachable(isSuccess: false, canBeRetried: true),
+
+  /// The transport gave the blob and this device could not write it, as on a full disk.
+  notWritten(isSuccess: false, canBeRetried: true);
 
   /// {@macro act_dart_result.MixinResultStatus.isSuccess}
   @override

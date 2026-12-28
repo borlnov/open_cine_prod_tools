@@ -22,4 +22,7 @@ enum OcptAssetTransferFailure {
 
   /// What was downloaded does not hash to the digest asked for, and was not kept.
   digestMismatch,
+
+  /// What was downloaded could not be written on this device, as on a full disk.
+  notWritten,
 }

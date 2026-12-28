@@ -85,6 +85,45 @@ void main() {
     expect(await stateOf(isShared: false), OcptDocumentFileState.missing);
   });
 
+  test('a project paired with a relay is shared before and after its transfers run', () async {
+    await addDocument();
+    await device.database
+        .into(device.database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(
+            projectId: 'p1',
+            relayBaseUrl: 'https://relay.example.org/',
+          ),
+        );
+
+    expect(await stateOf(isShared: false), OcptDocumentFileState.elsewhere);
+  });
+
+  test('a photo of a paired project whose transfers do not run is told elsewhere', () async {
+    final photo = TestPhoto('a1', 'cuff');
+    await device.addPhoto(photo, withFiles: false);
+
+    Future<bool?> isElsewhere() async => (await reader.describe(
+      database: device.database,
+      projectFilePath: device.projectFilePath,
+      isShared: false,
+      isRelaySupported: true,
+      downloadingImages: const {},
+      ownDeviceId: null,
+    )).entries['a1']?.isImageElsewhere;
+
+    expect(await isElsewhere(), isFalse);
+    await device.database
+        .into(device.database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(
+            projectId: 'p1',
+            relayBaseUrl: 'https://relay.example.org/',
+          ),
+        );
+    expect(await isElsewhere(), isTrue);
+  });
+
   test('a relay that carries no files is told', () async {
     await addDocument();
 
@@ -105,6 +144,9 @@ void main() {
       await fail(failure);
       expect(await stateOf(), OcptDocumentFileState.unreachable, reason: failure.name);
     }
+
+    await fail(OcptAssetTransferFailure.notWritten);
+    expect(await stateOf(), OcptDocumentFileState.notWritten);
   });
 
   test('a file the relay refused as too large is told where it was added', () async {

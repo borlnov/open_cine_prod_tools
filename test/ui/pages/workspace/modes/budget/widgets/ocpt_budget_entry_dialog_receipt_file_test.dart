@@ -31,75 +31,88 @@ final _receipt = OcptAssetRef(
   validUntil: null,
 );
 
-/// Run the test of the voucher of the entry dialog, downloaded from it.
+/// Run the tests of the voucher of the entry dialog, downloaded from it.
 void main() {
-  testWidgets('downloads the voucher without losing what is typed', (tester) async {
-    tester.view.physicalSize = const Size(900, 900);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
-    final syncManager = DocumentFilesSyncManager();
-    final bloc = OcptDocumentFilesBloc(
-      projectsManager: DocumentFilesProjectsManager(),
-      syncManager: syncManager,
-      isMobile: true,
-    );
-    addTearDown(bloc.close);
+  for (final (width, textScale) in [(900.0, 1.0), (390.0, 1.0), (390.0, 1.3)]) {
+    testWidgets('downloads the voucher at $width px, text scaled $textScale', (tester) async {
+      await _downloadsTheVoucher(tester, width: width, textScale: textScale);
+    });
+  }
+}
 
-    late BuildContext host;
-    await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
-        supportedLocales: Tr.delegate.supportedLocales,
-        home: Builder(
-          builder: (context) {
-            host = context;
+/// Download the voucher from the entry dialog [width] wide, without losing what is typed.
+Future<void> _downloadsTheVoucher(
+  WidgetTester tester, {
+  required double width,
+  required double textScale,
+}) async {
+  tester.view.physicalSize = Size(width, 900);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+  tester.platformDispatcher.textScaleFactorTestValue = textScale;
+  addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  final syncManager = DocumentFilesSyncManager();
+  final bloc = OcptDocumentFilesBloc(
+    projectsManager: DocumentFilesProjectsManager(),
+    syncManager: syncManager,
+    isMobile: true,
+  );
+  addTearDown(bloc.close);
 
-            return const Scaffold();
-          },
-        ),
+  late BuildContext host;
+  await tester.pumpWidget(
+    MaterialApp(
+      localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+      supportedLocales: Tr.delegate.supportedLocales,
+      home: Builder(
+        builder: (context) {
+          host = context;
+
+          return const Scaffold();
+        },
       ),
-    );
-    OcptBudgetEntryDialog.show(
-      host,
-      existing: OcptBudgetEntry(
-        id: 'e1',
-        date: DateTime(2026),
-        label: 'Van',
-        voucherNumber: '1',
-        debitCents: 100,
-        creditCents: 0,
-        isTaxInclusive: true,
-        vatRateBasisPoints: null,
-        accountId: null,
-        resourceId: null,
-        commitmentId: null,
-        personId: null,
-        revenueId: null,
-        shareId: null,
-        sortKey: 'a',
-      ),
-      existingReceipt: _receipt,
-      accounts: const [],
-      resources: const [],
-      currencyCode: 'EUR',
-      defaultVatRateBasisPoints: null,
-      isSimplified: true,
-      filesBloc: bloc,
-    ).ignore();
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextFormField).first, 'Van and fuel');
+    ),
+  );
+  OcptBudgetEntryDialog.show(
+    host,
+    existing: OcptBudgetEntry(
+      id: 'e1',
+      date: DateTime(2026),
+      label: 'Van',
+      voucherNumber: '1',
+      debitCents: 100,
+      creditCents: 0,
+      isTaxInclusive: true,
+      vatRateBasisPoints: null,
+      accountId: null,
+      resourceId: null,
+      commitmentId: null,
+      personId: null,
+      revenueId: null,
+      shareId: null,
+      sortKey: 'a',
+    ),
+    existingReceipt: _receipt,
+    accounts: const [],
+    resources: const [],
+    currencyCode: 'EUR',
+    defaultVatRateBasisPoints: null,
+    isSimplified: true,
+    filesBloc: bloc,
+  ).ignore();
+  await tester.pumpAndSettle();
+  await tester.enterText(find.byType(TextFormField).first, 'Van and fuel');
 
-    await tester.ensureVisible(find.text('Download'));
-    await tester.tap(find.text('Download'));
-    await tester.pump();
-    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+  await tester.ensureVisible(find.text('Download'));
+  await tester.tap(find.text('Download'));
+  await tester.pump();
+  expect(find.byType(LinearProgressIndicator), findsOneWidget);
 
-    syncManager.files = {'d1': OcptDocumentFileState.onDevice};
-    syncManager.request.complete(OcptBlobStatus.ok);
-    await tester.pumpAndSettle();
+  syncManager.files = {'d1': OcptDocumentFileState.onDevice};
+  syncManager.request.complete(OcptBlobStatus.ok);
+  await tester.pumpAndSettle();
 
-    expect(find.text('Open'), findsOneWidget);
-    expect(find.text('Van and fuel'), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  expect(find.text('Open'), findsOneWidget);
+  expect(find.text('Van and fuel'), findsOneWidget);
+  expect(tester.takeException(), isNull);
 }

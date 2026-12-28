@@ -376,8 +376,8 @@ class OcptAssetTransferService extends AbsOcptService {
         OcptAssetFetchOutcome.refused => OcptBlobStatus.rejected,
         OcptAssetFetchOutcome.unreachable => OcptBlobStatus.unreachable,
         OcptAssetFetchOutcome.dropped => OcptBlobStatus.unsupported,
-        OcptAssetFetchOutcome.absent ||
-        OcptAssetFetchOutcome.writeFailed => OcptBlobStatus.unknownBlob,
+        OcptAssetFetchOutcome.absent => OcptBlobStatus.unknownBlob,
+        OcptAssetFetchOutcome.writeFailed => OcptBlobStatus.notWritten,
       };
     });
 
@@ -548,6 +548,8 @@ class OcptAssetTransferService extends AbsOcptService {
         await _recordFailure(digest, OcptAssetTransferFailure.quotaExceeded);
       case OcptBlobStatus.rejected:
         await _recordFailure(digest, OcptAssetTransferFailure.rejected);
+      // No upload writes on this device: unreachable is the only answer it can stand for.
+      case OcptBlobStatus.notWritten:
       case OcptBlobStatus.unknownBlob:
       case OcptBlobStatus.unreachable:
         isSettled = false;
@@ -672,6 +674,12 @@ class OcptAssetTransferService extends AbsOcptService {
     }
 
     if (isKept == null) {
+      // On a full disk the row may not be written either: the outcome is told all the same.
+      await _guarded(
+        'record',
+        () => _recordFailure(file.digest, OcptAssetTransferFailure.notWritten),
+      );
+
       return OcptAssetFetchOutcome.writeFailed;
     }
     if (!isKept) {

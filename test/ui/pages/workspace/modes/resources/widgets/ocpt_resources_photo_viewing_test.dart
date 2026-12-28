@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_photos_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_photo_slot.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_viewer_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 
 import '../../../../../../on_set_photo_test_doubles.dart';
@@ -151,6 +152,44 @@ void main() {
 
     expect(
       find.descendant(of: find.byType(OcptPhotoViewer), matching: picturePath(photo.localPath)),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('an image this device cannot write is told as such', (tester) async {
+    writeThumbnail();
+    await mount(tester, slot());
+    await tester.tap(find.byType(OcptResourcesPhotoSlot));
+    await settle(tester);
+
+    manager.request.complete(OcptBlobStatus.notWritten);
+    await settle(tester);
+
+    expect(
+      find.text('The file cannot be written on this device. Check the free space.'),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a photo of which nothing is here yet is not told missing when the relay is '
+      'not reached', (tester) async {
+    await mount(
+      tester,
+      Builder(
+        builder: (context) => TextButton(
+          onPressed: () => OcptPhotoViewerDialog.show(context, photo: photo, caption: 'Set'),
+          child: const Text('show'),
+        ),
+      ),
+    );
+    await tester.tap(find.text('show'));
+    await settle(tester);
+
+    manager.request.complete(OcptBlobStatus.unreachable);
+    await settle(tester);
+
+    expect(
+      find.text('The full photo could not be downloaded. Check your connection.'),
       findsOneWidget,
     );
   });

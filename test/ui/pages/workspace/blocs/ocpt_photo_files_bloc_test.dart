@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_event.dart';
 
+import 'ocpt_document_files_test_doubles.dart';
 import 'ocpt_photo_files_test_doubles.dart';
 
 /// Run the tests of the bloc of the photo files.
@@ -58,6 +59,17 @@ void main() {
   test('keeps why an image did not come, until it is asked for again', () async {
     bloc.add(const OcptPhotoImageRequestedEvent(assetId: 'p1'));
     manager.request.complete(OcptBlobStatus.unreachable);
+    await pumpEventQueue();
+
+    expect(bloc.state.failures, {'p1': OcptBlobStatus.unreachable});
+  });
+
+  test('tells a project paired with a relay not reached yet apart from one not shared', () async {
+    await bloc.close();
+    manager.pairedProjectId = 'p1';
+    bloc = OcptPhotoFilesBloc(syncManager: manager, projectsManager: DocumentFilesProjectsManager())
+      ..add(const OcptPhotoImageRequestedEvent(assetId: 'p1'));
+    manager.request.complete(OcptBlobStatus.unsupported);
     await pumpEventQueue();
 
     expect(bloc.state.failures, {'p1': OcptBlobStatus.unreachable});

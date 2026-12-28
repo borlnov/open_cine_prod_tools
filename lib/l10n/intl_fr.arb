@@ -3469,5 +3469,6 @@
   "onSetHelpTakeBodyProduction": "Quand du matériel loué ou emprunté doit repartir aujourd'hui, ou que son retour est dépassé, il est listé sous « {section} ».",
   "resourcesOpenPhotoTooltip": "Voir la photo",
   "photoViewerUnreachable": "La photo complète n'a pas pu être téléchargée. Vérifiez votre connexion.",
-  "photoViewerNotOnDevice": "La photo complète n'est pas sur cet appareil."
+  "photoViewerNotOnDevice": "La photo complète n'est pas sur cet appareil.",
+  "fileNotWrittenOnDevice": "Le fichier ne peut pas être écrit sur cet appareil. Vérifiez l'espace libre."
 }

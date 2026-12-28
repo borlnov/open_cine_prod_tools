@@ -25,6 +25,9 @@ enum OcptDocumentFileState {
   /// The relay carries no files.
   relayWithoutFiles,
 
+  /// The file came and could not be written on this device, as on a full disk.
+  notWritten,
+
   /// The file is not on this device and nothing can bring it.
   missing,
 }
