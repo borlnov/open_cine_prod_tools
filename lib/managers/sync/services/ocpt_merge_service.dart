@@ -283,6 +283,16 @@ class OcptMergeService extends AbsOcptService {
         );
       }
 
+      if (_namesAnotherRow(table: table, rowId: rowId, incoming: incomingStamps)) {
+        // Dropped rather than refused: a refusal would hold back every later changeset of its
+        // writer on every member.
+        logger.w(
+          "An incoming changeset writes a row of table '$tableName' under another row's id: what "
+          "it carries for that row is dropped",
+        );
+        continue;
+      }
+
       await _applyRowGroup(
         database: fileDatabase,
         table: table,
@@ -578,6 +588,26 @@ class OcptMergeService extends AbsOcptService {
         .getSingleOrNull();
 
     return row?.read<String>('screenplay_id');
+  }
+
+  /// Tell whether [incoming], the stamps of the group of [table] named [rowId], carries a value of
+  /// a primary key column that is not that column's part of [rowId]. The row is written under the
+  /// values its columns carry and its stamps under [rowId], and a changeset states both itself:
+  /// such a group would write one row under the stamps of another. A group carrying only some of
+  /// the key columns, or none, is judged on those it carries.
+  bool _namesAnotherRow({
+    required TableInfo<Table, Object?> table,
+    required String rowId,
+    required List<OcptFieldStamp> incoming,
+  }) {
+    final keyColumns = [for (final column in table.$primaryKey) ocptDartFieldName(column.name)];
+    final keyParts = ocptRowStampKeyParts(rowId, keyColumns.length);
+
+    return incoming.any((stamp) {
+      final index = keyColumns.indexOf(stamp.columnName);
+
+      return index >= 0 && (index >= keyParts.length || stamp.value != keyParts[index]);
+    });
   }
 
   /// Apply every incoming stamp of one `(tableName, rowId)` group, each column through the

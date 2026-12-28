@@ -321,6 +321,7 @@ class OcptFieldConflictOps {
     }
 
     final isEditVersusDelete = conflict.kind == OcptSyncConflictKind.editVersusDelete;
+    final keyColumns = {for (final column in table.$primaryKey) column.name};
     final isRowChoice =
         choice == OcptConflictChoice.restore || choice == OcptConflictChoice.leaveDeleted;
     final sqlNames = {
@@ -394,6 +395,7 @@ class OcptFieldConflictOps {
         for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
           final column = sqlNames[entry.key];
           if (column != null &&
+              !keyColumns.contains(column) &&
               !supersededColumns.contains(entry.key) &&
               !_isAddress(conflict.targetTableName, column, entry.value) &&
               !ocptSameFieldValue(current[column], entry.value) &&
@@ -476,7 +478,12 @@ class OcptFieldConflictOps {
       }
       if (choice != OcptConflictChoice.keep &&
           encodedOutcome != inPlace &&
-          _isAddress(conflict.targetTableName, sqlColumn!, ocptDecodeFieldValue(encodedOutcome))) {
+          (keyColumns.contains(sqlColumn) ||
+              _isAddress(
+                conflict.targetTableName,
+                sqlColumn!,
+                ocptDecodeFieldValue(encodedOutcome),
+              ))) {
         return OcptConflictResolveOutcome.nothingToResolve;
       }
       outcomeText = encodedOutcome;

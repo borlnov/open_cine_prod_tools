@@ -67,10 +67,12 @@ one-service-per-responsibility split `OcptExportManager` set:
   (scene index, cast, coverage, breakdown), so the derivation matches the rows its author wrote
   instead of minting its own. A stamp naming a column local to the replica
   (`screenplays.fountainText`), and a group naming a table an older build still synchronised
-  (`screenplay_snapshots`), are ignored, not refused. It answers an `OcptAppliedChanges` — the
-  tables written and the screenplays rewritten — which the session announces. A refusal comes back
-  as a status — `unknownTable`, `unknownColumn`, `missingDependency` (a foreign key failing at
-  commit) — and leaves the file untouched.
+  (`screenplay_snapshots`), are ignored, not refused. So is, with a warning, a whole row group
+  carrying a primary key value that does not make its `rowId`, which would write one row under
+  another's stamps (deciding a conflict never writes a key column either). It answers an
+  `OcptAppliedChanges` — the tables written and the screenplays rewritten — which the session
+  announces. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
+  `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
 - **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
   screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
   its history before each push, `mergeScreenplay` merges the leaves of the history into the text
