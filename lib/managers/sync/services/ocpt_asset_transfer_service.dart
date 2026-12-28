@@ -10,6 +10,7 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_priority_lane.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_fetch_queue.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_relay_poll.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
@@ -56,7 +57,9 @@ const ocptDefaultAssetRetryDelays = [
 /// **Documents and receipts** ([ocptIsDocumentAssetKind]) are never fetched unless asked for
 /// ([requestImage]), have their own [OcptAssetFetchQueue], and are sent and fetched one at a time
 /// on a lane of their own, so that they never take the places of the pictures nor share a slow line
-/// between files that each have to arrive within the transport's timeout.
+/// between files that each have to arrive within the transport's timeout. On that lane a download
+/// somebody asked for goes before the files still to be sent, and no caller adding files waits for
+/// a document to go.
 ///
 /// A blob the relay refused as too large is not sent again by the same instance: it would refuse it
 /// again, at the cost of the whole upload.
@@ -141,8 +144,8 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The digests of the blobs the relay refused as too large.
   final Set<String> _tooLargeDigests = {};
 
-  /// What ends when the last document call asked for so far does, which the next one waits for.
-  Future<void> _documentLane = Future.value();
+  /// What runs the calls of the documents and receipts one at a time.
+  final OcptPriorityLane _documentLane = OcptPriorityLane();
 
   /// What decides when each missing picture is fetched.
   late final OcptAssetFetchQueue _queue;
@@ -275,7 +278,8 @@ class OcptAssetTransferService extends AbsOcptService {
   }
 
   /// Send the files of the asset [assetId], which was just added: the thumbnail, then the
-  /// changesets ([pushChangesets]), then the image. Answers once the image went, or could not.
+  /// changesets ([pushChangesets]), then the image. Answers once the image went, or could not; the
+  /// file of a document or receipt is queued and not waited for.
   ///
   /// What could not go (no connection, a relay that is full) stays to be sent by the next
   /// [catchUp]; an asset with no files to move is left alone.
@@ -307,11 +311,14 @@ class OcptAssetTransferService extends AbsOcptService {
       for (final asset in files)
         if (!ocptIsDocumentAssetKind(asset.kind)) () => _upload(asset.imageDigest, asset.imagePath),
     ]);
-    await Future.wait([
-      for (final asset in files)
-        if (ocptIsDocumentAssetKind(asset.kind))
+    // Queued and not waited for: the pictures of the next call must not wait for a slow line.
+    for (final asset in files) {
+      if (ocptIsDocumentAssetKind(asset.kind)) {
+        unawaited(
           _guarded('document', () => _upload(asset.imageDigest, asset.imagePath, isDocument: true)),
-    ]);
+        );
+      }
+    }
   });
 
   /// Fetch ahead, from now on, the image of each asset of [assetIds], replacing the ones named
@@ -387,7 +394,7 @@ class OcptAssetTransferService extends AbsOcptService {
     await _runCatchUp();
     // The documents go last and are not part of the run, so that one on a slow line does not hold
     // back the next run.
-    await _documentLane;
+    await _documentLane.idle;
   }
 
   /// Run the catch-up, or join the one running and ask for one more after it.
@@ -505,7 +512,7 @@ class OcptAssetTransferService extends AbsOcptService {
     }
 
     final uploading = isDocument
-        ? _onDocumentLane(() => _uploadOnce(digest, relativePath))
+        ? _documentLane.run(() => _uploadOnce(digest, relativePath))
         : _uploadOnce(digest, relativePath);
     _uploads[digest] = uploading;
     try {
@@ -551,14 +558,6 @@ class OcptAssetTransferService extends AbsOcptService {
     return isSettled;
   }
 
-  /// Run [call] once every document call asked for before it has ended.
-  Future<T> _onDocumentLane<T>(Future<T> Function() call) {
-    final result = _documentLane.then((_) => call());
-    _documentLane = result.then((_) {}, onError: (_) {});
-
-    return result;
-  }
-
   /// Fetch [file], copying it from a file of the project holding the same bytes when there is one.
   Future<OcptAssetFetchOutcome> _fetch(OcptWantedAssetFile file) async {
     if (!_isRunning || !_isRelaySupported || _exists(file.path)) {
@@ -592,7 +591,8 @@ class OcptAssetTransferService extends AbsOcptService {
     try {
       Future<ResultWithStatus<OcptBlobStatus, Uint8List>?> get() async =>
           _isRunning ? await storage.getBlob(file.digest) : null;
-      final got = isDocument ? await _onDocumentLane(get) : await get();
+      // Every fetch of a document was asked for by somebody, so it goes before the sends.
+      final got = isDocument ? await _documentLane.run(get, isUrgent: true) : await get();
       if (got == null || !_isRunning) {
         return OcptAssetFetchOutcome.dropped;
       }
@@ -792,12 +792,21 @@ class OcptAssetTransferService extends AbsOcptService {
   Future<OcptAssetRelayAnswer> _askRelay() async {
     var answer = OcptAssetRelayAnswer.failed;
     await _guarded('ping', () async {
-      final awaited = {..._queue.awaitedDigests, ..._documentQueue.awaitedDigests};
+      // A document that cannot be written is left out rather than holding the pictures back.
+      final areDocumentsAsked = !_documentQueue.isWritePaused;
+      final awaited = {
+        ..._queue.awaitedDigests,
+        if (areDocumentsAsked) ..._documentQueue.awaitedDigests,
+      };
+      if (_isRunning && _isRelaySupported && awaited.isEmpty && !areDocumentsAsked) {
+        answer = OcptAssetRelayAnswer.held;
+        return;
+      }
       if (!_isRunning || !_isRelaySupported || awaited.isEmpty) {
         answer = OcptAssetRelayAnswer.nothingAwaited;
         return;
       }
-      if (_queue.isWritePaused || _documentQueue.isWritePaused || _catchUpRun != null) {
+      if (_queue.isWritePaused || _catchUpRun != null) {
         answer = OcptAssetRelayAnswer.held;
         return;
       }
@@ -807,7 +816,10 @@ class OcptAssetTransferService extends AbsOcptService {
         return;
       }
 
-      final hasBrought = [_queue.onListing(held), _documentQueue.onListing(held)].contains(true);
+      final hasBrought = [
+        _queue.onListing(held),
+        if (areDocumentsAsked) _documentQueue.onListing(held),
+      ].contains(true);
       answer = hasBrought ? OcptAssetRelayAnswer.brought : OcptAssetRelayAnswer.nothing;
     });
 

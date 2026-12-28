@@ -1052,15 +1052,23 @@ without being asked, and no other device fetches one unless its user asks (`requ
 neither a catch-up nor a prefetch takes them. They have a fetch queue of their own, and are sent
 and fetched **one at a time** on a single lane, so that they never take the four places of the
 pictures and that several files of 20 MiB never share a slow line, each then running into the
-client's 5 minute limit. A catch-up sends them after the pictures and does not hold the next run
-back while it does. A blob the relay refused as too large (`413`, as an older relay does past
+client's 5 minute limit. On that lane (`OcptPriorityLane`) a download somebody asked for goes
+before the files still to be sent, the one being sent finishing first. Neither a catch-up nor
+`noteAssetsAdded` holds its caller while documents go, so the pictures of a next run or group never
+wait for one, and a document this device cannot write is left out of the relay poll rather than
+pausing the pictures'. A blob the relay refused as too large (`413`, as an older relay does past
 2 MiB) is not sent again by the same service instance, so it costs one upload per session.
 
 What a device shows of one is an `OcptDocumentFileState`, read by
 `OcptAssetTransferReader.describeDocuments` from the file, the row of `asset_blob_transfers` and
 the running transfers (`OcptSyncManager.describeDocumentFiles`): on the device (with, on the device
 that added it, "refused as too large"), elsewhere, downloading, not on the relay yet, unreachable,
-on a relay without files, or missing when nothing can bring it.
+on a relay without files, not writable on this device (a full disk, recorded as `notWritten`), or
+missing when nothing can bring it. **Shared means paired**, not transferring: the transfers start
+only once the first sync of a session ended, so a project with a `sync_pairings` row and no running
+transfer has its files elsewhere, and asking for one answers that it cannot be reached. A missing
+on-set photo is told the same way (`OcptAssetTransferEntry.isImageElsewhere`), and so is a resource
+photo in its viewer.
 
 A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
@@ -1073,7 +1081,7 @@ longer lists, so a re-pointed project sends its files again.
 state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides
 each state, see
 [`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
-for a project that has no session, and `assetTransferChanges` announces that it moved.
+for a project whose transfers do not run, and `assetTransferChanges` announces that it moved.
 
 **A file that arrives is shown.** `OcptSyncManager.assetArrivals` tells the kinds of the assets
 whose files were just downloaded (never a send nor a failure), at most once a second, the last
