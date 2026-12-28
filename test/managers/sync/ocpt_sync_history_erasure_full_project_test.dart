@@ -55,12 +55,13 @@ void main() {
   tearDown(() => environment.close());
 
   /// Write in [device] a row of the table [table], stamped as the app writes it: every nullable
-  /// column empty, except those naming a person when [personId] is given.
+  /// column empty, except those naming a person when [personId] is given, and those [texts] gives.
   Future<void> fill(
     OcptHistoryDevice device,
     TableInfo<Table, Object?> table,
     String rowId, {
     String? personId,
+    Map<String, String> texts = const {},
   }) async {
     final values = <String, Object?>{};
     for (final column in table.$columns) {
@@ -79,6 +80,8 @@ void main() {
             };
       }
     }
+
+    values.addAll(texts);
 
     await device.database.customInsert(
       'INSERT INTO ${table.actualTableName} (${values.keys.join(', ')}) '
@@ -255,5 +258,112 @@ void main() {
 
     expectCleaned(server);
     expect(server.copy, isNotNull);
+  });
+
+  test('every text a deletion blanks leaves the relay, its copy included', () async {
+    /// Get the text written in [column] of [table], found nowhere else.
+    String textOf(String table, String column) => 'zq-$table-$column-qz';
+    Map<String, String> textsOf(String table, List<String> columns) => {
+      for (final column in columns) column: textOf(table, column),
+    };
+    const personColumns = [
+      'first_name',
+      'last_name',
+      'email',
+      'phone',
+      'address_line1',
+      'address_line2',
+      'postal_code',
+      'city',
+      'region',
+      'country',
+      'minor_notes',
+      'accommodation_notes',
+      'travel_notes',
+      'dietary_notes',
+      'allergies',
+      'measurement_height',
+      'measurement_chest',
+      'measurement_waist',
+      'measurement_hips',
+      'size_top',
+      'size_bottom',
+      'size_shoes',
+      'hmc_notes',
+      'notes',
+    ];
+    // By table, the columns holding text of a row only the person owns, or about them.
+    const ownedColumns = {
+      'person_positions': ['custom_label'],
+      'person_skills': ['label'],
+      'person_unavailabilities': ['reason'],
+      'role_candidates': ['notes'],
+      'assets': ['path', 'label'],
+      'sync_conflicts': [
+        'base_text',
+        'winner_text',
+        'loser_text',
+        'context_before',
+        'context_after',
+      ],
+      'sync_conflict_decisions': ['outcome_text', 'outcome_digest', 'discarded_text'],
+    };
+    // What the person's notes said when a version of the project was taken.
+    final versioned = textOf('project_versions', 'notes');
+    final secrets = [
+      versioned,
+      for (final column in personColumns) textOf('people', column),
+      for (final MapEntry(key: table, value: columns) in ownedColumns.entries)
+        for (final column in columns) textOf(table, column),
+    ];
+    // A position's own wording is kept on purpose: it names a job, not the person.
+    final kept = textOf('person_positions', 'custom_label');
+
+    final server = await relay();
+    final a = await withAssets(server);
+    // The rows filled point at rows that do not exist, and are still written by the deletion.
+    await a.database.customStatement('PRAGMA foreign_keys = OFF');
+    await a.replica.setColumns('people', ocptHistoryPersonId, {'notes': versioned});
+    await a.replica.createVersion('Before the deletion');
+    await a.replica.setColumns('people', ocptHistoryPersonId, textsOf('people', personColumns));
+    for (final table in ocptSynchronisedTables(a.database)) {
+      final name = table.actualTableName;
+      final columns = ownedColumns[name];
+      if (columns == null) {
+        continue;
+      }
+      await fill(
+        a,
+        table,
+        '$name-ada',
+        personId: ocptHistoryPersonId,
+        texts: {
+          ...textsOf(name, columns),
+          if (name == 'sync_conflicts') ...{
+            'target_table_name': 'people',
+            'row_id': ocptHistoryPersonId,
+          },
+          if (name == 'sync_conflict_decisions') 'conflict_id': 'sync_conflicts-ada',
+        },
+      );
+    }
+    await a.sync(server);
+    await a.manager.publishSnapshot(
+      storage: server.open(),
+      projectFilePath: a.path,
+      projectName: 'Movie',
+      appVersion: '0.1.0',
+      sequenceUpTo: const OcptSequenceNumber(1),
+      deviceId: 'device-a',
+    );
+    expect(secrets.toSet().difference(server.found(secrets)), isEmpty);
+    final published = server.copy!.snapshotId;
+
+    await a.deletePerson();
+    await a.sync(server);
+
+    expect(server.found(secrets), {kept});
+    expect(server.copy!.snapshotId, isNot(published));
+    expect(server.mark, isNotNull);
   });
 }
