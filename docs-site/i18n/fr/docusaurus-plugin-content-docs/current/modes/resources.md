@@ -112,9 +112,9 @@ projet ne le suit pas : pour prendre une version plus récente, remplacez-le dan
 Retirer ou remplacer un fichier l'enlève de la feuille mais garde l'ancienne copie dans le dossier,
 et sur le relais d'un projet partagé : seule la suppression d'une personne efface des fichiers.
 
-Touchez une photo d'une feuille pour la voir en grand. **Ouvrir**, sous un document, en confie une copie à
-l'application par défaut de l'ordinateur, ou au menu de partage sur un téléphone ou une tablette ;
-les changements faits là ne reviennent pas dans le projet.
+Touchez une photo d'une feuille pour la voir en grand. **Ouvrir**, sous un document, en confie une
+copie à l'application par défaut de l'ordinateur, ou au menu de partage sur un téléphone ou une
+tablette ; les changements faits là ne reviennent pas dans le projet.
 
 ### Dans un projet partagé
 
