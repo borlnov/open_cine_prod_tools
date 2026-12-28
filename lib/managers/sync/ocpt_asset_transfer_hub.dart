@@ -105,6 +105,7 @@ class OcptAssetTransferHub {
         }
       } else if (status is! OcptSyncStatusSyncing) {
         _hasCaughtUp = false;
+        transfers.fallBehind();
       }
     }
 
@@ -116,7 +117,10 @@ class OcptAssetTransferHub {
   /// Have the transfers catch up at the next in-sync status, whichever sync run brings it: what a
   /// return to the foreground needs, since the connection it cut may have failed an upload that
   /// nothing else resends while the status never went through offline.
-  void rearm() => _hasCaughtUp = false;
+  void rearm() {
+    _hasCaughtUp = false;
+    _transfers?.fallBehind();
+  }
 
   /// Stop the running transfers, if any, and tell [changes] when there were some.
   Future<void> stop() async {

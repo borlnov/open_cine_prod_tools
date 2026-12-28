@@ -69,6 +69,7 @@ class TestDevice {
   Future<void> addPhoto(
     TestPhoto photo, {
     bool withFiles = true,
+    bool withThumbnail = true,
     OcptAssetKind kind = OcptAssetKind.onSetPhoto,
     String? personId,
   }) async {
@@ -85,7 +86,7 @@ class TestDevice {
             addedAt: DateTime(2026),
             personId: Value(personId),
             contentDigest: Value(photo.imageDigest),
-            thumbnailDigest: Value(photo.thumbnailDigest),
+            thumbnailDigest: Value(withThumbnail ? photo.thumbnailDigest : null),
             byteLength: Value(photo.image.length),
           ),
         );

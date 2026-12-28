@@ -65,6 +65,7 @@ void main() {
     await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
     holdOnRelay(photo);
     build();
+    await service.catchUp();
 
     await device.erase('ada', assetIds: ['asset-1']);
 
@@ -121,6 +122,7 @@ void main() {
     await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
     await device.addPhoto(twin, personId: 'bob', kind: OcptAssetKind.personPhoto);
     build();
+    await service.catchUp();
 
     await device.erase('ada', assetIds: ['asset-1']);
 
@@ -133,6 +135,7 @@ void main() {
     holdOnRelay(photo);
     storage.isOffline = true;
     build();
+    await service.catchUp();
     await device.erase('ada', assetIds: ['asset-1']);
     await eventually(() => !device.has(photo.imagePath));
 
@@ -162,10 +165,11 @@ void main() {
 
   test('an upload under way when the person is erased is followed by a deletion', () async {
     await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
-    storage.putGate = Completer<void>();
     build();
+    await service.catchUp();
+    storage.putGate = Completer<void>();
     final sending = service.noteAssetAdded('asset-1');
-    await eventually(() => storage.putCounts.isNotEmpty);
+    await eventually(() => storage.putCounts[photo.thumbnailDigest] == 2);
 
     await device.erase('ada', assetIds: ['asset-1']);
     await eventually(() => !device.has(photo.imagePath));
@@ -213,5 +217,123 @@ void main() {
     await service.stop();
 
     expect(device.has(photo.imagePath), isFalse);
+  });
+
+  /// How many listings the relay was asked for.
+  int listings() => storage.log.where((line) => line == 'list').length;
+
+  /// Let what the writes started settle.
+  Future<void> settled() => Future<void>.delayed(const Duration(milliseconds: 200));
+
+  test('the last holder of a shared photo erased, the blobs go while the session runs', () async {
+    final twin = TestPhoto('asset-2', 'ada');
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(twin, personId: 'bob', kind: OcptAssetKind.personPhoto);
+    build();
+    await service.catchUp();
+    final before = listings();
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => listings() > before);
+    await settled();
+    expect(storage.blobs.keys.toSet(), digestsOf(photo));
+
+    await device.erase('bob', assetIds: ['asset-2']);
+
+    await eventually(() => storage.blobs.isEmpty);
+  });
+
+  test('a listing that failed is asked again at the next write', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    build();
+    await service.catchUp();
+    final before = listings();
+    storage.isRefusing = true;
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => listings() > before);
+    await settled();
+
+    storage.isRefusing = false;
+    await device.addPhoto(TestPhoto('asset-2', 'bob'));
+
+    await eventually(() => !storage.blobs.containsKey(photo.imageDigest));
+  });
+
+  test('a relay that deletes nothing is not asked again at each write', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    build();
+    await service.catchUp();
+    storage.cannotDelete = true;
+    final before = listings();
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => listings() > before);
+    await settled();
+    final asked = listings();
+
+    await device.addPhoto(TestPhoto('asset-2', 'bob'));
+    await settled();
+
+    expect(listings(), asked);
+  });
+
+  test('nothing is deleted on the relay before the device has caught up', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    holdOnRelay(photo);
+    build();
+
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => !device.has(photo.imagePath));
+    await settled();
+
+    expect(deleted(), isEmpty);
+    await service.catchUp();
+    expect(storage.blobs, isEmpty);
+  });
+
+  test('a shared blob sent again never holds back the removal of files', () async {
+    final twin = TestPhoto('asset-2', 'ada');
+    final other = TestPhoto('asset-3', 'carol');
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(twin, personId: 'bob', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(other, personId: 'carol', kind: OcptAssetKind.personPhoto);
+    build();
+    await service.catchUp();
+    storage.blobs.remove(photo.imageDigest);
+    storage.putGate = Completer<void>();
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => storage.putCounts[photo.imageDigest] == 2);
+
+    await device.erase('carol', assetIds: ['asset-3']);
+
+    await eventually(() => !device.has(other.imagePath));
+    storage.putGate!.complete();
+  });
+
+  test('a shared document sent again waits for its turn among the documents', () async {
+    final shared = TestPhoto('asset-1', 'contract');
+    final twin = TestPhoto('asset-2', 'contract');
+    final long = TestPhoto('asset-3', 'long');
+    for (final (file, person) in [(shared, 'ada'), (twin, 'bob')]) {
+      await device.addPhoto(
+        file,
+        personId: person,
+        kind: OcptAssetKind.document,
+        withThumbnail: false,
+      );
+    }
+    build();
+    await service.catchUp();
+    await eventually(() => storage.blobs.containsKey(shared.imageDigest));
+    storage.blobs.remove(shared.imageDigest);
+    storage.putGate = Completer<void>();
+    await device.addPhoto(long, kind: OcptAssetKind.document, withThumbnail: false);
+    unawaited(service.noteAssetAdded('asset-3'));
+    await eventually(() => storage.putCounts.containsKey(long.imageDigest));
+
+    await device.erase('ada', assetIds: ['asset-1']);
+    await settled();
+
+    expect(storage.putCounts[shared.imageDigest], 1);
+    storage.putGate!.complete();
+    await eventually(() => storage.putCounts[shared.imageDigest] == 2);
   });
 }

@@ -179,6 +179,10 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The timer that runs again a catch-up whose listing failed, or null.
   Timer? _catchUpRetryTimer;
 
+  /// Whether [catchUp] was asked since the last [fallBehind], which its caller does once this
+  /// device has pulled what it was missing.
+  bool _isLevel = false;
+
   /// How many listings of the catch-up failed in a row.
   int _catchUpFailures = 0;
 
@@ -229,8 +233,9 @@ class OcptAssetTransferService extends AbsOcptService {
       storage: storage,
       erasedFiles: erasedFiles ?? OcptErasedFilesService(logger: logger),
       onFilesRemoved: onFilesRemoved,
-      isRelaySupported: () => _isRelaySupported,
-      upload: _upload,
+      canUseRelay: () => _isLevel && _isRelaySupported,
+      upload: (digest, relativePath, {required isDocument}) =>
+          unawaited(_guarded('file', () => _upload(digest, relativePath, isDocument: isDocument))),
       store: store,
     );
     _queue = OcptAssetFetchQueue(
@@ -408,6 +413,10 @@ class OcptAssetTransferService extends AbsOcptService {
     return status;
   }
 
+  /// Say that this device may be missing changes, as after a connection that was cut: until the
+  /// next [catchUp], nothing is deleted from the relay.
+  void fallBehind() => _isLevel = false;
+
   /// Bring the relay and this device level, as a connection that is back needs: ask the relay which
   /// blobs it holds, send what it lacks (the thumbnails first), then fetch what is wanted and
   /// missing here. A relay that does not carry blobs ends it there.
@@ -415,6 +424,7 @@ class OcptAssetTransferService extends AbsOcptService {
   /// One catch-up runs at a time: asked for again meanwhile, one more runs after it, never two at
   /// once, and every caller waits for the run that answers it.
   Future<void> catchUp() async {
+    _isLevel = true;
     await _runCatchUp();
     // The documents go last and are not part of the run, so that one on a slow line does not hold
     // back the next run.
@@ -515,7 +525,7 @@ class OcptAssetTransferService extends AbsOcptService {
     final last = _listingRetryDelays.length - 1;
     _catchUpRetryTimer = Timer(
       _listingRetryDelays[_catchUpFailures < last ? _catchUpFailures : last],
-      () => unawaited(catchUp()),
+      () => unawaited(_runCatchUp()),
     );
     _catchUpFailures++;
   }

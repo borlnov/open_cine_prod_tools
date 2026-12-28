@@ -6,19 +6,22 @@ import 'dart:async';
 
 import 'package:act_foundation/act_foundation.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
+import 'package:flutter/foundation.dart' show setEquals;
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_files_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 /// What the transfers of one project do with the files of erased people
 /// ([OcptErasedFilesService]).
 ///
 /// From the moment an erasure is in the project, written here or received, their files leave this
-/// device, then the relay, except a blob a row to keep holds too, which is sent again when the
-/// relay lacks it. Every catch-up then deletes whatever its listing shows of them
+/// device. They leave the relay once this device has pulled what it was missing, so that a row it
+/// has not heard of yet is not robbed of its blob; a blob a row to keep holds too stays, and is
+/// sent again when the relay lacks it. Every catch-up then deletes whatever its listing shows of them
 /// ([deleteListed]), so that a relay that could not be reached, one that deletes nothing and a
 /// device that sends a file again are all answered at the next one. Nothing is noted as done once
 /// for all, and nothing is asked of the relay when nothing erased is listed.
@@ -44,11 +47,13 @@ class OcptAssetErasurePass {
   /// Called when files were removed from this device, or null.
   final Future<void> Function()? onFilesRemoved;
 
-  /// Tell whether the relay carries files.
-  final bool Function() isRelaySupported;
+  /// Tell whether the relay may be asked: it carries files, and this device has pulled what it was
+  /// missing.
+  final bool Function() canUseRelay;
 
-  /// Send the file at a path as the blob of a digest.
-  final Future<void> Function(String digest, String relativePath) upload;
+  /// Have the file at a path sent as the blob of a digest, a document among the documents, without
+  /// waiting for it: a removal of files never waits for a line.
+  final void Function(String digest, String relativePath, {required bool isDocument}) upload;
 
   /// The removals of files from this device under way, which [stop] waits for. The calls to the
   /// relay are not waited for: a project closes without them.
@@ -66,9 +71,12 @@ class OcptAssetErasurePass {
   /// Whether the project moved while a pass ran, which one more pass answers.
   bool _isQueued = false;
 
-  /// The digests of erased files the last pass took to the relay, to ask it nothing while they
-  /// stay the same. A catch-up deletes whatever they are.
-  Set<String> _handled = const {};
+  /// The digests to delete that the last listing answered for, to ask the relay nothing while they
+  /// and [_handledShared] stay the same. A catch-up deletes whatever they are.
+  Set<String> _handledErased = const {};
+
+  /// The shared digests that the last listing answered for.
+  Set<String> _handledShared = const {};
 
   /// Class constructor
   OcptAssetErasurePass({
@@ -79,7 +87,7 @@ class OcptAssetErasurePass {
     required this.erasedFiles,
     required this.store,
     required this.onFilesRemoved,
-    required this.isRelaySupported,
+    required this.canUseRelay,
     required this.upload,
   });
 
@@ -145,8 +153,8 @@ class OcptAssetErasurePass {
     }
   }
 
-  /// Remove the files of erased people from this device, then, when what is erased moved since
-  /// the last time, from the relay.
+  /// Remove the files of erased people from this device, then, when what is erased or shared
+  /// moved since the relay last answered, from the relay.
   Future<void> _passOnce() async {
     if (!_isRunning) {
       return;
@@ -160,15 +168,14 @@ class OcptAssetErasurePass {
     }
 
     final erased = await _loadDigests();
-    if (erased == null || !_isRunning || !isRelaySupported()) {
+    if (erased == null || !_isRunning || !canUseRelay()) {
       return;
     }
-    final digests = {...erased.toErase, ...erased.shared};
-    if (digests.length == _handled.length && _handled.containsAll(digests)) {
+    if (setEquals(erased.toErase, _handledErased) && setEquals(erased.shared, _handledShared)) {
       return;
     }
-    _handled = digests;
-    if (digests.isEmpty) {
+    if (erased.toErase.isEmpty && erased.shared.isEmpty) {
+      _markHandled(erased);
       return;
     }
 
@@ -177,9 +184,17 @@ class OcptAssetErasurePass {
     if (!listed.status.isSuccess || ids == null || !_isRunning) {
       return;
     }
+    // Only now: a listing that failed is asked again at the next write.
+    _markHandled(erased);
     final onRelay = ids.toSet();
     await _delete(erased.toErase.intersection(onRelay));
     await _sendShared(erased.shared.difference(onRelay));
+  }
+
+  /// Keep that the relay answered for [erased].
+  void _markHandled(OcptErasedDigests erased) {
+    _handledErased = erased.toErase;
+    _handledShared = erased.shared;
   }
 
   /// Remove the files of erased people from this device.
@@ -195,16 +210,20 @@ class OcptAssetErasurePass {
     if (digests.isEmpty) {
       return;
     }
-    final paths = {
-      for (final files in await OcptAssetTransferOps.loadOwnedFiles(database)) ...{
-        files.imageDigest: files.imagePath,
-        if (files.thumbnailDigest case final digest?) digest: files.thumbnailPath,
-      },
-    };
+    final held = <String, ({String path, bool isDocument})>{};
+    for (final files in await OcptAssetTransferOps.loadOwnedFiles(database)) {
+      for (final (digest, path, isDocument) in [
+        (files.thumbnailDigest, files.thumbnailPath, false),
+        (files.imageDigest, files.imagePath, ocptIsDocumentAssetKind(files.kind)),
+      ]) {
+        if (digest != null && store.holds(projectFilePath: projectFilePath, relativePath: path)) {
+          held[digest] = (path: path, isDocument: isDocument);
+        }
+      }
+    }
     for (final digest in digests) {
-      final path = paths[digest];
-      if (path != null && store.holds(projectFilePath: projectFilePath, relativePath: path)) {
-        await upload(digest, path);
+      if (held[digest] case final file?) {
+        upload(digest, file.path, isDocument: file.isDocument);
       }
     }
   }
@@ -224,6 +243,9 @@ class OcptAssetErasurePass {
   Future<Set<String>> _delete(Set<String> digests) async {
     final deleted = <String>{};
     for (final digest in digests) {
+      if (!canUseRelay()) {
+        break;
+      }
       final status = (await storage.deleteBlob(digest)).status;
       if (status == OcptBlobStatus.unsupported || status == OcptBlobStatus.unreachable) {
         break;

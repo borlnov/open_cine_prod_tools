@@ -1118,9 +1118,13 @@ deletes a person, and, while a sync session runs, on every write of the assets o
 which covers what is received. A preview sweeps nothing. The copies of documents handed to another
 application are emptied when a file was removed.
 
-The relay's side is `OcptAssetErasurePass`, part of the transfer service. After its local sweep, when
-the erased digests moved, it lists the relay, deletes the ones it shows and sends again, from a file
-on this device, a blob a row to keep shares that the relay lacks. **Every catch-up then deletes
+The relay's side is `OcptAssetErasurePass`, part of the transfer service. Nothing is asked of the
+relay until the session is back in sync (`catchUp`, undone by `fallBehind` when the session goes
+offline or errs), so that a row another device wrote meanwhile is not robbed of its blob. After its
+local sweep, when the digests to delete or the shared ones moved since the last listing that
+answered, it lists the relay, deletes the ones it shows and has sent again, from a file on this
+device, a blob a row to keep shares that the relay lacks. It does not wait for that upload, which a
+document makes in its turn among the documents. **Every catch-up then deletes
 whatever its listing shows of the erased digests**: no note says it was done, so that an offline
 erasure, a relay that was unreachable or too old to delete, and a device that sends the file again
 before it has heard of the erasure are all answered at the next connection. Nothing is asked when
