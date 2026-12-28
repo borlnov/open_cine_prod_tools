@@ -7,10 +7,13 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:act_foundation/act_foundation.dart';
+import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:ocpt_sync_relay/ocpt_sync_relay.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_history_erasure_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
@@ -796,6 +799,36 @@ void main() {
       await a.again();
 
       expect(await a.database.customSelect('SELECT id FROM scrubs').get(), isEmpty);
+    });
+  }
+
+  for (final delay in [const Duration(hours: 1), Duration.zero]) {
+    test('a cleaning that raises is warned of once, and waits $delay', () async {
+      final server = await relay();
+      final (a, _) = await shared(server);
+      await a.deletePerson();
+      final logger = FakeLogger();
+      final service = OcptHistoryErasureService(logger: logger, retryDelay: delay);
+      final probe = OcptHistoryProbeStorage(server.open())..throwing.add('readAll');
+
+      for (var run = 0; run < 3; run++) {
+        await service.clean(
+          database: a.database,
+          storage: probe,
+          changesetService: a.replica.changesetService,
+          relayId: server.baseUri.toString(),
+          deviceId: a.replica.deviceId,
+          publishCopy: (_, _) async => fail('nothing is published'),
+          isCancelled: () => false,
+        );
+      }
+
+      expect(probe.count('readAll'), delay == Duration.zero ? 3 : 1);
+      final warning = logger.recordsAtLevel(LogsLevel.warn).single;
+      expect(warning.message, contains('StateError'));
+      expect(warning.message, isNot(contains(ocptHistoryPhone)));
+      expect(warning.error, isNull);
+      expect(warning.stackTrace, isNotNull);
     });
   }
 

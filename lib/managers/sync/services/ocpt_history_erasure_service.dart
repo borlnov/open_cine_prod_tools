@@ -38,11 +38,15 @@ class OcptHistoryErasureService extends AbsOcptService {
   /// How long the first wait after an unreachable relay lasts.
   Duration retryDelay;
 
-  /// How many times in a row the relay was out of reach once the log had been asked for.
+  /// How many times in a row the relay was out of reach once the log had been asked for, or the
+  /// cleaning raised.
   int _outOfReach;
 
   /// When the last of those times was, or null when there is none.
   DateTime? _outOfReachAt;
+
+  /// Whether an unexpected failure was warned of, once being enough for a session.
+  bool _isWarned;
 
   /// Whether the transport was found to have no history calls, so that it is not asked again.
   bool _isUnsupported;
@@ -54,6 +58,7 @@ class OcptHistoryErasureService extends AbsOcptService {
   /// Class constructor
   OcptHistoryErasureService({required super.logger, this.retryDelay = ocptDefaultHistoryRetryDelay})
     : _outOfReach = 0,
+      _isWarned = false,
       _isUnsupported = false,
       _givenUpMark = null;
 
@@ -62,7 +67,8 @@ class OcptHistoryErasureService extends AbsOcptService {
   /// It waits, writing no mark, while [database] holds a changeset parked, since its copy would not
   /// hold it. [isCancelled] is asked between two steps: a session that stops ends the cleaning
   /// there. Nothing is raised, and a failure is left for a later call. After a relay out of reach,
-  /// the log is not read again before a wait that grows with each failure.
+  /// or an unexpected failure, which is warned of once, the log is not read again before a wait
+  /// that grows with each failure.
   Future<void> clean({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
@@ -83,11 +89,13 @@ class OcptHistoryErasureService extends AbsOcptService {
         isCancelled: isCancelled,
       );
     } catch (error, stackTrace) {
-      logger.d(
-        'The history could not be cleaned this time: ${error.runtimeType}',
-        null,
-        stackTrace,
-      );
+      // A relay out of reach is a status, never raised: what is caught here is unexpected, and
+      // may well happen again.
+      _postpone();
+      if (!_isWarned) {
+        _isWarned = true;
+        logger.w('The history could not be cleaned: ${error.runtimeType}', null, stackTrace);
+      }
     }
   }
 

@@ -401,6 +401,12 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   /// The names of the calls the relay refuses instead of answering.
   final Set<String> refusing;
 
+  /// The names of the calls that raise instead of answering.
+  final Set<String> throwing;
+
+  /// The names of the calls that answer that what they replace was replaced already.
+  final Set<String> outdating;
+
   /// The calls made, by name.
   final List<String> calls;
 
@@ -419,6 +425,8 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   OcptHistoryProbeStorage(this.inner)
     : failing = <String>{},
       refusing = <String>{},
+      throwing = <String>{},
+      outdating = <String>{},
       calls = <String>[],
       gates = <String, Completer<void>>{};
 
@@ -442,6 +450,10 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   ) async {
     final name = cursor == OcptSequenceNumber.zero ? 'readAll' : 'readSince';
     calls.add(name);
+    if (throwing.contains(name)) {
+      // What it says must reach no log.
+      throw StateError(ocptHistoryPhone);
+    }
     return failing.contains(name)
         ? const ResultWithStatus(status: OcptRemoteStorageStatus.unreachable)
         : inner.readSince(cursor);
@@ -478,6 +490,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   }) async {
     calls.add('replace');
     await gates['replace']?.future;
+    if (outdating.contains('replace')) {
+      return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.outdated);
+    }
     if (refusing.contains('replace')) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
     }
