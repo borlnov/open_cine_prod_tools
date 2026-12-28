@@ -31,8 +31,9 @@ import 'package:sqlite3/sqlite3.dart';
 ///
 /// A `.ocpt` holds no bytes: a headshot, a scouting photo, a filming permit and a signed release
 /// are `assets` rows naming a file beside the project
-/// (`docs/adr/0046-every-file-of-a-project-is-its-own.md`), or, for an older row, one at an absolute
-/// path of the machine that recorded it (`docs/adr/0013-binary-assets-referenced-by-path.md`).
+/// (`docs/adr/0046-every-file-of-a-project-is-its-own.md`) or, for an older row, one at an
+/// absolute path of the machine that recorded it
+/// (`docs/adr/0013-binary-assets-referenced-by-path.md`).
 /// Copying the `.ocpt` alone to a colleague therefore delivers a project whose files are missing.
 /// A package is what makes the project travel whole.
 ///

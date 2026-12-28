@@ -924,6 +924,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     final swept = await sweepErasedFiles();
     if (swept.isError) {
       _logger.w("The files of erased people were not swept $when: ${swept.extraInfo}");
+      return;
     }
   }
 
