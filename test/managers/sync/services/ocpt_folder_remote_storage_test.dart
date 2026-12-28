@@ -160,6 +160,7 @@ void main() {
 
       final replaced = await storage.replaceChangeset(
         OcptStoredChangeset(sequenceNumber: sequence, envelope: blanked),
+        replacedDigest: OcptChangesetReplacement.digestOf(_envelope('a')),
       );
 
       final stored = (await storage.readSince(OcptSequenceNumber.zero)).value!.single;
@@ -169,14 +170,39 @@ void main() {
       expect(stored.envelope.createdAt, DateTime.utc(2026));
     });
 
+    test('a replacement made from a content no longer held writes nothing', () async {
+      final sequence = (await storage.append(_envelope('a'))).value!;
+      Future<OcptRemoteStorageStatus> replace(String content) async =>
+          (await storage.replaceChangeset(
+            OcptStoredChangeset(
+              sequenceNumber: sequence,
+              envelope: OcptChangesetEnvelope(
+                changesetId: _envelope('a').changesetId,
+                originDeviceId: _envelope('a').originDeviceId,
+                lamport: 1,
+                createdAt: DateTime.utc(2026),
+                payload: Uint8List.fromList(content.codeUnits),
+              ),
+            ),
+            replacedDigest: OcptChangesetReplacement.digestOf(_envelope('a')),
+          )).status;
+
+      expect(await replace('first'), OcptRemoteStorageStatus.ok);
+      expect(await replace('second'), OcptRemoteStorageStatus.outdated);
+      final stored = (await storage.readSince(OcptSequenceNumber.zero)).value!.single;
+      expect(stored.envelope.payload, 'first'.codeUnits);
+    });
+
     test('another changeset, or none, at that place is refused', () async {
       final sequence = (await storage.append(_envelope('a'))).value!;
 
       final other = await storage.replaceChangeset(
         OcptStoredChangeset(sequenceNumber: sequence, envelope: _envelope('b')),
+        replacedDigest: OcptChangesetReplacement.digestOf(_envelope('a')),
       );
       final none = await storage.replaceChangeset(
         OcptStoredChangeset(sequenceNumber: sequence.next(), envelope: _envelope('a')),
+        replacedDigest: OcptChangesetReplacement.digestOf(_envelope('a')),
       );
 
       expect((other.extraInfo! as OcptSyncError).code, OcptSyncErrorCode.changesetMismatch);

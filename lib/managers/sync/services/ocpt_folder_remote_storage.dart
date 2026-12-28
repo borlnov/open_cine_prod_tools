@@ -24,7 +24,8 @@ import 'package:path/path.dart' as p;
 /// - `changesets/`, one file per appended [OcptChangesetEnvelope], named by its own sequence
 ///   number zero-padded to [_sequenceNumberWidth] digits (`0000000001.json`, …) — a directory
 ///   listing already sorts by name in sequence order, which is exactly what [readSince] walks.
-///   [replaceChangeset] writes one under a temporary name and renames it over the held one.
+///   [replaceChangeset] writes one under a temporary name and renames it over the held one, unless
+///   the held one is no longer the content it was made from.
 /// - `snapshots/`, the `<snapshotId>.json`/`<snapshotId>.bin` pair of the last uploaded snapshot
 ///   alone, plus a `LATEST` marker file holding its id, the one [fetchLatestSnapshot] returns.
 /// - `blobs/`, one file per blob, named by its id (the lowercase hex SHA-256 of its bytes), written
@@ -163,8 +164,9 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
   /// first written at.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) => _guarded<Object>(() async {
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) => _guarded<Object>(() async {
     final file = File(p.join(_changesetsDir.path, _changesetFileName(changeset.sequenceNumber)));
     if (!file.existsSync()) {
       return const ResultWithStatus(
@@ -189,6 +191,10 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
           message: 'another changeset is at that sequence number',
         ),
       );
+    }
+
+    if (OcptChangesetReplacement.digestOf(held) != replacedDigest) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.outdated);
     }
 
     await _writeThenRename(

@@ -75,6 +75,7 @@ void main() {
       'project-1',
       const OcptSequenceNumber(20),
       _envelope('changeset-20', plain),
+      replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-20', _content)),
     );
     expect(onDisk(asStored), isFalse);
 
@@ -111,6 +112,7 @@ void main() {
       'project-1',
       const OcptSequenceNumber(1),
       _envelope('changeset-1', Uint8List(0)),
+      replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1', _content)),
     );
 
     expect(onDisk(asStored), isTrue);

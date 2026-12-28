@@ -192,7 +192,12 @@ void main() {
       setRelayStore.append('project-1', _envelope('changeset-1'));
       await reconciler.reconcileProject(projectId: 'project-1', enrolmentSecret: _enrolmentSecret);
       final replaced = _envelope('changeset-1', lamport: 2);
-      setRelayStore.replaceChangeset('project-1', const OcptSequenceNumber(1), replaced);
+      setRelayStore.replaceChangeset(
+        'project-1',
+        const OcptSequenceNumber(1),
+        replaced,
+        replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+      );
       // Cursors forgotten, so that both logs are read whole again.
       setRelayStore.saveReconcileCursors(
         upstream: upstreamBaseUri.toString(),

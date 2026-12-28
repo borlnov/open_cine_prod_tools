@@ -510,12 +510,21 @@ void main() {
 
       test('a changeset is replaced, or refused with its reason', () async {
         const path = '/projects/project-1/changesets/1';
-        final same = _envelope('changeset-1', lamport: 2).toJson();
+        Map<String, dynamic> from(OcptChangesetEnvelope envelope) => OcptChangesetReplacement(
+          envelope: envelope,
+          replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+        ).toJson();
+        final same = from(_envelope('changeset-1', lamport: 2));
 
         expect(await put(path, same), (204, null));
         expect(store.readSince('project-1', OcptSequenceNumber.zero).single.envelope.lamport, 2);
         expect(await put('/projects/project-1/changesets/2', same), (404, 'unknownChangeset'));
-        expect(await put(path, _envelope('other').toJson()), (409, 'changesetMismatch'));
+        expect(await put(path, from(_envelope('other'))), (409, 'changesetMismatch'));
+        expect(await put(path, {...same, 'replacedDigest': 'another'}), (
+          409,
+          'changesetContentMismatch',
+        ));
+        expect(await put(path, {'envelope': same['envelope']}), (400, 'malformed'));
         expect(await put(path, {'nothing': true}), (400, 'malformed'));
         expect(await put('/projects/project-1/changesets/first', same), (400, 'malformed'));
         expect(await put(path, same, token: 'wrong'), (401, 'badToken'));
@@ -547,7 +556,10 @@ void main() {
           throttled,
           '/projects/project-1/changesets/1',
           token: token,
-          jsonBody: _envelope('changeset-1').toJson(),
+          jsonBody: OcptChangesetReplacement(
+            envelope: _envelope('changeset-1'),
+            replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+          ).toJson(),
         )).statusCode;
 
         expect(await replace('wrong'), 401);

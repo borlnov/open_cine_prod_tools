@@ -924,14 +924,16 @@ knows it by its `changesetId`. A change that waits on a device for a newer app c
 waiting twice; both apply. That first start also brings every push cursor of reconciliation back to
 zero, since the older one could pass a change the upstream never got, which the next run now sends.
 
-**The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes an envelope
-and writes it over the one held at that position, when both carry the same `changesetId` and
-`originDeviceId`: `204`; `404 unknownChangeset` when the log holds nothing there; `409
-changesetMismatch` when the identity differs; `400` for what cannot be read. The sequence number,
-the order of the log and the changeset's `createdAt` stay. A row written before `changesetId` had a
-column is compared with its stored envelope, and gets the column filled. It has the authentication,
-the throttling and the absence of a size limit of the append route, creates no project, and pings
-nobody: there is nothing to read again. The relay is not told why.
+**The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes the new
+envelope and the digest of the content it was made from, and writes it over the one held at that
+position, when both carry the same `changesetId` and `originDeviceId` and the held content has that
+digest, compared and written in one transaction: `204`; `404 unknownChangeset` when the log holds
+nothing there; `409 changesetMismatch` when the identity differs; `409 changesetContentMismatch`
+when the content was replaced since; `400` for what cannot be read, a missing digest included. The
+sequence number, the order of the log and the changeset's `createdAt` stay. A row written before
+`changesetId` had a column is compared with its stored envelope, and gets the column filled. It has
+the authentication, the throttling and the absence of a size limit of the append route, creates no
+project, and pings nobody: there is nothing to read again. The relay is not told why.
 
 **Each project holds one mark.** `GET/PUT …/history-mark` reads and keeps `{"mark": string|null}`
 (`OcptHistoryMark`), at most 128 characters, in `history_marks`, a table an older database gains on
@@ -1193,7 +1195,10 @@ does the work ([ADR 0047](../adr/0047-a-device-cleans-what-the-relay-keeps.md)),
 blanks parked changesets (`OcptErasureScrub.stripPayload`): a stamp is blanked, never dropped, and
 the changeset keeps its place, identity and format. The transport has three calls for it
 (`replaceChangeset`, `readHistoryMark`, `writeHistoryMark`), each answering `unsupported` on a relay
-of an earlier release, which is then left alone.
+of an earlier release, which is then left alone. A replacement names the content it was made from
+(`OcptChangesetReplacement.digestOf`, the SHA-256 of the payload), and is answered `outdated`, with
+nothing written, when the log holds another one by now: a cleaning then ends with no mark and is
+tried again after the retry wait, and blanking on read goes on, the mark being forgotten already.
 
 - **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
   detached from it: nothing waits for it, closing a project included, it never changes the sync

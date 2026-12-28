@@ -37,12 +37,14 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   non-negative integer; answers `200` with the JSON list of [OcptStoredChangeset.toJson],
 ///   oldest first, exactly as [OcptRelayStore.readSince] returns them.
 /// - `PUT /projects/<projectId>/changesets/<sequence>` — body is one
-///   [OcptChangesetEnvelope.toJson], which replaces the content held under that sequence number
-///   ([OcptRelayStore.replaceChangeset]). Answers `204` with an empty body, `404`
+///   [OcptChangesetReplacement.toJson], whose envelope replaces the content held under that
+///   sequence number ([OcptRelayStore.replaceChangeset]). Answers `204` with an empty body, `404`
 ///   [OcptSyncErrorCode.unknownChangeset] when the log holds nothing there, `409`
 ///   [OcptSyncErrorCode.changesetMismatch] when the held changeset has another `changesetId` or
-///   `originDeviceId`, and `400` for a body or a sequence number that cannot be read. It creates
-///   no project and notifies nobody: there is nothing for anyone to read again.
+///   `originDeviceId`, `409` [OcptSyncErrorCode.changesetContentMismatch] when it no longer holds
+///   the content the envelope was made from, and `400` for a body or a sequence number that cannot
+///   be read. It creates no project and notifies nobody: there is nothing for anyone to read
+///   again.
 /// - `GET /projects/<projectId>/history-mark` — `200` with [OcptHistoryMark.toJson], the
 ///   project's opaque mark, which is null until one is kept.
 /// - `PUT /projects/<projectId>/history-mark` — body is one [OcptHistoryMark.toJson]; keeps it
@@ -310,7 +312,7 @@ class OcptRelayServer {
   }
 
   /// Handle `PUT /projects/<projectId>/changesets/<sequence>`: authenticate and replace the
-  /// content of that changeset by the envelope sent as body.
+  /// content of that changeset by the envelope of the replacement sent as body.
   Future<shelf.Response> _putChangeset(shelf.Request request) async {
     final projectId = request.params['projectId']!;
     final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
@@ -325,12 +327,14 @@ class OcptRelayServer {
 
     // Assigned by the read below whenever no refusal was recorded. What the decoding says of the
     // body is not quoted back: this body is content somebody may be erasing.
-    late final OcptChangesetEnvelope envelope;
+    late final OcptChangesetReplacement replacement;
     shelf.Response? refusal;
     try {
-      envelope = OcptChangesetEnvelope.fromJson(_decodeJsonObject(await request.readAsString()));
+      replacement = OcptChangesetReplacement.fromJson(
+        _decodeJsonObject(await request.readAsString()),
+      );
     } on FormatException {
-      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad changeset envelope');
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad changeset replacement');
     } on OcptSyncMalformedDataError catch (error) {
       refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
     } on OcptSyncUnsupportedFormatError catch (error) {
@@ -340,7 +344,12 @@ class OcptRelayServer {
       return refusal;
     }
 
-    switch (store.replaceChangeset(projectId, OcptSequenceNumber(sequence), envelope)) {
+    switch (store.replaceChangeset(
+      projectId,
+      OcptSequenceNumber(sequence),
+      replacement.envelope,
+      replacedDigest: replacement.replacedDigest,
+    )) {
       case OcptRelayChangesetReplaceOutcome.replaced:
         onEvent?.call('changeset replaced: project=$projectId sequence=$sequence');
 
@@ -356,6 +365,12 @@ class OcptRelayServer {
           409,
           OcptSyncErrorCode.changesetMismatch,
           'changeset $sequence of project $projectId is another one',
+        );
+      case OcptRelayChangesetReplaceOutcome.contentMismatch:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.changesetContentMismatch,
+          'changeset $sequence of project $projectId was replaced since it was read',
         );
     }
   }

@@ -208,7 +208,7 @@ class OcptHistoryRelay {
   /// Get the secrets found anywhere the relay keeps something: in its database files as written
   /// and once their base 64 runs are decoded (the changesets are kept that way), and inside the
   /// copy it holds, which is a compressed package.
-  Set<String> found() {
+  Set<String> found([List<String> secrets = ocptHistorySecrets]) {
     final haystacks = <String>[];
     for (final file in folder.listSync().whereType<File>()) {
       final text = latin1.decode(file.readAsBytesSync());
@@ -236,7 +236,7 @@ class OcptHistoryRelay {
     }
 
     return {
-      for (final secret in ocptHistorySecrets)
+      for (final secret in secrets)
         if (haystacks.any((text) => text.contains(secret))) secret,
     };
   }
@@ -290,6 +290,22 @@ class OcptHistoryDevice {
     Duration historyRetryDelay = Duration.zero,
     String? projectFilePath,
   }) async {
+    await open(
+      relay,
+      storage: storage,
+      historyRetryDelay: historyRetryDelay,
+      projectFilePath: projectFilePath,
+    );
+    await manager.syncSession!.historyPassSettled;
+  }
+
+  /// Start a session as [start] does, without waiting for the cleaning.
+  Future<void> open(
+    OcptHistoryRelay relay, {
+    OcptRemoteStorage? storage,
+    Duration historyRetryDelay = Duration.zero,
+    String? projectFilePath,
+  }) async {
     await manager.startSyncSession(
       projectId: ocptHistoryProjectId,
       database: database,
@@ -300,7 +316,6 @@ class OcptHistoryDevice {
       pushInterval: const Duration(hours: 1),
     );
     manager.syncSession!.historyRetryDelay = historyRetryDelay;
-    await manager.syncSession!.historyPassSettled;
   }
 
   /// Sync once more with the running session, and wait for the cleaning that follows.
@@ -340,8 +355,8 @@ class OcptHistoryDevice {
     );
   }
 
-  /// Delete the person, as the app does.
-  Future<void> deletePerson() async {
+  /// Delete the person [personId], as the app does.
+  Future<void> deletePerson([String personId = ocptHistoryPersonId]) async {
     Future<String> deviceId() async => replica.deviceId;
 
     final service = OcptPeopleService(
@@ -354,7 +369,7 @@ class OcptHistoryDevice {
       ),
       joinedProjects: () async => const OcptJoinedProjects([]),
     );
-    await service.deletePerson(database: database, personId: ocptHistoryPersonId).okOrFail;
+    await service.deletePerson(database: database, personId: personId).okOrFail;
   }
 
   /// Get the people of the replica, by id: their first name, phone and tombstone.
@@ -389,11 +404,8 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   /// The calls made, by name.
   final List<String> calls;
 
-  /// What a replacement waits for before it goes through, or null.
-  Completer<void>? gate;
-
-  /// What forgetting the mark waits for before it goes through, or null.
-  Completer<void>? markGate;
+  /// What the calls of a name wait for before they go through.
+  final Map<String, Completer<void>> gates;
 
   /// Announce nothing.
   @override
@@ -407,7 +419,8 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   OcptHistoryProbeStorage(this.inner)
     : failing = <String>{},
       refusing = <String>{},
-      calls = <String>[];
+      calls = <String>[],
+      gates = <String, Completer<void>>{};
 
   /// Count the calls named [name].
   int count(String name) => calls.where((call) => call == name).length;
@@ -441,6 +454,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
     Uint8List bytes,
   ) async {
     calls.add('upload');
+    await gates['upload']?.future;
     return failing.contains('upload')
         ? const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unreachable)
         : inner.uploadSnapshot(descriptor, bytes);
@@ -456,19 +470,20 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.fetchLatestSnapshot();
   }
 
-  /// Note the replacement, wait for [gate], and do it unless it is made to fail.
+  /// Note the replacement, wait for its gate, and do it unless it is made to fail.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) async {
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async {
     calls.add('replace');
-    await gate?.future;
+    await gates['replace']?.future;
     if (refusing.contains('replace')) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
     }
     return failing.contains('replace')
         ? const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unreachable)
-        : inner.replaceChangeset(changeset);
+        : inner.replaceChangeset(changeset, replacedDigest: replacedDigest);
   }
 
   /// Note the read of the mark, and answer it unless it is made to fail.
@@ -485,9 +500,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async {
     final name = mark == null ? 'clearMark' : 'writeMark';
     calls.add(name);
-    if (mark == null) {
-      await markGate?.future;
-    }
+    await gates[name]?.future;
     if (refusing.contains(name)) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
     }

@@ -89,10 +89,15 @@ abstract interface class OcptRemoteStorage {
   /// deleted person's data was in leaves the history the transport keeps.
   ///
   /// The changeset stays where it is in the log, so that a replica that has not read it yet still
-  /// does. A transport that has no such call answers [OcptRemoteStorageStatus.unsupported].
+  /// does. [replacedDigest] is the [OcptChangesetReplacement.digestOf] the changeset as it was
+  /// read: when the log holds another content by now, nothing is written and the answer is
+  /// [OcptRemoteStorageStatus.outdated], since what was made from an older content would write back
+  /// what another replica took out. A transport that has no such call answers
+  /// [OcptRemoteStorageStatus.unsupported].
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  );
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  });
 
   /// Return the project's history mark, or a successful answer with no value when it holds none.
   ///

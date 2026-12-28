@@ -52,6 +52,10 @@ enum OcptRelayChangesetReplaceOutcome {
   /// The changeset held under that sequence number has another `changesetId` or another
   /// `originDeviceId`, and nothing was written.
   identityMismatch,
+
+  /// The changeset held under that sequence number holds another content than the one the
+  /// replacement was made from, and nothing was written.
+  contentMismatch,
 }
 
 /// The relay's own storage, over a plain `sqlite3` database file (or an in-memory one, for tests).
@@ -205,47 +209,35 @@ class OcptRelayStore {
   }
 
   /// Replace the content of the changeset at [sequence] of [projectId]'s log by [envelope], which
-  /// has to carry the `changesetId` and the `originDeviceId` of the changeset held there.
+  /// has to carry the `changesetId` and the `originDeviceId` of the changeset held there, and to
+  /// have been made from the content held there: [replacedDigest] is its
+  /// [OcptChangesetReplacement.digestOf].
   ///
   /// The sequence number and the row stay, so the order of the log does not change, and so does the
   /// creation date of the changeset: whatever `createdAt` [envelope] carries, the held one is kept.
   /// A row written before this store kept `changesetId` in a column of its own is compared with the
   /// envelope stored in it, and gets the column filled, so that [append] recognises the changeset
-  /// from then on.
+  /// from then on. The comparison and the write are one transaction.
   OcptRelayChangesetReplaceOutcome replaceChangeset(
     String projectId,
     OcptSequenceNumber sequence,
-    OcptChangesetEnvelope envelope,
-  ) {
-    final rows = _db.select('SELECT payload FROM changesets WHERE projectId = ? AND sequence = ?', [
-      projectId,
-      sequence.value,
-    ]);
-    if (rows.isEmpty) {
-      return OcptRelayChangesetReplaceOutcome.unknownSequence;
+    OcptChangesetEnvelope envelope, {
+    required String replacedDigest,
+  }) {
+    OcptRelayChangesetReplaceOutcome outcome;
+    _db.execute('BEGIN IMMEDIATE');
+    try {
+      outcome = _replaceChangeset(projectId, sequence, envelope, replacedDigest);
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+    if (outcome == OcptRelayChangesetReplaceOutcome.replaced) {
+      _emptyWriteAheadLog();
     }
 
-    final held = _decodeEnvelope(rows.first['payload'] as Uint8List);
-    if (held.changesetId != envelope.changesetId ||
-        held.originDeviceId != envelope.originDeviceId) {
-      return OcptRelayChangesetReplaceOutcome.identityMismatch;
-    }
-
-    final replacement = OcptChangesetEnvelope(
-      changesetId: envelope.changesetId,
-      originDeviceId: envelope.originDeviceId,
-      lamport: envelope.lamport,
-      createdAt: held.createdAt,
-      payload: envelope.payload,
-      protocolFormat: envelope.protocolFormat,
-    );
-    _db.execute(
-      'UPDATE changesets SET payload = ?, changesetId = ? WHERE projectId = ? AND sequence = ?',
-      [_encodeEnvelope(replacement), replacement.changesetId, projectId, sequence.value],
-    );
-    _emptyWriteAheadLog();
-
-    return OcptRelayChangesetReplaceOutcome.replaced;
+    return outcome;
   }
 
   /// Get the mark [projectId] holds, or null when it holds none.
@@ -520,6 +512,46 @@ class OcptRelayStore {
       [upstream, projectId, push.value, pull.value],
     );
     _retryEmptyingWriteAheadLog();
+  }
+
+  /// Do the work of [replaceChangeset], inside its transaction.
+  OcptRelayChangesetReplaceOutcome _replaceChangeset(
+    String projectId,
+    OcptSequenceNumber sequence,
+    OcptChangesetEnvelope envelope,
+    String replacedDigest,
+  ) {
+    final rows = _db.select('SELECT payload FROM changesets WHERE projectId = ? AND sequence = ?', [
+      projectId,
+      sequence.value,
+    ]);
+    if (rows.isEmpty) {
+      return OcptRelayChangesetReplaceOutcome.unknownSequence;
+    }
+
+    final held = _decodeEnvelope(rows.first['payload'] as Uint8List);
+    if (held.changesetId != envelope.changesetId ||
+        held.originDeviceId != envelope.originDeviceId) {
+      return OcptRelayChangesetReplaceOutcome.identityMismatch;
+    }
+
+    if (OcptChangesetReplacement.digestOf(held) != replacedDigest) {
+      return OcptRelayChangesetReplaceOutcome.contentMismatch;
+    }
+
+    final replacement = OcptChangesetEnvelope(
+      changesetId: envelope.changesetId,
+      originDeviceId: envelope.originDeviceId,
+      lamport: envelope.lamport,
+      createdAt: held.createdAt,
+      payload: envelope.payload,
+      protocolFormat: envelope.protocolFormat,
+    );
+    _db.execute(
+      'UPDATE changesets SET payload = ?, changesetId = ? WHERE projectId = ? AND sequence = ?',
+      [_encodeEnvelope(replacement), replacement.changesetId, projectId, sequence.value],
+    );
+    return OcptRelayChangesetReplaceOutcome.replaced;
   }
 
   /// Delete the blob [deletion] names, held or not, and record [deletion], in one transaction.

@@ -252,8 +252,9 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   /// Answer that the transport has no history calls.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 
   /// Answer that the transport has no history calls.
   @override

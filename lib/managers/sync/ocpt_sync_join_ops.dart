@@ -191,6 +191,7 @@ abstract final class OcptSyncJoinOps {
   static OcptSyncFlowStatus flowStatusOf(OcptRemoteStorageStatus status) => switch (status) {
     OcptRemoteStorageStatus.ok => OcptSyncFlowStatus.ok,
     OcptRemoteStorageStatus.rejected ||
+    OcptRemoteStorageStatus.outdated ||
     OcptRemoteStorageStatus.unsupported => OcptSyncFlowStatus.rejected,
     OcptRemoteStorageStatus.unreachable => OcptSyncFlowStatus.unreachable,
   };

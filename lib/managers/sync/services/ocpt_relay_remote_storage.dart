@@ -322,12 +322,18 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// that has no such route answers [OcptRemoteStorageStatus.unsupported].
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) => _guarded<Object>(() async {
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) => _guarded<Object>(() async {
     final response = await _httpClient.put(
       _projectUri('changesets/${changeset.sequenceNumber.value}'),
       headers: _jsonHeaders(),
-      body: jsonEncode(changeset.envelope.toJson()),
+      body: jsonEncode(
+        OcptChangesetReplacement(
+          envelope: changeset.envelope,
+          replacedDigest: replacedDigest,
+        ).toJson(),
+      ),
     );
 
     return _historyRefusalOf(response) ??
@@ -764,6 +770,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     final error = _syncErrorOrNull(response);
     if (response.statusCode == 404 && error == null) {
       return const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+    }
+
+    if (response.statusCode == 409 && error?.code == OcptSyncErrorCode.changesetContentMismatch) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.outdated);
     }
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: error);

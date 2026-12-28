@@ -22,6 +22,10 @@ enum OcptRemoteStorageStatus with MixinResultStatus {
   /// be merged answers it too, its `extraInfo` an `OcptSyncMergeFailure`.
   unreachable(isSuccess: false, canBeRetried: false),
 
+  /// The changeset to replace no longer holds the content the replacement was made from: it was
+  /// replaced since it was read. Nothing was written.
+  outdated(isSuccess: false, canBeRetried: true),
+
   /// The transport has no such call: a relay of an earlier release, which has no route to replace
   /// a changeset or to keep a history mark. Nothing failed, so there is no `extraInfo`.
   unsupported(isSuccess: false, canBeRetried: false);

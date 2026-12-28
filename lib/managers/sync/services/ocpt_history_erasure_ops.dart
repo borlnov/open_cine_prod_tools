@@ -158,11 +158,20 @@ abstract final class OcptHistoryErasureOps {
         isMarkOutOfReach = forgotten == OcptRemoteStorageStatus.unreachable;
       }
 
-      final replaced = (await storage.replaceChangeset(next)).status;
+      final replaced = (await storage.replaceChangeset(
+        next,
+        replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
+      )).status;
+      // Somebody else replaced it since it was read: with the mark forgotten, a cleaning goes
+      // over the history again.
+      if (replaced == OcptRemoteStorageStatus.outdated && !isMarkOutOfReach) {
+        continue;
+      }
       if (replaced == OcptRemoteStorageStatus.unsupported) {
         return null;
       }
-      if (replaced == OcptRemoteStorageStatus.unreachable) {
+      if (replaced == OcptRemoteStorageStatus.unreachable ||
+          replaced == OcptRemoteStorageStatus.outdated) {
         return isMarkOutOfReach ? entry.sequenceNumber : null;
       }
     }

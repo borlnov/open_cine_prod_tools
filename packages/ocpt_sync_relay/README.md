@@ -69,7 +69,7 @@ success and dropped. Same bearer token as every other route:
 
 | Route | Answers |
 | --- | --- |
-| `PUT /projects/<id>/changesets/<sequence>` | an envelope replacing the one held there; `204`, `404` no such sequence, `409` another changeset, `400` bad body |
+| `PUT /projects/<id>/changesets/<sequence>` | `{"envelope": …, "replacedDigest": …}`: an envelope replacing the one held there, and the SHA-256 of the payload it was made from; `204`, `404` no such sequence, `409` `changesetMismatch` for another changeset or `changesetContentMismatch` for a content replaced since, `400` bad body |
 | `GET /projects/<id>/history-mark` | `{"mark": string or null}` |
 | `PUT /projects/<id>/history-mark` | `{"mark": string or null}`, 128 characters at most; `204` or `400` |
 

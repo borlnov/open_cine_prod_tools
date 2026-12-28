@@ -269,7 +269,12 @@ void main() {
         payload: Uint8List.fromList([9]),
       );
 
-      final outcome = store.replaceChangeset('project-1', const OcptSequenceNumber(1), replacement);
+      final outcome = store.replaceChangeset(
+        'project-1',
+        const OcptSequenceNumber(1),
+        replacement,
+        replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+      );
 
       expect(outcome, OcptRelayChangesetReplaceOutcome.replaced);
       final stored = store.readSince('project-1', OcptSequenceNumber.zero);
@@ -286,7 +291,12 @@ void main() {
       final held = store.readSince('project-1', OcptSequenceNumber.zero);
 
       expect(
-        store.replaceChangeset('project-1', const OcptSequenceNumber(2), _envelope('changeset-1')),
+        store.replaceChangeset(
+          'project-1',
+          const OcptSequenceNumber(2),
+          _envelope('changeset-1'),
+          replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+        ),
         OcptRelayChangesetReplaceOutcome.unknownSequence,
       );
       for (final other in [
@@ -300,11 +310,41 @@ void main() {
         ),
       ]) {
         expect(
-          store.replaceChangeset('project-1', const OcptSequenceNumber(1), other),
+          store.replaceChangeset(
+            'project-1',
+            const OcptSequenceNumber(1),
+            other,
+            replacedDigest: OcptChangesetReplacement.digestOf(_envelope('changeset-1')),
+          ),
           OcptRelayChangesetReplaceOutcome.identityMismatch,
         );
       }
       expect(store.readSince('project-1', OcptSequenceNumber.zero), held);
+    });
+
+    test('a replacement made from a content no longer held writes nothing', () {
+      store.append('project-1', _envelope('changeset-1'));
+      OcptRelayChangesetReplaceOutcome replace(List<int> content, List<int> read) {
+        OcptChangesetEnvelope holding(List<int> payload) => OcptChangesetEnvelope(
+          changesetId: 'changeset-1',
+          originDeviceId: 'device-1',
+          lamport: 1,
+          createdAt: DateTime.utc(2026),
+          payload: Uint8List.fromList(payload),
+        );
+        return store.replaceChangeset(
+          'project-1',
+          const OcptSequenceNumber(1),
+          holding(content),
+          replacedDigest: OcptChangesetReplacement.digestOf(holding(read)),
+        );
+      }
+
+      final first = _envelope('changeset-1').payload;
+      expect(replace([1], first), OcptRelayChangesetReplaceOutcome.replaced);
+      expect(replace([2], first), OcptRelayChangesetReplaceOutcome.contentMismatch);
+      expect(store.readSince('project-1', OcptSequenceNumber.zero).single.envelope.payload, [1]);
+      expect(replace([2], [1]), OcptRelayChangesetReplaceOutcome.replaced);
     });
 
     test('a history mark is kept per project, over the held one, until forgotten', () {

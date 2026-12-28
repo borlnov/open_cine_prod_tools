@@ -175,8 +175,12 @@ void main() {
       (database) => database.select('SELECT changesetId FROM changesets').single.values.single,
     );
     expect(heldId(), isNull);
-    OcptRelayChangesetReplaceOutcome replace(String id) =>
-        store.replaceChangeset('a', const OcptSequenceNumber(1), _envelope(id));
+    OcptRelayChangesetReplaceOutcome replace(String id) => store.replaceChangeset(
+      'a',
+      const OcptSequenceNumber(1),
+      _envelope(id),
+      replacedDigest: OcptChangesetReplacement.digestOf(_envelope(id)),
+    );
 
     expect(replace('other'), OcptRelayChangesetReplaceOutcome.identityMismatch);
     expect(heldId(), isNull);

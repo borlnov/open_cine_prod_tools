@@ -425,7 +425,7 @@ void main() {
     final server = await relay();
     final (a, _) = await shared(server);
     await a.deletePerson();
-    final probe = OcptHistoryProbeStorage(server.open())..gate = Completer<void>();
+    final probe = OcptHistoryProbeStorage(server.open())..gates['replace'] = Completer<void>();
 
     final started = a.manager.startSyncSession(
       projectId: ocptHistoryProjectId,
@@ -442,7 +442,7 @@ void main() {
     }
     final settled = a.manager.syncSession!.historyPassSettled;
     await a.manager.stopSyncSession();
-    probe.gate!.complete();
+    probe.gates['replace']!.complete();
     await settled;
 
     expect(probe.count('upload'), 0);
@@ -535,7 +535,7 @@ void main() {
     final (a, _) = await shared(server);
     await a.deletePerson();
     await push(a, server);
-    final probe = OcptHistoryProbeStorage(server.open())..markGate = Completer<void>();
+    final probe = OcptHistoryProbeStorage(server.open())..gates['clearMark'] = Completer<void>();
 
     await a.manager.startSyncSession(
       projectId: ocptHistoryProjectId,
@@ -551,7 +551,7 @@ void main() {
     }
     final settled = a.manager.syncSession!.historyPassSettled;
     await a.manager.stopSyncSession();
-    probe.markGate!.complete();
+    probe.gates['clearMark']!.complete();
     await settled;
 
     expect(probe.count('upload'), 0);
@@ -601,6 +601,138 @@ void main() {
 
     expect(probe.count('readAll'), 1);
     expect(server.mark, isNull);
+  });
+
+  /// The first name of a second person, deleted while the first one is being cleaned.
+  const bob = 'Bobrovnik';
+
+  /// Get a project shared on [server] with both people written in one changeset, held by A and B.
+  Future<(OcptHistoryDevice, OcptHistoryDevice)> sharedWithBoth(OcptHistoryRelay server) async {
+    final a = owned(await environment.firstDevice(server));
+    await a.addPerson();
+    await a.replica.insertRow(
+      a.database.ocptPeopleTable,
+      'bob',
+      OcptPeopleTableCompanion.insert(id: 'bob', firstName: const Value(bob)),
+    );
+    await a.sync(server);
+    final b = owned(await a.copy('b'));
+    return (a, b);
+  }
+
+  /// Open [device] over a probe whose calls named [gated] wait, and wait until one does.
+  Future<OcptHistoryProbeStorage> openGated(
+    OcptHistoryDevice device,
+    OcptHistoryRelay server,
+    String gated,
+  ) async {
+    final probe = OcptHistoryProbeStorage(server.open())..gates[gated] = Completer<void>();
+    await device.open(server, storage: probe);
+    while (probe.count(gated) == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    return probe;
+  }
+
+  /// Let the calls of [probe] named [gated] go, and wait for the cleaning of [device] to end.
+  Future<void> release(
+    OcptHistoryDevice device,
+    OcptHistoryProbeStorage probe,
+    String gated,
+  ) async {
+    probe.gates[gated]!.complete();
+    await device.manager.syncSession!.historyPassSettled;
+  }
+
+  /// Sync both devices until they have each seen what the other did.
+  Future<void> settle(OcptHistoryDevice a, OcptHistoryDevice b, OcptHistoryRelay server) async {
+    for (final device in [a, b, a]) {
+      await device.sync(server);
+    }
+    expect(server.found(), isEmpty);
+    expect(server.found([bob]), isEmpty);
+    expect(server.mark, isNotNull);
+  }
+
+  test('a cleaning never writes over what another one blanked meanwhile', () async {
+    final server = await relay();
+    final (a, b) = await sharedWithBoth(server);
+    await a.deletePerson();
+    final probeA = await openGated(a, server, 'replace');
+    await b.deletePerson('bob');
+    final probeB = await openGated(b, server, 'clearMark');
+
+    await release(a, probeA, 'replace');
+    await release(b, probeB, 'clearMark');
+
+    expect(server.mark, isNotNull);
+    expect(server.found([bob]), isEmpty);
+    expect(server.found(), isEmpty);
+    await a.manager.stopSyncSession();
+    await b.manager.stopSyncSession();
+    await settle(a, b, server);
+  });
+
+  test('blanking what was just read never writes over another cleaning', () async {
+    final server = await relay();
+    final (a, b) = await sharedWithBoth(server);
+    await a.deletePerson();
+    await push(a, server);
+    await a.database.customStatement('UPDATE sync_relay_cursors SET last_applied_sequence = 0');
+    final probe = OcptHistoryProbeStorage(server.open())..gates['replace'] = Completer<void>();
+    final pulled = a.replica.changesetService.pullAndApply(
+      database: a.database,
+      storage: probe,
+      relayId: server.baseUri.toString(),
+    );
+    while (probe.count('replace') == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    await b.deletePerson('bob');
+    await b.sync(server);
+    expect(server.mark, isNotNull);
+
+    probe.gates['replace']!.complete();
+    expect((await pulled).status.isSuccess, isTrue);
+
+    expect(server.found([bob]), isEmpty);
+    expect(server.found(), isEmpty);
+    await settle(a, b, server);
+  });
+
+  test('a copy and a mark of an unaware pass leave nobody, published first', () async {
+    final server = await relay();
+    final (a, b) = await sharedWithBoth(server);
+    await a.deletePerson();
+    // A has published a copy still holding Bob, and has yet to write its mark.
+    final probeA = await openGated(a, server, 'writeMark');
+    await b.deletePerson('bob');
+    await b.sync(server);
+
+    await release(a, probeA, 'writeMark');
+
+    expect(server.found([bob]), isEmpty);
+    await a.manager.stopSyncSession();
+    await settle(a, b, server);
+  });
+
+  test('a copy and a mark of an unaware pass leave nobody, published second', () async {
+    final server = await relay();
+    final (a, b) = await sharedWithBoth(server);
+    await a.deletePerson();
+    // A has built a copy still holding Bob, and has yet to send it.
+    final probeA = await openGated(a, server, 'upload');
+    await b.deletePerson('bob');
+    final probeB = await openGated(b, server, 'writeMark');
+
+    await release(a, probeA, 'upload');
+    await release(b, probeB, 'writeMark');
+
+    expect(server.mark, isNotNull);
+    expect(server.found([bob]), isEmpty);
+    await a.manager.stopSyncSession();
+    await b.manager.stopSyncSession();
+    await settle(a, b, server);
   });
 
   test('a relay of an earlier release is left alone', () async {

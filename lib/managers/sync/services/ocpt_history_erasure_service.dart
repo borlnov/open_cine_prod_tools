@@ -187,7 +187,10 @@ class OcptHistoryErasureService extends AbsOcptService {
         return false;
       }
 
-      final replaced = await storage.replaceChangeset(next);
+      final replaced = await storage.replaceChangeset(
+        next,
+        replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
+      );
       if (!replaced.status.isSuccess) {
         _settleFailure(replaced.status, mark);
         return false;
@@ -240,13 +243,16 @@ class OcptHistoryErasureService extends AbsOcptService {
 
   /// Remember what a call that answered [status] says of the next one: a transport with no such
   /// call is not asked again, a refusal of [mark] is not tried again, anything else is, later when
-  /// the relay was out of reach once the log had been asked for.
+  /// the relay was out of reach once the log had been asked for, or when a changeset was replaced
+  /// by another since it was read.
   void _settleFailure(OcptRemoteStorageStatus status, String? mark) {
     if (status == OcptRemoteStorageStatus.unsupported) {
       _isUnsupported = true;
     } else if (status == OcptRemoteStorageStatus.rejected && mark != null) {
       _givenUpMark = mark;
-    } else if (status == OcptRemoteStorageStatus.unreachable && mark != null) {
+    } else if ((status == OcptRemoteStorageStatus.unreachable ||
+            status == OcptRemoteStorageStatus.outdated) &&
+        mark != null) {
       _postpone();
     }
     logger.d('The history could not be cleaned this time: ${status.name}');

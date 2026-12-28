@@ -25,7 +25,8 @@ the changes it had not read.
 ## Decision
 
 **The relay keeps the whole log, one snapshot and one opaque mark per project**, and lets a client
-replace the content of one past changeset whose identity it repeats. It still parses nothing.
+replace the content of one past changeset whose identity it repeats, naming the content it was made
+from by its SHA-256. It still parses nothing.
 
 **A device does the cleaning.** After a sync run, a device that knows of erased people and finds
 another mark than `v1:<SHA-256 of their sorted ids>` blanks every changeset of the log that names
@@ -37,6 +38,12 @@ missing would never apply.
 cleans when the mark is not there, cannot be read, is of an earlier rule or is for other people, and
 leaves a mark of a later rule for the same people: two versions of the app would otherwise clean over
 each other for ever. With other people it cleans as usual, and the later version cleans again, once.
+
+**A replacement made from an older read is refused.** Two devices may clean at once, or one may
+blank what it reads while another cleans, each knowing another deletion. The later replacement would
+write back what the earlier took out, under a mark saying it is gone. The relay compares and writes
+in one transaction and answers that the content changed: the cleaning then ends with no mark, and
+starts again later.
 
 **It also blanks as it reads**, forgetting the mark before it replaces anything, so that what an
 offline device pushes later does not stay.
@@ -70,8 +77,10 @@ What it costs:
 - A device unaware of the deletion that publishes between the moment the cleaning reads its own
   copy back and the moment it writes the mark leaves that older copy behind a current mark, until
   the next erasure or publication.
-- A device that reads an original an instant before it is replaced applies its own erasure; nothing
-  locks the log.
+- Nothing locks the log: a device whose replacement is refused starts its cleaning again, and two
+  that clean at once may both do so.
+- A full copy is not compared in this way. One sent late by a device unaware of a deletion is dropped
+  by the relay when it stops short of the held one, and is the window above when it reaches as far.
 - The mark says which erasures were cleaned, not that nothing arrived since: an original copied
   later to a cleaned relay by reconciliation stays until a device reads it.
 
