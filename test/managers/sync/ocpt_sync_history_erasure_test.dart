@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
@@ -392,6 +393,62 @@ void main() {
 
     expect(probe.count('upload'), 0);
     expect(server.mark, isNull);
+  });
+
+  /// Record on [device] that [personId] was deleted, as a release before the facts did, although
+  /// they are still there.
+  Future<void> recordStaleErasure(OcptHistoryDevice device, String personId) => device.database
+      .into(device.database.ocptLocalErasuresTable)
+      .insert(
+        OcptLocalErasuresTableCompanion.insert(personId: personId, erasedAt: DateTime.utc(2026)),
+      );
+
+  test('a stale local erasure blanks nobody on the relay', () async {
+    final server = await relay();
+    final (_, b) = await shared(server);
+    await recordStaleErasure(b, ocptHistoryPersonId);
+    // What B runs before it brings its erasures up to date: the pull of the scene upgrade.
+    await b.database.customStatement('UPDATE sync_relay_cursors SET last_applied_sequence = 0');
+    final pulled = await b.replica.changesetService.pullAndApply(
+      database: b.database,
+      storage: server.open(),
+      relayId: server.baseUri.toString(),
+    );
+
+    expect(pulled.status.isSuccess, isTrue);
+    expect(server.found(), ocptHistorySecrets.toSet());
+  });
+
+  test('the cleaning waits while the erasures cannot be brought up to date', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.replica.insertRow(
+      a.database.ocptPeopleTable,
+      'grace',
+      OcptPeopleTableCompanion.insert(id: 'grace', firstName: const Value('Grace')),
+    );
+    await a.sync(server);
+    await a.deletePerson();
+    await recordStaleErasure(a, 'grace');
+    await a.database.customStatement(
+      'CREATE TRIGGER refuse BEFORE DELETE ON local_erasures '
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    );
+    String log() => [
+      for (final entry in server.store.readSince(ocptHistoryProjectId, OcptSequenceNumber.zero))
+        latin1.decode(entry.envelope.payload),
+    ].join();
+
+    await a.start(server);
+    expect(server.mark, isNull);
+    expect(log(), contains('Grace'));
+    expect(server.found(), isNotEmpty);
+
+    await a.database.customStatement('DROP TRIGGER refuse');
+    await a.again();
+    expect(server.mark, isNotNull);
+    expect(server.found(), isEmpty);
+    expect(log(), contains('Grace'));
   });
 
   test('a relay of an earlier release is left alone', () async {

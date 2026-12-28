@@ -79,7 +79,11 @@ class OcptHistoryErasureService extends AbsOcptService {
     required OcptHistoryCopyPublisher publishCopy,
     required bool Function() isCancelled,
   }) async {
-    if (_isUnsupported || (await OcptHistoryErasureOps.erasedIdsOf(database)).isEmpty) {
+    if (_isUnsupported) {
+      return;
+    }
+    final recorded = await OcptHistoryErasureOps.recordedIdsOf(database);
+    if (recorded.isEmpty) {
       return;
     }
 
@@ -88,18 +92,21 @@ class OcptHistoryErasureService extends AbsOcptService {
       _settleFailure(held.status, null);
       return;
     }
-    var erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
-    var mark = OcptHistoryErasureOps.markOf(erasedIds);
-    if (held.value == mark ||
+    if (held.value == OcptHistoryErasureOps.markOf(recorded)) {
+      return;
+    }
+
+    // The copy published below is this replica's file: the erasure has to be whole in it, and
+    // only the facts that result are acted on. When this raises, nothing is cleaned this time.
+    await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
+    final erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
+    final mark = OcptHistoryErasureOps.markOf(erasedIds);
+    if (erasedIds.isEmpty ||
+        held.value == mark ||
         _givenUpMark == mark ||
         await _isWaiting(changesetService, database)) {
       return;
     }
-
-    // The copy published below is this replica's file: the erasure has to be whole in it.
-    await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
-    erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
-    mark = OcptHistoryErasureOps.markOf(erasedIds);
 
     if (isCancelled() || !await _blankLog(database, storage, erasedIds, mark, isCancelled)) {
       return;

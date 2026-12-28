@@ -21,16 +21,17 @@ abstract final class OcptHistoryErasureOps {
   /// out changes it, so that every history is cleaned again.
   static const _ruleVersion = 'v1';
 
-  /// Get the ids of the people [database] knows were deleted: what `person_erasures` and
-  /// `local_erasures` hold.
-  static Future<Set<String>> erasedIdsOf(OcptProjectDatabase database) async => {
-    for (final row
-        in await database
-            .customSelect(
-              'SELECT person_id FROM person_erasures '
-              'UNION SELECT person_id FROM local_erasures',
-            )
-            .get())
+  /// Get the ids of the people whose data is taken out of a history: what `person_erasures`, the
+  /// fact every replica shares, holds. A `local_erasures` row with no fact may be stale (a version
+  /// restore of an earlier release brought the person back), and is never acted on.
+  static Future<Set<String>> erasedIdsOf(OcptProjectDatabase database) async =>
+      (await OcptErasureScrub.erasedIdsOf(database)).toSet();
+
+  /// Get the ids of everyone [database] has any record of having deleted, the local ones included:
+  /// what may still have to become a fact.
+  static Future<Set<String>> recordedIdsOf(OcptProjectDatabase database) async => {
+    ...await erasedIdsOf(database),
+    for (final row in await database.customSelect('SELECT person_id FROM local_erasures').get())
       row.read<String>('person_id'),
   };
 
