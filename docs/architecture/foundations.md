@@ -985,9 +985,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
   it is transparent, resized and encoded. An image heavier than 2 MiB, which every relay accepts
   for one file by default, an older one included, loses quality, then pixels, until it fits.
-  The same source gives the same bytes, hence the same digest. The files are **never modified or
-  deleted**: removing an asset, or what it belongs to, tombstones the row and leaves them, and a
-  file that is not on this device is a normal state. The eight columns the table gained (`sceneId`,
+  The same source gives the same bytes, hence the same digest. The files are **never modified**,
+  and removing an asset, or what it belongs to, tombstones the row and leaves them; only the files
+  of an erased person are deleted (`sync.md`), and files just written that no row came to name are
+  taken back (`OcptOwnedImageStore.keepIfNamed`, which every import goes through). A file that is
+  not on this device is a normal state. The eight columns the table gained (`sceneId`,
   `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`, `byteLength`) are in
   the version payload, its digest, `applyPayload` and `hydratePreview` like the others, the subject
   and the digests are `ignored` by the conflict policy, and a folded sequence or a merged role
@@ -1079,6 +1081,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   only they own and the roles cast with them, and empties and tombstones the conflicts and decisions
   about them or holding their id in a kept value. A person row tombstoned by a version restore is
   not erased. Every replica records the facts in `local_erasures`.
+  **Their files go too** (`sync.md`, "The files of erased people"): the rows keep their digests,
+  which say which blobs held the files, and `OcptErasedFilesService` sweeps the folders. A package,
+  and so the copy a joiner gets, carries none of them.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is

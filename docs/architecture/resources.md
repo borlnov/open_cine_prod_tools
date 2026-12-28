@@ -150,6 +150,9 @@ their sets, the elements catalogue, and the two documents the mode prints.
   `roles.personId` on each live one, and `scrubErasedPeople` does the same to a restored payload,
   as `ocptScrubErasedPeopleFromPayload` does to the stored versions of a package,
   so the role reads "Not cast" in every mode instead of counting a blanked row as cast.
+  The person's photo and documents are deleted from every device and from the relay too
+  (`sync.md`, "The files of erased people"), which the confirmation says, in its shared wording
+  when the project is paired.
   **`OcptRoleSheetCandidatesCard`** sits under the casting card on the role sheet: one row per
   candidacy — `OcptPersonAvatar`, the name, a status pill, the audition date and a foldable note
   riding the sheets' own 2 s debounce through a sixth `pending…FieldEdits` map — the **retained row

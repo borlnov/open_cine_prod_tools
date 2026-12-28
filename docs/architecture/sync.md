@@ -1096,11 +1096,41 @@ resources and schedule modes, which do not read anything again for them: each pr
 again which file is there. Their thumbnails are fetched ahead like every other; their images are
 not, and opening one (`OcptPhotoViewerDialog`) asks for that one alone through
 `requestAssetImage`, showing the thumbnail meanwhile, with a sentence saying why when the image
-does not come.
+does not come. The viewer holds a copy of the photo, so its bloc watches it and closes the viewer
+once it is removed or its person erased.
 
 **A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
 files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads
 the files through its own transfer service. The portable `.ocptz` export still carries them.
+
+### The files of erased people
+
+Erasing a person is the one thing that deletes files, on every device and on the relay. The
+erasure itself is the fact described above: what follows reads it, and there is no message of its
+own. A row is **to erase** when it is deleted, its path is empty and its person is in
+`person_erasures` or `local_erasures`; the three twin erasures empty its path and label and keep
+its digests, which name the blobs, and a version restore keeps those digests too.
+
+`OcptErasedFilesService.sweep` removes the owned files of the folder of each such row
+(`OcptOwnedImageStore.removeFolderOf`: owned names and their `.part` only, no link followed, the
+folder once empty). It runs after a project opens, after a version is restored, after the mode
+deletes a person, and, while a sync session runs, on every write of the assets or erasure tables,
+which covers what is received. A preview sweeps nothing. The copies of documents handed to another
+application are emptied when a file was removed.
+
+The relay's side is `OcptAssetErasurePass`, part of the transfer service. After its local sweep, when
+the erased digests moved, it lists the relay, deletes the ones it shows and sends again, from a file
+on this device, a blob a row to keep shares that the relay lacks. **Every catch-up then deletes
+whatever its listing shows of the erased digests**: no note says it was done, so that an offline
+erasure, a relay that was unreachable or too old to delete, and a device that sends the file again
+before it has heard of the erasure are all answered at the next connection. Nothing is asked when
+nothing erased is listed. A digest a row not to erase holds, live or deleted, is never deleted. An
+upload that ends after its person was erased is followed by the deletion, and a download that ends
+for a row that is gone is taken back.
+
+What this does not reach: a device that never connects again, a project that is no longer shared, a
+relay too old to delete, the version payloads and packages already written elsewhere, the files the
+user picked on their own disk, and copies another application made of an opened document.
 
 ## Re-pointing to another relay
 
