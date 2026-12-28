@@ -95,6 +95,18 @@ const permanentServiceExceptions = <String, String>{
       'Copies a project file with sqlite3 before its migration and answers whether it did.',
   'catch:OcptProjectVersionCodec.decode':
       'Decodes a JSON payload and answers its own payload status: it reads no database.',
+  'OcptDocumentOpeningService.open':
+      'Answers its own open status, what the platform did with a file; it reads and writes no row.',
+  'OcptDocumentOpeningService.clear':
+      'Removes the temporary copies, never raising; it reads and writes no row.',
+  'catch:OcptDocumentOpeningService.open':
+      'Answers a failed opening for a platform that threw; it reads and writes no row.',
+  'catch:OcptDocumentOpeningService._copyUnderName':
+      'A copy that cannot be made leaves the file itself to be handed over.',
+  'catch:OcptDocumentOpeningService.clear':
+      'A temporary directory that cannot be listed is left for the next call.',
+  'catch:OcptDocumentOpeningService._remove':
+      'A copy still open in another program is left for the next call.',
 };
 
 /// The methods that take the caller's `stamps`, so run inside the caller's transaction and stay

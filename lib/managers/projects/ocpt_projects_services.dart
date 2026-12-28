@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_document_opening_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -143,6 +144,9 @@ class OcptProjectsServices {
   /// The service used to read and write the continuity photos taken or imported on set.
   final OcptOnSetPhotosService onSetPhotosService;
 
+  /// The service handing the file of a document or a receipt to the system.
+  final OcptDocumentOpeningService documentOpeningService;
+
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
   ///
@@ -180,7 +184,10 @@ class OcptProjectsServices {
   OcptProjectsServices({
     required LogsHelper logger,
     required OcptPropertiesManager? propertiesManager,
-  }) : sceneIndexService = OcptSceneIndexService(logger: _sub(logger, 'scene_index')),
+  }) : documentOpeningService = OcptDocumentOpeningService(
+         logger: _sub(logger, 'document_opening'),
+       ),
+       sceneIndexService = OcptSceneIndexService(logger: _sub(logger, 'scene_index')),
        shotListService = OcptShotListService(
          logger: _sub(logger, 'shot_list'),
          roleIndexService: OcptRoleIndexService(

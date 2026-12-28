@@ -1003,6 +1003,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
   goes through it; a new installation is a new device id. **A project is shared once and for all**:
   it holds a `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the
   cursor, which `forgetRelay` zeroes and never deletes.
+  **Opening a document** (`OcptDocumentOpeningService`, `OcptProjectsManager`'s): the default
+  application on a desktop, the share sheet on a phone or a tablet, and only a file whose path on
+  this device ends with an admitted extension. An owned file is named after its digest, so what is
+  handed over is a copy under its label cleaned by `ocptReadableFileName` (no separator, control or
+  reordering character, leading dot, Windows device name or trailing dot, 180 bytes at most, the
+  extension always the file's and never the label's). Those copies hold personal data: they sit in
+  folders of their own in the temporary directory, readable by this user alone, removed when the
+  project closes and when the app starts.
   `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
   photos of people, locations and elements, boards and underlays reduced with a thumbnail,
   documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`

@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
@@ -35,6 +36,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_document_opening_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -227,6 +229,9 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// The service used to read and write the continuity photos taken or imported on set.
   final OcptOnSetPhotosService onSetPhotosService;
 
+  /// The service handing the file of a document or a receipt to the system.
+  final OcptDocumentOpeningService documentOpeningService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -383,6 +388,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
        onSetTagsService = services.onSetTagsService,
        onSetNotesService = services.onSetNotesService,
        onSetPhotosService = services.onSetPhotosService,
+       documentOpeningService = services.documentOpeningService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -422,6 +428,8 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await onSetTagsService.initLifeCycle();
     await onSetNotesService.initLifeCycle();
     await onSetPhotosService.initLifeCycle();
+    // Empties what an earlier run left of the documents it opened.
+    await documentOpeningService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -857,6 +865,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     logger: _logger,
     onClosed: () {
       takeTimers.clear();
+      unawaited(documentOpeningService.clear());
       _currentProject.value = null;
     },
   );
@@ -905,6 +914,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     }
 
     await _currentProject.disposeLifeCycle();
+    await documentOpeningService.disposeLifeCycle();
     await onSetPhotosService.disposeLifeCycle();
     await onSetNotesService.disposeLifeCycle();
     await onSetTagsService.disposeLifeCycle();
