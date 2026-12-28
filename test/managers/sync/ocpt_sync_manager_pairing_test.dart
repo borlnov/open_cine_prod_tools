@@ -442,6 +442,26 @@ void main() {
       expect(await database.select(database.ocptSyncParkedChangesetsTable).get(), isEmpty);
     });
 
+    test('a joined project keeps the screenplays it holds when its share stops', () async {
+      await properties.deleteAll();
+      await properties.addJoinedProject(path: projectPath, projectId: projectId);
+      // As an action of a received schema may have renamed one since the project was opened.
+      await database
+          .into(database.ocptScreenplaysTable)
+          .insert(
+            OcptScreenplaysTableCompanion.insert(
+              id: 'screenplay-renamed',
+              title: 'Draft',
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+
+      await manager.unpairProject(database: database, projectId: projectId);
+
+      final entry = (await properties.loadJoinedProjects()).entries.single;
+      expect(entry.screenplayIds, contains('screenplay-renamed'));
+    });
+
     test('a project shared once stays shared after a failed hosting and a stop', () async {
       Future<OcptSyncFlowStatus> share() async => (await manager.pairProjectToRelay(
         database: database,

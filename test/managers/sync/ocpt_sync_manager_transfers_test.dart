@@ -9,6 +9,7 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
@@ -96,6 +97,20 @@ class _FakePairingService implements OcptPairingService {
   Future<void> disposeLifeCycle() async {}
 }
 
+/// A properties manager of a device that joined no project.
+class _FakePropertiesManager implements OcptPropertiesManager {
+  /// Answer that there was nothing to record.
+  @override
+  Future<bool> rememberJoinedScreenplays({
+    required String projectId,
+    required Iterable<String> screenplayIds,
+  }) async => true;
+
+  /// The test asks nothing else of it.
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Run the tests of the file transfers a return to the foreground has to bring back.
 void main() {
   late TestDevice device;
@@ -131,6 +146,7 @@ void main() {
       changesetService: changesets,
       appLifeCycleManager: lifeCycle,
       pairingService: _FakePairingService(),
+      propertiesManager: _FakePropertiesManager(),
     );
     await manager.initLifeCycle();
   });

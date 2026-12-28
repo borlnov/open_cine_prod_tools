@@ -44,6 +44,13 @@ class OcptJoinedProjectModel extends Equatable {
   OcptJoinedProjectModel withPath(String path) =>
       OcptJoinedProjectModel(path: path, projectId: projectId, screenplayIds: screenplayIds);
 
+  /// Get this entry holding [others] as well as its own screenplays.
+  OcptJoinedProjectModel withScreenplayIds(Iterable<String> others) => OcptJoinedProjectModel(
+    path: path,
+    projectId: projectId,
+    screenplayIds: {...screenplayIds, ...others}.toList(),
+  );
+
   /// Tell whether [other] names the same place as this entry: an empty [path] names none.
   bool isAt(String other) => path.isNotEmpty && p.canonicalize(path) == p.canonicalize(other);
 

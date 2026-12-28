@@ -83,6 +83,17 @@ mixin MixinOcptJoinedProjects {
         ],
       );
 
+  /// Remember that the joined project of id [projectId] holds [screenplayIds] too, wherever it is.
+  Future<bool> rememberJoinedScreenplays({
+    required String projectId,
+    required Iterable<String> screenplayIds,
+  }) => _rewriteJoinedProjects(
+    (current) => [
+      for (final entry in current)
+        if (entry.projectId == projectId) entry.withScreenplayIds(screenplayIds) else entry,
+    ],
+  );
+
   /// Forget that a joined project sits at [path], since another one is about to: its id stays.
   Future<bool> forgetJoinedProjectPath(String path) =>
       _rewriteJoinedProjects((current) => _without(current, path));

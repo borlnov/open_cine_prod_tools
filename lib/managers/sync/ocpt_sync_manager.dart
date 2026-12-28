@@ -833,6 +833,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     required String projectId,
   }) async {
     await stopSyncSession();
+    await OcptSyncJoinOps.rememberScreenplays(database, projectId, _properties, _logger);
     await pairingService.clearPairing(database: database, projectId: projectId);
     // Told while the pairing still stood, the files would still be offered for download.
     assetTransfers.announceChanged();

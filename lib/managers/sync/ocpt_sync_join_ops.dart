@@ -136,6 +136,26 @@ abstract final class OcptSyncJoinOps {
     return ResultWithStatus(status: status, value: resultPath);
   }
 
+  /// Add to the marks of the joined project of id [projectId] the screenplays [database] holds
+  /// now, as its share is about to stop: they are what tells it from then on, and an action of a
+  /// received schema may have changed them since they were recorded.
+  static Future<void> rememberScreenplays(
+    OcptProjectDatabase database,
+    String projectId,
+    OcptPropertiesManager propertiesManager,
+    LogsHelper logger,
+  ) async {
+    final isRecorded = await propertiesManager.rememberJoinedScreenplays(
+      projectId: projectId,
+      screenplayIds: [
+        for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id,
+      ],
+    );
+    if (!isRecorded) {
+      logger.w("The screenplays of a joined project couldn't be recorded");
+    }
+  }
+
   /// Pair the project already on this device at [projectFilePath] with the relay [relayBaseUri],
   /// saving [token] for it exactly as [joinFromRelay] does for a project it just materialised.
   static Future<StatusWithExtraInfo<OcptSyncFlowStatus>> pairExistingProject({
@@ -226,7 +246,6 @@ abstract final class OcptSyncJoinOps {
         ))
         .write(const OcptAssetsTableCompanion(path: Value('')));
   }
-}
 
   /// Tell whether the address of [row] lies inside the folder of its own asset, beside the project
   /// file whose folder is [projectFolder].
@@ -235,3 +254,4 @@ abstract final class OcptSyncJoinOps {
 
     return folder != null && p.isWithin(p.joinAll([projectFolder, ...folder.split('/')]), row.path);
   }
+}
