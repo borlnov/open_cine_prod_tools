@@ -147,7 +147,10 @@ It does **not** reach:
 - a project that is no longer shared: the other devices are not told;
 - a package (`.ocptz`) already exported, or a copy of the project folder made by hand;
 - a relay that is too old to delete files, until it is updated;
-- a copy another application saved of a document you opened or shared.
+- a copy another application saved of a document you opened or shared;
+- what a relay keeps of the past: the history of the project's changes and its older snapshots of
+  the project may still hold the person's details and file names, and files packed into a snapshot
+  before the erasure.
 
 ## Confirmations
 

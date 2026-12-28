@@ -102,6 +102,9 @@ What it costs:
   delete, the user's original files, or a copy another application made of an opened document. Nor
   does it remove a budget receipt or a continuity photo that names or shows the person, or a file
   another record holds too.
+- A relay keeps the history of the project's changes and its older snapshots: they may still hold
+  an erased person's details and file names, and the files packed into a snapshot before the
+  erasure.
 - Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
   type not admitted or cannot be read. They are replaced by hand.
 

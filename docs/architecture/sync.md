@@ -1135,7 +1135,9 @@ for a row that is gone is taken back.
 
 What this does not reach: a device that never connects again, a project that is no longer shared, a
 relay too old to delete, the version payloads and packages already written elsewhere, the files the
-user picked on their own disk, and copies another application made of an opened document.
+user picked on their own disk, and copies another application made of an opened document. A relay
+also keeps the history of the project's changes and its older snapshots, which may hold the erased
+person's details and file names, and the files packed into a snapshot before the erasure.
 
 ## Re-pointing to another relay
 

@@ -151,7 +151,10 @@ touchés. L'effacement n'atteint **pas** :
 - un projet qui n'est plus partagé : les autres appareils ne sont pas prévenus ;
 - un paquet (`.ocptz`) déjà exporté, ou une copie du dossier du projet faite à la main ;
 - un relais trop ancien pour supprimer des fichiers, tant qu'il n'est pas mis à jour ;
-- la copie qu'une autre application a gardée d'un document ouvert ou partagé.
+- la copie qu'une autre application a gardée d'un document ouvert ou partagé ;
+- ce qu'un relais garde du passé : l'historique des modifications du projet et ses anciens
+  instantanés peuvent encore contenir les informations de la personne et les noms de ses fichiers,
+  ainsi que des fichiers joints à un instantané avant l'effacement.
 
 ## Confirmations
 
