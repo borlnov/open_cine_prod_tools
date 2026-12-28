@@ -101,6 +101,22 @@ class OcptResourcesPeopleBloc
            (projectsManager ?? globalGetIt().get<OcptProjectsManager>()).peopleService,
        super(const OcptResourcesPeopleState.init());
 
+  /// Tell whether the project is shared, so that deleting a person erases them on other devices
+  /// too.
+  Future<bool> isProjectShared() async {
+    final managers = AbsGlobalManager.instance?.managers;
+    final manager =
+        _syncManager ??
+        (managers != null && managers.isRegistered<OcptSyncManager>()
+            ? managers.get<OcptSyncManager>()
+            : null);
+    final project = _projectsManager.currentProject;
+
+    return manager != null &&
+        project != null &&
+        await manager.loadPairedProjectId(project.fileDatabase) != null;
+  }
+
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
   void registerMixinEvents() {

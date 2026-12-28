@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_document_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -58,6 +59,13 @@ class _PickingFileSelectorManager extends FileSelectorManager {
 class _RecordingSyncManager extends Fake implements OcptSyncManager {
   /// The ids of the assets announced.
   final announcedIds = <String>[];
+
+  /// The relay project the project is paired with, or null when it is not shared.
+  String? pairedProjectId;
+
+  /// Answer [pairedProjectId].
+  @override
+  Future<String?> loadPairedProjectId(OcptProjectDatabase database) async => pairedProjectId;
 
   /// Record [assetId] instead of sending its files.
   @override
@@ -270,5 +278,13 @@ void main() {
     expect(states, isEmpty);
     expect(ownedFiles(), isEmpty);
     await subscription.cancel();
+  });
+
+  test("says whether deleting a person reaches other devices", () async {
+    expect(await peopleBloc.isProjectShared(), isFalse);
+
+    syncManager.pairedProjectId = "project-1";
+
+    expect(await peopleBloc.isProjectShared(), isTrue);
   });
 }

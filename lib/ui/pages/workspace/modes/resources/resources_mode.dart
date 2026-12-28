@@ -488,14 +488,22 @@ class _ResourcesViewState extends State<_ResourcesView> {
     }
 
     final tr = Tr.of(context);
+    final bloc = context.read<OcptResourcesPeopleBloc>();
+    final name = selectedPerson.displayName.isEmpty
+        ? tr.resourcesUnnamedPerson
+        : selectedPerson.displayName;
+    final isShared = await bloc.isProjectShared();
+    if (!context.mounted) {
+      return;
+    }
 
     await _handleDeleteRequested(
       context,
-      bloc: context.read<OcptResourcesPeopleBloc>(),
+      bloc: bloc,
       title: tr.resourcesDeleteConfirmTitle,
-      message: tr.resourcesDeleteConfirmMessage(
-        selectedPerson.displayName.isEmpty ? tr.resourcesUnnamedPerson : selectedPerson.displayName,
-      ),
+      message: isShared
+          ? tr.resourcesDeleteSharedConfirmMessage(name)
+          : tr.resourcesDeleteConfirmMessage(name),
       event: OcptResourcesPersonDeletionRequestedEvent(personId: selectedPerson.id),
     );
   }
