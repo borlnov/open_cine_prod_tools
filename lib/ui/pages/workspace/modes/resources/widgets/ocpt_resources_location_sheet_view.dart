@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -14,8 +16,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_file_removal_confirm.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 
 /// The resources mode's centre while the locations tab is active: the selected location's
@@ -127,16 +131,29 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
             fileTypeLabel: tr.resourcesImageFileTypeLabel,
           ),
         ),
-        onPhotoRemoved: (assetId) =>
-            locationsBloc.add(OcptResourcesAssetRemovedEvent(assetId: assetId)),
+        onPhotoRemoved: (assetId) => unawaited(
+          ocptConfirmFileRemoval(
+            context,
+            isDocument: false,
+            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            onConfirmed: () => locationsBloc.add(OcptResourcesAssetRemovedEvent(assetId: assetId)),
+          ),
+        ),
         onPermitDocumentPickRequested: () => locationsBloc.add(
           OcptResourcesPermitDocumentPickRequestedEvent(
             locationId: selectedLocation.id,
             fileTypeLabel: tr.resourcesDocumentFileTypeLabel,
           ),
         ),
-        onPermitDocumentCleared: () => locationsBloc.add(
-          OcptResourcesPermitDocumentClearedEvent(locationId: selectedLocation.id),
+        onPermitDocumentCleared: () => unawaited(
+          ocptConfirmFileRemoval(
+            context,
+            isDocument: true,
+            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            onConfirmed: () => locationsBloc.add(
+              OcptResourcesPermitDocumentClearedEvent(locationId: selectedLocation.id),
+            ),
+          ),
         ),
         onPermitDocumentValidFromChanged: (date) => locationsBloc.add(
           OcptResourcesAssetValidFromChangedEvent(

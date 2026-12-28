@@ -155,7 +155,8 @@ It does **not** reach:
 ## Confirmations
 
 Every delete on a sheet — person, role, set, element — and **Remove this candidate** ask first,
-through a dialog whose wording varies with the action.
+through a dialog whose wording varies with the action. So does removing a photo or a document from
+a sheet: in a shared project it is taken off for every member.
 
 ## The two documents
 

@@ -160,6 +160,8 @@ touchés. L'effacement n'atteint **pas** :
 
 Chaque suppression sur une feuille — personne, rôle, sous-décor, élément — et **Retirer ce
 candidat** demandent d'abord confirmation, par un dialogue dont le libellé varie selon l'action.
+Retirer une photo ou un document d'une feuille aussi : dans un projet partagé, il disparaît pour
+tous les membres.
 
 ## Les deux documents
 

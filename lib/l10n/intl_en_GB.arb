@@ -7207,6 +7207,55 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesRemovePhotoConfirmTitle": "Remove this photo?",
+  "@resourcesRemovePhotoConfirmTitle": {
+    "description": "Title of the dialog asking whether a photo of a sheet is really to be removed",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemovePhotoConfirmMessage": "The photo is taken off this sheet.",
+  "@resourcesRemovePhotoConfirmMessage": {
+    "description": "Message of the dialog removing a photo, in a project that is not shared",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemovePhotoSharedConfirmMessage": "The photo is taken off for every member of the project.",
+  "@resourcesRemovePhotoSharedConfirmMessage": {
+    "description": "Message of the dialog removing a photo, in a shared project",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentConfirmTitle": "Remove this document?",
+  "@resourcesRemoveDocumentConfirmTitle": {
+    "description": "Title of the dialog asking whether a document of a sheet is really to be removed",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentConfirmMessage": "The document is taken off this sheet.",
+  "@resourcesRemoveDocumentConfirmMessage": {
+    "description": "Message of the dialog removing a document, in a project that is not shared",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentSharedConfirmMessage": "The document is taken off for every member of the project.",
+  "@resourcesRemoveDocumentSharedConfirmMessage": {
+    "description": "Message of the dialog removing a document, in a shared project",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveConfirmAction": "Remove",
+  "@resourcesRemoveConfirmAction": {
+    "description": "Button confirming the removal of a photo or a document",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
   "resourcesRemoveDocumentTooltip": "Remove this document",
   "@resourcesRemoveDocumentTooltip": {
     "description": "Tooltip of the control removing a document",
