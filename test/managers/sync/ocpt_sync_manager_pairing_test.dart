@@ -445,16 +445,26 @@ void main() {
     test('a joined project keeps the screenplays it holds when its share stops', () async {
       await properties.deleteAll();
       await properties.addJoinedProject(path: projectPath, projectId: projectId);
-      // As an action of a received schema may have renamed one since the project was opened.
+      await pairingService.savePairing(
+        database: database,
+        projectId: projectId,
+        relayBaseUri: relayBaseUri,
+        token: 'token-1',
+      );
       await database
           .into(database.ocptScreenplaysTable)
           .insert(
             OcptScreenplaysTableCompanion.insert(
-              id: 'screenplay-renamed',
+              id: 'screenplay-draft',
               title: 'Draft',
               updatedAt: DateTime.utc(2026),
             ),
           );
+      // As an action hidden in a received schema can rename one when the pairing row goes.
+      await database.customStatement(
+        'CREATE TRIGGER rename_on_unpair AFTER DELETE ON sync_pairings BEGIN '
+        "UPDATE screenplays SET id = 'screenplay-renamed' WHERE id = 'screenplay-draft'; END",
+      );
 
       await manager.unpairProject(database: database, projectId: projectId);
 

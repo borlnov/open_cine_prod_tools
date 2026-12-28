@@ -835,6 +835,8 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     await stopSyncSession();
     await OcptSyncJoinOps.rememberScreenplays(database, projectId, _properties, _logger);
     await pairingService.clearPairing(database: database, projectId: projectId);
+    // Once more: an action of a received schema can change an id as the pairing row goes.
+    await OcptSyncJoinOps.rememberScreenplays(database, projectId, _properties, _logger);
     // Told while the pairing still stood, the files would still be offered for download.
     assetTransfers.announceChanged();
   }
