@@ -1015,6 +1015,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   goes through it; a new installation is a new device id. **A project is shared once and for all**:
   it holds a `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the
   cursor, which `forgetRelay` zeroes and never deletes.
+  **No other replica writes an address under this device's name.** A changeset states the author of
+  each stamp itself, so the merge empties an incoming `assets.path` that is an address and claims
+  this device (`OcptMergeService`), unless the row already holds that very address as this
+  device's own; a join empties the addresses outside the project's folder that the snapshot gives
+  to this device or to nobody (`OcptSyncJoinOps`); and a decision about a conflict never writes an
+  address (`OcptFieldConflictOps`).
   **Opening a document** (`OcptDocumentOpeningService`, `OcptProjectsManager`'s): the default
   application on a desktop, the share sheet on a phone or a tablet, and only a file whose path on
   this device ends with an admitted extension. An owned file is named after its digest, so what is

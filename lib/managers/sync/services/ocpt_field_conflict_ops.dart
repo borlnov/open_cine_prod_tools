@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_group_refused.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_decisions.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_groups.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_conflict_mode.dart';
@@ -394,6 +395,7 @@ class OcptFieldConflictOps {
           final column = sqlNames[entry.key];
           if (column != null &&
               !supersededColumns.contains(entry.key) &&
+              !_isAddress(conflict.targetTableName, column, entry.value) &&
               !ocptSameFieldValue(current[column], entry.value) &&
               !await _isWrittenSince(database, conflict, entry.key)) {
             if (await _isDeadReference(
@@ -472,6 +474,11 @@ class OcptFieldConflictOps {
       if (encodedOutcome == null) {
         return OcptConflictResolveOutcome.nothingToResolve;
       }
+      if (choice != OcptConflictChoice.keep &&
+          encodedOutcome != inPlace &&
+          _isAddress(conflict.targetTableName, sqlColumn!, ocptDecodeFieldValue(encodedOutcome))) {
+        return OcptConflictResolveOutcome.nothingToResolve;
+      }
       outcomeText = encodedOutcome;
       discardedText = choice == OcptConflictChoice.keep ? (otherText ?? '') : inPlace;
       if (choice != OcptConflictChoice.keep &&
@@ -529,6 +536,15 @@ class OcptFieldConflictOps {
 
     return OcptConflictResolveOutcome.resolved;
   }
+
+  /// Tell whether writing [value] in [column] of [tableName] would name a file of a computer's.
+  /// A decision never does (ADR 0046): it would be stamped as this device's, which follows it,
+  /// whoever the conflict says wrote it.
+  static bool _isAddress(String tableName, String column, Object? value) =>
+      tableName == 'assets' &&
+      column == 'path' &&
+      value is String &&
+      ocptIsReferencedAssetPath(value);
 
   /// Get the stamps of the `isDeleted` column carrying the tick `(deviceId, version)`: the rows a
   /// deletion, or a restore, wrote in one go.

@@ -59,6 +59,13 @@ own folder, as written and once resolved. A project that holds neither row, a pa
 among them, is followed freely. What may not be followed is a missing file, and the disk is not
 asked about it.
 
+**No other replica writes an address under a device's name**, since a changeset states the authors
+of its stamps and nothing checks them: an incoming `assets.path` that is an address and claims the
+receiving device is applied empty, unless the row already holds that address as that device's own;
+a join does the same with the addresses outside the project's folder that no stamp gives to another
+device; and deciding a conflict never writes an address. An address of this device's that comes
+back after a restored backup, with no row left holding it, therefore reads as a missing file.
+
 **Erasing a person deletes that person's files** (their photo and documents), on every device that
 hears of it and on the relay, with a `DELETE` route and a record of the deletions that two relays
 exchange. The rows keep their digests, which name the blobs. A digest another row holds is never

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_concurrency_det
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
@@ -288,6 +289,7 @@ class OcptMergeService extends AbsOcptService {
         rowId: rowId,
         incoming: incomingStamps,
         detector: detector,
+        ownDeviceId: ownDeviceId,
       );
       touchedTableNames.add(tableName);
 
@@ -591,6 +593,7 @@ class OcptMergeService extends AbsOcptService {
     required String rowId,
     required List<OcptFieldStamp> incoming,
     required OcptConcurrencyDetector? detector,
+    required String? ownDeviceId,
   }) async {
     final genericIncoming = [
       for (final stamp in incoming)
@@ -656,9 +659,61 @@ class OcptMergeService extends AbsOcptService {
         database: database,
         table: table,
         rowId: rowId,
-        winners: genericWinners,
+        winners: await _withoutClaimedAddresses(
+          database: database,
+          table: table,
+          rowId: rowId,
+          winners: genericWinners,
+          pathAuthor: localStamps[database.ocptAssetsTable.path.name]?.deviceId,
+          ownDeviceId: ownDeviceId,
+        ),
       );
     }
+  }
+
+  /// Get [winners] with no path where one of them brings an `assets.path` that is an address and
+  /// claims [ownDeviceId] as its author (ADR 0046): this device is the only one an address of its
+  /// own is followed for, and a changeset states its authors itself. The stamp is kept, its value
+  /// emptied. The address the row already holds, stamped as this device's, is its own coming back.
+  Future<List<OcptFieldStamp>> _withoutClaimedAddresses({
+    required OcptProjectDatabase database,
+    required TableInfo<Table, Object?> table,
+    required String rowId,
+    required List<OcptFieldStamp> winners,
+    required String? pathAuthor,
+    required String? ownDeviceId,
+  }) async {
+    final path = database.ocptAssetsTable.path.name;
+    bool isClaimed(OcptFieldStamp stamp) =>
+        stamp.columnName == path &&
+        stamp.deviceId == ownDeviceId &&
+        switch (stamp.value) {
+          final String value => ocptIsReferencedAssetPath(value),
+          _ => false,
+        };
+
+    if (table.actualTableName != database.ocptAssetsTable.actualTableName ||
+        !winners.any(isClaimed)) {
+      return winners;
+    }
+
+    final held = (await _readCurrentRow(database: database, table: table, rowId: rowId))?[path];
+    final isOwnAlready = pathAuthor == null || pathAuthor == ownDeviceId;
+
+    return [
+      for (final stamp in winners)
+        if (isClaimed(stamp) && !(isOwnAlready && stamp.value == held))
+          OcptFieldStamp(
+            tableName: stamp.tableName,
+            rowId: stamp.rowId,
+            columnName: stamp.columnName,
+            value: '',
+            version: stamp.version,
+            deviceId: stamp.deviceId,
+          )
+        else
+          stamp,
+    ];
   }
 
   /// Overlay [winners] onto [table]'s row [rowId] in [database] and advance `row_field_versions`

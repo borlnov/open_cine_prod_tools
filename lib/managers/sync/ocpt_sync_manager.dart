@@ -658,6 +658,8 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     pairingService: pairingService,
     relayBaseUri: relayBaseUri,
     token: token,
+    loadDeviceId: () => (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
+        .loadOrCreateDeviceId(),
     logger: _logger,
   );
 

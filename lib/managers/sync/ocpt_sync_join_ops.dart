@@ -6,12 +6,14 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
@@ -25,6 +27,9 @@ abstract final class OcptSyncJoinOps {
   /// Fetch [storage]'s latest snapshot and materialise it as a new project under
   /// [parentDirectoryPath], pairing it with the relay [relayBaseUri] before handing back the
   /// `.ocpt` path it landed at, or the path of the same project already on this device.
+  ///
+  /// The addresses the snapshot says this device wrote are forgotten first
+  /// ([_forgetClaimedAddresses]), with [loadDeviceId] asked only when it holds one.
   static Future<ResultWithStatus<OcptSyncFlowStatus, String>> joinFromRelay({
     required OcptRemoteStorage storage,
     required OcptSnapshotService snapshotService,
@@ -32,6 +37,7 @@ abstract final class OcptSyncJoinOps {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
+    required Future<String> Function() loadDeviceId,
     required LogsHelper logger,
   }) async {
     if (!pairingService.secretsManager.isAvailable) {
@@ -82,6 +88,7 @@ abstract final class OcptSyncJoinOps {
         status = OcptSyncFlowStatus.alreadyHere;
         resultPath = takenProjectFilePath;
       } else {
+        await _forgetClaimedAddresses(database, projectFilePath, loadDeviceId);
         await pairingService.savePairing(
           database: database,
           projectId: projectId,
@@ -154,6 +161,44 @@ abstract final class OcptSyncJoinOps {
   static Future<String?> readSnapshottedProjectId(OcptProjectDatabase database) async {
     final row = await database.select(database.ocptSyncPairingsTable).getSingleOrNull();
     return row?.projectId;
+  }
+
+  /// Empty, in [database], the freshly joined project whose file is [projectFilePath], every
+  /// `assets.path` that is an address outside the folder of the project and that no stamp
+  /// attributes to another device than this one (ADR 0046). Unpacking a snapshot points the files
+  /// it carries inside that folder; any other address the snapshot says is ours, or gives no
+  /// author, is one this device never wrote and would follow.
+  static Future<void> _forgetClaimedAddresses(
+    OcptProjectDatabase database,
+    String projectFilePath,
+    Future<String> Function() loadDeviceId,
+  ) async {
+    final folder = p.dirname(projectFilePath);
+    final assets = database.ocptAssetsTable;
+    final addresses = [
+      for (final row in await database.select(assets).get())
+        if (ocptIsReferencedAssetPath(row.path) && !p.isWithin(folder, row.path)) row.id,
+    ];
+    if (addresses.isEmpty) {
+      return;
+    }
+
+    final deviceId = await loadDeviceId();
+    final stamps =
+        await (database.select(database.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.targetTableName.equals(assets.actualTableName) &
+                  table.columnName.equals(assets.path.name),
+            ))
+            .get();
+    final authors = {for (final stamp in stamps) stamp.rowId: stamp.deviceId};
+    await (database.update(assets)..where(
+          (table) => table.id.isIn([
+            for (final id in addresses)
+              if (authors[id] == null || authors[id] == deviceId) id,
+          ]),
+        ))
+        .write(const OcptAssetsTableCompanion(path: Value('')));
   }
 
   /// Delete [directory] and what it holds, reporting a failure without raising it.

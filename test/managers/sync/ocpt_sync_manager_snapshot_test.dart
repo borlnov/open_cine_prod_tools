@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
@@ -176,6 +177,7 @@ void main() {
   late Directory workspace;
   late String projectPath;
   late OcptPairingService pairingService;
+  late OcptPropertiesManager properties;
   late Map<String, String> secureStore;
 
   setUpAll(() async {
@@ -187,6 +189,7 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     final propertiesManager = OcptPropertiesManager();
     await propertiesManager.initLifeCycle();
+    properties = propertiesManager;
 
     final configManager = OcptConfigManager();
     await configManager.initLifeCycle();
@@ -432,6 +435,71 @@ void main() {
 
       expect(result.status, OcptSyncFlowStatus.snapshotFailed);
       expect(parentDirectory.listSync(), isEmpty);
+    });
+
+    test('forgets the addresses a snapshot says this device wrote', () async {
+      final manager = OcptSyncManager(
+        propertiesManager: properties,
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final storage = _FakeRemoteStorage();
+      addTearDown(storage.dispose);
+      final ownDevice = await properties.loadOrCreateDeviceId();
+
+      final source = OcptProjectDatabase(File(projectPath));
+      for (final (id, author) in [('mine', ownDevice), ('nobody', null), ('theirs', 'device-b')]) {
+        await source
+            .into(source.ocptAssetsTable)
+            .insert(
+              OcptAssetsTableCompanion.insert(
+                id: id,
+                kind: OcptAssetKind.document,
+                path: '/home/ana/$id.pdf',
+                addedAt: DateTime.utc(2026),
+              ),
+            );
+        if (author != null) {
+          await source
+              .into(source.ocptRowFieldVersionsTable)
+              .insert(
+                OcptRowFieldVersionsTableCompanion.insert(
+                  targetTableName: 'assets',
+                  rowId: id,
+                  columnName: 'path',
+                  version: 1,
+                  deviceId: author,
+                ),
+              );
+        }
+      }
+      await source.close();
+      await manager.publishSnapshot(
+        deviceId: 'test-device',
+        storage: storage,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        sequenceUpTo: const OcptSequenceNumber(1),
+      );
+
+      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final joined = await manager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectory.path,
+        pairingService: pairingService,
+        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        token: 'token-1',
+      );
+
+      final database = OcptProjectDatabase(File(joined.value!));
+      addTearDown(database.close);
+      expect(
+        {for (final row in await database.select(database.ocptAssetsTable).get()) row.id: row.path},
+        {'mine': '', 'nobody': '', 'theirs': '/home/ana/theirs.pdf'},
+      );
     });
 
     test('materialises the shared project and saves its pairing, with no network', () async {
