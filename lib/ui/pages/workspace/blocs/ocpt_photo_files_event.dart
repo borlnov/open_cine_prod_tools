@@ -25,6 +25,15 @@ final class OcptPhotoViewedEvent extends OcptPhotoFilesEvent {
   const OcptPhotoViewedEvent({required this.assetId});
 }
 
+/// Tell that the viewer of a photo closed, which ends the watch on it.
+final class OcptPhotoViewClosedEvent extends OcptPhotoFilesEvent {
+  /// The id of the asset.
+  final String assetId;
+
+  /// Class constructor
+  const OcptPhotoViewClosedEvent({required this.assetId});
+}
+
 /// Tell that a photo being read is no longer in the project.
 final class OcptPhotoRemovedEvent extends OcptPhotoFilesEvent {
   /// The id of the asset.

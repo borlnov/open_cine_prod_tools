@@ -6,8 +6,10 @@ import 'dart:async';
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
@@ -30,6 +32,9 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
 
   /// The manager of the project open, or null when there is none.
   final OcptProjectsManager? _projectsManager;
+
+  /// The logger of this bloc.
+  final LogsHelper _logger = buildOcptLogsHelper('photoFiles');
 
   /// The subscription to the files arriving on this device, or null.
   StreamSubscription<Object?>? _arrivalsSubscription;
@@ -57,6 +62,7 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
     on<OcptPhotoImageRequestedEvent>(_onImageRequested);
     on<OcptPhotoViewedEvent>(_onViewed);
     on<OcptPhotoRemovedEvent>(_onRemoved);
+    on<OcptPhotoViewClosedEvent>(_onViewClosed);
   }
 
   /// Have the photos looked for again.
@@ -65,13 +71,20 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
   }
 
   /// Watch the photo read, in the place of the one read before.
-  Future<void> _onViewed(OcptPhotoViewedEvent event, Emitter<OcptPhotoFilesState> emitter) async {
+  void _onViewed(OcptPhotoViewedEvent event, Emitter<OcptPhotoFilesState> emitter) {
+    // One read again, brought back since it left, is told again when it leaves.
+    emitter(
+      state.copyWith(
+        viewedId: event.assetId,
+        removedIds: {...state.removedIds}..remove(event.assetId),
+      ),
+    );
     final project = _projectsManager?.currentProject;
     if (project == null) {
       return;
     }
 
-    await _viewedSubscription?.cancel();
+    unawaited(_viewedSubscription?.cancel());
     final database = project.fileDatabase;
     _viewedSubscription = database
         .tableUpdates(
@@ -82,6 +95,14 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
           ]),
         )
         .listen((_) => unawaited(_lookFor(event.assetId)));
+  }
+
+  /// End the watch on the photo whose viewer closed.
+  void _onViewClosed(OcptPhotoViewClosedEvent event, Emitter<OcptPhotoFilesState> emitter) {
+    if (state.viewedId == event.assetId) {
+      unawaited(_viewedSubscription?.cancel());
+      _viewedSubscription = null;
+    }
   }
 
   /// Keep that a photo read is no longer in the project.
@@ -97,23 +118,28 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
       return;
     }
 
-    final shown = project.database;
-    final row = await (shown.select(
-      shown.ocptAssetsTable,
-    )..where((table) => table.id.equals(assetId))).getSingleOrNull();
-    var isRemoved = row == null || row.isDeleted;
-    if (row?.personId case final personId?) {
-      final file = project.fileDatabase;
-      final erased = await (file.select(
-        file.ocptPersonErasuresTable,
-      )..where((table) => table.personId.equals(personId))).get();
-      final erasedHere = await (file.select(
-        file.ocptLocalErasuresTable,
-      )..where((table) => table.personId.equals(personId))).get();
-      isRemoved = isRemoved || erased.isNotEmpty || erasedHere.isNotEmpty;
-    }
-    if (isRemoved && !isClosed) {
-      add(OcptPhotoRemovedEvent(assetId: assetId));
+    try {
+      final shown = project.database;
+      final row = await (shown.select(
+        shown.ocptAssetsTable,
+      )..where((table) => table.id.equals(assetId))).getSingleOrNull();
+      var isRemoved = row == null || row.isDeleted;
+      if (row?.personId case final personId?) {
+        final file = project.fileDatabase;
+        final erased = await (file.select(
+          file.ocptPersonErasuresTable,
+        )..where((table) => table.personId.equals(personId))).get();
+        final erasedHere = await (file.select(
+          file.ocptLocalErasuresTable,
+        )..where((table) => table.personId.equals(personId))).get();
+        isRemoved = isRemoved || erased.isNotEmpty || erasedHere.isNotEmpty;
+      }
+      if (isRemoved && !isClosed) {
+        add(OcptPhotoRemovedEvent(assetId: assetId));
+      }
+    } catch (error) {
+      // The project may have been closed under the read: the viewer goes with it.
+      _logger.w('The photo read could not be looked for: ${error.runtimeType}');
     }
   }
 

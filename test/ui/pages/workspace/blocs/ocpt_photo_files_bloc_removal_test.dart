@@ -16,12 +16,13 @@ import 'ocpt_viewed_photo_test_doubles.dart';
 void main() {
   late OcptProjectDatabase database;
   late OcptPhotoFilesBloc bloc;
+  late ViewedPhotoProjectsManager projects;
 
   setUp(() async {
     database = await viewedPhotoDatabase('p1');
     bloc = OcptPhotoFilesBloc(
       syncManager: PhotoFilesSyncManager(),
-      projectsManager: ViewedPhotoProjectsManager(database),
+      projectsManager: projects = ViewedPhotoProjectsManager(database),
     )..add(const OcptPhotoViewedEvent(assetId: 'p1'));
     await pumpEventQueue();
   });
@@ -54,5 +55,42 @@ void main() {
         );
 
     await eventually(() => bloc.state.removedIds.contains('p1'));
+  });
+
+  Future<void> setDeleted({required bool isDeleted}) => database
+      .update(database.ocptAssetsTable)
+      .write(OcptAssetsTableCompanion(isDeleted: Value(isDeleted)));
+
+  test('stops watching the photo once its viewer closed', () async {
+    bloc.add(const OcptPhotoViewClosedEvent(assetId: 'p1'));
+    await pumpEventQueue();
+
+    await setDeleted(isDeleted: true);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(bloc.state.removedIds, isEmpty);
+  });
+
+  test('says again that a photo brought back and read again has left', () async {
+    await setDeleted(isDeleted: true);
+    await eventually(() => bloc.state.removedIds.contains('p1'));
+    bloc.add(const OcptPhotoViewClosedEvent(assetId: 'p1'));
+    await setDeleted(isDeleted: false);
+    bloc.add(const OcptPhotoViewedEvent(assetId: 'p1'));
+    await pumpEventQueue();
+    expect(bloc.state.removedIds, isEmpty);
+
+    await setDeleted(isDeleted: true);
+
+    await eventually(() => bloc.state.removedIds.contains('p1'));
+  });
+
+  test('a project closed while the photo is looked for raises nothing', () async {
+    projects.closeProject();
+
+    await setDeleted(isDeleted: true);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+
+    expect(bloc.state.removedIds, isEmpty);
   });
 }

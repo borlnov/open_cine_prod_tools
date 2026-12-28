@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_photos_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_photo_slot.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_viewer_dialog.dart';
@@ -219,6 +220,27 @@ void main() {
     await settle(tester);
 
     expect(find.byType(OcptPhotoViewer), findsNothing);
+  });
+
+  testWidgets('a removal told while the viewer is closing leaves the page below', (tester) async {
+    writeThumbnail();
+    writeImage();
+    final database = (await tester.runAsync(() => viewedPhotoDatabase(photo.id)))!;
+    addTearDown(database.close);
+    await mount(tester, slot(), projectsManager: ViewedPhotoProjectsManager(database));
+    await tester.tap(find.byType(OcptResourcesPhotoSlot));
+    await settle(tester);
+    final bloc = tester.element(find.byType(OcptPhotoViewer)).read<OcptPhotoFilesBloc>();
+
+    router.pop<void>();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 20));
+    bloc.add(OcptPhotoRemovedEvent(assetId: photo.id));
+    await settle(tester);
+    await settle(tester);
+
+    expect(find.byType(OcptPhotoViewer), findsNothing);
+    expect(find.byType(OcptResourcesPhotoSlot), findsOneWidget);
   });
 
   testWidgets('a photo whose image is here is shown without asking for anything', (tester) async {

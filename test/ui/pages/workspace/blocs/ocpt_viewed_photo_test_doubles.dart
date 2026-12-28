@@ -34,9 +34,13 @@ class ViewedPhotoProject extends Fake implements OcptOpenProjectModel {
   @override
   final OcptProjectDatabase fileDatabase;
 
+  /// Whether the project is closed, which makes its database unreadable.
+  final closed = <bool>[];
+
   /// The database shown.
   @override
-  OcptProjectDatabase get database => fileDatabase;
+  OcptProjectDatabase get database =>
+      closed.isNotEmpty ? throw StateError('the project is closed') : fileDatabase;
 
   /// Class constructor
   ViewedPhotoProject(this.fileDatabase);
@@ -47,6 +51,9 @@ class ViewedPhotoProjectsManager extends Fake implements OcptProjectsManager {
   /// The project open.
   @override
   final OcptOpenProjectModel currentProject;
+
+  /// Close the project under whoever reads it.
+  void closeProject() => (currentProject as ViewedPhotoProject).closed.add(true);
 
   /// Class constructor
   ViewedPhotoProjectsManager(OcptProjectDatabase database)

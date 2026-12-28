@@ -60,16 +60,30 @@ class OcptPhotoViewerDialog extends StatefulWidget {
 
 /// The state of [OcptPhotoViewerDialog].
 class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
+  /// The bloc told that the photo is read, or null without one.
+  OcptPhotoFilesBloc? _bloc;
+
   /// Ask for the image when the app owns it and it is not here.
   @override
   void initState() {
     super.initState();
     final photo = widget.photo;
     final bloc = context.read<OcptPhotoFilesBloc?>();
+    _bloc = bloc;
     bloc?.add(OcptPhotoViewedEvent(assetId: photo.id));
     if (ocptIsOwnedAssetPath(photo.path) && !File(photo.localPath).existsSync()) {
       bloc?.add(OcptPhotoImageRequestedEvent(assetId: photo.id));
     }
+  }
+
+  /// End the watch on the photo.
+  @override
+  void dispose() {
+    final bloc = _bloc;
+    if (bloc != null && !bloc.isClosed) {
+      bloc.add(OcptPhotoViewClosedEvent(assetId: widget.photo.id));
+    }
+    super.dispose();
   }
 
   /// Build the viewer on where the files stand.
@@ -97,8 +111,12 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
           );
   }
 
-  /// Close the viewer.
-  void _close() => globalGetIt().get<OcptRouterManager>().pop();
+  /// Close the viewer, and nothing else: its route may be closing already, or lie under another.
+  void _close() {
+    if (ModalRoute.of(context)?.isCurrent ?? false) {
+      globalGetIt().get<OcptRouterManager>().pop();
+    }
+  }
 
   /// Get what is shown while the image is not on this device, or null when it is, or when there
   /// is no thumbnail to show and nothing that could bring the photo.
