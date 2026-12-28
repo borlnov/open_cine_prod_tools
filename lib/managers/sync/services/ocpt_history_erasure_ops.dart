@@ -38,6 +38,17 @@ abstract final class OcptHistoryErasureOps {
       row.read<String>('person_id'),
   };
 
+  /// Let the event loop run once [slice] has held it for a few frames' time, and start it over.
+  ///
+  /// Blanking reads the database, whose answers come back without ever leaving the microtask
+  /// queue: a long log would otherwise hold the interface until its end.
+  static Future<void> breathe(Stopwatch slice) async {
+    if (slice.elapsedMilliseconds >= 30) {
+      await Future<void>.delayed(Duration.zero);
+      slice.reset();
+    }
+  }
+
   /// Get the mark of a history cleaned of [erasedIds]: the rule's version and the SHA-256 of the
   /// ids in order.
   static String markOf(Set<String> erasedIds) {
@@ -130,7 +141,9 @@ abstract final class OcptHistoryErasureOps {
 
     var isMarkForgotten = false;
     var isMarkOutOfReach = false;
+    final slice = Stopwatch()..start();
     for (final entry in entries) {
+      await breathe(slice);
       final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
       if (next == null) {
         continue;

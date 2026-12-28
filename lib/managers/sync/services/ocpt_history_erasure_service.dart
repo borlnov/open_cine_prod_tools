@@ -172,7 +172,9 @@ class OcptHistoryErasureService extends AbsOcptService {
       return false;
     }
 
+    final slice = Stopwatch()..start();
     for (final entry in entries) {
+      await OcptHistoryErasureOps.breathe(slice);
       final next = await OcptHistoryErasureOps.blanked(
         database: database,
         entry: entry,

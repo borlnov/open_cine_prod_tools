@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_codec_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -93,12 +94,6 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
   /// The JSON key of the sequence number in the relay's answer.
   static const _sequenceKey = 'sequence';
-
-  /// The JSON key of the snapshot descriptor.
-  static const _descriptorKey = 'descriptor';
-
-  /// The JSON key of the snapshot bytes, written in base 64.
-  static const _bytesKey = 'bytes';
 
   /// The literal frame `OcptRelayServer` sends on new work — mirrors its own `_newWorkPing`
   /// constant, which this class never imports (per this file's own doc comment) so it is repeated
@@ -298,13 +293,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (rejection != null) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: rejection);
     }
-    final decoded = jsonDecode(response.body) as List<dynamic>;
-
     return ResultWithStatus(
       status: OcptRemoteStorageStatus.ok,
-      value: [
-        for (final entry in decoded) OcptStoredChangeset.fromJson(entry as Map<String, dynamic>),
-      ],
+      value: await OcptRelayCodecOps.readLog(response.bodyBytes),
     );
   });
 
@@ -317,7 +308,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     final response = await _httpClient.post(
       _snapshotUri(),
       headers: _jsonHeaders(),
-      body: jsonEncode({_descriptorKey: descriptor.toJson(), _bytesKey: base64Encode(bytes)}),
+      body: await OcptRelayCodecOps.writeSnapshot(descriptor.toJson(), bytes),
     );
     final rejection = _rejectionOf(response);
     if (rejection != null) {
@@ -470,13 +461,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (rejection != null) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: rejection);
     }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    final descriptor = OcptSnapshotDescriptor.fromJson(
-      json[_descriptorKey] as Map<String, dynamic>,
+    return ResultWithStatus(
+      status: OcptRemoteStorageStatus.ok,
+      value: await OcptRelayCodecOps.readSnapshot(response.bodyBytes),
     );
-    final bytes = base64Decode(json[_bytesKey] as String);
-
-    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: (descriptor, bytes));
   });
 
   /// Drop the `events` socket, whatever state it is believed to be in, and open a new one at once.

@@ -56,6 +56,10 @@ What it costs:
 - **The log grows without bound**, the changeset that seeds a new relay included.
 - A cleaning reads the whole log once per new erasure and per relay, in one answer, since the log
   has no pages, and sends a full copy. Every publication costs one more cleaning.
+- The interface stays free: large bodies, the zip and the digest run in isolates and the blanking
+  yields. On 20 000 changes and a 40 MB project (desktop, debug build) the longest stretches left
+  are 60 ms blanking, up to 190 ms handing bodies to and from an isolate and 250 ms in SQLite
+  while the copy is built.
 - A device that keeps a changeset parked does not clean; another has to.
 - A relay holding a snapshot numbered above the log, as apps up to v0.5.1 numbered them from their
   own clock, drops the new one until a later change passes that number.

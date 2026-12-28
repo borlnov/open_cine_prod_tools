@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
@@ -114,7 +115,7 @@ class OcptSnapshotService extends AbsOcptService {
         snapshotId: const Uuid().v4(),
         sequenceUpTo: sequenceUpTo,
         byteLength: bytes.length,
-        contentDigest: sha256.convert(bytes).toString(),
+        contentDigest: await _digestOf(bytes),
       );
 
       return ResultWithStatus(status: OcptSnapshotStatus.ok, value: (descriptor, bytes));
@@ -216,4 +217,9 @@ class OcptSnapshotService extends AbsOcptService {
 
   /// Get the system temporary directory, used when no other is given.
   static Directory _systemTempDirectory() => Directory.systemTemp;
+
+  /// Get the SHA-256 of [bytes], computed in an isolate: a copy of some tens of megabytes would
+  /// hold the interface. A static method, so that the closure sent there holds [bytes] alone.
+  static Future<String> _digestOf(Uint8List bytes) =>
+      Isolate.run(() => sha256.convert(bytes).toString());
 }
