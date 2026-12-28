@@ -150,6 +150,14 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
               ..orderBy([(table) => OrderingTerm.asc(table.id)]))
             .get();
 
+    // Loaded at the first file read from its own place, then kept for the run.
+    Future<OcptReferencedFileAccess>? loaded;
+    Future<OcptReferencedFileAccess> access() async => loaded ??= OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+    );
+
     for (final row in rows) {
       // A row whose id names no folder of its own has nowhere to be copied to.
       if (!ocptIsReferencedAssetPath(row.path) || ocptOwnedAssetFolderOfId(row.id) == null) {
@@ -164,6 +172,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
         row: row,
         projectFilePath: projectFilePath,
         isStillOpen: isStillOpen,
+        access: access,
       );
       if (copy == null) {
         continue;
@@ -262,6 +271,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
     required OcptAssetRow row,
     required String projectFilePath,
     required bool Function() isStillOpen,
+    required Future<OcptReferencedFileAccess> Function() access,
   }) async {
     _OcptOwnedCopy? copy;
     try {
@@ -272,6 +282,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
             row: row,
             projectFilePath: projectFilePath,
             isStillOpen: isStillOpen,
+            access: access,
           );
     } on Exception catch (error, stackTrace) {
       logger.w("A file could not be copied: ${error.runtimeType}", null, stackTrace);
@@ -345,13 +356,9 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
     required OcptAssetRow row,
     required String projectFilePath,
     required bool Function() isStillOpen,
+    required Future<OcptReferencedFileAccess> Function() access,
   }) async {
-    final access = await OcptReferencedFileAccess.load(
-      database: database,
-      projectFilePath: projectFilePath,
-      deviceId: await deviceId(),
-    );
-    final source = access.localPathOf(row);
+    final source = (await access()).localPathOf(row);
     if (source.isEmpty || !File(source).existsSync()) {
       return null;
     }

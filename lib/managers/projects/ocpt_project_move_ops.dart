@@ -211,11 +211,15 @@ abstract final class OcptProjectMoveOps {
 
   /// Get the folders, relative to the project file and written with `/`, that the files the app
   /// owns sit in according to the live and buried `assets` rows of [database]: a buried photo keeps
-  /// its files, which a version restored later refers to again.
+  /// its files, which a version restored later refers to again. A row whose path an erasure emptied
+  /// names the folder of its id, where a file the disk refused to delete may remain.
   static Future<List<String>> ownedAssetFoldersOf(OcptProjectDatabase database) async {
     final rows = await database.select(database.ocptAssetsTable).get();
 
-    return {for (final row in rows) ?ocptOwnedAssetFolderOfPath(row.path)}.toList();
+    return {
+      for (final row in rows)
+        ?row.path.isEmpty ? ocptOwnedAssetFolderOfId(row.id) : ocptOwnedAssetFolderOfPath(row.path),
+    }.toList();
   }
 
   /// Copy each of [folders] (relative to the project file) from beside [oldPath] to beside

@@ -29,11 +29,12 @@ import 'package:sqlite3/sqlite3.dart';
 /// Read and write the **portable project package**: the project database plus every file it
 /// references, as one archive somebody can send.
 ///
-/// A `.ocpt` holds no bytes — a headshot, a scouting photo, a filming permit and a signed release
-/// are `assets` rows holding an absolute path on the machine that recorded them
-/// (`docs/adr/0013-binary-assets-referenced-by-path.md`). Copying that file to a colleague
-/// therefore delivers a project whose every reference dangles. A package is what makes the project
-/// travel whole.
+/// A `.ocpt` holds no bytes: a headshot, a scouting photo, a filming permit and a signed release
+/// are `assets` rows naming a file beside the project
+/// (`docs/adr/0046-every-file-of-a-project-is-its-own.md`), or, for an older row, one at an absolute
+/// path of the machine that recorded it (`docs/adr/0013-binary-assets-referenced-by-path.md`).
+/// Copying the `.ocpt` alone to a colleague therefore delivers a project whose files are missing.
+/// A package is what makes the project travel whole.
 ///
 /// **Everything here works from a file path, never from an open database.** That is what lets the
 /// same code serve a project open in the workspace and a project card on the home page, and it is

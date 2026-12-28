@@ -14,7 +14,7 @@ import 'package:path/path.dart' as p;
 /// or a journal entry's voucher.
 ///
 /// The bytes are never in the database. A file added through the app is a copy it owns beside the
-/// project (`docs/adr/0045-app-owns-storyboard-images-and-floor-plan-underlays.md`); a row written
+/// project (`docs/adr/0046-every-file-of-a-project-is-its-own.md`); a row written
 /// before that still holds the address of a file of the user's
 /// (`docs/adr/0013-binary-assets-referenced-by-path.md`).
 class OcptAssetRef extends Equatable {

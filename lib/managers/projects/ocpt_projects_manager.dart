@@ -599,7 +599,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
         closeCurrentProject: closeCurrentProject,
       );
       if (opened.status.isSuccess) {
-        await _sweepErasedFilesAfter("an opening");
+        await _sweepErasedFiles("after an opening");
       }
 
       return opened;
@@ -808,7 +808,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await _propertiesManager.pageMargins.store(restoredPageSetup.margins);
 
     publishKeepingOpenName(project.workingCopy);
-    await _sweepErasedFilesAfter("a restore");
+    await _sweepErasedFiles("after a restore");
 
     // A restored version may hold a different number of episodes than the working copy did.
     final recorded = await recordCurrentProjectEpisodeCount();
@@ -893,15 +893,20 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// action — and keep it the [currentProject] there.
   Future<ResultWithStatus<OcptProjectMoveStatus, OcptOpenProjectModel>> moveCurrentProject({
     required String newFilePath,
-  }) => OcptProjectMoveOps.moveProject(
-    project: currentProject,
-    newFilePath: newFilePath,
-    logger: _logger,
-    propertiesManager: _propertiesManager,
-    projectNameService: projectNameService,
-    onSwapped: (movedProject) => _currentProject.value = movedProject,
-    rememberProjectsDirectory: rememberProjectsDirectory,
-  );
+  }) async {
+    // What an erasure left to delete is not taken along.
+    await _sweepErasedFiles("before a move");
+
+    return OcptProjectMoveOps.moveProject(
+      project: currentProject,
+      newFilePath: newFilePath,
+      logger: _logger,
+      propertiesManager: _propertiesManager,
+      projectNameService: projectNameService,
+      onSwapped: (movedProject) => _currentProject.value = movedProject,
+      rememberProjectsDirectory: rememberProjectsDirectory,
+    );
+  }
 
   /// Publish [project] on [currentProjectStream], under the name it now goes by.
   @override
@@ -912,13 +917,13 @@ class OcptProjectsManager extends AbsWithLifeCycle
   Future<FountainPageMargins> _loadPageMargins() async =>
       await _propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard());
 
-  /// Sweep the files of erased people after [step], which goes on whatever becomes of it: the
+  /// Sweep the files of erased people, at the moment [when] says. What goes on does so whatever
+  /// becomes of it: the
   /// next opening sweeps again.
-  Future<void> _sweepErasedFilesAfter(String step) async {
+  Future<void> _sweepErasedFiles(String when) async {
     final swept = await sweepErasedFiles();
     if (swept.isError) {
-      _logger.w("The files of erased people were not swept after $step: ${swept.extraInfo}");
-      return;
+      _logger.w("The files of erased people were not swept $when: ${swept.extraInfo}");
     }
   }
 

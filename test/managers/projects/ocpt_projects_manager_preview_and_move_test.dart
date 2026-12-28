@@ -4,6 +4,7 @@
 
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -680,6 +681,75 @@ void main() {
       expect(File(p.join(movedFolder, "abc.thumb.jpg")).readAsStringSync(), "thumb");
       expect(Directory(p.join(tempDir.path, "assets", "photo-1")).existsSync(), isFalse);
       expect(File(p.join(tempDir.path, "assets", "other", "xyz.jpg")).existsSync(), isTrue);
+    });
+
+    test("carries the folder of a row whose path was emptied", () async {
+      final oldPath = p.join(tempDir.path, "movie.ocpt");
+      final newPath = p.join(tempDir.path, "moved", "movie.ocpt");
+      await manager.createProject(name: "My Movie", filePath: oldPath);
+      final database = manager.currentProject!.database;
+      File(p.join(tempDir.path, "assets", "doc-1", "left.pdf"))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("left");
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: "doc-1",
+              kind: OcptAssetKind.document,
+              path: "",
+              addedAt: DateTime.utc(2026, 2, 2),
+              isDeleted: const Value(true),
+            ),
+          );
+
+      final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+      expect(result.status, OcptProjectMoveStatus.ok);
+      expect(Directory(p.join(tempDir.path, "assets", "doc-1")).existsSync(), isFalse);
+      expect(
+        File(p.join(tempDir.path, "moved", "assets", "doc-1", "left.pdf")).existsSync(),
+        isTrue,
+      );
+    });
+
+    test("sweeps the files of erased people before moving", () async {
+      final oldPath = p.join(tempDir.path, "movie.ocpt");
+      final newPath = p.join(tempDir.path, "moved", "movie.ocpt");
+      await manager.createProject(name: "My Movie", filePath: oldPath);
+      final database = manager.currentProject!.database;
+      File(p.join(tempDir.path, "assets", "doc-1", "release.pdf"))
+        ..createSync(recursive: true)
+        ..writeAsStringSync("signed");
+      await database
+          .into(database.ocptPeopleTable)
+          .insert(OcptPeopleTableCompanion.insert(id: "ada"));
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: "doc-1",
+              kind: OcptAssetKind.document,
+              path: "",
+              personId: const Value("ada"),
+              addedAt: DateTime.utc(2026, 2, 2),
+              isDeleted: const Value(true),
+            ),
+          );
+      await database
+          .into(database.ocptPersonErasuresTable)
+          .insert(
+            OcptPersonErasuresTableCompanion.insert(personId: "ada", erasedAt: DateTime.utc(2026)),
+          );
+
+      final result = await manager.moveCurrentProject(newFilePath: newPath);
+
+      expect(result.status, OcptProjectMoveStatus.ok);
+      expect(File(p.join(tempDir.path, "assets", "doc-1", "release.pdf")).existsSync(), isFalse);
+      expect(
+        File(p.join(tempDir.path, "moved", "assets", "doc-1", "release.pdf")).existsSync(),
+        isFalse,
+      );
     });
 
     test("moves no folder a row names outside the assets folder, and deletes none", () async {

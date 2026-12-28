@@ -29,10 +29,12 @@ void main() {
       write(p.join(sandbox.path, 'other', 'keep.txt')),
     ];
     final owned = write(p.join(projects, 'assets', 'a1', 'picture.jpg'));
-    final database = sqlite3.open(projectPath)..execute('CREATE TABLE assets (path TEXT)');
+    final database = sqlite3.open(projectPath)..execute('CREATE TABLE assets (id TEXT, path TEXT)');
     for (final path in ['x.jpg', '../other/x.jpg', 'assets/x.jpg', 'assets/a1/picture.jpg']) {
-      database.execute('INSERT INTO assets (path) VALUES (?)', [path]);
+      database.execute('INSERT INTO assets (id, path) VALUES (?, ?)', [path, path]);
     }
+    database.execute("INSERT INTO assets (id, path) VALUES ('erased', '')");
+    final left = write(p.join(projects, 'assets', 'erased', 'release.pdf'));
     database.dispose();
 
     await OcptProjectDeviceCopyOps.delete(
@@ -42,6 +44,7 @@ void main() {
     );
 
     expect(owned.parent.existsSync(), isFalse);
+    expect(left.parent.existsSync(), isFalse);
     expect(File(projectPath).existsSync(), isFalse);
     for (final file in bystanders) {
       expect(file.existsSync(), isTrue, reason: file.path);

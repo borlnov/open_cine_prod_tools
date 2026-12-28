@@ -329,6 +329,29 @@ void main() {
     expect(await adopt(buildService()), ['a-late']);
   });
 
+  test('what decides which files may be read is loaded once a run', () async {
+    for (final id in ['a1', 'a2', 'a3']) {
+      await insertAsset(
+        id,
+        p.join(tempDir.path, 'originals', '$id.pdf'),
+        kind: OcptAssetKind.document,
+      );
+    }
+    var loads = 0;
+    final service = OcptReferencedFileAdoptionService(
+      logger: const SilentLogger(),
+      deviceId: () async {
+        loads++;
+        return _deviceId;
+      },
+      encoder: encoder,
+    );
+
+    expect(await adopt(service), isEmpty);
+
+    expect(loads, 1);
+  });
+
   test('an on-set photo is never touched', () async {
     final photo = original('face.jpg');
     await insertAsset('a-photo', photo, kind: OcptAssetKind.onSetPhoto);

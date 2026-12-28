@@ -105,8 +105,11 @@ abstract final class OcptProjectDeviceCopyOps {
       final database = sqlite3.open(projectFilePath, mode: OpenMode.readOnly);
       try {
         folders = {
-          for (final row in database.select('SELECT path FROM assets'))
-            ?ocptOwnedAssetFolderOfPath(row['path'] as String),
+          for (final row in database.select('SELECT id, path FROM assets'))
+            // An erasure empties the path, not the folder of the id a refused file stays in.
+            ?(row['path'] as String).isEmpty
+                ? ocptOwnedAssetFolderOfId(row['id'] as String)
+                : ocptOwnedAssetFolderOfPath(row['path'] as String),
         }.toList();
       } finally {
         database.dispose();
