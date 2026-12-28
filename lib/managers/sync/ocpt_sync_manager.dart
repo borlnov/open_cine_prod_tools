@@ -831,6 +831,8 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   }) async {
     await stopSyncSession();
     await pairingService.clearPairing(database: database, projectId: projectId);
+    // Told while the pairing still stood, the files would still be offered for download.
+    assetTransfers.announceChanged();
   }
 
   /// Get the relay-side project id [database]'s own single `sync_pairings` row carries, or null

@@ -93,7 +93,7 @@ class OcptAssetTransferHub {
     _transfers = transfers;
     _deviceId = deviceId;
     transfers.start();
-    _forwarder = transfers.changes.listen((_) => _announce());
+    _forwarder = transfers.changes.listen((_) => announceChanged());
     _arrivalsForwarder = transfers.arrivals.listen(_arrivals.add);
 
     _hasCaughtUp = false;
@@ -111,7 +111,7 @@ class OcptAssetTransferHub {
 
     onStatus(session.status);
     _statusListener = session.statusStream.listen(onStatus);
-    _announce();
+    announceChanged();
   }
 
   /// Have the transfers catch up at the next in-sync status, whichever sync run brings it: what a
@@ -136,7 +136,7 @@ class OcptAssetTransferHub {
     _deviceId = null;
     await transfers?.stop();
     if (transfers != null) {
-      _announce();
+      announceChanged();
     }
   }
 
@@ -202,17 +202,17 @@ class OcptAssetTransferHub {
     );
   }
 
-  /// Get the reader, built on first use.
-  OcptAssetTransferReader _readerOf() => _reader ??= OcptAssetTransferReader(
-    logger: _logger.createSubLogger(subCategory: 'asset_reader'),
-  );
-
   /// Tell [changes] that the state of the files moved.
-  void _announce() {
+  void announceChanged() {
     if (!_changes.isClosed) {
       _changes.add(null);
     }
   }
+
+  /// Get the reader, built on first use.
+  OcptAssetTransferReader _readerOf() => _reader ??= OcptAssetTransferReader(
+    logger: _logger.createSubLogger(subCategory: 'asset_reader'),
+  );
 
   /// Stop the transfers and close [changes].
   Future<void> dispose() async {
