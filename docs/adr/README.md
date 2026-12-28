@@ -102,6 +102,7 @@ number is a stable identifier other documents and commits can reference.
 | [0043](0043-files-travel-through-the-relay-as-blobs.md) | Files travel through the relay as blobs | Accepted |
 | [0044](0044-the-phone-inspector-is-a-sheet-in-the-shell.md) | The phone inspector is a sheet drawn in the workspace shell | Accepted |
 | [0045](0045-storyboard-images-and-underlays-are-owned.md) | Storyboard images and underlays are owned by the project | Accepted |
+| [0046](0046-every-file-of-a-project-is-its-own.md) | Every file of a project is its own copy | Accepted |
 
 ## Candidates
 

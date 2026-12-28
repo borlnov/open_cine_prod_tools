@@ -8,7 +8,9 @@ SPDX-License-Identifier: Apache-2.0
 
 ## Status
 
-Accepted
+Accepted. Since [0046](0046-every-file-of-a-project-is-its-own.md) the photos and documents are
+files of the project, carried at their relative path; only a row still holding an address is
+rewritten as described below, and only when this device may follow that address.
 
 ## Context
 

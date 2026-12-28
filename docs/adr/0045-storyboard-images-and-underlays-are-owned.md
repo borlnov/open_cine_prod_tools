@@ -12,6 +12,9 @@ Accepted. Amends [0013](0013-binary-assets-referenced-by-path.md): a storyboard 
 plan underlay are no longer references. Completes [0039](0039-owned-photos-next-to-the-project.md)
 and [0043](0043-files-travel-through-the-relay-as-blobs.md), which did the same for the continuity
 photos.
+Completed by [0046](0046-every-file-of-a-project-is-its-own.md), which amends it on two points: an
+owned path may end with any admitted extension, not only `.jpg`, and a relay now accepts 20 MiB by
+default. An image the app makes still weighs 2 MiB at most, so that an older relay takes it.
 
 ## Context
 

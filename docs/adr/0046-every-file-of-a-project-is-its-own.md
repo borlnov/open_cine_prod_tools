@@ -1,0 +1,100 @@
+<!--
+SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+
+SPDX-License-Identifier: Apache-2.0
+-->
+
+# 0046 - Every file of a project is its own copy
+
+## Status
+
+Accepted. Replaces the reference of [0013](0013-binary-assets-referenced-by-path.md) for the kinds
+it still covered. Completes [0039](0039-owned-photos-next-to-the-project.md) and
+[0045](0045-storyboard-images-and-underlays-are-owned.md), and amends
+[0043](0043-files-travel-through-the-relay-as-blobs.md) (the size of a file, the deletion of one).
+
+## Context
+
+The photos of people, locations and elements, the signed releases, the filming permits and the
+budget receipts were still references (ADR 0013): the absolute path of a file of the user's, on one
+machine. In a shared project the row reached the other devices and the file did not. ADR 0039, 0043
+and 0045 give a way out for a file the app owns, and these five kinds differ from what they cover in
+three ways:
+
+- **A document cannot be reduced.** A signed release or a receipt is read as it is, and may weigh
+  ten times the 2 MiB a relay accepted for one file.
+- **Much of it is rarely wanted.** A crew of fifty does not need the scanned release of each member
+  on every phone.
+- **It is personal data.** Erasing a person has to remove the files, not only the rows.
+
+## Decision
+
+**Every file added to a project is copied beside it**, under `assets/<assetId>/`, and named by the
+digest of its bytes (`<16 first characters of the SHA-256>.<extension>`). The admitted extensions
+are those of `ocptDocumentFileExtensions` (`pdf`, `jpg`, `jpeg`, `png`, `webp`, `bmp`, `gif`); a
+row whose relative path has another is a missing file, never read, written, sent, opened or deleted.
+The user's file is read once and never modified. There is no schema change.
+
+**A photo is reduced** to a JPEG with a thumbnail, as a storyboard image is. **A document or a
+receipt is copied as it is**, without a thumbnail, and refused above 20 MiB.
+
+**What travels, and when:**
+
+- every thumbnail goes to every device ahead;
+- the large image of a photo of a person, a location or an element is fetched when somebody opens
+  it;
+- a document or a receipt is sent by the device that holds it, and fetched only when somebody asks
+  for it, one at a time on a lane of its own.
+
+**A relay accepts 20 MiB for one blob by default**, and a blob is still not cut into pieces.
+
+**Rows that hold an address are copied by themselves** when a project opens, by a device that may
+follow the address and has the file, as ADR 0045 does for the storyboard.
+
+**A file designated by an address another device wrote is not followed once the project is or has
+been shared.** A project counts as shared, then or now, when it holds a `sync_pairings` row or a
+`sync_relay_cursors` row; stopping a share leaves the cursor. There, an absolute path is followed
+when this device wrote it, when no stamp says who did, or when the file lies inside the project's
+own folder, as written and once resolved. A project that holds neither row, a package made by hand
+among them, is followed freely. What may not be followed is a missing file, and the disk is not
+asked about it.
+
+**Erasing a person deletes that person's files** (their photo and documents), on every device that
+hears of it and on the relay, with a `DELETE` route and a record of the deletions that two relays
+exchange. The rows keep their digests, which name the blobs. A digest another row holds is never
+deleted.
+
+**Opening a document** hands the system a copy under its label, in a private temporary folder, or
+shares it on a phone or a tablet.
+
+## Consequences
+
+What it buys: a shared project, a package, a move and a restored version carry the photos and the
+documents; a phone is not filled with documents nobody there opens; a person's files really go when
+the person is deleted.
+
+What it costs:
+
+- A project is a `.ocpt` **and a folder** as soon as it holds any file, and every file is on disk
+  twice on the device that added it.
+- A document is not available offline on a device that did not ask for it while connected.
+- **Loading on demand is no protection.** Every member of a shared project can download every
+  document.
+- A relay holds larger files against the same quota, and a reverse proxy in front of it must accept
+  a body of 20 MiB.
+- An older relay refuses a file over 2 MiB, which then stays on the device that added it, and cannot
+  delete a blob. Older builds of the app read the new owned files as missing.
+- An erasure does not reach a device that never opens the project or never syncs again, a project
+  no longer shared, a package already exported, a relay too old to delete, the user's original files,
+  or a copy another application made of an opened document.
+- Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
+  type not admitted or cannot be read. They are replaced by hand.
+
+## Alternatives considered
+
+- **Sending everything ahead**, documents and large images included: simple and always offline, but
+  every phone would hold every scanned release and scouting view, wanted or not.
+- **Sending a file in pieces**: a protocol, a relay storage format and a resume logic of its own, to
+  avoid raising one limit. Twenty MiB covers a scanned contract.
+- **Copying nothing** and sending the file a path names when sharing: a member could write any path
+  in a row and have another device publish the file, and a moved original would be lost.

@@ -177,7 +177,7 @@ their sets, the elements catalogue, and the two documents the mode prints.
   photo's *fallback* rather than a competing setting. A record with no colour of its own passes a
   null `currentColorIndex` and gets the photo entries alone: `elements` carries no `colorIndex`, an
   element being read by its category's colour. A person's photo is resolved once, by
-  `OcptPersonAvatar`, so referencing one on the sheet shows it in the address book's list and on the
+  `OcptPersonAvatar`, so adding one on the sheet shows it in the address book's list and on the
   role avatar too.
   **What is drawn** is the thumbnail when this device has it, else the image, else what stands for
   no photo (`OcptReferencedImage`), on the avatars, the slot and the scouting tiles alike. A tap on
@@ -365,6 +365,11 @@ their sets, the elements catalogue, and the two documents the mode prints.
     of its file, a part shared is a widget of its own.
 
 ## The files of documents
+
+A signed release, a permit, a photo are all copied beside the project when added (`foundations.md`,
+"Binary assets", ADR 0046). The picker reads the file at once, so a refused one (too large, of a
+type not admitted, unreadable) says so and adds nothing; the person, location and element services
+write the file first and the row after, and take the file back when no row came to name it.
 
 A signed release or a permit is a file of the project that arrives on another device by name only.
 `OcptDocumentFileLine` shows where it stands (`OcptDocumentFileState`, `sync.md`): **Open** when it

@@ -984,10 +984,10 @@ reconciliation.
 Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
-`thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
-0039 and 0045) do not travel in a changeset: the row does, the bytes go through the transport's blob
-calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, `deleteBlob`, answering an
-`OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
+`thumbnailDigest`: every file added to a project, ADR 0039, 0045 and 0046; a document and a receipt
+have no thumbnail) do not travel in a changeset: the row does, the bytes go through the transport's
+blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, `deleteBlob`, answering
+an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
 `rejected`, `unreachable`). The blob id is the digest of the file. `OcptRelayRemoteStorage` speaks
 the relay routes above, telling the `404` of a relay that knows blobs and does not hold this one
 (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`) from the `404` of an older relay with

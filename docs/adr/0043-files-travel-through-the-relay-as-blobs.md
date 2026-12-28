@@ -12,6 +12,8 @@ Accepted. Amends [0009](0009-offline-first-sync-through-a-domain-blind-relay.md)
 four routes for opaque files, and stays blind to what they are. Completes
 [0039](0039-owned-photos-next-to-the-project.md), which made the continuity photos files the app
 owns.
+Amended by [0046](0046-every-file-of-a-project-is-its-own.md): the default cap of a blob is 20 MiB,
+a blob can be deleted (the files of an erased person), and a document is fetched only when asked.
 
 ## Context
 
