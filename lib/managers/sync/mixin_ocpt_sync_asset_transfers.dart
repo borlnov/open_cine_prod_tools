@@ -27,7 +27,8 @@ mixin MixinOcptSyncAssetTransfers {
   LogsHelper get assetTransfersLogger;
 
   /// Emit when a file of an owned asset arrived, was sent or failed, and when the transfers started
-  /// or stopped with the session: whoever shows them reads [describeAssetTransfers] again.
+  /// or stopped with the session: whoever shows them reads again, with [describeAssetTransfers] for
+  /// the continuity photos, or with the description of the documents.
   Stream<void> get assetTransferChanges => assetTransfers.changes;
 
   /// Emit the kinds of the files that arrived on this device, at most once a second: a mode showing
@@ -42,8 +43,9 @@ mixin MixinOcptSyncAssetTransfers {
   Future<void> pushLocalEditsNow();
 
   /// Send the files of the owned asset [assetId], whose row was just written: its thumbnail, then
-  /// the changesets, then its image. Answers once they went or could not. Without transfers the
-  /// changesets alone are pushed, and a project that is not shared pushes nothing. It never throws.
+  /// the changesets, then its image. Answers once they went or could not. A document or a receipt
+  /// has no thumbnail, and its file is queued and not waited for. Without transfers the changesets
+  /// alone are pushed, and a project that is not shared pushes nothing. It never throws.
   Future<void> announceAssetAdded(String assetId) => announceAssetsAdded([assetId]);
 
   /// Send the files of the owned assets [assetIds], whose rows were just written, as

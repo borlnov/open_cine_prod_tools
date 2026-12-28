@@ -820,8 +820,9 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// [stopSyncSession] first, since a session kept running against a pairing whose token has just
   /// been deleted from secure storage would only fail on its very next push; then
   /// [pairingService].`clearPairing` removes [database]'s own `sync_pairings` row and the project
-  /// token it named, leaving [projectId] exactly as unpaired as a project that never talked to a
-  /// relay at all.
+  /// token it named, leaving [projectId] unpaired. The delivery cursor of the relay stays: a
+  /// project once shared is told from one that never was, and follows the addresses of another
+  /// device's files accordingly.
   Future<void> unpairProject({
     required OcptProjectDatabase database,
     required String projectId,
