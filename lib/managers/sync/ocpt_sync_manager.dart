@@ -739,7 +739,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
               database: database,
               projectFilePath: projectFilePath,
               deviceId: deviceId,
-              loadJoinedProjects: _properties.loadJoinedProjects,
+              loadJoinedProjects: () => _properties.loadJoinedProjects(),
               logger: _logger,
             ),
     );
