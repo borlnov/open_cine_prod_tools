@@ -106,23 +106,14 @@ class OcptDocumentOpeningService extends AbsOcptService {
     }
   }
 
-  /// Copy the file at [localPath] under the name made from [label], and get the copy's path; the
-  /// file's own path when no name can be made or the copy fails.
+  /// Copy the file at [localPath] under the name made from [label], or under its own name on the
+  /// disk when none can be made, and get the copy's path. Throws when the copy cannot be made: the
+  /// file of the project is never handed over, since saving over it would change its bytes.
   Future<String> _copyUnderName(String localPath, String label) async {
-    final name = ocptReadableFileName(label: label, localPath: localPath);
-    if (name == null) {
-      return localPath;
-    }
+    final name = ocptReadableFileName(label: label, localPath: localPath) ?? p.basename(localPath);
+    // Made by `mkdtemp` where the temporary directory is shared between users.
+    final folder = await (await _temporaryDirectory()).createTemp(folderPrefix);
 
-    var handed = localPath;
-    try {
-      // Made by `mkdtemp` where the temporary directory is shared between users.
-      final folder = await (await _temporaryDirectory()).createTemp(folderPrefix);
-      handed = (await File(localPath).copy(p.join(folder.path, name))).path;
-    } catch (error) {
-      logger.w('A document could not be copied to be opened: ${error.runtimeType}');
-    }
-
-    return handed;
+    return (await File(localPath).copy(p.join(folder.path, name))).path;
   }
 }

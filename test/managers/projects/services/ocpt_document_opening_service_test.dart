@@ -86,14 +86,30 @@ void main() {
     expect(File(handed).readAsBytesSync(), [1, 2, 3]);
   });
 
-  test('hands over the file itself when it is referenced, or has no safe name', () async {
+  test('hands over the file itself when it is referenced', () async {
     final path = fileOf('0123456789abcdef.pdf');
-    final service = serviceOf();
 
-    await open(service, path, isOwned: false);
-    await open(service, path, label: '...');
+    await open(serviceOf(), path, isOwned: false);
 
-    expect([for (final uri in launched) uri.toFilePath()], [path, path]);
+    expect(launched.single.toFilePath(), path);
+  });
+
+  test('copies an owned file under its name on the disk when its label gives none', () async {
+    final path = fileOf('0123456789abcdef.pdf');
+
+    await open(serviceOf(), path, label: '...');
+
+    final handed = launched.single.toFilePath();
+    expect(p.basename(handed), '0123456789abcdef.pdf');
+    expect(p.isWithin(temporary.path, handed), isTrue);
+  });
+
+  test('never hands the file of the project over, even when it cannot be copied', () async {
+    final path = fileOf('0123456789abcdef.pdf');
+    await temporary.delete(recursive: true);
+
+    expect(await open(serviceOf(), path), OcptDocumentOpenStatus.failed);
+    expect(launched, isEmpty);
   });
 
   test('opens no file of another type, nor a file that is not there', () async {
