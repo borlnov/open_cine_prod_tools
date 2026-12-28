@@ -21,6 +21,10 @@ abstract final class OcptProjectVersionsOwnedFilesOps {
   /// A row both sides hold with an empty path is one whose person was erased: it keeps the digests
   /// [database] has, which say which files were theirs, over those of a version taken before they
   /// were known.
+  ///
+  /// An address of a row [database] does not hold is emptied. No row is ever deleted, so a version
+  /// of this project names none: such a version came with a file received from somebody else, and
+  /// nothing would say who wrote the address, which would then be followed (ADR 0046).
   static Future<List<OcptAssetRow>> withOwnedFilesKept({
     required OcptProjectDatabase database,
     required List<OcptAssetRow> versionRows,
@@ -48,6 +52,8 @@ abstract final class OcptProjectVersionsOwnedFilesOps {
             thumbnailDigest: Value(current.thumbnailDigest ?? row.thumbnailDigest),
             byteLength: Value(current.byteLength ?? row.byteLength),
           )
+        else if (!currentById.containsKey(row.id) && ocptIsReferencedAssetPath(row.path))
+          row.copyWith(path: '')
         else
           row,
     ];

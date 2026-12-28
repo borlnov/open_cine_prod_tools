@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,8 +12,10 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
@@ -216,5 +220,70 @@ void main() {
       deviceId: 'device-a',
     );
     expect(access.localPathOf(await asset(previewed)), '');
+  });
+
+  group('a version naming an asset the project does not hold', () {
+    late Directory folder;
+    late String file;
+
+    setUp(() {
+      folder = Directory.systemTemp.createTempSync('ocpt_version_address_test_');
+      file = (File(p.join(folder.path, 'passport.pdf'))..writeAsStringSync('%PDF-1.4')).path;
+    });
+
+    tearDown(() => folder.deleteSync(recursive: true));
+
+    /// Capture a version holding the asset at [path], then take its row away, which no write of
+    /// the app does: only a file received from somebody else can hold such a version.
+    Future<String> versionOfAbsentRow(String path) async {
+      await insertDocument(path);
+      final version = await createVersion();
+      await database.customStatement("DELETE FROM assets WHERE id = 'a'");
+      await database.customStatement("DELETE FROM row_field_versions WHERE row_id = 'a'");
+
+      return version;
+    }
+
+    Future<void> expectNothingCopied() async {
+      final adopted = await OcptReferencedFileAdoptionService(
+        logger: const SilentLogger(),
+        deviceId: () async => 'device-a',
+      ).adopt(database: database, projectFilePath: p.join(folder.path, 'movie.ocpt')).valueOrFail;
+
+      expect(adopted, isEmpty);
+      expect((await asset(database)).path, '');
+      expect(Directory(p.join(folder.path, 'assets')).existsSync(), isFalse);
+    }
+
+    test('is previewed with no address', () async {
+      final version = await versionOfAbsentRow(file);
+
+      expect((await asset(await preview(version))).path, '');
+    });
+
+    test('is restored with no address, and nothing is copied', () async {
+      final version = await versionOfAbsentRow(file);
+
+      await restore(version);
+
+      expect((await asset(database)).path, '');
+      await expectNothingCopied();
+    });
+
+    test('loses a Windows server address too', () async {
+      final version = await versionOfAbsentRow(r'\\server\share\x.pdf');
+
+      await restore(version);
+
+      expect((await asset(database)).path, '');
+    });
+
+    test('keeps a path of a file the project owns', () async {
+      final version = await versionOfAbsentRow('assets/a/0123456789abcdef.pdf');
+
+      await restore(version);
+
+      expect((await asset(database)).path, 'assets/a/0123456789abcdef.pdf');
+    });
   });
 }
