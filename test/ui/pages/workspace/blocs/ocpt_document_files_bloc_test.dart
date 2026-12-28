@@ -82,6 +82,18 @@ void main() {
     expect(syncManager.asked, ['d1', 'd1']);
   });
 
+  test('forgets a failed download once files are transferred again', () async {
+    download();
+    syncManager.request.complete(OcptBlobStatus.unsupported);
+    await waitFor((s) => s.fileStateOf('d1') == OcptDocumentFileState.unreachable);
+
+    syncManager
+      ..isTransferringAssets = true
+      ..transfers.add(null);
+
+    await waitFor((s) => s.fileStateOf('d1') == OcptDocumentFileState.elsewhere);
+  });
+
   test('reads again when a transfer moves, a file arrives or an asset changes', () async {
     Future<void> expectRead(OcptDocumentFileState state, void Function() signal) async {
       syncManager.files = {'d1': state};

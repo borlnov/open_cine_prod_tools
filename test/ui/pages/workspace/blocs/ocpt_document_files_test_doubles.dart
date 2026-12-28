@@ -51,6 +51,10 @@ class DocumentFilesSyncManager extends Fake implements OcptSyncManager {
   /// What the next request answers.
   Completer<OcptBlobStatus> request = Completer();
 
+  /// Whether files are being transferred.
+  @override
+  bool isTransferringAssets = false;
+
   /// The ids asked for.
   final asked = <String>[];
 

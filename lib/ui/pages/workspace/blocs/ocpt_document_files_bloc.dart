@@ -118,7 +118,15 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
           projectFilePath: project.path,
         );
         if (!emitter.isDone) {
-          emitter(state.copyWith(files: files));
+          final isTransferring = manager.isTransferringAssets;
+          emitter(
+            state.copyWith(
+              files: files,
+              isTransferring: isTransferring,
+              // What failed while nothing was transferring says nothing of the transfers now.
+              failedDownloadIds: isTransferring && !state.isTransferring ? const {} : null,
+            ),
+          );
         }
       } catch (error) {
         // What was read before stays shown, and nothing waits on this read for good.

@@ -17,6 +17,9 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
   /// The ids of the assets whose last download did not bring the file.
   final Set<String> failedDownloadIds;
 
+  /// Whether files were being transferred at the last read.
+  final bool isTransferring;
+
   /// The ids of the assets whose file could not be opened last time.
   final Set<String> failedOpenIds;
 
@@ -25,6 +28,7 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
     required this.files,
     required this.requestedIds,
     required this.failedDownloadIds,
+    this.isTransferring = false,
     required this.failedOpenIds,
   });
 
@@ -33,6 +37,7 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
     : files = const {},
       requestedIds = const {},
       failedDownloadIds = const {},
+      isTransferring = false,
       failedOpenIds = const {};
 
   /// Get what is shown of the file of the asset [assetId], or null when nothing is known of it.
@@ -54,11 +59,13 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
     Map<String, OcptDocumentFileState>? files,
     Set<String>? requestedIds,
     Set<String>? failedDownloadIds,
+    bool? isTransferring,
     Set<String>? failedOpenIds,
   }) => OcptDocumentFilesState(
     files: files ?? this.files,
     requestedIds: requestedIds ?? this.requestedIds,
     failedDownloadIds: failedDownloadIds ?? this.failedDownloadIds,
+    isTransferring: isTransferring ?? this.isTransferring,
     failedOpenIds: failedOpenIds ?? this.failedOpenIds,
   );
 
@@ -69,6 +76,7 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
     files,
     requestedIds,
     failedDownloadIds,
+    isTransferring,
     failedOpenIds,
   ];
 }
