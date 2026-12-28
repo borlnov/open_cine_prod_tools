@@ -5,6 +5,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
@@ -144,9 +145,15 @@ class OcptOwnedImageStore {
       final directory = Directory(path);
       // Without following links, a link is neither a File nor a Directory here.
       for (final entry in directory.listSync(followLinks: false)) {
-        if (entry is File && _isOwnedName(folder!, p.basename(entry.path))) {
-          entry.deleteSync();
+        if (entry is! File || !_isOwnedName(folder!, p.basename(entry.path))) {
+          continue;
+        }
+        // One held by another program stays, and the others still go.
+        try {
+          deleteFile(entry);
           hasRemoved = true;
+        } on FileSystemException {
+          // Deleted by a later call.
         }
       }
       if (directory.listSync(followLinks: false).isEmpty) {
@@ -158,6 +165,10 @@ class OcptOwnedImageStore {
 
     return hasRemoved;
   }
+
+  /// Delete [file] from the disk, what a test replaces to play a file it cannot delete.
+  @visibleForTesting
+  void deleteFile(File file) => file.deleteSync();
 
   /// Tell whether the owned file at [relativePath] of the project file [projectFilePath] is on
   /// this device.

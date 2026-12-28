@@ -9,10 +9,29 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_files_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// A store for which the file named [locked] is held by another program.
+class _LockingStore extends OcptOwnedImageStore {
+  /// The name of the file it cannot delete.
+  final String locked;
+
+  /// Class constructor
+  const _LockingStore(this.locked);
+
+  /// Refuse the locked file.
+  @override
+  void deleteFile(File file) {
+    if (file.path.endsWith(locked)) {
+      throw FileSystemException('locked', file.path);
+    }
+    super.deleteFile(file);
+  }
+}
 
 /// Run the tests of the sweep of the files of erased people.
 void main() {
@@ -162,5 +181,31 @@ void main() {
 
     expect(digests.toErase, {'own'});
     expect(digests.shared, {'both'});
+  });
+
+  test('a locked file does not keep the others of its folder', () async {
+    await erase('gone');
+    await addRow('asset-1', personId: 'gone');
+    final names = ['aaaa.jpg', 'bbbb.jpg', 'cccc.jpg'];
+
+    for (final locked in names) {
+      for (final name in names) {
+        await write('assets/asset-1/$name');
+      }
+      final locking = OcptErasedFilesService(
+        logger: const SilentLogger(),
+        store: _LockingStore(locked),
+      );
+
+      await locking.sweep(database: database, projectFilePath: projectPath()).valueOrFail;
+
+      expect(
+        [
+          for (final entry in Directory('${directory.path}/assets/asset-1').listSync())
+            entry.uri.pathSegments.last,
+        ],
+        [locked],
+      );
+    }
   });
 }
