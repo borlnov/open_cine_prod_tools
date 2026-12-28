@@ -188,6 +188,43 @@ void main() {
       expect(photo.contentDigest, 'abcd');
     });
 
+    test('a snapshot of a project never shared holds no file another device named', () async {
+      // Outside the folder of the project, which is the workspace itself.
+      final outsideFolder = Directory.systemTemp.createTempSync('ocpt_snapshot_outside_');
+      addTearDown(() => outsideFolder.deleteSync(recursive: true));
+      final outside = File(p.join(outsideFolder.path, 'foreign.pdf'))..writeAsBytesSync([7]);
+      await addAssets();
+      final database = OcptProjectDatabase(File(projectPath));
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'doc-1',
+              kind: OcptAssetKind.document,
+              path: outside.path,
+              addedAt: DateTime.utc(2026),
+            ),
+          );
+      await database
+          .into(database.ocptRowFieldVersionsTable)
+          .insert(
+            OcptRowFieldVersionsTableCompanion.insert(
+              targetTableName: 'assets',
+              rowId: 'doc-1',
+              columnName: 'path',
+              version: 1,
+              deviceId: 'another-device',
+            ),
+          );
+      await database.close();
+
+      final (_, bytes) = await build();
+      final (names, _) = await unpacked(bytes);
+
+      expect(names, contains('headshot.jpg'));
+      expect(names, isNot(contains('foreign.pdf')));
+    });
+
     test(
       'a snapshot reports no skipped file for them, and the portable package keeps them',
       () async {
