@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_pac
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:path/path.dart' as p;
@@ -121,5 +122,54 @@ void main() {
     expect(decision.single['is_deleted'], 1);
     expect(staged.select('SELECT * FROM sync_parked_changesets'), isEmpty);
     expect(staged.select('SELECT * FROM person_erasures'), hasLength(1));
+  });
+
+  test("neither the package nor a joiner's copy carries the files of an erased person", () async {
+    final directory = await Directory.systemTemp.createTemp('ocpt_package_erased_files_');
+    addTearDown(() => directory.delete(recursive: true));
+    final projectPath = p.join(directory.path, 'movie.ocpt');
+    final database = OcptProjectDatabase(File(projectPath));
+    await database.into(database.ocptPeopleTable).insert(OcptPeopleTableCompanion.insert(id: 'p1'));
+    await database
+        .into(database.ocptPersonErasuresTable)
+        .insert(
+          OcptPersonErasuresTableCompanion.insert(personId: 'p1', erasedAt: DateTime.utc(2026)),
+        );
+    await database
+        .into(database.ocptAssetsTable)
+        .insert(
+          OcptAssetsTableCompanion.insert(
+            id: 'photo',
+            kind: OcptAssetKind.personPhoto,
+            path: '',
+            personId: const Value('p1'),
+            contentDigest: const Value('0123456789abcdef'),
+            addedAt: DateTime.utc(2026),
+            isDeleted: const Value(true),
+          ),
+        );
+    await database.close();
+    // A file not swept yet is still in the folder.
+    File(p.join(directory.path, 'assets', 'photo', '0123456789abcdef.jpg'))
+      ..createSync(recursive: true)
+      ..writeAsStringSync('face');
+
+    for (final leavesOutDigestedFiles in [false, true]) {
+      final packagePath = p.join(directory.path, '$leavesOutDigestedFiles.ocptpkg');
+      await const OcptProjectPackageService(logger: SilentLogger()).writePackage(
+        deviceId: 'test-device',
+        projectFilePath: projectPath,
+        packageFilePath: packagePath,
+        projectName: 'Movie',
+        appVersion: '0.1.0',
+        exportedAt: DateTime.utc(2026),
+        leavesOutDigestedFiles: leavesOutDigestedFiles,
+      );
+      final names = [
+        for (final file in ZipDecoder().decodeStream(InputFileStream(packagePath)).files) file.name,
+      ];
+
+      expect(names.where((name) => name.startsWith('assets/')), isEmpty);
+    }
   });
 }
