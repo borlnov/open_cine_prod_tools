@@ -8,6 +8,7 @@ import 'package:drift/drift.dart';
 
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_foreign_address.dart';
 import 'package:path/path.dart' as p;
 
 /// Which file of this device an `assets` row may be read at.
@@ -74,13 +75,19 @@ class OcptReferencedFileAccess {
   }
 
   /// Get the file [path] names once resolved when it lies inside the folder of the project, else
-  /// the empty string. A path lying outside as written is never asked of the disk.
+  /// the empty string. A path lying outside as written is never asked of the disk, and what is
+  /// asked is the form that was compared ([ocptForeignAddressWithin]), not [path].
   String _insideProjectFolder(String path) {
-    if (!p.isWithin(_folder, path) && !p.isWithin(_resolvedFolder, path)) {
+    final written = ocptForeignAddressWithin(
+      address: path,
+      folders: [_folder, _resolvedFolder],
+      context: p.context,
+    );
+    if (written == null) {
       return '';
     }
 
-    final resolved = _resolve(File(path));
+    final resolved = _resolve(File(written));
 
     return resolved != null && p.isWithin(_resolvedFolder, resolved) ? resolved : '';
   }
