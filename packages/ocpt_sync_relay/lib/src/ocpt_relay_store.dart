@@ -613,7 +613,8 @@ class OcptRelayStore {
       if (isFirstStart) {
         _renumberStrandedChangesets();
         // A push cursor of the older relay may have passed a changeset it never sent. From zero,
-        // the next reconciliation sends it, and the upstream knows the others by their id.
+        // the next reconciliation sends it. The upstream knows the others by their id, except an
+        // earlier release that pruned its log, which takes them as new again: harmless.
         _db.execute('UPDATE reconcile_cursors SET pushCursor = 0');
         // One opaque mark per project, the replicas' own business.
         _db.execute('''
