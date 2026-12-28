@@ -415,6 +415,34 @@ void main() {
     expect(ownedFile(written).existsSync(), isTrue);
   });
 
+  test('a file already where the copy is written is left with a row that changed', () async {
+    final path = original('one.jpg');
+    await insertAsset('a-panel', path);
+    final image = (await FakeOwnedImageEncoder().encode(
+      File(path).readAsBytesSync(),
+      alreadyReduced: false,
+      spec: OcptOwnedImageSpec.storyboardPanelImage,
+    ))!;
+    final target = ocptOwnedImageRelativePath(
+      assetId: 'a-panel',
+      contentDigest: image.contentDigest,
+    );
+    final gate = Completer<void>();
+    encoder = _CountingEncoder(gate: gate);
+    final running = adopt(buildService());
+    await encoder.reached.future;
+    // The same files arrive from another device while this one reduces the picture.
+    ownedFile(target).createSync(recursive: true);
+    ownedFile(target).writeAsBytesSync(image.imageBytes);
+    ownedFile(ocptOwnedImageThumbnailPathOf(target)).writeAsBytesSync(image.thumbnailBytes);
+    await replica.setColumns('assets', 'a-panel', {'path': original('two.jpg')});
+    gate.complete();
+
+    expect(await running, isEmpty);
+    expect(ownedFile(target).existsSync(), isTrue);
+    expect(ownedFile(ocptOwnedImageThumbnailPathOf(target)).existsSync(), isTrue);
+  });
+
   test('an address another device wrote is never asked of the disk', () async {
     await replica.database
         .into(replica.database.ocptSyncPairingsTable)
