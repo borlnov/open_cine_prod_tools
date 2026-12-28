@@ -2,16 +2,22 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment_form_fields.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
+import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_reload_scope.dart';
+import 'package:open_cine_prod_tools/types/ocpt_budget_revenue_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_expenses_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_snapshot_loader.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../../../ocpt_result_expectations.dart';
 import '../../../../../owned_file_test_doubles.dart';
@@ -40,22 +46,26 @@ void main() {
   tearDown(harness.tearDown);
 
   /// The fields of an entry of the account [accountId], with the voucher [receiptName] if any.
-  OcptBudgetEntryFormFields entryFields(String accountId, {String? receiptName}) =>
-      OcptBudgetEntryFormFields(
-        date: DateTime(2026, 4),
-        label: "Rental",
-        accountId: accountId,
-        resourceId: null,
-        revenueId: null,
-        shareId: null,
-        isDebit: true,
-        amountCents: 1000,
-        isTaxInclusive: true,
-        vatRateBasisPoints: null,
-        voucherNumber: null,
-        pickedReceipt: receiptName == null ? null : testOwnedDocument(receiptName),
-        isReceiptDetached: false,
-      );
+  OcptBudgetEntryFormFields entryFields(
+    String accountId, {
+    String? receiptName,
+    OcptBudgetRevenueFormFields? newRevenue,
+  }) => OcptBudgetEntryFormFields(
+    date: DateTime(2026, 4),
+    label: "Rental",
+    accountId: accountId,
+    resourceId: null,
+    revenueId: null,
+    newRevenue: newRevenue,
+    shareId: null,
+    isDebit: true,
+    amountCents: 1000,
+    isTaxInclusive: true,
+    vatRateBasisPoints: null,
+    voucherNumber: null,
+    pickedReceipt: receiptName == null ? null : testOwnedDocument(receiptName),
+    isReceiptDetached: false,
+  );
 
   /// The fields of a commitment of the account [accountId].
   OcptBudgetCommitmentFormFields commitmentFields(String accountId) =>
@@ -367,4 +377,87 @@ void main() {
       });
     }
   });
+
+  /// The files under the project's `assets` folder.
+  List<File> assetFiles() {
+    final directory = Directory(p.join(harness.tempDir.path, "assets"));
+
+    return directory.existsSync()
+        ? directory.listSync(recursive: true).whereType<File>().toList()
+        : const [];
+  }
+
+  /// Dispatch the event [build] makes and answer what its handler told the waiting dialog.
+  Future<bool> answerOf(void Function(Completer<bool> saved) dispatch) async {
+    final saved = Completer<bool>();
+    dispatch(saved);
+    final answer = await saved.future.timeout(const Duration(seconds: 5));
+    await harness.settle();
+
+    return answer;
+  }
+
+  final receiptWrites = <String, void Function(Seeded, Completer<bool>)>{
+    "settling a commitment": (s, saved) => s.view.add(
+      OcptBudgetCommitmentSettlementConfirmedEvent(
+        commitmentId: s.commitment,
+        fields: entryFields(s.account, receiptName: "a.pdf"),
+        saved: saved,
+      ),
+    ),
+    "paying a line directly": (s, saved) => s.expenses.add(
+      OcptBudgetLinePaidDirectlyEvent(
+        lineId: s.line,
+        fields: entryFields(s.account, receiptName: "a.pdf"),
+        saved: saved,
+      ),
+    ),
+    "updating an entry with a new taking": (s, saved) => s.view.add(
+      OcptBudgetEntryUpdateConfirmedEvent(
+        entryId: s.entry,
+        fields: entryFields(
+          s.account,
+          receiptName: "a.pdf",
+          newRevenue: OcptBudgetRevenueFormFields(
+            label: "Sale",
+            amountCents: 100,
+            status: OcptBudgetRevenueStatus.expected,
+            date: DateTime(2026, 5),
+            notes: "",
+          ),
+        ),
+        saved: saved,
+      ),
+    ),
+  };
+
+  for (final write in receiptWrites.entries) {
+    test("${write.key} whose voucher file cannot be written keeps nothing and says so", () async {
+      final seeded = await build();
+      final database = harness.projectsManager.currentProject!.database;
+      Future<List<Object>> rows() async => [
+        ...await database.select(database.ocptBudgetEntriesTable).get(),
+        ...await database.select(database.ocptBudgetCommitmentsTable).get(),
+        ...await database.select(database.ocptBudgetRevenuesTable).get(),
+      ];
+      final held = await rows();
+      // A file where the folder of the owned files should be: nothing can be written there.
+      final blocker = File(p.join(harness.tempDir.path, "assets"))..createSync();
+
+      expect(await answerOf((saved) => write.value(seeded, saved)), isFalse);
+      expect(await rows(), held);
+
+      blocker.deleteSync();
+      expect(await answerOf((saved) => write.value(seeded, saved)), isTrue);
+      expect(assetFiles(), hasLength(1));
+    });
+
+    test("${write.key} refused by the database leaves no voucher file", () async {
+      final seeded = await build();
+      await harness.refuse("INSERT", "assets");
+
+      expect(await answerOf((saved) => write.value(seeded, saved)), isFalse);
+      expect(assetFiles(), isEmpty);
+    });
+  }
 }
