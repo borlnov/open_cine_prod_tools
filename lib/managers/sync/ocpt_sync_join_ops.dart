@@ -73,6 +73,7 @@ abstract final class OcptSyncJoinOps {
         parentDirectoryPath: parentDirectoryPath,
         descriptor: descriptor,
         numberIfTaken: true,
+        writtenPaths: attempt.writtenPaths,
         onDestination: (path) => attempt.claim(path: path, projectId: projectId),
       );
       final projectFilePath = applied.value;

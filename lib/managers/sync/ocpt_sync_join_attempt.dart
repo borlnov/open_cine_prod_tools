@@ -4,8 +4,9 @@
 
 import 'dart:io';
 
-import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:act_foundation/act_foundation.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_unpacked_project_discard.dart';
 import 'package:path/path.dart' as p;
 
 /// What one join has written on this device, which [undo] takes back when the join does not end
@@ -15,7 +16,10 @@ class OcptSyncJoinAttempt {
   final OcptPropertiesManager propertiesManager;
 
   /// The logger of the sync manager.
-  final LogsHelper logger;
+  final MixinActLogger logger;
+
+  /// Every path the unpacking wrote, which it fills and [undo] deletes.
+  final writtenPaths = <String>[];
 
   /// Whether a mark could not be written.
   bool isNotRecorded = false;
@@ -23,7 +27,7 @@ class OcptSyncJoinAttempt {
   /// The project file being unpacked, null until its place is known.
   String? _projectFilePath;
 
-  /// Whether the folder unpacked into was already there, empty: it is then kept.
+  /// Whether the folder unpacked into was already there: it is then kept.
   bool _isFolderKept = false;
 
   /// The ids of the marks this attempt added at [_projectFilePath].
@@ -66,23 +70,28 @@ class OcptSyncJoinAttempt {
     return isMarked;
   }
 
-  /// Delete what was unpacked and remove the marks this attempt added. A folder that was already
-  /// there, which was empty, is left, empty.
+  /// Delete what was unpacked and remove the marks this attempt added. Only the files the
+  /// unpacking and the database wrote are deleted, so that what a folder held before, or was given
+  /// meanwhile, stays, and a folder the attempt did not make stays too. A mark is kept when the
+  /// project file is still there, as when another program holds it: it is still a joined one.
   Future<void> undo() async {
     final path = _projectFilePath;
     if (path == null) {
       return;
     }
 
-    try {
-      final folder = Directory(p.dirname(path));
-      if (folder.existsSync()) {
-        for (final entity in _isFolderKept ? folder.listSync(followLinks: false) : [folder]) {
-          await entity.delete(recursive: true);
-        }
-      }
-    } catch (error) {
-      logger.w("A folder can't be deleted: ${error.runtimeType}");
+    if (writtenPaths.isNotEmpty) {
+      OcptUnpackedProjectDiscard.discard(
+        logger: logger,
+        projectFilePath: path,
+        writtenPaths: writtenPaths,
+        keepsFolder: _isFolderKept,
+      );
+    }
+
+    if (File(path).existsSync()) {
+      logger.w("A project file of a failed join is still there, it stays marked as joined");
+      return;
     }
 
     for (final projectId in _markedIds) {

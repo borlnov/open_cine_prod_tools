@@ -282,12 +282,13 @@ class OcptProjectPackageService extends AbsOcptService {
   ///
   /// [onDestination] is handed the project file path once it is known and before anything is
   /// written there; answering false gives the import up with nothing written
-  /// ([OcptProjectPackageStatus.ioError]).
+  /// ([OcptProjectPackageStatus.ioError]). [writtenPaths] is filled with every path written.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>> readPackage({
     required String packageFilePath,
     required String parentDirectoryPath,
     bool numberIfTaken = false,
     Future<bool> Function(String projectFilePath)? onDestination,
+    List<String>? writtenPaths,
   }) async {
     Archive? archive;
     try {
@@ -312,6 +313,7 @@ class OcptProjectPackageService extends AbsOcptService {
         parentDirectoryPath: parentDirectoryPath,
         numberIfTaken: numberIfTaken,
         onDestination: onDestination,
+        writtenPaths: writtenPaths ?? [],
       );
     } finally {
       // Decoding a zip does not read it: every entry keeps the `.ocptz` open so its bytes can be
@@ -364,6 +366,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String parentDirectoryPath,
     required bool numberIfTaken,
     required Future<bool> Function(String projectFilePath)? onDestination,
+    required List<String> writtenPaths,
   }) async {
     final entriesByName = {
       for (final entry in archive.files)
@@ -419,7 +422,6 @@ class OcptProjectPackageService extends AbsOcptService {
     final takenProjectFilePath = plan.takenProjectFilePath;
     final isReusingParent = plan.isReusingParent;
     final destinationDirectory = plan.destinationDirectory;
-    final writtenPaths = <String>[];
 
     final projectFilePath = p.join(
       destinationDirectory.path,

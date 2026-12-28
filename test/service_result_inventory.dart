@@ -88,6 +88,8 @@ const permanentServiceExceptions = <String, String>{
       'Part of readPackage: a destination folder that cannot be listed answers its ioError status.',
   'catch:OcptProjectPackageDestinationOps.removeWritten':
       'Runs when an import already failed, where raising would hide what actually went wrong.',
+  'catch:OcptUnpackedProjectDiscard.discard':
+      'Runs when a join already failed, where raising would hide what actually went wrong.',
   'catch:OcptProjectPackageService.scanAssets':
       'Reads a project file with sqlite3 directly, not through a project database: a file that '
       'cannot be read as a project answers null.',
