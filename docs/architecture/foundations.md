@@ -986,8 +986,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   files is deleted whole only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
   anything else (a move deletes file by file, see below).
   **A link at `assets` itself is followed**, as is one at the project folder: files are written and
-  read through it, and an erasure and the clean-up after a move delete the owned files they name in
-  the folder it leads to. A link at `assets/<assetId>`, or inside that folder, is neither followed
+  read through it, and an erasure and the clean-up after a move delete files in the folder it leads
+  to. A link at `assets/<assetId>`, or inside that folder, is neither followed
   nor removed by an erasure or by a move's clean-up.
   `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where

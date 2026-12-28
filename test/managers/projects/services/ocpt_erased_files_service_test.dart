@@ -124,16 +124,18 @@ void main() {
     expect(await sweep(), isFalse, reason: 'a second sweep has nothing left to do');
   });
 
-  test('a file of no owned extension stays, and so does its folder', () async {
+  test('every file directly in the folder goes, whatever its name, and no sub-folder', () async {
     await erase('gone');
     await addRow('asset-1', personId: 'gone');
-    await write('assets/asset-1/notes.txt');
-    await write('assets/asset-1/photo.jpg');
+    await write('assets/asset-1/Release Ana.PDF');
+    await write('assets/asset-1/x.heic');
+    await write('assets/asset-1/sub/notes.txt');
 
-    await sweep();
+    expect(await sweep(), isTrue);
 
-    expect(fileOf('assets/asset-1/photo.jpg').existsSync(), isFalse);
-    expect(fileOf('assets/asset-1/notes.txt').existsSync(), isTrue);
+    expect(fileOf('assets/asset-1/Release Ana.PDF').existsSync(), isFalse);
+    expect(fileOf('assets/asset-1/x.heic').existsSync(), isFalse);
+    expect(fileOf('assets/asset-1/sub/notes.txt').existsSync(), isTrue);
   });
 
   test('a link planted in or as the folder is not followed', () async {

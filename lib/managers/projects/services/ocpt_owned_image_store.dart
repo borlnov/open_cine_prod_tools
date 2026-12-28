@@ -9,7 +9,6 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
-import 'package:path/path.dart' as p;
 
 /// Writes and reads the files of an owned asset (an image with its thumbnail, or a document) beside
 /// the project: the one place that puts a file the app owns on the disk. A path that names no owned
@@ -125,13 +124,14 @@ class OcptOwnedImageStore {
     }
   }
 
-  /// Delete the owned files of the folder of the asset [assetId] beside the project file
+  /// Delete the files directly in the folder of the asset [assetId] beside the project file
   /// [projectFilePath], then the folder when that leaves it empty, and answer whether a file was
   /// deleted.
   ///
-  /// Only a file whose name makes an owned path there is deleted, or one still being written under
-  /// such a name. A symbolic link, the folder's or one inside it, is neither followed nor removed.
-  /// What the disk refuses stays, for the next call.
+  /// The folder is the app's own, so every file in it goes, whatever its name: an import unpacks a
+  /// file there under the name it had on the other machine. A sub-folder is not entered, and a
+  /// symbolic link, the folder's or one inside it, is neither followed nor removed. What the disk
+  /// refuses stays, for the next call.
   bool removeFolderOf({required String projectFilePath, required String assetId}) {
     final folder = ocptOwnedAssetFolderOfId(assetId);
     final path = folder == null ? null : ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
@@ -145,7 +145,7 @@ class OcptOwnedImageStore {
       final directory = Directory(path);
       // Without following links, a link is neither a File nor a Directory here.
       for (final entry in directory.listSync(followLinks: false)) {
-        if (entry is! File || !_isOwnedName(folder!, p.basename(entry.path))) {
+        if (entry is! File) {
           continue;
         }
         // One held by another program stays, and the others still go.
@@ -182,16 +182,6 @@ class OcptOwnedImageStore {
       holds(projectFilePath: projectFilePath, relativePath: relativePath)
       ? File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes()
       : null;
-
-  /// Tell whether [name] in the folder [folder] is the name of an owned file, or of one still
-  /// being written.
-  bool _isOwnedName(String folder, String name) {
-    final written = name.endsWith(_partialSuffix)
-        ? name.substring(0, name.length - _partialSuffix.length)
-        : name;
-
-    return ocptIsOwnedAssetPath('$folder/$written');
-  }
 
   /// Write [bytes] at [target] unless a file is already there.
   Future<void> _writeOnce(String target, List<int> bytes) async {

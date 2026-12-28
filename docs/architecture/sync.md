@@ -1111,9 +1111,10 @@ own. A row is **to erase** when it is deleted, its path is empty and its person 
 `person_erasures` or `local_erasures`; the three twin erasures empty its path and label and keep
 its digests, which name the blobs, and a version restore keeps those digests too.
 
-`OcptErasedFilesService.sweep` removes the owned files of the folder of each such row
-(`OcptOwnedImageStore.removeFolderOf`: owned names and their `.part` only, no link followed, the
-folder once empty). It runs after a project opens, after a version is restored, after the mode
+`OcptErasedFilesService.sweep` removes the files directly in the folder of each such row, whatever
+their names, since an import unpacks a file there under its own name
+(`OcptOwnedImageStore.removeFolderOf`: no sub-folder entered, no link followed, the folder once
+empty). It runs after a project opens, after a version is restored, after the mode
 deletes a person, and, while a sync session runs, on every write of the assets or erasure tables,
 which covers what is received. A preview sweeps nothing. The copies of documents handed to another
 application are emptied when a file was removed.
