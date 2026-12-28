@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_bloc.dart';
@@ -94,6 +95,7 @@ class OcptScheduleMode extends StatelessWidget {
     providers: [
       BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.schedule)),
       BlocProvider(create: (context) => OcptScheduleBloc()),
+      BlocProvider(create: (context) => OcptPhotoFilesBloc()),
       // Built with the mode rather than on first read: a view bloc registers itself with the mode
       // bloc when it is built, and one that is not there yet cannot be asked to write what it
       // holds.

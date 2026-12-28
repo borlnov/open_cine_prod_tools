@@ -25,6 +25,7 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -96,6 +97,7 @@ class OcptResourcesMode extends StatelessWidget {
     providers: [
       BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.resources)),
       BlocProvider(create: (context) => OcptDocumentFilesBloc()),
+      BlocProvider(create: (context) => OcptPhotoFilesBloc()),
       BlocProvider(
         create: (context) => OcptResourcesBloc(
           revealRequest: revealRequest,

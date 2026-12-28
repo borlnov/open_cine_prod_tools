@@ -4,19 +4,19 @@
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:path/path.dart' as p;
 
-/// A binary file the resources mode or the budget mode refers to by path, mirroring
-/// `OcptAssetsTable` — see its own doc comment and
-/// `docs/adr/0013-binary-assets-referenced-by-path.md` for why this never carries bytes.
+/// A binary file of the project that the resources mode or the budget mode shows, mirroring
+/// `OcptAssetsTable`: a person's, a location's or an element's photo, a signed release, a permit
+/// or a journal entry's voucher.
 ///
-/// `OcptLocationsService` and `OcptBudgetJournalService` are, so far, the two services that load
-/// and write `assets` rows — a location's scouting photos and its permit document, a journal
-/// entry's own voucher. A person's headshot (`OcptPerson.photoAssetId`) and an element's photo
-/// (`OcptElement.photoAssetId`) still carry nothing but their nullable id: their own tabs reference
-/// a file the day they offer a picker for one, on the shape this model already fixes.
+/// The bytes are never in the database. A file added through the app is a copy it owns beside the
+/// project (`docs/adr/0045-app-owns-storyboard-images-and-floor-plan-underlays.md`); a row written
+/// before that still holds the address of a file of the user's
+/// (`docs/adr/0013-binary-assets-referenced-by-path.md`).
 class OcptAssetRef extends Equatable {
   /// The stable, unique id of this asset (a UUID).
   final String id;
@@ -68,6 +68,14 @@ class OcptAssetRef extends Equatable {
   /// Get the name the user knows the file by: the label of a file the app owns, whose own name is
   /// a digest, else the name of the referenced file. Empty when an owned file has no label.
   String get displayName => ocptIsOwnedAssetPath(path) ? label : p.basename(path);
+
+  /// Get the thumbnail of a photo the app owns, on this device, or the empty string when the file
+  /// has none: a document, or a photo still at the address its row holds. It says where to look,
+  /// not that the file is there.
+  String get thumbnailLocalPath =>
+      ocptIsResourcePhotoAssetKind(kind) && localPath.isNotEmpty && ocptIsOwnedAssetPath(path)
+      ? ocptOwnedImageThumbnailPathOf(localPath)
+      : "";
 
   /// Class constructor
   const OcptAssetRef({
