@@ -821,15 +821,6 @@ class OcptProjectsManager extends AbsWithLifeCycle
     return result.status;
   }
 
-  /// Sweep the files of erased people after [step], which goes on whatever becomes of it: the
-  /// next opening sweeps again.
-  Future<void> _sweepErasedFilesAfter(String step) async {
-    final swept = await sweepErasedFiles();
-    if (swept.isError) {
-      _logger.w("The files of erased people were not swept after $step: ${swept.extraInfo}");
-    }
-  }
-
   /// Register [reporter], which answers whether the caller holds changes that haven't reached the
   /// database yet, and return the callback that unregisters it.
   ///
@@ -920,6 +911,16 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// standard ones while the user has never set any.
   Future<FountainPageMargins> _loadPageMargins() async =>
       await _propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard());
+
+  /// Sweep the files of erased people after [step], which goes on whatever becomes of it: the
+  /// next opening sweeps again.
+  Future<void> _sweepErasedFilesAfter(String step) async {
+    final swept = await sweepErasedFiles();
+    if (swept.isError) {
+      _logger.w("The files of erased people were not swept after $step: ${swept.extraInfo}");
+      return;
+    }
+  }
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override

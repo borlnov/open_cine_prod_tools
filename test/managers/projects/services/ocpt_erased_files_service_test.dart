@@ -8,7 +8,6 @@ import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_files_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -159,7 +158,7 @@ void main() {
     await addRow('asset-1', personId: 'gone', contentDigest: 'own', thumbnailDigest: 'both');
     await addRow('asset-2', contentDigest: 'other', thumbnailDigest: 'both');
 
-    final digests = await OcptErasedAssetOps.loadDigests(database);
+    final digests = await service.loadDigests(database: database).valueOrFail;
 
     expect(digests.toErase, {'own'});
     expect(digests.shared, {'both'});

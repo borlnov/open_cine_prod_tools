@@ -2,32 +2,37 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:io';
-
+import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
-import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_asset_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
-import 'package:path/path.dart' as p;
 
-/// Removes from this device the files of erased people: what the folder `assets/<assetId>/` of
-/// each row to erase ([OcptErasedAssetOps]) holds under an owned name, then the folder when that
-/// leaves it empty.
+/// The digests of the files of erased people: those no row to keep holds, and those one does.
+typedef OcptErasedDigests = ({Set<String> toErase, Set<String> shared});
+
+/// What an erasure says of the files of a person: which `assets` rows had their files erased,
+/// which of their digests a relay may still have to keep, and the removal of their files from this
+/// device.
 ///
-/// The path of such a row is empty, so the folder is found by the id of the asset. Nothing outside
-/// it is touched, a symbolic link there is neither followed nor removed, and a file of the user's,
-/// wherever it is, is not the app's to remove. The sweep does the same work however often it runs.
+/// A row is **to erase** when it is deleted, its path is empty and its person is erased
+/// (`person_erasures` or `local_erasures`). The erasure keeps its digests, which say which blobs
+/// held its files.
+///
+/// The path of such a row is empty, so its files are found in the folder of the id of the asset
+/// ([OcptOwnedImageStore.removeFolderOf]). Nothing outside it is touched, and a file of the
+/// user's, wherever it is, is not the app's to remove.
 class OcptErasedFilesService extends AbsOcptService {
-  /// The ending of a file the store was writing when it was interrupted.
-  static const _partialSuffix = '.part';
+  /// What removes the files from the disk.
+  final OcptOwnedImageStore store;
 
   /// Class constructor
-  const OcptErasedFilesService({required super.logger});
+  const OcptErasedFilesService({required super.logger, this.store = const OcptOwnedImageStore()});
 
   /// Remove the files of the rows to erase of [database], the writable file of the project at
-  /// [projectFilePath], and answer whether any file was removed.
+  /// [projectFilePath], and answer whether any file was removed. It does the same work however
+  /// often it runs.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -40,51 +45,60 @@ class OcptErasedFilesService extends AbsOcptService {
     }
 
     var hasRemoved = false;
-    for (final row in await OcptErasedAssetOps.loadRows(database)) {
-      hasRemoved = _sweepFolderOf(row.id, projectFilePath) || hasRemoved;
+    for (final row in await _loadRows(database)) {
+      hasRemoved =
+          store.removeFolderOf(projectFilePath: projectFilePath, assetId: row.id) || hasRemoved;
     }
 
     return hasRemoved;
   });
 
-  /// Remove the owned files of the folder of the asset [assetId], then the folder when it is left
-  /// empty, and answer whether a file was removed. What the disk refuses stays, and is tried again
-  /// by the next sweep.
-  bool _sweepFolderOf(String assetId, String projectFilePath) {
-    final folder = ocptOwnedAssetFolderOfId(assetId);
-    final path = folder == null ? null : ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
-    if (path == null ||
-        FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory) {
-      return false;
+  /// Load the digests of the files to erase of [database]. A digest is **shared** when a row that
+  /// is not to erase, live or deleted, holds it too: its blob stays.
+  @useResult
+  Future<OcptDatabaseResult<OcptErasedDigests>> loadDigests({
+    required OcptProjectDatabase database,
+  }) => guardResult("loadDigests", () async {
+    final rows = await _loadRows(database);
+    final erased = {
+      for (final row in rows) ...[
+        if (row.contentDigest case final digest?) digest,
+        if (row.thumbnailDigest case final digest?) digest,
+      ],
+    };
+    if (erased.isEmpty) {
+      return (toErase: const <String>{}, shared: const <String>{});
     }
 
-    var hasRemoved = false;
-    try {
-      final directory = Directory(path);
-      // Without following links, a link is neither a File nor a Directory here.
-      for (final entry in directory.listSync(followLinks: false)) {
-        if (entry is File && _isOwnedFile(folder!, p.basename(entry.path))) {
-          entry.deleteSync();
-          hasRemoved = true;
-        }
+    final erasedIds = {for (final row in rows) row.id};
+    final kept = <String>{};
+    for (final row in await database.select(database.ocptAssetsTable).get()) {
+      if (erasedIds.contains(row.id)) {
+        continue;
       }
-      if (directory.listSync(followLinks: false).isEmpty) {
-        directory.deleteSync();
-      }
-    } on FileSystemException catch (error) {
-      logger.w("A file of an erased person could not be removed: ${error.runtimeType}");
+      kept.addAll([row.contentDigest, row.thumbnailDigest].whereType<String>());
     }
 
-    return hasRemoved;
-  }
+    return (toErase: erased.difference(kept), shared: erased.intersection(kept));
+  });
 
-  /// Tell whether [name] in the folder [folder] is the name of an owned file, or of one still being
-  /// written.
-  bool _isOwnedFile(String folder, String name) {
-    final written = name.endsWith(_partialSuffix)
-        ? name.substring(0, name.length - _partialSuffix.length)
-        : name;
+  /// Load the rows of [database] whose files are to erase.
+  Future<List<OcptAssetRow>> _loadRows(OcptProjectDatabase database) async {
+    final erased = {
+      for (final row in await database.select(database.ocptPersonErasuresTable).get()) row.personId,
+      for (final row in await database.select(database.ocptLocalErasuresTable).get()) row.personId,
+    };
+    if (erased.isEmpty) {
+      return const [];
+    }
 
-    return ocptIsOwnedAssetPath('$folder/$written');
+    final rows = await (database.select(
+      database.ocptAssetsTable,
+    )..where((table) => table.isDeleted & table.path.equals(''))).get();
+
+    return [
+      for (final row in rows)
+        if (erased.contains(row.personId)) row,
+    ];
   }
 }

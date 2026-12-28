@@ -8,6 +8,7 @@ import 'dart:typed_data';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:path/path.dart' as p;
 
 /// Writes and reads the files of an owned asset (an image with its thumbnail, or a document) beside
 /// the project: the one place that puts a file the app owns on the disk. A path that names no owned
@@ -16,8 +17,12 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 /// A file is written **once and never modified** (`docs/adr/0039-owned-photos-next-to-the-
 /// project.md`): its name holds a digest of its bytes, so a second write of the same content is the
 /// same file, and removing an image or a document from the project only buries its row. The one
-/// deletion is [takeBack], of files just written that no row came to name.
+/// deletions are [takeBack], of files just written that no row came to name, and
+/// [removeFolderOf], of the files of an erased person.
 class OcptOwnedImageStore {
+  /// The ending of the name a file is written under before it takes its own.
+  static const _partialSuffix = '.part';
+
   /// Class constructor
   const OcptOwnedImageStore();
 
@@ -93,6 +98,41 @@ class OcptOwnedImageStore {
     }
   }
 
+  /// Delete the owned files of the folder of the asset [assetId] beside the project file
+  /// [projectFilePath], then the folder when that leaves it empty, and answer whether a file was
+  /// deleted.
+  ///
+  /// Only a file whose name makes an owned path there is deleted, or one still being written under
+  /// such a name. A symbolic link, the folder's or one inside it, is neither followed nor removed.
+  /// What the disk refuses stays, for the next call.
+  bool removeFolderOf({required String projectFilePath, required String assetId}) {
+    final folder = ocptOwnedAssetFolderOfId(assetId);
+    final path = folder == null ? null : ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
+    if (path == null ||
+        FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory) {
+      return false;
+    }
+
+    var hasRemoved = false;
+    try {
+      final directory = Directory(path);
+      // Without following links, a link is neither a File nor a Directory here.
+      for (final entry in directory.listSync(followLinks: false)) {
+        if (entry is File && _isOwnedName(folder!, p.basename(entry.path))) {
+          entry.deleteSync();
+          hasRemoved = true;
+        }
+      }
+      if (directory.listSync(followLinks: false).isEmpty) {
+        directory.deleteSync();
+      }
+    } on FileSystemException {
+      // What stays is deleted by a later call.
+    }
+
+    return hasRemoved;
+  }
+
   /// Tell whether the owned file at [relativePath] of the project file [projectFilePath] is on
   /// this device.
   bool holds({required String projectFilePath, required String relativePath}) =>
@@ -106,6 +146,16 @@ class OcptOwnedImageStore {
       ? File(ocptAssetLocalPathOf(projectFilePath, relativePath)).readAsBytes()
       : null;
 
+  /// Tell whether [name] in the folder [folder] is the name of an owned file, or of one still
+  /// being written.
+  bool _isOwnedName(String folder, String name) {
+    final written = name.endsWith(_partialSuffix)
+        ? name.substring(0, name.length - _partialSuffix.length)
+        : name;
+
+    return ocptIsOwnedAssetPath('$folder/$written');
+  }
+
   /// Write [bytes] at [target] unless a file is already there.
   Future<void> _writeOnce(String target, List<int> bytes) async {
     final file = File(target);
@@ -114,7 +164,7 @@ class OcptOwnedImageStore {
     }
 
     await file.parent.create(recursive: true);
-    final partial = File('$target.part');
+    final partial = File('$target$_partialSuffix');
     var isWritten = false;
     try {
       await partial.writeAsBytes(bytes, flush: true);

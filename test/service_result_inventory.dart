@@ -60,6 +60,9 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptReferencedFileAdoptionService._namedPathOf':
       'Runs when a copy already failed, where raising would hide why: a database that cannot be '
       'asked leaves the written files where they are.',
+  'catch:OcptOwnedImageStore.removeFolderOf':
+      "Leaves a file the disk refuses to delete, for the next sweep: an erased person's files are "
+      'best removed one folder at a time.',
   'catch:OcptOwnedImageStore._deleteWithEmptyFolder':
       'Takes back files a failed copy wrote: one that cannot be deleted stays, referred to by no '
       'row; it reads and writes no row.',

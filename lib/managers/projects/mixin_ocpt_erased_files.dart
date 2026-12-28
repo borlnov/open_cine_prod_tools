@@ -40,7 +40,7 @@ mixin MixinOcptErasedFiles {
       database: project.fileDatabase,
       projectFilePath: project.path,
     );
-    if (swept.value ?? false) {
+    if (!swept.isError && (swept.value ?? false)) {
       await documentOpeningService.clear();
     }
 
