@@ -262,6 +262,29 @@ void main() {
       expect(failures, isEmpty);
     }, timeout: const Timeout(Duration(seconds: 60)));
 
+    test('a file put back here during a run is not deleted by it', () async {
+      final bytes = [6, 6];
+      final id = _hold(localStore, bytes);
+      _hold(upstreamStore, bytes);
+      final other = _hold(localStore, [5, 5]);
+      before = (point) {
+        if (point == 'POST blob-deletions') {
+          localStore.deleteBlob('project-1', id);
+        }
+        if (point == 'PUT blobs/$other') {
+          _hold(localStore, bytes);
+        }
+      };
+
+      await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect(upstreamStore.hasBlob('project-1', id), isTrue);
+      before = null;
+      await reconciler.reconcileProject(projectId: 'project-1');
+      expect(localStore.hasBlob('project-1', id), isTrue);
+      expect(upstreamStore.hasBlob('project-1', id), isTrue);
+    }, timeout: _timeout);
+
     test('a delete recording nothing new still stops the copy on its way', () async {
       final id = _hold(upstreamStore, [8, 8]);
       upstreamStore.deleteBlob('project-1', id);

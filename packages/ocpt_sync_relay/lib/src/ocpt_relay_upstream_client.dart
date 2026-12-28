@@ -329,7 +329,8 @@ class OcptRelayUpstreamClient {
   /// answer.
   OcptRelayBlobStatus? _refusedBlobStatus(http.Response response) {
     switch (response.statusCode) {
-      case 409:
+      // Only the relay's own refusal: a proxy's conflict must not delete the copy held here.
+      case 409 when _errorCodeOf(response) == OcptSyncErrorCode.deletedMeanwhile:
         return OcptRelayBlobStatus.deletedMeanwhile;
       case 413:
         return OcptRelayBlobStatus.payloadTooLarge;

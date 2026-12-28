@@ -136,5 +136,22 @@ void main() {
       expect(() => client.getBlob(unknownProject, id), throwsStateError);
       expect(() => client.listBlobs(unknownProject), throwsStateError);
     }, timeout: _timeout);
+
+    test('a 409 that is not the relay saying deleted meanwhile is a failure', () async {
+      final proxy = await shelf_io.serve(
+        (request) => shelf.Response(409, body: 'Conflict'),
+        'localhost',
+        0,
+      );
+      addTearDown(() => proxy.close(force: true));
+      final behindProxy = OcptRelayUpstreamClient(
+        baseUri: Uri.parse('http://localhost:${proxy.port}'),
+        token: _token,
+      );
+      addTearDown(behindProxy.close);
+      final bytes = Uint8List.fromList([1]);
+
+      expect(() => behindProxy.putBlob('project-1', _idOf(bytes), bytes), throwsStateError);
+    }, timeout: _timeout);
   });
 }

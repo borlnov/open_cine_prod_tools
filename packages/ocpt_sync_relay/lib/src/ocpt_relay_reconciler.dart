@@ -335,7 +335,8 @@ class OcptRelayReconciler {
     }
 
     for (final blobId in remoteIds.difference(localIds)) {
-      if (deletedHere.contains(blobId)) {
+      // Put back since, it is wanted again: what was deleted no longer says anything.
+      if (deletedHere.contains(blobId) && !store.hasBlob(projectId, blobId)) {
         await upstream.deleteBlob(projectId, blobId);
         continue;
       }
