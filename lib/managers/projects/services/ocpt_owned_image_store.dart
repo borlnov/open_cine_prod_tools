@@ -9,9 +9,9 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_file_digest
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
-/// Writes and reads the files of an owned asset (an image with its thumbnail, or a document)
-/// beside the project: the one place that puts a file the app owns on the disk. A path that names no owned file ([ocptIsOwnedAssetPath]) is neither
-/// read nor written, whoever asks.
+/// Writes and reads the files of an owned asset (an image with its thumbnail, or a document) beside
+/// the project: the one place that puts a file the app owns on the disk. A path that names no owned
+/// file ([ocptIsOwnedAssetPath]) is neither read nor written, whoever asks.
 ///
 /// A file is written **once and never modified** (`docs/adr/0039-owned-photos-next-to-the-
 /// project.md`): its name holds a digest of its bytes, so a second write of the same content is the
