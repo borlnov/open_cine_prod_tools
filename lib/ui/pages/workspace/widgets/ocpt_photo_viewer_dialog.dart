@@ -63,6 +63,9 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
   /// The bloc told that the photo is read, or null without one.
   OcptPhotoFilesBloc? _bloc;
 
+  /// What stands for this viewer in the watch on its photo.
+  final Object _viewer = Object();
+
   /// Ask for the image when the app owns it and it is not here.
   @override
   void initState() {
@@ -70,7 +73,7 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
     final photo = widget.photo;
     final bloc = context.read<OcptPhotoFilesBloc?>();
     _bloc = bloc;
-    bloc?.add(OcptPhotoViewedEvent(assetId: photo.id));
+    bloc?.add(OcptPhotoViewedEvent(assetId: photo.id, viewer: _viewer));
     if (ocptIsOwnedAssetPath(photo.path) && !File(photo.localPath).existsSync()) {
       bloc?.add(OcptPhotoImageRequestedEvent(assetId: photo.id));
     }
@@ -149,7 +152,7 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
   void dispose() {
     final bloc = _bloc;
     if (bloc != null && !bloc.isClosed) {
-      bloc.add(OcptPhotoViewClosedEvent(assetId: widget.photo.id));
+      bloc.add(OcptPhotoViewClosedEvent(viewer: _viewer));
     }
     super.dispose();
   }

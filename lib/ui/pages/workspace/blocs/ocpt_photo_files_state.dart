@@ -18,8 +18,9 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
   /// What the last request for the image of an asset met, by asset id, when it did not bring it.
   final Map<String, OcptBlobStatus> failures;
 
-  /// The id of the asset last read full screen, or null when none was.
-  final String? viewedId;
+  /// What stands for the viewer last opened, whose closing ends the watch on its photo, or null
+  /// when none was.
+  final Object? viewer;
 
   /// The ids of the assets read full screen which left the project since, removed or their person
   /// erased.
@@ -31,7 +32,7 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
     required this.requestedIds,
     required this.failures,
     required this.removedIds,
-    this.viewedId,
+    this.viewer,
   });
 
   /// Build the state of a bloc that has seen nothing.
@@ -40,7 +41,7 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
       requestedIds = const {},
       failures = const {},
       removedIds = const {},
-      viewedId = null;
+      viewer = null;
 
   /// Copy this state, replacing the given fields.
   @override
@@ -49,23 +50,16 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
     Set<String>? requestedIds,
     Map<String, OcptBlobStatus>? failures,
     Set<String>? removedIds,
-    String? viewedId,
+    Object? viewer,
   }) => OcptPhotoFilesState(
     revision: revision ?? this.revision,
     requestedIds: requestedIds ?? this.requestedIds,
     failures: failures ?? this.failures,
     removedIds: removedIds ?? this.removedIds,
-    viewedId: viewedId ?? this.viewedId,
+    viewer: viewer ?? this.viewer,
   );
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [
-    ...super.props,
-    revision,
-    requestedIds,
-    failures,
-    removedIds,
-    viewedId,
-  ];
+  List<Object?> get props => [...super.props, revision, requestedIds, failures, removedIds, viewer];
 }

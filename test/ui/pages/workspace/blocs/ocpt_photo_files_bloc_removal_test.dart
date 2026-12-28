@@ -17,13 +17,14 @@ void main() {
   late OcptProjectDatabase database;
   late OcptPhotoFilesBloc bloc;
   late ViewedPhotoProjectsManager projects;
+  final viewer = Object();
 
   setUp(() async {
     database = await viewedPhotoDatabase('p1');
     bloc = OcptPhotoFilesBloc(
       syncManager: PhotoFilesSyncManager(),
       projectsManager: projects = ViewedPhotoProjectsManager(database),
-    )..add(const OcptPhotoViewedEvent(assetId: 'p1'));
+    )..add(OcptPhotoViewedEvent(assetId: 'p1', viewer: viewer));
     await pumpEventQueue();
   });
 
@@ -62,7 +63,7 @@ void main() {
       .write(OcptAssetsTableCompanion(isDeleted: Value(isDeleted)));
 
   test('stops watching the photo once its viewer closed', () async {
-    bloc.add(const OcptPhotoViewClosedEvent(assetId: 'p1'));
+    bloc.add(OcptPhotoViewClosedEvent(viewer: viewer));
     await pumpEventQueue();
 
     await setDeleted(isDeleted: true);
@@ -71,12 +72,23 @@ void main() {
     expect(bloc.state.removedIds, isEmpty);
   });
 
+  test('keeps watching a photo read again while its first viewer closes', () async {
+    bloc
+      ..add(const OcptPhotoViewedEvent(assetId: 'p1', viewer: Object()))
+      ..add(OcptPhotoViewClosedEvent(viewer: viewer));
+    await pumpEventQueue();
+
+    await setDeleted(isDeleted: true);
+
+    await eventually(() => bloc.state.removedIds.contains('p1'));
+  });
+
   test('says again that a photo brought back and read again has left', () async {
     await setDeleted(isDeleted: true);
     await eventually(() => bloc.state.removedIds.contains('p1'));
-    bloc.add(const OcptPhotoViewClosedEvent(assetId: 'p1'));
+    bloc.add(OcptPhotoViewClosedEvent(viewer: viewer));
     await setDeleted(isDeleted: false);
-    bloc.add(const OcptPhotoViewedEvent(assetId: 'p1'));
+    bloc.add(OcptPhotoViewedEvent(assetId: 'p1', viewer: viewer));
     await pumpEventQueue();
     expect(bloc.state.removedIds, isEmpty);
 

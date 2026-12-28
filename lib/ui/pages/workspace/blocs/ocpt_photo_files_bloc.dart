@@ -75,7 +75,7 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
     // One read again, brought back since it left, is told again when it leaves.
     emitter(
       state.copyWith(
-        viewedId: event.assetId,
+        viewer: event.viewer,
         removedIds: {...state.removedIds}..remove(event.assetId),
       ),
     );
@@ -99,7 +99,8 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
 
   /// End the watch on the photo whose viewer closed.
   void _onViewClosed(OcptPhotoViewClosedEvent event, Emitter<OcptPhotoFilesState> emitter) {
-    if (state.viewedId == event.assetId) {
+    // Another viewer, of this photo or of another, may have opened while this one was closing.
+    if (state.viewer == event.viewer) {
       unawaited(_viewedSubscription?.cancel());
       _viewedSubscription = null;
     }
