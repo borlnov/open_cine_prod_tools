@@ -1082,6 +1082,14 @@ floor plan underlays read their data again (`MixinOcptModeBloc.reloadScopesForAr
 shot list, the on-set mode, the schedule for its thumbnails), keeping their selection and what is
 being typed.
 
+**The photos of people, locations and elements** (`ocptIsResourcePhotoAssetKind`) are drawn by the
+resources and schedule modes, which do not read anything again for them: each provides an
+`OcptPhotoFilesBloc`, whose revision moves when such files arrive and has `OcptReferencedImage` ask
+again which file is there. Their thumbnails are fetched ahead like every other; their images are
+not, and opening one (`OcptPhotoViewerDialog`) asks for that one alone through
+`requestAssetImage`, showing the thumbnail meanwhile, with a sentence saying why when the image
+does not come.
+
 **A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
 files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads
 the files through its own transfer service. The portable `.ocptz` export still carries them.

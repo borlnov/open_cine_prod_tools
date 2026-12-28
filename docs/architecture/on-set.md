@@ -694,7 +694,8 @@ when the push at once stops working and never because the machine was slow.
   does the photo show?** opens on a progress while the picture is reduced, then shows its
   thumbnail, the two segments of the note sheet (`This shot (2/3)` by default, `Whole sequence`),
   the topic buttons, the character chips, a caption field and **Save**. A tile opens the viewer: the
-  whole image in an `InteractiveViewer` that zooms up to four times, a close button and a delete
+  whole image in an `InteractiveViewer` that zooms up to four times (`OcptPhotoViewer`, which the
+  photos of the resources share), a close button and a delete
   button, which the panel confirms through `OcptConfirmDialog`. A thumbnail or an image missing from
   the device is a grey tile saying so. The tile follows where the photo's files stand
   (`OcptAssetTransferState`, decided by `ocptAssetTransferStateOf` from the files on the device,

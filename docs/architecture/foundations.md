@@ -963,8 +963,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   a file hold it rather than each writing the table their own way, so a photo, a scouting photo, a
   permit, a signed release, a storyboard frame and a floor plan underlay are all created and dropped
   alike. What a picture or a document **looks like** is
-  decided once too, by `OcptReferencedImage` (the image draws, or the caller's fallback does, a
-  missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
+  decided once too, by `OcptReferencedImage` (the first of two files this device has draws, the
+  thumbnail before the image, or the caller's fallback does, a missing file being a state) and by
+  `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
   **Three kinds are files the app owns** (ADR 0039 and 0045): `onSetPhoto`, a continuity photo of

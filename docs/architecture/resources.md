@@ -169,13 +169,21 @@ their sets, the elements catalogue, and the two documents the mode prints.
   and knows nothing of any of this: a role with candidates but nobody retained is uncast, which is
   exactly what it already says.
   **A photo is a slot, not a field**: `OcptResourcesPhotoSlot` is the person sheet's header avatar
-  and the element sheet's alike, and it is **one menu** — reference a photo, drop it, then the
+  and the element sheet's alike, and it is **one menu** — add a photo, drop it, then the
   palette — because "what does this record look like?" is one question and the colour is the
   photo's *fallback* rather than a competing setting. A record with no colour of its own passes a
   null `currentColorIndex` and gets the photo entries alone: `elements` carries no `colorIndex`, an
   element being read by its category's colour. A person's photo is resolved once, by
   `OcptPersonAvatar`, so referencing one on the sheet shows it in the address book's list and on the
   role avatar too.
+  **What is drawn** is the thumbnail when this device has it, else the image, else what stands for
+  no photo (`OcptReferencedImage`), on the avatars, the slot and the scouting tiles alike. A tap on
+  a slot or a tile showing a picture opens it in `OcptPhotoViewerDialog`, the shared
+  `OcptPhotoViewer` with no delete button, under a read-only preview too; the slot's menu is then
+  behind the button in its corner, and a slot showing none still opens its menu on a tap. The
+  dialog asks for the image when it is not here (`sync.md`). A file that arrives is drawn through
+  `OcptPhotoFilesBloc`, which reads no data of the mode, so that typing, selection and scroll stay
+  as they were.
   Roles are **reconciled from the screenplay**, not typed from nothing: `OcptRoleIndexService`
   mirrors `OcptSceneIndexService` on the same save path, reading the **whole screenplay cast** — a
   character cued in dialogue and one only ever named in capitals in the action alike — since the
