@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
 import 'ocpt_asset_transfer_test_doubles.dart';
 
@@ -28,13 +29,16 @@ void main() {
   late List<OcptAssetTransferService> services;
 
   /// Create a service of the device, whose downloads go through [store].
-  OcptAssetTransferService serviceOf({OcptOwnedImageStore store = const OcptOwnedImageStore()}) {
+  OcptAssetTransferService serviceOf({
+    OcptOwnedImageStore store = const OcptOwnedImageStore(),
+    List<Duration> retryDelays = _retryDelays,
+  }) {
     final service = OcptAssetTransferService(
       logger: const SilentLogger(),
       database: device.database,
       projectFilePath: device.projectFilePath,
       storage: storage,
-      retryDelays: _retryDelays,
+      retryDelays: retryDelays,
       store: store,
     );
     services.add(service);
@@ -225,5 +229,25 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 300));
 
     expect(Directory('${device.directory.path}/assets').existsSync(), isFalse);
+  });
+
+  test('a ping while documents cannot be written still asks the relay for them', () async {
+    final awaited = TestPhoto('d1', 'release');
+    final unwritable = TestPhoto('d2', 'permit');
+    final picture = TestPhoto('a1', 'cuff');
+    storage.blobs[unwritable.imageDigest] = unwritable.image;
+    await device.addPhoto(awaited, withFiles: false, kind: OcptAssetKind.document);
+    await device.addPhoto(unwritable, withFiles: false, kind: OcptAssetKind.document);
+    await device.addPhoto(picture, withFiles: false, kind: kind);
+    // Pauses long enough to outlast the test.
+    final service = serviceOf(store: FullDiskStore(), retryDelays: const [Duration(minutes: 1)]);
+    expect(await service.requestImage('d1'), OcptBlobStatus.unknownBlob);
+    expect(await service.requestImage('a1'), OcptBlobStatus.unknownBlob);
+    expect(await service.requestImage('d2'), OcptBlobStatus.notWritten);
+    storage.log.clear();
+
+    storage.pings.add(null);
+
+    await eventually(() => storage.log.contains('has:${awaited.imageDigest}'));
   });
 }

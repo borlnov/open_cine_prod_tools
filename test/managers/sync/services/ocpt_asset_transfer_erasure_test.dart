@@ -336,4 +336,34 @@ void main() {
     storage.putGate!.complete();
     await eventually(() => storage.putCounts[shared.imageDigest] == 2);
   });
+
+  test('the shared blobs a relay lost are sent again no more than four at a time', () async {
+    final erased = <String>[];
+    for (var i = 0; i < 5; i++) {
+      await device.addPhoto(
+        TestPhoto('asset-$i', 'shared $i'),
+        personId: 'ada',
+        kind: OcptAssetKind.personPhoto,
+      );
+      await device.addPhoto(
+        TestPhoto('twin-$i', 'shared $i'),
+        personId: 'bob',
+        kind: OcptAssetKind.personPhoto,
+      );
+      erased.add('asset-$i');
+    }
+    build();
+    await service.catchUp();
+    storage.blobs.clear();
+    storage.log.clear();
+    storage.putGate = Completer<void>();
+
+    await device.erase('ada', assetIds: erased);
+    await eventually(() => storage.log.any((line) => line.startsWith('put:')));
+    await settled();
+
+    expect(storage.log.where((line) => line.startsWith('put:')), hasLength(4));
+    storage.putGate!.complete();
+    await eventually(() => storage.blobs.length == 10);
+  });
 }

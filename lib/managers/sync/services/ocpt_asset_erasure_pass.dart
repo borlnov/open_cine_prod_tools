@@ -51,9 +51,9 @@ class OcptAssetErasurePass {
   /// missing.
   final bool Function() canUseRelay;
 
-  /// Have the file at a path sent as the blob of a digest, a document among the documents, without
-  /// waiting for it: a removal of files never waits for a line.
-  final void Function(String digest, String relativePath, {required bool isDocument}) upload;
+  /// Have each file sent as the blob of its digest, a few at a time and a document among the
+  /// documents, without waiting for them: a removal of files never waits for a line.
+  final void Function(List<({String digest, String path, bool isDocument})> files) upload;
 
   /// The removals of files from this device under way, which [stop] waits for. The calls to the
   /// relay are not waited for: a project closes without them.
@@ -221,11 +221,11 @@ class OcptAssetErasurePass {
         }
       }
     }
-    for (final digest in digests) {
-      if (held[digest] case final file?) {
-        upload(digest, file.path, isDocument: file.isDocument);
-      }
-    }
+    upload([
+      for (final digest in digests)
+        if (held[digest] case final file?)
+          (digest: digest, path: file.path, isDocument: file.isDocument),
+    ]);
   }
 
   /// Get the digests of the files to erase, or null when they cannot be read.

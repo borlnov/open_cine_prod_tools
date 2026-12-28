@@ -234,8 +234,7 @@ class OcptAssetTransferService extends AbsOcptService {
       erasedFiles: erasedFiles ?? OcptErasedFilesService(logger: logger),
       onFilesRemoved: onFilesRemoved,
       canUseRelay: () => _isLevel && _isRelaySupported,
-      upload: (digest, relativePath, {required isDocument}) =>
-          unawaited(_guarded('file', () => _upload(digest, relativePath, isDocument: isDocument))),
+      upload: _sendAgain,
       store: store,
     );
     _queue = OcptAssetFetchQueue(
@@ -847,6 +846,20 @@ class OcptAssetTransferService extends AbsOcptService {
     ];
   }
 
+  /// Send [files] without being waited for: the pictures [_parallelism] at a time, the documents
+  /// each in its turn among the documents.
+  void _sendAgain(List<({String digest, String path, bool isDocument})> files) {
+    unawaited(
+      _runPooled([
+        for (final file in files)
+          if (!file.isDocument) () => _upload(file.digest, file.path),
+      ]),
+    );
+    for (final file in files.where((file) => file.isDocument)) {
+      unawaited(_guarded('file', () => _upload(file.digest, file.path, isDocument: true)));
+    }
+  }
+
   /// Run [tasks], [_parallelism] at a time. One that fails, as on a full disk, is logged and
   /// leaves the others to run.
   Future<void> _runPooled(List<Future<void> Function()> tasks) async {
@@ -857,20 +870,13 @@ class OcptAssetTransferService extends AbsOcptService {
   }
 
   /// Ask the relay which of the files awaited it holds, one by one when they are few, and tell the
-  /// queue. Never while nothing can be written.
+  /// queue. Never while no picture can be written.
   Future<OcptAssetRelayAnswer> _askRelay() async {
     var answer = OcptAssetRelayAnswer.failed;
     await _guarded('ping', () async {
-      // A document that cannot be written is left out rather than holding the pictures back.
-      final areDocumentsAsked = !_documentQueue.isWritePaused;
-      final awaited = {
-        ..._queue.awaitedDigests,
-        if (areDocumentsAsked) ..._documentQueue.awaitedDigests,
-      };
-      if (_isRunning && _isRelaySupported && awaited.isEmpty && !areDocumentsAsked) {
-        answer = OcptAssetRelayAnswer.held;
-        return;
-      }
+      // The documents are asked about even while they cannot be written: their queue holds the
+      // fetch back itself, and a ping left out now would not come again.
+      final awaited = {..._queue.awaitedDigests, ..._documentQueue.awaitedDigests};
       if (!_isRunning || !_isRelaySupported || awaited.isEmpty) {
         answer = OcptAssetRelayAnswer.nothingAwaited;
         return;
@@ -885,10 +891,7 @@ class OcptAssetTransferService extends AbsOcptService {
         return;
       }
 
-      final hasBrought = [
-        _queue.onListing(held),
-        if (areDocumentsAsked) _documentQueue.onListing(held),
-      ].contains(true);
+      final hasBrought = [_queue.onListing(held), _documentQueue.onListing(held)].contains(true);
       answer = hasBrought ? OcptAssetRelayAnswer.brought : OcptAssetRelayAnswer.nothing;
     });
 
