@@ -1028,13 +1028,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `pairExistingProject` and `alreadyHere` write none. A move carries the entry to the new path
   before anything opens the copy; `openProject` records where a project stands, and its screenplays,
   when its path, its relay id or a screenplay id matches; `createProject`, a package import and a
-  join at a path take it from whatever stood there, the ids staying. A list that cannot be read in
-  full counts every project as joined, and stays so once written again. The services are handed
-  `loadJoinedProjects` as they are handed the device id (ADR 0046).
+  join at a path take it from whatever stood there, the ids staying. A damaged stored list counts
+  every project as joined, and stays so once written again; a storage that fails to read is asked
+  again, and nothing is written while it fails. `unpairProject` records the screenplay ids once
+  more. The services are handed `loadJoinedProjects` as they are handed the device id (ADR 0046).
   **No other replica writes an address under this device's name.** A changeset states the author of
   each stamp itself, so the merge empties an incoming `assets.path` that is an address and claims
   this device (`OcptMergeService`), unless the row already holds that very address as this
-  device's own; a join empties the addresses outside the project's folder that the snapshot gives
+  device's own; a join empties the addresses outside their asset's folder that the snapshot gives
   to this device or to nobody (`OcptSyncJoinOps`); and a decision about a conflict never writes an
   address (`OcptFieldConflictOps`).
   **Opening a document** (`OcptDocumentOpeningService`, `OcptProjectsManager`'s): the default

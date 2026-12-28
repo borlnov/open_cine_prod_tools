@@ -77,15 +77,19 @@ it since is copied as it is added. Which projects were joined is kept in the set
 enough), never in the project file, and written by the join before the project's file is unpacked; a
 join that cannot write it fails and leaves nothing, and one that fails later takes it back. A move
 takes the mark along, a project found elsewhere is remembered there when opened, and a project
-created, imported or joined where another stood does not inherit its path. A list that cannot be
-read in full counts every project as joined, and the next write stores that with the entries still
-read, so that a join, a move and a creation still succeed. It costs that no project of the device
-then has an address followed outside its asset's folder. A project already on the device when an
-invite is opened, a project created on it, and one joined before this rule keep the rule above.
+created, imported or joined where another stood does not inherit its path. A stored list that is
+damaged counts every project as joined, and the next write stores that with the entries still read,
+so that a join, a move and a creation still succeed. It costs that no project of the device then has
+an address followed outside its asset's folder. A storage that fails to read is asked again; when it
+still fails nothing is written, since the list may be whole, and a join or a move fails as for a
+write that fails. Stopping a share records the screenplay ids once more before the pairing goes, so
+that an action of a received schema that changed them since is not left unseen. A project already on
+the device when an invite is opened, a project created on it, and one joined before this rule keep
+the rule above.
 
 A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and view
 it holds (the app declares neither) before anything writes to it. A join then empties the addresses
-outside the project's folder that no stamp gives to another device. The versions such a file carries
+outside their asset's folder that no stamp gives to another device. The versions such a file carries
 are not rewritten: one naming an asset the project does not hold, which no version of a project's
 own does since no row is ever deleted, is previewed and restored without its address. Two things are
 not covered: the rest of a received file's schema, the actions of its foreign keys among it, is
