@@ -546,9 +546,10 @@ class OcptChangesetService extends AbsOcptService {
         : OcptSequenceNumber(lowestParked.sequence - 1);
   }
 
-  /// Forget what this replica has exchanged with [relayId]: its delivery cursors are brought back to
-  /// zero and the changesets parked from its log are dropped. The cursor row itself is kept, never
-  /// created: it is the trace that the project was shared, which decides which files may be read.
+  /// Forget what this replica has exchanged with [relayId]: its delivery cursors are brought back
+  /// to zero and the changesets parked from its log are dropped. The cursor row itself is kept,
+  /// never created: it is the trace that the project was shared, which decides which files may be
+  /// read.
   ///
   /// A project freshly paired under a new project id starts an empty log, even on a relay this
   /// replica already talked to under another id (a project unshared, then hosted again on the same
