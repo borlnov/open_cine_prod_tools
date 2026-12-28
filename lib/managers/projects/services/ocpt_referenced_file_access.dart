@@ -20,19 +20,16 @@ import 'package:path/path.dart' as p;
 /// every reader of a row asks here first, and the answer is the empty path, a missing file, without
 /// the disk having been touched.
 ///
-/// A project is restricted when it is **or was** shared: it holds a relay pairing, or the delivery
-/// cursor of a relay, which stopping a share leaves. The rows another device wrote are still there.
-///
-/// An address is followed when the project is not restricted, when this device wrote it or no stamp
-/// says who did, and when it lies inside the folder of the project, as the rows of an imported
-/// package or of a joining snapshot do. For that last case the address has to lie in the folder as
-/// written, before it is asked of the disk, and once both are resolved, so that neither a link nor
-/// `..` passes for the folder; the resolved file is the one to read.
-///
-/// A project **this device joined** was made by somebody else from its first byte, stamps included,
-/// so there an address is followed only inside the folder of the project, whoever it says wrote it,
-/// and whether the project is still shared or not. Which projects were joined is told by the
-/// settings of this device (`OcptJoinedProjects`), never by the project file.
+/// An address is followed as it stands when this device wrote it or no stamp says who did. One
+/// that another device wrote, in any project, and every address of a project **this device
+/// joined**, whoever it says wrote it, is followed only inside the folder of its own asset,
+/// `assets/<assetId>/` beside the project file: where a join and an import unpack the files they
+/// carry. The folder of the project is not enough, since a project moved into a large folder would
+/// take everything in it. The address has to lie there as written, before it is asked of the disk,
+/// and once its links are resolved, so that neither a link nor `..` passes for the folder; the
+/// resolved file is the one to read. A joined project was made by somebody else from its first
+/// byte, stamps included; which ones were joined is told by the settings of this device
+/// (`OcptJoinedProjects`), never by the project file.
 ///
 /// An address of another system names nothing here.
 class OcptReferencedFileAccess {
@@ -42,10 +39,8 @@ class OcptReferencedFileAccess {
   /// The id of this device.
   final String deviceId;
 
-  /// Whether an address another device wrote is followed only inside the folder of the project.
-  final bool isRestricted;
-
-  /// Whether this device joined the project, where no address is followed outside its folder.
+  /// Whether this device joined the project, where no address is followed outside its asset's
+  /// folder.
   final bool isJoined;
 
   /// The device that wrote the path of each asset, by asset id, when a stamp says.
@@ -61,7 +56,6 @@ class OcptReferencedFileAccess {
   OcptReferencedFileAccess({
     required this.projectFilePath,
     required this.deviceId,
-    required this.isRestricted,
     required this.isJoined,
     required this.pathAuthors,
   });
@@ -80,20 +74,31 @@ class OcptReferencedFileAccess {
     }
 
     final author = pathAuthors[assetId];
-    if (!isJoined && (!isRestricted || author == null || author == deviceId)) {
+    if (!isJoined && (author == null || author == deviceId)) {
       return path;
     }
 
-    return _insideProjectFolder(path);
+    return _insideAssetFolder(assetId, path);
   }
 
-  /// Get the file [path] names once resolved when it lies inside the folder of the project, else
-  /// the empty string. A path lying outside as written is never asked of the disk, and what is
-  /// asked is the form that was compared ([ocptForeignAddressWithin]), not [path].
-  String _insideProjectFolder(String path) {
+  /// Get the file [path] names once resolved when it lies inside the folder of the asset
+  /// [assetId], else the empty string, as for an id naming no folder. A path lying outside as
+  /// written is never asked of the disk, and what is asked is the form that was compared
+  /// ([ocptForeignAddressWithin]), not [path].
+  String _insideAssetFolder(String assetId, String path) {
+    final folder = ocptOwnedAssetFolderOfId(assetId);
+    if (folder == null) {
+      return '';
+    }
+
+    final segments = folder.split('/');
+    final resolvedFolder = p.joinAll([_resolvedFolder, ...segments]);
     final written = ocptForeignAddressWithin(
       address: path,
-      folders: [_folder, _resolvedFolder],
+      folders: [
+        p.joinAll([_folder, ...segments]),
+        resolvedFolder,
+      ],
       context: p.context,
     );
     if (written == null) {
@@ -102,12 +107,12 @@ class OcptReferencedFileAccess {
 
     final resolved = _resolve(File(written));
 
-    return resolved != null && p.isWithin(_resolvedFolder, resolved) ? resolved : '';
+    return resolved != null && p.isWithin(resolvedFolder, resolved) ? resolved : '';
   }
 
   /// Read what decides the access of [database], the project whose file is [projectFilePath], for
-  /// the device [deviceId]: whether it is or was shared, whether this device joined it, as
-  /// [joinedProjects] tells, and who wrote each path.
+  /// the device [deviceId]: whether this device joined it, as [joinedProjects] tells, and who
+  /// wrote each path.
   static Future<OcptReferencedFileAccess> load({
     required OcptProjectDatabase database,
     required String projectFilePath,
@@ -115,9 +120,6 @@ class OcptReferencedFileAccess {
     required OcptJoinedProjectsGetter joinedProjects,
   }) async {
     final pairings = await database.select(database.ocptSyncPairingsTable).get();
-    final isShared =
-        pairings.isNotEmpty ||
-        (await database.select(database.ocptSyncRelayCursorsTable).get()).isNotEmpty;
     final screenplays = database.ocptScreenplaysTable;
     final screenplayIds = [
       for (final row in await (database.selectOnly(
@@ -134,7 +136,7 @@ class OcptReferencedFileAccess {
       ),
     );
     final assets = database.ocptAssetsTable;
-    final stamps = isShared && !isJoined
+    final stamps = !isJoined
         ? await (database.select(database.ocptRowFieldVersionsTable)..where(
                 (table) =>
                     table.targetTableName.equals(assets.actualTableName) &
@@ -146,7 +148,6 @@ class OcptReferencedFileAccess {
     return OcptReferencedFileAccess(
       projectFilePath: projectFilePath,
       deviceId: deviceId,
-      isRestricted: isShared,
       isJoined: isJoined,
       pathAuthors: {for (final stamp in stamps) stamp.rowId: stamp.deviceId},
     );

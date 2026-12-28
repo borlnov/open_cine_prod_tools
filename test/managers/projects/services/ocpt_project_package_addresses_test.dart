@@ -91,7 +91,7 @@ void main() {
     await addAsset('a-own', writeFile('files/own.pdf'), author: _deviceId);
     await addAsset('b-nobody', writeFile('files/nobody.pdf'));
     await addAsset('c-foreign', writeFile('files/foreign.pdf'), author: 'device-b');
-    await addAsset('d-inside', writeFile('work/inside.pdf'), author: 'device-b');
+    await addAsset('d-inside', writeFile('work/assets/d-inside/inside.pdf'), author: 'device-b');
   });
 
   tearDown(() async {
@@ -100,7 +100,7 @@ void main() {
   });
 
   /// Write the package and answer the names of the files it holds.
-  Future<Set<String>> export({bool restrictsAddresses = false}) async {
+  Future<Set<String>> export() async {
     await service.writePackage(
       projectFilePath: projectPath,
       packageFilePath: packagePath,
@@ -108,7 +108,6 @@ void main() {
       appVersion: "0.1.0",
       exportedAt: DateTime.utc(2026),
       deviceId: _deviceId,
-      restrictsAddresses: restrictsAddresses,
       joinedProjects: const OcptJoinedProjects([]),
     );
 
@@ -120,8 +119,8 @@ void main() {
         .toSet();
   }
 
-  test("a package of an unshared project takes every referenced file", () async {
-    expect(await export(), {'own.pdf', 'nobody.pdf', 'foreign.pdf', 'inside.pdf'});
+  test("a package of an unshared project leaves out another device's outside file", () async {
+    expect(await export(), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
   });
 
   test("a package of a shared project leaves out another device's outside file", () async {
@@ -136,10 +135,6 @@ void main() {
         .insert(OcptSyncRelayCursorsTableCompanion.insert(relayId: 'https://r.example/'));
 
     expect(await export(), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
-  });
-
-  test("a copy sent to others leaves it out, paired or not", () async {
-    expect(await export(restrictsAddresses: true), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
   });
 
   test("a file not followed is reported missing without being asked of the disk", () async {

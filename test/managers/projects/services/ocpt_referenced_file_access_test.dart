@@ -52,17 +52,13 @@ void main() {
     return file.path;
   }
 
-  OcptReferencedFileAccess access({
-    bool isRestricted = true,
-    String? author,
-    bool isJoined = false,
-  }) => OcptReferencedFileAccess(
-    projectFilePath: projectFilePath,
-    deviceId: _deviceId,
-    isRestricted: isRestricted,
-    pathAuthors: {'one': ?author},
-    isJoined: isJoined,
-  );
+  OcptReferencedFileAccess access({String? author, bool isJoined = false}) =>
+      OcptReferencedFileAccess(
+        projectFilePath: projectFilePath,
+        deviceId: _deviceId,
+        pathAuthors: {'one': ?author},
+        isJoined: isJoined,
+      );
 
   String followed(OcptReferencedFileAccess access, String path) =>
       access.localPathFor(assetId: 'one', path: path);
@@ -74,38 +70,47 @@ void main() {
     );
   });
 
-  test('an address is followed for this device, unstamped, or an unshared project', () {
+  test('an address is followed for this device or unstamped', () {
     final path = fileAt('outside/photo.jpg');
 
     expect(followed(access(author: _deviceId), path), path);
     expect(followed(access(), path), path);
-    expect(followed(access(isRestricted: false, author: 'device-b'), path), path);
   });
 
   test('another device address outside the project folder is not followed', () {
     expect(followed(access(author: 'device-b'), fileAt('outside/photo.jpg')), '');
   });
 
-  test('another device address inside the project folder is followed', () {
-    final path = fileAt('project/inside/photo.jpg');
+  test("another device address inside the asset's own folder is followed", () {
+    final path = fileAt('project/assets/one/photo.jpg');
 
     expect(followed(access(author: 'device-b'), path), File(path).resolveSymbolicLinksSync());
   });
 
-  test('a joined project follows no address outside its folder, whoever wrote it', () {
-    final path = fileAt('outside/photo.jpg');
-
-    for (final author in [null, _deviceId, 'device-b']) {
-      for (final isRestricted in [true, false]) {
-        final joined = access(isRestricted: isRestricted, author: author, isJoined: true);
-        expect(followed(joined, path), '');
-      }
+  test('the project folder is not enough, whether another wrote it or the project is joined', () {
+    for (final path in [fileAt('project/inside/photo.jpg'), fileAt('project/assets/two/a.jpg')]) {
+      expect(followed(access(author: 'device-b'), path), '');
+      expect(followed(access(author: _deviceId, isJoined: true), path), '');
     }
   });
 
-  test('a joined project follows what lies in its folder, and its own files', () {
+  test('a row whose id names no folder has no address followed', () {
+    final joined = access(isJoined: true);
+
+    expect(joined.localPathFor(assetId: '..', path: fileAt('project/photo.jpg')), '');
+  });
+
+  test('a joined project follows no address outside its folders, whoever wrote it', () {
+    final path = fileAt('outside/photo.jpg');
+
+    for (final author in [null, _deviceId, 'device-b']) {
+      expect(followed(access(author: author, isJoined: true), path), '');
+    }
+  });
+
+  test("a joined project follows what lies in the asset's folder, and its own files", () {
     final joined = access(author: _deviceId, isJoined: true);
-    final inside = fileAt('project/inside/photo.jpg');
+    final inside = fileAt('project/assets/one/photo.jpg');
 
     expect(followed(joined, inside), File(inside).resolveSymbolicLinksSync());
     expect(
@@ -114,19 +119,18 @@ void main() {
     );
   });
 
-  test('a link or a parent step does not pass for the project folder', () {
+  test("a link or a parent step does not pass for the asset's folder", () {
     final outside = fileAt('outside/photo.jpg');
-    Link(p.join(tempDir.path, 'project', 'link.jpg')).createSync(outside);
+    final folder = p.join(tempDir.path, 'project', 'assets', 'one');
+    Directory(folder).createSync(recursive: true);
+    Link(p.join(folder, 'link.jpg')).createSync(outside);
 
-    expect(followed(access(author: 'device-b'), p.join(tempDir.path, 'project', 'link.jpg')), '');
-    expect(
-      followed(access(author: 'device-b'), '${tempDir.path}/project/../outside/photo.jpg'),
-      '',
-    );
+    expect(followed(access(author: 'device-b'), p.join(folder, 'link.jpg')), '');
+    expect(followed(access(author: 'device-b'), '$folder/../../../outside/photo.jpg'), '');
   });
 
   test('an address of another system names nothing', () {
-    expect(followed(access(isRestricted: false), _uncPath), '');
+    expect(followed(access(), _uncPath), '');
   });
 
   test('an address that is not followed is never asked of the disk', () async {

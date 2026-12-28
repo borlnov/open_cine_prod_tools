@@ -1006,16 +1006,15 @@ the persistence, the project versions, the sync-ready data model and the read-on
   since. **Which address a
   device may follow is one rule**, `OcptReferencedFileAccess` (`lib/managers/projects/services/`),
   loaded once per read and asked before the disk is touched, since on Windows merely testing
-  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address in
-  a project never shared, or when the `path` stamp of `row_field_versions` is this device's own or
-  absent, **and never so in a project this device joined**; otherwise
-  only a file that lies inside the project's folder, as written and once both are
+  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address
+  as it stands when the `path` stamp of `row_field_versions` is this device's own or absent,
+  **except in a project this device joined**; otherwise only a file that lies inside its own
+  asset's folder, `assets/<assetId>/` beside the project file, as written and once both are
   resolved (`ocptForeignAddressWithin`: on Windows the forms that may open a server, a device or a
-  root without its drive are refused, and the form compared is the one read). Anything else is the
-  empty path, a missing file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy
-  goes through it; a new installation is a new device id. **A project is shared once and for all**:
-  it holds a `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the
-  cursor, which `forgetRelay` zeroes and never deletes.
+  root without its drive are refused, and the form compared is the one read), which is where a join
+  and an import unpack. Anything else is the empty path, a missing file. Every `OcptAssetRef`,
+  `OcptAssetImageFiles`, export, package and copy goes through it; a new installation is a new
+  device id.
   **A joined project is told by the device's own settings**
   (`MixinOcptJoinedProjects` of `OcptPropertiesManager`, `OcptJoinedProjects`: `JOINED_PROJECTS`,
   each entry a path, a relay-side project id and the ids of the project's screenplays, any one

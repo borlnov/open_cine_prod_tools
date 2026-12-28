@@ -128,9 +128,10 @@ of it.
 
 A project made with an earlier version only pointed at your files. The application copies them by
 itself, in the background, when you open the project (or restore a version) on a device that has
-them. In a project that is or has been shared, your device only copies the files you added on it,
-or the ones inside the project's folder. A file that stays uncopied (not found, over 20 MB, of
-another type, unreadable) reads **File not found** on the other devices: add it again.
+them. Your device does not copy a file that another device designated, and in a project you joined
+from an invite it copies none that the project only pointed at. A file that stays uncopied (not
+found, over 20 MB, of another type, unreadable) reads **File not found** on the other devices: add
+it again.
 
 ### What deleting a person erases
 

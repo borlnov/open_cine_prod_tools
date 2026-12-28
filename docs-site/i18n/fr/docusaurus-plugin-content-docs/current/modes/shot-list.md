@@ -275,8 +275,8 @@ copie toute seule, en arrière-plan, à l'ouverture du projet (ou à la restaura
 un appareil qui les a. Le projet s'affiche alors comme modifié depuis sa dernière version. Si plus
 aucun appareil n'a un fichier, remplacez l'image.
 
-Dans un projet partagé, votre ordinateur ne copie que les images que vous y avez ajoutées, ou celles
-qui se trouvent dans le dossier du projet, pas un de vos fichiers que quelqu'un d'autre a désigné.
+Votre ordinateur ne copie pas un de vos fichiers qu'un autre appareil a désigné, et dans un projet
+que vous avez rejoint par une invitation, il n'en copie aucun que le projet ne faisait que désigner.
 Après une réinstallation de l'application, ou sur un nouvel ordinateur, certaines anciennes images
 ne sont donc pas copiées : remplacez-les à la main.
 

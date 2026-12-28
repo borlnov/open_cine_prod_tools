@@ -811,8 +811,8 @@ void main() {
       expect(await adopt(buildService()), ['a-panel']);
     });
 
-    test('a file of the project folder is copied, whoever named it', () async {
-      final inside = File(p.join(p.dirname(projectFilePath), 'imported', 'board.jpg'))
+    test("a file of the asset's own folder is copied, whoever named it", () async {
+      final inside = File(p.join(p.dirname(projectFilePath), 'assets', 'a-panel', 'board.jpg'))
         ..createSync(recursive: true)
         ..writeAsBytesSync(testJpegBytes());
       await insertAsset('a-panel', inside.path);
@@ -821,7 +821,17 @@ void main() {
       expect(await adopt(buildService()), ['a-panel']);
     });
 
-    test('neither a link nor .. passes for the project folder', () async {
+    test('a file elsewhere in the project folder is not, when another named it', () async {
+      final inside = File(p.join(p.dirname(projectFilePath), 'imported', 'board.jpg'))
+        ..createSync(recursive: true)
+        ..writeAsBytesSync(testJpegBytes());
+      await insertAsset('a-panel', inside.path);
+      await writtenElsewhere('a-panel');
+
+      expect(await adopt(buildService()), isEmpty);
+    });
+
+    test("neither a link nor .. passes for the asset's folder", () async {
       final folder = p.dirname(projectFilePath);
       final link = Link(p.join(folder, 'link.jpg'))..createSync(outside);
       final linkedFolder = Link(p.join(folder, 'linked'))..createSync(p.dirname(outside));

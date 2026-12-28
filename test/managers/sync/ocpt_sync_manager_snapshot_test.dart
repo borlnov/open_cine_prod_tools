@@ -2,13 +2,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:async';
 import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
-import 'package:archive/archive.dart';
-import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -22,18 +19,16 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
-import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
-import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
-import 'package:sqlite3/sqlite3.dart';
+
+import 'ocpt_sync_manager_snapshot_test_doubles.dart';
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
 /// `ocpt_pairing_service_test.dart`'s own mock, which this file's [OcptPairingService] needs the
@@ -69,190 +64,6 @@ void _mockSecureStorage(Map<String, String> store) {
       }
     },
   );
-}
-
-/// An in-memory [OcptRemoteStorage] holding at most one uploaded snapshot — everything
-/// `publishSnapshot`/`joinFromRelay` need of a transport, and nothing about a network.
-class _FakeRemoteStorage implements OcptRemoteStorage {
-  /// The last snapshot uploaded, or null before any.
-  (OcptSnapshotDescriptor, Uint8List)? uploaded;
-
-  /// When set, the status every request/response call answers instead of succeeding.
-  OcptRemoteStorageStatus? failWith;
-
-  /// The controller behind [newWorkStream].
-  final StreamController<void> _newWorkController = StreamController<void>.broadcast();
-
-  /// Emit the pings the test adds to the controller.
-  @override
-  Stream<void> get newWorkStream => _newWorkController.stream;
-
-  /// Emit nothing.
-  @override
-  Stream<String> get presenceStream => const Stream.empty();
-
-  /// Accept the envelope, answering with sequence zero.
-  @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, OcptSequenceNumber>> append(
-    OcptChangesetEnvelope envelope,
-  ) async =>
-      const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: OcptSequenceNumber.zero);
-
-  /// Answer with an empty log.
-  @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptStoredChangeset>>> readSince(
-    OcptSequenceNumber cursor,
-  ) async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: []);
-
-  /// Fail with the canned failure when there is one, otherwise keep the snapshot as the latest.
-  @override
-  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> uploadSnapshot(
-    OcptSnapshotDescriptor descriptor,
-    Uint8List bytes,
-  ) async {
-    final failure = failWith;
-    if (failure != null) {
-      return StatusWithExtraInfo(status: failure);
-    }
-    uploaded = (descriptor, bytes);
-
-    return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.ok);
-  }
-
-  /// Fail with the canned failure when there is one, otherwise answer with the snapshot uploaded
-  /// last.
-  @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
-  fetchLatestSnapshot() async {
-    final failure = failWith;
-    if (failure != null) {
-      return ResultWithStatus(status: failure);
-    }
-
-    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: uploaded);
-  }
-
-  /// Answer that the transport carries no blobs.
-  @override
-  Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) async =>
-      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
-
-  /// Answer that the transport carries no blobs.
-  @override
-  Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) async =>
-      const ResultWithStatus(status: OcptBlobStatus.unsupported);
-
-  /// Answer that the transport carries no blobs.
-  @override
-  Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) async =>
-      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
-
-  /// Answer that the transport carries no blobs.
-  @override
-  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async =>
-      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
-
-  /// Answer that the transport carries no blobs.
-  @override
-  Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
-      const ResultWithStatus(status: OcptBlobStatus.unsupported);
-
-  /// Drop the payload.
-  @override
-  void sendPresence(String opaquePayload) {}
-
-  /// Close the controller behind [newWorkStream].
-  Future<void> dispose() => _newWorkController.close();
-}
-
-/// Get [snapshot] as a relay would hold it once [statements] were run on the database it packs,
-/// unpacked for that into [workspace].
-(OcptSnapshotDescriptor, Uint8List) _rewritten(
-  (OcptSnapshotDescriptor, Uint8List) snapshot,
-  List<String> statements,
-  Directory workspace,
-) {
-  final (descriptor, bytes) = snapshot;
-  final file = File(p.join(workspace.path, 'snapshot.db'));
-  final rewritten = Archive();
-  for (final entry in ZipDecoder().decodeBytes(bytes).files) {
-    var content = entry.readBytes()!;
-    if (entry.name == ocptPackageDatabaseEntry) {
-      file.writeAsBytesSync(content);
-      final database = sqlite3.open(file.path);
-      for (final statement in statements) {
-        database.execute(statement);
-      }
-      database.dispose();
-      content = file.readAsBytesSync();
-    }
-    rewritten.addFile(ArchiveFile.bytes(entry.name, content));
-  }
-  final encoded = ZipEncoder().encodeBytes(rewritten);
-
-  return (
-    OcptSnapshotDescriptor(
-      snapshotId: descriptor.snapshotId,
-      sequenceUpTo: descriptor.sequenceUpTo,
-      byteLength: encoded.length,
-      contentDigest: sha256.convert(encoded).toString(),
-    ),
-    encoded,
-  );
-}
-
-/// A secrets manager whose secure storage never answers.
-class _UnavailableSecretsManager extends OcptSecretsManager {
-  /// Report the storage as unavailable.
-  @override
-  bool get isAvailable => false;
-
-  /// Class constructor
-  _UnavailableSecretsManager({required super.propertiesGetter, required super.confGetter});
-}
-
-/// A properties manager that cannot write which projects were joined.
-class _UnrecordingPropertiesManager extends OcptPropertiesManager {
-  /// Answer that nothing was written.
-  @override
-  Future<bool> addJoinedProject({
-    required String path,
-    required String projectId,
-    Iterable<String> screenplayIds = const [],
-  }) async => false;
-}
-
-/// A properties manager noting whether the file of a join existed when its project was first marked.
-class _WatchingPropertiesManager extends OcptPropertiesManager {
-  /// Whether the project file existed at each mark, in order.
-  final existed = <bool>[];
-
-  /// Note whether the file is there, then write the mark.
-  @override
-  Future<bool> addJoinedProject({
-    required String path,
-    required String projectId,
-    Iterable<String> screenplayIds = const [],
-  }) {
-    existed.add(File(path).existsSync());
-
-    return super.addJoinedProject(path: path, projectId: projectId, screenplayIds: screenplayIds);
-  }
-}
-
-/// A pairing service that fails to keep a pairing.
-class _FailingPairingService extends OcptPairingService {
-  /// Raise, as a database or a disk refusing the write does.
-  @override
-  Future<void> savePairing({
-    required OcptProjectDatabase database,
-    required String projectId,
-    required Uri relayBaseUri,
-    required String token,
-  }) async => throw const FileSystemException('refused');
-
-  /// Class constructor
-  _FailingPairingService({required super.logger, required super.secretsManager});
 }
 
 /// Run the tests of the sync manager snapshot.
@@ -350,7 +161,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
 
       await manager.publishSnapshot(
@@ -378,7 +189,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
       final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
 
@@ -403,10 +214,10 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
       final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
-      final unavailable = _UnavailableSecretsManager(
+      final unavailable = UnavailableSecretsManager(
         propertiesGetter: () => pairingService.secretsManager.propertiesGetter(),
         confGetter: () => pairingService.secretsManager.confGetter(),
       );
@@ -435,7 +246,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage()..failWith = OcptRemoteStorageStatus.unreachable;
+      final storage = FakeRemoteStorage()..failWith = OcptRemoteStorageStatus.unreachable;
       addTearDown(storage.dispose);
       final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
 
@@ -460,7 +271,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
 
       final database = OcptProjectDatabase(File(projectPath));
@@ -498,7 +309,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
 
       await manager.publishSnapshot(
@@ -542,7 +353,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
       final ownDevice = await properties.loadOrCreateDeviceId();
 
@@ -616,7 +427,7 @@ void main() {
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
 
       final source = OcptProjectDatabase(File(projectPath));
@@ -633,7 +444,7 @@ void main() {
         sequenceUpTo: const OcptSequenceNumber(1),
       );
       if (onSnapshot.isNotEmpty) {
-        storage.uploaded = _rewritten(storage.uploaded!, onSnapshot, workspace);
+        storage.uploaded = rewrittenSnapshot(storage.uploaded!, onSnapshot, workspace);
       }
 
       final parentDirectory = Directory(p.join(workspace.path, parentName))..createSync();
@@ -701,7 +512,7 @@ void main() {
     test('fails, saying so, when the project cannot be remembered as joined', () async {
       final (joined, parentDirectory) = await joinAfter(
         const [],
-        joiningProperties: _UnrecordingPropertiesManager(),
+        joiningProperties: UnrecordingPropertiesManager(),
       );
 
       expect(joined.status, OcptSyncFlowStatus.joinNotRecorded);
@@ -710,7 +521,7 @@ void main() {
     });
 
     test('marks the project before its file is unpacked, with its screenplays after', () async {
-      final watching = _WatchingPropertiesManager();
+      final watching = WatchingPropertiesManager();
 
       final (joined, _) = await joinAfter(const [], joiningProperties: watching);
 
@@ -746,7 +557,7 @@ void main() {
         final (joined, parentDirectory) = await joinAfter(
           const [],
           parentName: parentName,
-          joiningPairing: _FailingPairingService(
+          joiningPairing: FailingPairingService(
             logger: const SilentLogger(),
             secretsManager: pairingService.secretsManager,
           ),
@@ -770,6 +581,29 @@ void main() {
       expect(joined.status, OcptSyncFlowStatus.alreadyHere);
       expect(joined.value, mine);
       expect((await properties.loadJoinedProjects()).entries, isEmpty);
+    });
+
+    test('follows a referenced file the snapshot carried, unpacked in its asset folder', () async {
+      final scan = File(p.join(workspace.path, 'scan.pdf'))..writeAsStringSync('theirs');
+      final (joined, _) = await joinAfter([
+        'INSERT INTO assets (id, kind, path, added_at) '
+            "VALUES ('y', 'document', '${scan.path}', '2026-01-01T00:00:00.000Z')",
+      ]);
+      final database = OcptProjectDatabase(File(joined.value!));
+      addTearDown(database.close);
+
+      final access = await OcptReferencedFileAccess.load(
+        database: database,
+        projectFilePath: joined.value!,
+        deviceId: await properties.loadOrCreateDeviceId(),
+        joinedProjects: properties.loadJoinedProjects,
+      );
+
+      expect(
+        access.localPathOf(await database.select(database.ocptAssetsTable).getSingle()),
+        File(p.join(p.dirname(joined.value!), 'assets', 'y', 'scan.pdf'))
+            .resolveSymbolicLinksSync(),
+      );
     });
 
     test('follows no address a foreign key action of the received schema writes', () async {
@@ -843,7 +677,7 @@ WHERE name IN ('assets')''',
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
       final relayBaseUri = Uri.parse('https://relay.example.org/');
 
@@ -902,7 +736,7 @@ WHERE name IN ('assets')''',
             mergeService: OcptMergeService(logger: SilentLogger()),
           ),
         );
-        final storage = _FakeRemoteStorage();
+        final storage = FakeRemoteStorage();
         addTearDown(storage.dispose);
         await manager.publishSnapshot(
           deviceId: 'test-device',
@@ -951,7 +785,7 @@ WHERE name IN ('assets')''',
           mergeService: OcptMergeService(logger: SilentLogger()),
         ),
       );
-      final storage = _FakeRemoteStorage();
+      final storage = FakeRemoteStorage();
       addTearDown(storage.dispose);
       await manager.publishSnapshot(
         deviceId: 'test-device',

@@ -51,13 +51,13 @@ receipt is copied as it is**, without a thumbnail, and refused above 20 MiB.
 **Rows that hold an address are copied by themselves** when a project opens, by a device that may
 follow the address and has the file, as ADR 0045 does for the storyboard.
 
-**A file designated by an address another device wrote is not followed once the project is or has
-been shared.** A project counts as shared, then or now, when it holds a `sync_pairings` row or a
-`sync_relay_cursors` row; stopping a share leaves the cursor. There, an absolute path is followed
-when this device wrote it, when no stamp says who did, or when the file lies inside the project's
-own folder, as written and once resolved. A project that holds neither row, a package made by hand
-among them, is followed freely. What may not be followed is a missing file, and the disk is not
-asked about it.
+**A file designated by an address another device wrote is followed only inside the folder of its
+own asset**, `assets/<assetId>/` beside the project file, as written and once its links are
+resolved, in any project, shared or not. That is where a join and an import unpack the files they
+carry, so neither loses one. The folder of the project would be too wide: a project moved into a
+large folder would have everything in it read, copied and sent. An address this device wrote, or
+that no stamp says who wrote, is followed as it stands. What may not be followed is a missing file,
+and the disk is not asked about it.
 
 **No other replica writes an address under a device's name**, since a changeset states the authors
 of its stamps and nothing checks them: an incoming `assets.path` that is an address and claims the
@@ -65,7 +65,7 @@ receiving device is applied empty, unless the row already holds that address as 
 a row group that carries a primary key value other than its row's is dropped, as it would leave
 the row it writes with no author; and deciding a conflict never writes an address nor a key.
 
-**In a project this device joined, an address is followed only inside the project's folder**,
+**In a project this device joined, every address is followed only inside its asset's folder**,
 whoever it says wrote it, unsigned and signed by this device included, and whether the project is
 still shared or not. Such a file was made by somebody else from its first byte, so none of its
 stamps is evidence, and a project just joined has nothing of this device's to copy: what is added to
@@ -77,18 +77,18 @@ takes the mark along, a project found elsewhere is remembered there when opened,
 created, imported or joined where another stood does not inherit its path. A list that cannot be
 read in full counts every project as joined, and the next write stores that with the entries still
 read, so that a join, a move and a creation still succeed. It costs that no project of the device
-then has an address followed outside its own folders. A project already on the device when an invite
-is opened, a project created on it, and one joined before this rule keep the rule above.
+then has an address followed outside its asset's folder. A project already on the device when an
+invite is opened, a project created on it, and one joined before this rule keep the rule above.
 
-A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and
-view it holds (the app declares neither) before anything writes to it. A join then empties the
-addresses outside the project's folder that no stamp gives to another device. The versions such a
-file carries are not rewritten: one naming an asset the project does not hold, which no version of
-a project's own does since no row is ever deleted, is previewed and restored without its address.
-Two things are not covered: the rest of a received file's schema, the actions of its foreign keys
-among it, is taken as it is; and a `.ocpt` file handed over and opened as it stands is not
-stripped. In a joined project, neither gets an address outside its folder followed; both remain for
-a `.ocpt` file handed over and for an imported package.
+A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and view
+it holds (the app declares neither) before anything writes to it. A join then empties the addresses
+outside the project's folder that no stamp gives to another device. The versions such a file carries
+are not rewritten: one naming an asset the project does not hold, which no version of a project's
+own does since no row is ever deleted, is previewed and restored without its address. Two things are
+not covered: the rest of a received file's schema, the actions of its foreign keys among it, is
+taken as it is; and a `.ocpt` file handed over and opened as it stands is not stripped. In a joined
+project, neither gets an address outside its asset's folder followed; both remain for a `.ocpt` file
+handed over and for an imported package.
 
 An address of this device's may therefore come back emptied, or read as a missing file, in two
 cases: after a restored backup, with no row left holding it; and on joining again, on the same
@@ -137,11 +137,14 @@ What it costs:
 - A project joined, removed from the device and joined again may show as missing a file this
   device had only pointed at. So may the project created on the device and removed from it, joined
   from an invite.
+- A referenced file is followed only for the device that wrote its address: after a new
+  installation or on a new computer, which is a new device, it reads as missing and is added again,
+  in a project never shared too.
 - The mark is the device's: it is lost with the settings. The screenplay ids are what tells a
   joined project once it is neither shared nor where it was: a screenplay is never removed, and no
   change received alters an id. A project holding one of them counts as joined too, so opening an
   invite to one's own project into another folder makes the original count as joined: its addresses
-  outside its own folders are no longer followed on this device.
+  outside their asset's folder are no longer followed on this device.
 - Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
   type not admitted or cannot be read. They are replaced by hand.
 
