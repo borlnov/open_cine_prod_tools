@@ -385,46 +385,54 @@ class OcptElementsService extends AbsOcptService {
 
     final assetId = const Uuid().v4();
     final content = OcptOwnedPictureContent(image);
-    await content.write(
-      store: store,
+    return store.keepIfNamed(
       projectFilePath: projectFilePath,
       relativePath: content.relativePathOf(assetId),
+      write: () => content.write(
+        store: store,
+        projectFilePath: projectFilePath,
+        relativePath: content.relativePathOf(assetId),
+      ),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          final current = await _liveElementRowOrNull(database: database, elementId: elementId);
+          if (current == null) {
+            return;
+          }
+
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+
+          await _tombstoneElementPhoto(database: database, elementId: elementId, stamps: stamps);
+
+          writtenId = await assetsService.insertOwnedAsset(
+            database: database,
+            assetId: assetId,
+            kind: OcptAssetKind.elementPhoto,
+            content: content,
+            label: label,
+            elementId: elementId,
+            stamps: stamps,
+          );
+
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptElementsTable,
+            rowId: elementId,
+            current: current,
+            next: current.copyWith(photoAssetId: Value(writtenId)),
+            stamps: stamps,
+          );
+
+          await stamps.flush(database);
+        });
+
+        return writtenId;
+      },
     );
-
-    String? writtenId;
-    await database.transaction(() async {
-      final current = await _liveElementRowOrNull(database: database, elementId: elementId);
-      if (current == null) {
-        return;
-      }
-
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-
-      await _tombstoneElementPhoto(database: database, elementId: elementId, stamps: stamps);
-
-      writtenId = await assetsService.insertOwnedAsset(
-        database: database,
-        assetId: assetId,
-        kind: OcptAssetKind.elementPhoto,
-        content: content,
-        label: label,
-        elementId: elementId,
-        stamps: stamps,
-      );
-
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptElementsTable,
-        rowId: elementId,
-        current: current,
-        next: current.copyWith(photoAssetId: Value(writtenId)),
-        stamps: stamps,
-      );
-
-      await stamps.flush(database);
-    });
-
-    return writtenId;
   });
 
   /// Drop element [elementId]'s reference to its photo: the `assets` row is tombstoned and

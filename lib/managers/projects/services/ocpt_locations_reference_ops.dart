@@ -193,44 +193,54 @@ abstract final class OcptLocationsReferenceOps {
 
     final assetId = const Uuid().v4();
     final content = OcptOwnedPictureContent(image);
-    await content.write(
-      store: store,
+    return store.keepIfNamed(
       projectFilePath: projectFilePath,
       relativePath: content.relativePathOf(assetId),
+      write: () => content.write(
+        store: store,
+        projectFilePath: projectFilePath,
+        relativePath: content.relativePathOf(assetId),
+      ),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          if (await _liveLocationRowOrNull(database: database, locationId: locationId) == null) {
+            return;
+          }
+
+          final existing =
+              await (database.select(database.ocptAssetsTable)
+                    ..where(
+                      (table) =>
+                          table.locationId.equals(locationId) &
+                          table.kind.equalsValue(OcptAssetKind.locationPhoto) &
+                          table.isDeleted.not(),
+                    )
+                    ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
+                  .get();
+
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+          writtenId = await assetsService.insertOwnedAsset(
+            database: database,
+            assetId: assetId,
+            kind: OcptAssetKind.locationPhoto,
+            content: content,
+            label: label,
+            locationId: locationId,
+            sortKey: ocptFractionalKeyBetween(
+              before: existing.isEmpty ? null : existing.last.sortKey,
+            ),
+            stamps: stamps,
+          );
+          await stamps.flush(database);
+        });
+
+        return writtenId;
+      },
     );
-
-    String? writtenId;
-    await database.transaction(() async {
-      if (await _liveLocationRowOrNull(database: database, locationId: locationId) == null) {
-        return;
-      }
-
-      final existing =
-          await (database.select(database.ocptAssetsTable)
-                ..where(
-                  (table) =>
-                      table.locationId.equals(locationId) &
-                      table.kind.equalsValue(OcptAssetKind.locationPhoto) &
-                      table.isDeleted.not(),
-                )
-                ..orderBy([(table) => OrderingTerm.asc(table.sortKey)]))
-              .get();
-
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      writtenId = await assetsService.insertOwnedAsset(
-        database: database,
-        assetId: assetId,
-        kind: OcptAssetKind.locationPhoto,
-        content: content,
-        label: label,
-        locationId: locationId,
-        sortKey: ocptFractionalKeyBetween(before: existing.isEmpty ? null : existing.last.sortKey),
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-    });
-
-    return writtenId;
   }
 
   /// Copy [document] into the project whose file is [projectFilePath] as location [locationId]'s
@@ -260,51 +270,59 @@ abstract final class OcptLocationsReferenceOps {
 
     final assetId = const Uuid().v4();
     final content = OcptOwnedDocumentContent(document);
-    await content.write(
-      store: store,
+    return store.keepIfNamed(
       projectFilePath: projectFilePath,
       relativePath: content.relativePathOf(assetId),
+      write: () => content.write(
+        store: store,
+        projectFilePath: projectFilePath,
+        relativePath: content.relativePathOf(assetId),
+      ),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          final current = await _liveLocationRowOrNull(database: database, locationId: locationId);
+          if (current == null) {
+            return;
+          }
+
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+
+          await _tombstonePermitDocument(
+            assetsService: assetsService,
+            database: database,
+            locationId: locationId,
+            stamps: stamps,
+          );
+
+          writtenId = await assetsService.insertOwnedAsset(
+            database: database,
+            assetId: assetId,
+            kind: OcptAssetKind.document,
+            content: content,
+            label: label.isEmpty ? document.originalName : label,
+            locationId: locationId,
+            stamps: stamps,
+          );
+
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptLocationsTable,
+            rowId: locationId,
+            current: current,
+            next: current.copyWith(permitAssetId: Value(writtenId)),
+            stamps: stamps,
+          );
+
+          await stamps.flush(database);
+        });
+
+        return writtenId;
+      },
     );
-
-    String? writtenId;
-    await database.transaction(() async {
-      final current = await _liveLocationRowOrNull(database: database, locationId: locationId);
-      if (current == null) {
-        return;
-      }
-
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-
-      await _tombstonePermitDocument(
-        assetsService: assetsService,
-        database: database,
-        locationId: locationId,
-        stamps: stamps,
-      );
-
-      writtenId = await assetsService.insertOwnedAsset(
-        database: database,
-        assetId: assetId,
-        kind: OcptAssetKind.document,
-        content: content,
-        label: label.isEmpty ? document.originalName : label,
-        locationId: locationId,
-        stamps: stamps,
-      );
-
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptLocationsTable,
-        rowId: locationId,
-        current: current,
-        next: current.copyWith(permitAssetId: Value(writtenId)),
-        stamps: stamps,
-      );
-
-      await stamps.flush(database);
-    });
-
-    return writtenId;
   }
 
   /// Drop location [locationId]'s reference to its filming permit document: the `assets` row is

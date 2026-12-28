@@ -130,8 +130,8 @@ class OcptFloorPlanService extends AbsOcptService {
   /// mints a fresh one labelled [label]. Answers the id of the new asset, or null when nothing was
   /// written.
   ///
-  /// The files are written first and the row after, as an on-set photo's are: a row that fails
-  /// leaves two files nobody refers to.
+  /// The files are written first and the row after, as an on-set photo's are: when no row comes to
+  /// name them, they are taken back.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -154,61 +154,72 @@ class OcptFloorPlanService extends AbsOcptService {
 
     final assetId = const Uuid().v4();
     final path = ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest);
-    await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+    return store.keepIfNamed(
+      projectFilePath: projectFilePath,
+      relativePath: path,
+      write: () => store.write(projectFilePath: projectFilePath, imagePath: path, image: image),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          if (!await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
+            return;
+          }
 
-    String? writtenId;
-    await database.transaction(() async {
-      if (!await OcptFloorPlanRows.isSetLive(database: database, setId: setId)) {
-        return;
-      }
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+          await OcptFloorPlanRows.ensurePlan(database: database, setId: setId, stamps: stamps);
 
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await OcptFloorPlanRows.ensurePlan(database: database, setId: setId, stamps: stamps);
+          final current = await OcptFloorPlanRows.livePlanRowOrNull(
+            database: database,
+            setId: setId,
+          );
+          if (current == null) {
+            return;
+          }
 
-      final current = await OcptFloorPlanRows.livePlanRowOrNull(database: database, setId: setId);
-      if (current == null) {
-        return;
-      }
+          if (current.underlayAssetId != null) {
+            await assetsService.tombstoneAsset(
+              database: database,
+              assetId: current.underlayAssetId!,
+              stamps: stamps,
+            );
+          }
 
-      if (current.underlayAssetId != null) {
-        await assetsService.tombstoneAsset(
-          database: database,
-          assetId: current.underlayAssetId!,
-          stamps: stamps,
-        );
-      }
+          writtenId = await assetsService.insertAsset(
+            database: database,
+            id: assetId,
+            kind: OcptAssetKind.floorPlanUnderlay,
+            path: path,
+            label: label,
+            contentDigest: image.contentDigest,
+            thumbnailDigest: image.thumbnailDigest,
+            byteLength: image.byteLength,
+            stamps: stamps,
+          );
 
-      writtenId = await assetsService.insertAsset(
-        database: database,
-        id: assetId,
-        kind: OcptAssetKind.floorPlanUnderlay,
-        path: path,
-        label: label,
-        contentDigest: image.contentDigest,
-        thumbnailDigest: image.thumbnailDigest,
-        byteLength: image.byteLength,
-        stamps: stamps,
-      );
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptFloorPlanSetsTable,
+            rowId: setId,
+            current: current,
+            next: current.copyWith(
+              underlayAssetId: Value(writtenId),
+              underlayXM: Value(xM),
+              underlayYM: Value(yM),
+              underlayWidthM: Value(widthM),
+              underlayHeightM: Value(heightM),
+              underlayRotationDeg: Value(rotationDeg),
+            ),
+            stamps: stamps,
+          );
+          await stamps.flush(database);
+        });
 
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptFloorPlanSetsTable,
-        rowId: setId,
-        current: current,
-        next: current.copyWith(
-          underlayAssetId: Value(writtenId),
-          underlayXM: Value(xM),
-          underlayYM: Value(yM),
-          underlayWidthM: Value(widthM),
-          underlayHeightM: Value(heightM),
-          underlayRotationDeg: Value(rotationDeg),
-        ),
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-    });
-
-    return writtenId;
+        return writtenId;
+      },
+    );
   });
 
   /// Clear set [setId]'s underlay: tombstones its `assets` row (if any) and blanks its frame. A

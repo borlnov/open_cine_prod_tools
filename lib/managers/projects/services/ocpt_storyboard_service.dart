@@ -190,34 +190,43 @@ class OcptStoryboardService extends AbsOcptService {
     final panelId = const Uuid().v4();
     final assetId = const Uuid().v4();
     final path = ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest);
-    await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+    return store.keepIfNamed(
+      projectFilePath: projectFilePath,
+      relativePath: path,
+      write: () => store.write(projectFilePath: projectFilePath, imagePath: path, image: image),
+      name: () async {
+        ({String panelId, String assetId})? written;
+        await database.transaction(() async {
+          if (await OcptShotListRows.liveShotRowOrNull(database: database, shotId: shotId) ==
+              null) {
+            return;
+          }
 
-    ({String panelId, String assetId})? written;
-    await database.transaction(() async {
-      if (await OcptShotListRows.liveShotRowOrNull(database: database, shotId: shotId) == null) {
-        return;
-      }
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+          await _insertImageAsset(
+            database: database,
+            assetId: assetId,
+            label: label,
+            image: image,
+            stamps: stamps,
+          );
+          await _appendPanel(
+            database: database,
+            panelId: panelId,
+            shotId: shotId,
+            imageAssetId: assetId,
+            stamps: stamps,
+          );
+          await stamps.flush(database);
+          written = (panelId: panelId, assetId: assetId);
+        });
 
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await _insertImageAsset(
-        database: database,
-        assetId: assetId,
-        label: label,
-        image: image,
-        stamps: stamps,
-      );
-      await _appendPanel(
-        database: database,
-        panelId: panelId,
-        shotId: shotId,
-        imageAssetId: assetId,
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-      written = (panelId: panelId, assetId: assetId);
-    });
-
-    return written;
+        return written;
+      },
+    );
   });
 
   /// Replace panel [panelId]'s image with [image]: write its files beside the project file
@@ -226,8 +235,8 @@ class OcptStoryboardService extends AbsOcptService {
   /// its annotations and its stamps stay attached to it. Answers the id of the new asset, or null
   /// when nothing was written.
   ///
-  /// The files are written first and the row after, as an on-set photo's are: a row that fails
-  /// leaves two files nobody refers to.
+  /// The files are written first and the row after, as an on-set photo's are: when no row comes to
+  /// name them, they are taken back.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -245,45 +254,53 @@ class OcptStoryboardService extends AbsOcptService {
 
     final assetId = const Uuid().v4();
     final path = ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest);
-    await store.write(projectFilePath: projectFilePath, imagePath: path, image: image);
+    return store.keepIfNamed(
+      projectFilePath: projectFilePath,
+      relativePath: path,
+      write: () => store.write(projectFilePath: projectFilePath, imagePath: path, image: image),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          final current = await _livePanelRowOrNull(database: database, panelId: panelId);
+          if (current == null) {
+            return;
+          }
 
-    String? writtenId;
-    await database.transaction(() async {
-      final current = await _livePanelRowOrNull(database: database, panelId: panelId);
-      if (current == null) {
-        return;
-      }
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
 
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+          if (current.imageAssetId != null) {
+            await assetsService.tombstoneAsset(
+              database: database,
+              assetId: current.imageAssetId!,
+              stamps: stamps,
+            );
+          }
 
-      if (current.imageAssetId != null) {
-        await assetsService.tombstoneAsset(
-          database: database,
-          assetId: current.imageAssetId!,
-          stamps: stamps,
-        );
-      }
+          writtenId = await _insertImageAsset(
+            database: database,
+            assetId: assetId,
+            label: label,
+            image: image,
+            stamps: stamps,
+          );
 
-      writtenId = await _insertImageAsset(
-        database: database,
-        assetId: assetId,
-        label: label,
-        image: image,
-        stamps: stamps,
-      );
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptStoryboardPanelsTable,
+            rowId: panelId,
+            current: current,
+            next: current.copyWith(imageAssetId: Value(writtenId)),
+            stamps: stamps,
+          );
+          await stamps.flush(database);
+        });
 
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptStoryboardPanelsTable,
-        rowId: panelId,
-        current: current,
-        next: current.copyWith(imageAssetId: Value(writtenId)),
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-    });
-
-    return writtenId;
+        return writtenId;
+      },
+    );
   });
 
   /// Move panel [panelId] to [newPosition] (0-based) within its own shot's panels, by giving it a

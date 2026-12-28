@@ -162,52 +162,60 @@ abstract final class OcptPeopleAssetOps {
     }
 
     final assetId = const Uuid().v4();
-    await content.write(
-      store: store,
+    return store.keepIfNamed(
       projectFilePath: projectFilePath,
       relativePath: content.relativePathOf(assetId),
+      write: () => content.write(
+        store: store,
+        projectFilePath: projectFilePath,
+        relativePath: content.relativePathOf(assetId),
+      ),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          final current = await _livePersonRowOrNull(database: database, personId: personId);
+          if (current == null) {
+            return;
+          }
+
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+
+          await _tombstonePersonAsset(
+            assetsService: assetsService,
+            database: database,
+            personId: personId,
+            currentAssetIdOf: currentAssetIdOf,
+            stamps: stamps,
+          );
+
+          writtenId = await assetsService.insertOwnedAsset(
+            database: database,
+            assetId: assetId,
+            kind: kind,
+            content: content,
+            label: label,
+            personId: personId,
+            stamps: stamps,
+          );
+
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptPeopleTable,
+            rowId: personId,
+            current: current,
+            next: current.copyWithCompanion(companionOf(writtenId)),
+            stamps: stamps,
+          );
+
+          await stamps.flush(database);
+        });
+
+        return writtenId;
+      },
     );
-
-    String? writtenId;
-    await database.transaction(() async {
-      final current = await _livePersonRowOrNull(database: database, personId: personId);
-      if (current == null) {
-        return;
-      }
-
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-
-      await _tombstonePersonAsset(
-        assetsService: assetsService,
-        database: database,
-        personId: personId,
-        currentAssetIdOf: currentAssetIdOf,
-        stamps: stamps,
-      );
-
-      writtenId = await assetsService.insertOwnedAsset(
-        database: database,
-        assetId: assetId,
-        kind: kind,
-        content: content,
-        label: label,
-        personId: personId,
-        stamps: stamps,
-      );
-
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: database.ocptPeopleTable,
-        rowId: personId,
-        current: current,
-        next: current.copyWithCompanion(companionOf(writtenId)),
-        stamps: stamps,
-      );
-
-      await stamps.flush(database);
-    });
-
-    return writtenId;
   }
 
   /// Get the row of person [personId], or null when there is none or it is deleted.

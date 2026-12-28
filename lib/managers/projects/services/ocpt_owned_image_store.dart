@@ -86,6 +86,32 @@ class OcptOwnedImageStore {
     return true;
   }
 
+  /// Run [write], which puts the file at [relativePath] of the project file [projectFilePath], a
+  /// new one, beside it, then [name], which writes the row naming it, and answer what [name]
+  /// answered. The file and its thumbnail are taken back when [name] answers null, or when either
+  /// step fails.
+  Future<T?> keepIfNamed<T extends Object>({
+    required String projectFilePath,
+    required String relativePath,
+    required Future<void> Function() write,
+    required Future<T?> Function() name,
+  }) async {
+    T? named;
+    try {
+      await write();
+      named = await name();
+    } finally {
+      if (named == null) {
+        await takeBack(
+          projectFilePath: projectFilePath,
+          relativePaths: [relativePath, ocptOwnedImageThumbnailPathOf(relativePath)],
+        );
+      }
+    }
+
+    return named;
+  }
+
   /// Delete the owned files at [relativePaths] of the project file [projectFilePath], which the
   /// caller has just written and no row ends up naming, and the folder of their asset when that
   /// leaves it empty. A file that cannot be deleted stays: nothing refers to it.
