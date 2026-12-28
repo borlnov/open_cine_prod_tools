@@ -772,6 +772,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
       return const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
     }
 
+    // A server error with none of ours is a proxy, or the relay failing: nothing was refused.
+    if (response.statusCode >= 500 && error == null) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.unreachable);
+    }
     if (response.statusCode == 409 && error?.code == OcptSyncErrorCode.changesetContentMismatch) {
       return const ResultWithStatus(status: OcptRemoteStorageStatus.outdated);
     }

@@ -735,6 +735,33 @@ void main() {
     await settle(a, b, server);
   });
 
+  test('a proxy that cannot reach the relay keeps what was to blank for later', () async {
+    var isDown = false;
+    final server = await environment.relay(
+      'proxy',
+      wrap: (handler) =>
+          (request) => isDown && request.method == 'PUT'
+          ? shelf.Response(502, body: '<html>Bad gateway</html>')
+          : handler(request),
+    );
+    addTearDown(server.stop);
+    final a = await cleanedThenPushed(server);
+    Future<int> cursor() async =>
+        (await a.database.select(a.database.ocptSyncRelayCursorsTable).getSingle())
+            .lastAppliedSequence;
+    final before = await cursor();
+
+    isDown = true;
+    await a.sync(server);
+    expect(await cursor(), before);
+    expect(server.found(), {ocptHistoryName});
+
+    isDown = false;
+    await a.sync(server);
+    expect(server.found(), isEmpty);
+    expect(server.mark, isNotNull);
+  });
+
   test('a relay of an earlier release is left alone', () async {
     final asked = <String>[];
     final server = await environment.relay(

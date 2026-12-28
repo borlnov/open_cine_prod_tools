@@ -50,6 +50,19 @@ void main() {
       expect((await storage.writeHistoryMark(null)).status, OcptRemoteStorageStatus.unsupported);
     });
 
+    test('a server error that is not ours is a relay out of reach', () async {
+      for (final status in [500, 502, 503]) {
+        final storage = answering(status, '<html>Bad gateway</html>');
+
+        expect(
+          (await storage.replaceChangeset(changeset, replacedDigest: 'read')).status,
+          OcptRemoteStorageStatus.unreachable,
+        );
+        expect((await storage.writeHistoryMark(null)).status, OcptRemoteStorageStatus.unreachable);
+        expect((await storage.readHistoryMark()).status, OcptRemoteStorageStatus.unreachable);
+      }
+    });
+
     test('a 404 of ours is a refusal', () async {
       const error = OcptSyncError(code: OcptSyncErrorCode.unknownChangeset, message: 'none');
       final storage = answering(404, jsonEncode(error.toJson()));
