@@ -151,7 +151,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   // value the CI passes deliberately (`--dart-define=APP_VERSION=...`), with a documented,
   // version-controlled default for every build that doesn't pass one.
   // ignore: do_not_use_environment
-  static const _appVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.6.1");
+  static const buildVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.6.1");
 
   /// The service used to load/save a screenplay's text and manage its snapshots.
   final OcptScreenplayService screenplayService;
@@ -282,13 +282,13 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// be freely settable back to null whenever it's closed.
   late final ValueKeeperWithStream<OcptOpenProjectModel?> _currentProject;
 
-  /// Get the running build's own app version — see [_appVersion] for where it comes from.
+  /// Get the running build's own app version — see [buildVersion] for where it comes from.
   ///
   /// Exposed rather than duplicated: the pairing call of `OcptSyncManager.pairProjectToRelay`
   /// stamps its snapshot with this same string, which [createProject] and `_gateOnFileFormat`
   /// stamp into a project file too (`docs/architecture/sync.md`).
   @override
-  String get appVersion => _appVersion;
+  String get appVersion => buildVersion;
 
   /// Get the project currently open, or null if none is.
   @override
@@ -544,7 +544,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
         name: name,
         filePath: filePath,
         currentProject: currentProject,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
         appLanguageCode: _appLanguageCode,
         logger: _logger,
         propertiesManager: _propertiesManager,
@@ -569,7 +569,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       projectFileCompatibilityService.probe(
         filePath: filePath,
         appSchemaVersion: OcptProjectDatabase.currentSchemaVersion,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
       );
 
   /// Open the project stored at [filePath], register it in the recent projects list, and makes
@@ -588,7 +588,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
         filePath: filePath,
         allowMigration: allowMigration,
         currentProject: currentProject,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
         logger: _logger,
         propertiesManager: _propertiesManager,
         projectFileCompatibilityService: projectFileCompatibilityService,
@@ -676,7 +676,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       database: project.fileDatabase,
       name: name,
       note: note,
-      appVersion: _appVersion,
+      appVersion: buildVersion,
       deviceId: deviceId!,
       pageMargins: pageMargins!,
     );
@@ -795,7 +795,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       database: project.fileDatabase,
       id: versionId,
       safetyVersionName: safetyVersionName,
-      appVersion: _appVersion,
+      appVersion: buildVersion,
       deviceId: await _propertiesManager.loadOrCreateDeviceId(),
       pageMargins: await _loadPageMargins(),
     );

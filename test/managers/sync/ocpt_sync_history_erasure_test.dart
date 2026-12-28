@@ -1,0 +1,381 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:ocpt_sync_relay/ocpt_sync_relay.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
+import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
+import 'package:path/path.dart' as p;
+import 'package:shelf/shelf.dart' as shelf;
+
+import 'ocpt_sync_history_erasure_test_doubles.dart';
+import 'services/ocpt_field_conflict_test_doubles.dart';
+
+/// The person as a replica holds them once deleted.
+const _erased = ('', '', true);
+
+/// Run the tests of what a relay keeps of a deleted person.
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  late OcptHistoryEnvironment environment;
+
+  setUpAll(() async => environment = await OcptHistoryEnvironment.start());
+  setUp(() => environment.open());
+  tearDown(() => environment.close());
+
+  /// Serve a relay stopped at the end of the test.
+  Future<OcptHistoryRelay> relay([String name = 'one']) async {
+    final served = await environment.relay(name);
+    addTearDown(served.stop);
+    return served;
+  }
+
+  /// Close [device] at the end of the test.
+  OcptHistoryDevice owned(OcptHistoryDevice device) {
+    addTearDown(device.close);
+    return device;
+  }
+
+  /// Get a project shared on [server] by A, with the person, which B also holds.
+  Future<(OcptHistoryDevice, OcptHistoryDevice)> shared(OcptHistoryRelay server) async {
+    final a = owned(await environment.firstDevice(server));
+    await a.addPerson();
+    await a.sync(server);
+    final b = owned(await a.copy('b'));
+    return (a, b);
+  }
+
+  /// Send what [device] wrote to [server], reading nothing from it.
+  Future<void> push(OcptHistoryDevice device, OcptHistoryRelay server) async {
+    final pushed = await device.replica.changesetService.pushLocalEdits(
+      database: device.database,
+      storage: server.open(),
+      relayId: server.baseUri.toString(),
+      deviceId: device.replica.deviceId,
+    );
+    expect(pushed.status.isSuccess, isTrue);
+  }
+
+  test('nothing of a deleted person stays on the relay, whoever syncs late', () async {
+    final server = await relay();
+    final seed = owned(await environment.firstDevice(server));
+    // D holds the project as it was before the person was written.
+    final d = owned(await seed.copy('d'));
+    await seed.addPerson();
+    // A version of the project, which travels in the copies.
+    await seed.replica.createVersion('With Ada');
+    await seed.sync(server);
+    final b = owned(await seed.copy('b'));
+    // B edits the person and another row while away.
+    await b.replica.setColumns('people', ocptHistoryPersonId, {
+      'phone': ocptHistoryPhone,
+      'city': 'Lyon',
+    });
+    await b.replica.insertRow(
+      b.database.ocptPeopleTable,
+      'grace',
+      OcptPeopleTableCompanion.insert(id: 'grace', firstName: const Value('Grace')),
+    );
+    // A publishes a copy holding the person, as a share does.
+    await seed.manager.publishSnapshot(
+      storage: server.open(),
+      projectFilePath: seed.path,
+      projectName: 'Movie',
+      appVersion: '0.1.0',
+      sequenceUpTo: const OcptSequenceNumber(1),
+      deviceId: 'device-a',
+    );
+    expect(server.found(), ocptHistorySecrets.toSet(), reason: 'the search finds them');
+
+    await seed.deletePerson();
+    await seed.sync(server);
+    expect(server.found(), isEmpty);
+    expect(server.mark, isNotNull);
+
+    await b.sync(server);
+    expect(server.found(), isEmpty);
+
+    // C joins from the copy, D reads the whole log.
+    final joined = await seed.manager.joinFromRelay(
+      storage: server.open(),
+      parentDirectoryPath: Directory(p.join(environment.directory.path, 'c')).path,
+      pairingService: environment.pairingService,
+      relayBaseUri: server.baseUri,
+      token: 'token-1',
+      projectId: ocptHistoryProjectId,
+    );
+    expect(joined.status, OcptSyncFlowStatus.ok);
+    final c = owned(
+      OcptHistoryDevice(environment, ocptReplicaOf('device-c', joined.value!), joined.value!),
+    );
+    for (final device in [c, d, seed, b, d]) {
+      await device.sync(server);
+    }
+
+    for (final device in [seed, b, c, d]) {
+      final people = await device.people();
+      expect(people[ocptHistoryPersonId], _erased, reason: device.replica.deviceId);
+      expect(people['grace']!.$1, 'Grace', reason: device.replica.deviceId);
+      expect(await device.replica.changesetService.parkedSummary(database: device.database), (
+        count: 0,
+        dominantReason: null,
+      ));
+    }
+    expect(server.found(), isEmpty);
+  });
+
+  test('what a device pushes after the cleaning is blanked by whoever reads it', () async {
+    final server = await relay();
+    final (a, b) = await shared(server);
+    await a.deletePerson();
+    await a.sync(server);
+
+    // Written before B heard of the deletion: B pushes first and reads afterwards.
+    await b.replica.setColumns('people', ocptHistoryPersonId, {
+      'first_name': '${ocptHistoryName}2',
+    });
+    await push(b, server);
+    expect(server.found(), {ocptHistoryName});
+
+    // Nobody pulls until much later.
+    await a.sync(server);
+
+    expect(server.found(), isEmpty);
+    expect((await a.people())[ocptHistoryPersonId], _erased);
+  });
+
+  test('a connection lost while blanking what was just read is made up for', () async {
+    final server = await relay();
+    final (a, b) = await shared(server);
+    await a.deletePerson();
+    await a.sync(server);
+    await b.replica.setColumns('people', ocptHistoryPersonId, {
+      'first_name': '${ocptHistoryName}2',
+    });
+    await push(b, server);
+    final probe = OcptHistoryProbeStorage(server.open())..failing.add('replace');
+
+    await a.sync(server, storage: probe);
+    expect(server.found(), {ocptHistoryName});
+    expect(server.mark, isNull);
+
+    await a.sync(server);
+
+    expect(server.found(), isEmpty);
+    expect(server.mark, isNotNull);
+  });
+
+  test('two relays reconciled with each other are both cleaned', () async {
+    final prep = await relay('prep');
+    final set = await relay('set');
+    final (a, b) = await shared(prep);
+    await a.deletePerson();
+    await b.replica.setColumns('people', ocptHistoryPersonId, {'city': 'Lyon'});
+
+    await set.open().append(
+      prep.store.readSince(ocptHistoryProjectId, OcptSequenceNumber.zero).first.envelope,
+    );
+    final upstream = OcptRelayUpstreamClient(baseUri: prep.baseUri, token: 'token-1');
+    addTearDown(upstream.close);
+    Future<void> reconcile() => OcptRelayReconciler(
+      store: set.store,
+      upstream: upstream,
+    ).reconcileProject(projectId: ocptHistoryProjectId, enrolmentSecret: 'secret');
+    await reconcile();
+    expect(set.found(), isNotEmpty);
+
+    await a.sync(prep);
+    await a.sync(set);
+    await reconcile();
+    await b.sync(set);
+    await reconcile();
+    await a.sync(prep);
+    await a.sync(set);
+
+    expect(prep.found(), isEmpty);
+    expect(set.found(), isEmpty);
+    expect((await a.people())[ocptHistoryPersonId], _erased);
+    expect((await b.people())[ocptHistoryPersonId], _erased);
+  });
+
+  test('two devices cleaning at once leave the relay clean and marked', () async {
+    final server = await relay();
+    final (a, b) = await shared(server);
+    await a.deletePerson();
+    await push(a, server);
+
+    await Future.wait([a.start(server), b.start(server)]);
+    await a.again();
+    await b.again();
+
+    expect(server.found(), isEmpty);
+    expect(server.mark, isNotNull);
+  });
+
+  for (final step in ['readMark', 'readAll', 'replace', 'upload', 'fetch', 'writeMark']) {
+    test('a failure at $step leaves the session in sync, and the next sync finishes', () async {
+      final server = await relay();
+      final (a, _) = await shared(server);
+      await a.deletePerson();
+      final probe = OcptHistoryProbeStorage(server.open())..failing.add(step);
+
+      await a.start(server, storage: probe);
+      expect(a.manager.syncStatus, isA<OcptSyncStatusInSync>());
+      expect(server.mark, isNull);
+      expect(probe.count('readMark'), 1, reason: 'no loop');
+
+      probe.failing.clear();
+      await a.again();
+
+      expect(server.mark, isNotNull);
+      expect(server.found(), isEmpty);
+      final uploads = probe.count('upload');
+      await a.again();
+      expect(probe.count('upload'), uploads, reason: 'a clean history is left alone');
+    });
+  }
+
+  test('a copy kept instead of the published one is tried once per session', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    await push(a, server);
+    // Another copy, claiming more of the log than this device has read.
+    await a.manager.publishSnapshot(
+      storage: server.open(),
+      projectFilePath: a.path,
+      projectName: 'Movie',
+      appVersion: '0.1.0',
+      sequenceUpTo: const OcptSequenceNumber(1000),
+      deviceId: 'device-a',
+    );
+    final held = server.copy!.snapshotId;
+    final probe = OcptHistoryProbeStorage(server.open());
+
+    await a.start(server, storage: probe);
+    await a.again();
+
+    expect(server.copy!.snapshotId, held);
+    expect(server.mark, isNull);
+    expect(probe.count('upload'), 1);
+  });
+
+  test('a parked changeset makes the cleaning wait', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    await a.database
+        .into(a.database.ocptSyncParkedChangesetsTable)
+        .insert(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: 'elsewhere',
+            sequence: 1,
+            changesetId: 'parked',
+            originDeviceId: 'device-z',
+            payload: Uint8List(0),
+            reason: OcptParkedChangesetReason.unreadable,
+            parkedAt: DateTime.utc(2026),
+          ),
+        );
+
+    await a.start(server);
+    expect(server.mark, isNull);
+    expect(server.found(), isNotEmpty);
+
+    await a.database.delete(a.database.ocptSyncParkedChangesetsTable).go();
+    await a.again();
+    expect(server.mark, isNotNull);
+    expect(server.found(), isEmpty);
+  });
+
+  test('a copy published by a device unaware of the deletion is replaced again', () async {
+    final server = await relay();
+    final (a, b) = await shared(server);
+    await a.deletePerson();
+    await a.sync(server);
+    expect(server.mark, isNotNull);
+
+    // B knows nothing of the deletion; its copy claims enough of the log to be kept.
+    await b.manager.publishSnapshot(
+      storage: server.open(),
+      projectFilePath: b.path,
+      projectName: 'Movie',
+      appVersion: '0.1.0',
+      sequenceUpTo: server.copy!.sequenceUpTo,
+      deviceId: b.replica.deviceId,
+    );
+    expect(server.found(), ocptHistorySecrets.toSet());
+    expect(server.mark, isNull);
+
+    await a.sync(server);
+
+    expect(server.found(), isEmpty);
+    expect(server.mark, isNotNull);
+  });
+
+  test('closing the project does not wait for the cleaning, which then stops', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    final probe = OcptHistoryProbeStorage(server.open())..gate = Completer<void>();
+
+    final started = a.manager.startSyncSession(
+      projectId: ocptHistoryProjectId,
+      database: a.database,
+      deviceId: a.replica.deviceId,
+      relayId: server.baseUri.toString(),
+      storage: probe,
+      projectFilePath: a.path,
+      pushInterval: const Duration(hours: 1),
+    );
+    await started;
+    while (probe.count('replace') == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final settled = a.manager.syncSession!.historyPassSettled;
+    await a.manager.stopSyncSession();
+    probe.gate!.complete();
+    await settled;
+
+    expect(probe.count('upload'), 0);
+    expect(server.mark, isNull);
+  });
+
+  test('a relay of an earlier release is left alone', () async {
+    final asked = <String>[];
+    final server = await environment.relay(
+      'old',
+      wrap: (handler) => (request) {
+        final path = request.url.path;
+        if (path.contains('history-mark') || request.method == 'PUT') {
+          asked.add(path);
+          return shelf.Response.notFound('Route not found');
+        }
+        return handler(request);
+      },
+    );
+    addTearDown(server.stop);
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    final probe = OcptHistoryProbeStorage(server.open());
+
+    await a.start(server, storage: probe);
+    await a.again();
+    await a.again();
+
+    expect(a.manager.syncStatus, isA<OcptSyncStatusInSync>());
+    expect(probe.count('readMark'), 1);
+    expect(probe.count('readAll'), 0);
+    expect(probe.count('upload'), 0);
+  });
+}
