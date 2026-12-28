@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_location_sheet_photos_card.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// Wraps [child] with the localization delegates so [Tr.of] lookups resolve.
 Widget _wrapInApp(Widget child) => MaterialApp(
@@ -40,7 +41,9 @@ Finder _tiles() =>
 State _stateOfTileShowing(WidgetTester tester, String path) {
   final tile = find.ancestor(of: find.byTooltip(path), matching: _tiles());
 
-  return (tester.element(tile) as StatefulElement).state;
+  final image = find.descendant(of: tile, matching: find.byType(OcptReferencedImage));
+
+  return tester.state(image);
 }
 
 /// Run the tests of [OcptLocationSheetPhotosCard].

@@ -26341,5 +26341,17 @@
         "type": "String"
       }
     }
+  },
+  "resourcesOpenPhotoTooltip": "View the photo",
+  "@resourcesOpenPhotoTooltip": {
+    "description": "Tooltip of a photo of a sheet, which a tap opens full screen"
+  },
+  "photoViewerUnreachable": "The full photo could not be downloaded. Check your connection.",
+  "@photoViewerUnreachable": {
+    "description": "Shown over a thumbnail when the large image could not be fetched"
+  },
+  "photoViewerNotOnDevice": "The full photo is not on this device.",
+  "@photoViewerNotOnDevice": {
+    "description": "Shown over a thumbnail when nothing can bring the large image"
   }
 }

@@ -33,6 +33,7 @@ void main() {
       tester,
       OcptResourcesPhotoSlot(
         photo: null,
+        caption: '',
         placeholderBuilder: (context) => const SizedBox(),
         currentColorIndex: null,
         onPhotoPickRequested: () {},

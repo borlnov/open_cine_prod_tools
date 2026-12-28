@@ -85,6 +85,7 @@ class OcptElementSheetHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = OcptResourcesPhotoSlot(
       photo: element.photo,
+      caption: element.name,
       currentColorIndex: null,
       placeholderBuilder: (context) => _PhotoPlaceholder(category: element.category),
       onPhotoPickRequested: onPhotoPickRequested,

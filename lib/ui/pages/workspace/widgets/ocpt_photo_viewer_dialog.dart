@@ -1,0 +1,114 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:io';
+
+import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_photo_files_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_files_builder.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
+
+/// A photo of a person, a location or an element read full screen.
+///
+/// When the image is not on this device yet, it asks for it, that one alone, and shows the
+/// thumbnail meanwhile, with a sentence saying why when the image does not come. It only reads:
+/// the photo is replaced or removed from its sheet.
+class OcptPhotoViewerDialog extends StatefulWidget {
+  /// The photo shown.
+  final OcptAssetRef photo;
+
+  /// What the viewer titles it with.
+  final String caption;
+
+  /// Class constructor
+  const OcptPhotoViewerDialog({super.key, required this.photo, required this.caption});
+
+  /// Create the state of the dialog, which asks for the image once.
+  @override
+  State<OcptPhotoViewerDialog> createState() => _OcptPhotoViewerDialogState();
+
+  /// Show [photo] full screen under [caption].
+  static Future<void> show(
+    BuildContext context, {
+    required OcptAssetRef photo,
+    required String caption,
+  }) {
+    final bloc = context.read<OcptPhotoFilesBloc?>();
+    final dialog = OcptPhotoViewerDialog(photo: photo, caption: caption);
+
+    return showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog.fullscreen(
+        child: SafeArea(
+          child: bloc == null ? dialog : BlocProvider.value(value: bloc, child: dialog),
+        ),
+      ),
+    );
+  }
+}
+
+/// The state of [OcptPhotoViewerDialog].
+class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
+  /// Ask for the image when the app owns it and it is not here.
+  @override
+  void initState() {
+    super.initState();
+    final photo = widget.photo;
+    if (ocptIsOwnedAssetPath(photo.path) && !File(photo.localPath).existsSync()) {
+      context.read<OcptPhotoFilesBloc?>()?.add(OcptPhotoImageRequestedEvent(assetId: photo.id));
+    }
+  }
+
+  /// Build the viewer on where the files stand.
+  @override
+  Widget build(BuildContext context) => OcptPhotoFilesBuilder(
+    builder: (context, files) => OcptPhotoViewer(
+      imagePath: widget.photo.localPath,
+      caption: widget.caption,
+      waiting: _waitingOf(context, files),
+      onClosed: () => globalGetIt().get<OcptRouterManager>().pop(),
+    ),
+  );
+
+  /// Get what is shown while the image is not on this device, or null when it is, or when there
+  /// is not even a thumbnail to show.
+  OcptPhotoViewerWaiting? _waitingOf(BuildContext context, OcptPhotoFilesState files) {
+    final photo = widget.photo;
+    final thumbnailPath = photo.thumbnailLocalPath;
+    if (File(photo.localPath).existsSync() ||
+        thumbnailPath.isEmpty ||
+        !File(thumbnailPath).existsSync()) {
+      return null;
+    }
+
+    final tr = Tr.of(context);
+    final failure = files.failures[photo.id];
+    final isInProgress =
+        files.requestedIds.contains(photo.id) ||
+        (failure == null && context.read<OcptPhotoFilesBloc?>() != null);
+    final message = isInProgress
+        ? tr.onSetPhotoDownloading
+        : switch (failure) {
+            OcptBlobStatus.unknownBlob => tr.onSetPhotoImageNotOnRelay,
+            OcptBlobStatus.unreachable || OcptBlobStatus.rejected => tr.photoViewerUnreachable,
+            _ => tr.photoViewerNotOnDevice,
+          };
+
+    return (
+      thumbnailPath: thumbnailPath,
+      message: message,
+      isInProgress: isInProgress,
+      isBlurred: isInProgress,
+    );
+  }
+}

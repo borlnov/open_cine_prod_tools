@@ -48,6 +48,7 @@ class OcptPersonSheetAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) => OcptResourcesPhotoSlot(
     photo: person.photo,
+    caption: person.displayName,
     currentColorIndex: person.colorIndex,
     placeholderBuilder: (context) => Center(
       child: OcptPersonInitialsAvatar(person: person, radius: _avatarDiameter / 2),

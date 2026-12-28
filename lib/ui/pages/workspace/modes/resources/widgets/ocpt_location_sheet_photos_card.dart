@@ -2,8 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'dart:io';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -11,6 +9,9 @@ import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_dashed_rounded_rect_painter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_files_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_viewer_dialog.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// The number of tiles the photo grid fits on one row, straight from the mock-up.
 const int _tilesPerRow = 4;
@@ -21,14 +22,12 @@ const double _tileHeight = 96;
 /// The spacing between two tiles, horizontally and vertically alike.
 const double _tileSpacing = 8;
 
-/// "Scouting photos": the location's referenced photos as a grid of thumbnails, and the tile that
-/// references another.
+/// "Scouting photos": the location's photos as a grid of thumbnails, and the tile that adds
+/// another.
 ///
-/// **Nothing here is stored in the project**: an `assets` row holds a path and the tile reads the
-/// file at it (`docs/adr/0013-binary-assets-referenced-by-path.md`). A path that resolves to
-/// nothing — the file moved, or the `.ocpt` travelled to another machine — is the **normal**
-/// outcome of that choice, not a failure: the tile then says the file was not found and keeps the
-/// reference, which is what lets the user re-point it by referencing the file again.
+/// A photo with no file on this device — its thumbnail not arrived yet, or an address of another
+/// machine — is a **normal** state, not a failure: the tile says the file was not found and keeps
+/// the photo.
 class OcptLocationSheetPhotosCard extends StatelessWidget {
   /// The photos referenced for this location, in display order.
   final List<OcptAssetRef> photos;
@@ -103,16 +102,9 @@ class OcptLocationSheetPhotosCard extends StatelessWidget {
   }
 }
 
-/// One referenced photo: its thumbnail, or the "file not found" state when the path resolves to
-/// nothing, with the control dropping the reference on top of it.
-///
-/// A [StatefulWidget] (the documented exception) for the reason `OcptAssetFileLine` is one:
-/// whether the file is there is asked once, with a single `stat`, when the tile is built or given
-/// another path — never from `build`. The tile could have left the question to [Image.file]'s own
-/// `errorBuilder`, but that answer only arrives once the image pipeline has tried and failed, which
-/// is a frame later and never at all in a widget test; the check stays the tile's own, and
-/// `errorBuilder` the second guard, for the file that *is* there and still cannot be decoded.
-class _OcptPhotoTile extends StatefulWidget {
+/// One photo: its picture, which a tap opens, or the "file not found" state when no file is on
+/// this device, with the control dropping it on top.
+class _OcptPhotoTile extends StatelessWidget {
   /// The photo this tile shows.
   final OcptAssetRef photo;
 
@@ -122,31 +114,11 @@ class _OcptPhotoTile extends StatefulWidget {
   /// Class constructor
   const _OcptPhotoTile({required this.photo, required this.onRemoved});
 
-  /// Create the [_OcptPhotoTileState] holding the state of the photo tile.
-  @override
-  State<_OcptPhotoTile> createState() => _OcptPhotoTileState();
-}
-
-/// The state of [_OcptPhotoTile]: whether the referenced file was found, once asked.
-class _OcptPhotoTileState extends State<_OcptPhotoTile> {
-  /// Whether the referenced file was there when it was last asked about.
-  late bool _exists = File(widget.photo.localPath).existsSync();
-
-  /// Check again that the file exists when its path changes.
-  @override
-  void didUpdateWidget(covariant _OcptPhotoTile oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.photo.localPath != oldWidget.photo.localPath) {
-      _exists = File(widget.photo.localPath).existsSync();
-    }
-  }
-
   /// Build the photo tile as a [Tooltip].
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final photo = widget.photo;
-    final onRemoved = widget.onRemoved;
+    final onRemoved = this.onRemoved;
 
     return Tooltip(
       // A photo of the project is told by its name alone: where it sits says nothing.
@@ -158,15 +130,24 @@ class _OcptPhotoTileState extends State<_OcptPhotoTile> {
           children: [
             ColoredBox(
               color: theme.colorScheme.surfaceContainerHigh,
-              // A missing file is a state, not an error to report: the reference is kept and the
-              // tile says so, so the user can point it at the file's new home.
-              child: _exists
-                  ? Image.file(
-                      File(photo.localPath),
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => const _MissingFile(),
-                    )
-                  : const _MissingFile(),
+              // A missing file is a state, not an error to report: the photo is kept and the tile
+              // says so.
+              child: OcptPhotoFilesBuilder(
+                builder: (context, files) => OcptReferencedImage(
+                  path: photo.thumbnailLocalPath,
+                  otherPath: photo.localPath,
+                  revision: files.revision,
+                  fallbackBuilder: (context) => const _MissingFile(),
+                  pictureBuilder: (context, picture) => GestureDetector(
+                    onTap: () => OcptPhotoViewerDialog.show(
+                      context,
+                      photo: photo,
+                      caption: photo.displayName,
+                    ),
+                    child: MouseRegion(cursor: ocpt_theme.ocptClickableCursor, child: picture),
+                  ),
+                ),
+              ),
             ),
             if (onRemoved != null)
               Align(
