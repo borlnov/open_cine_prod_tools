@@ -8,6 +8,7 @@ import 'dart:typed_data';
 
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:ocpt_sync_relay/ocpt_sync_relay.dart';
+import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:sqlite3/sqlite3.dart';
 import 'package:test/test.dart';
 
@@ -185,5 +186,57 @@ void main() {
     expect(store.append('a', _envelope('old')), const OcptSequenceNumber(1));
     expect(log(store, 'a'), [(1, 'old')]);
     store.close();
+  });
+
+  test('a change the former push cursor had passed is sent by the next reconciliation', () async {
+    // The upstream holds what was pushed at 12, and never got what sits at 11.
+    final upstreamStore = OcptRelayStore(':memory:');
+    final server = await shelf_io.serve(
+      OcptRelayServer(store: upstreamStore, enrolmentSecret: 'secret').handler,
+      'localhost',
+      0,
+    );
+    final upstream = OcptRelayUpstreamClient(
+      baseUri: Uri.parse('http://localhost:${server.port}'),
+      token: 'token-1',
+    );
+    addTearDown(() async {
+      upstream.close();
+      await server.close(force: true);
+      upstreamStore.close();
+    });
+    await upstream.appendChangeset('a', _envelope('a-12'), enrolmentSecret: 'secret');
+    writeOlderDatabase({});
+    onDatabase((database) {
+      for (final sequence in [11, 12]) {
+        database.execute('INSERT INTO changesets VALUES (?, ?, ?, ?)', [
+          'a',
+          sequence,
+          _stored(_envelope('a-$sequence').toJson()),
+          'a-$sequence',
+        ]);
+      }
+      database.execute('INSERT INTO reconcile_cursors VALUES (?, ?, 12, 1)', [
+        upstream.baseUri.toString(),
+        'a',
+      ]);
+    });
+    final store = OcptRelayStore(path);
+    final reconciler = OcptRelayReconciler(store: store, upstream: upstream);
+
+    final first = await reconciler.reconcileProject(projectId: 'a');
+
+    expect({for (final entry in log(upstreamStore, 'a')) entry.$2}, {'a-11', 'a-12'});
+    expect(first.pulled, 0);
+    final second = await reconciler.reconcileProject(projectId: 'a');
+    expect((second.pushed, second.pulled), (0, 0));
+    final cursors = store.reconcileCursors(upstream: upstream.baseUri.toString(), projectId: 'a');
+    store.close();
+    final restarted = OcptRelayStore(path);
+    expect(
+      restarted.reconcileCursors(upstream: upstream.baseUri.toString(), projectId: 'a'),
+      cursors,
+    );
+    restarted.close();
   });
 }

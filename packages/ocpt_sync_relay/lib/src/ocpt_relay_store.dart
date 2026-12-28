@@ -566,8 +566,9 @@ class OcptRelayStore {
   ///
   /// Such a relay holds every snapshot it was ever sent, and only one of each project is kept
   /// ([_dropSupersededSnapshots]). The changesets it left behind its snapshot are moved above it
-  /// once ([_renumberStrandedChangesets]), the absence of the `history_marks` table, created here
-  /// and nowhere else, telling that this is still to do.
+  /// once ([_renumberStrandedChangesets]) and its push cursors are brought back to zero, the
+  /// absence of the `history_marks` table, created here and nowhere else, telling that this is
+  /// still to do.
   void _takeOverOlderDatabase() {
     // Nothing is written when there is nothing to do: another process may be using the file.
     if (_hasHistoryMarks() && !_hasSupersededSnapshots()) {
@@ -579,6 +580,9 @@ class OcptRelayStore {
       _dropSupersededSnapshots();
       if (isFirstStart) {
         _renumberStrandedChangesets();
+        // A push cursor of the older relay may have passed a changeset it never sent. From zero,
+        // the next reconciliation sends it, and the upstream knows the others by their id.
+        _db.execute('UPDATE reconcile_cursors SET pushCursor = 0');
         // One opaque mark per project, the replicas' own business.
         _db.execute('''
           CREATE TABLE history_marks (

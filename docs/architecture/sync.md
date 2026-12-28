@@ -920,7 +920,9 @@ order, the changesets sitting at or below the position that snapshot reaches. Th
 everything there as it took a snapshot and counted on from what was left, so such a changeset came
 later and sat behind the replicas' cursors, read by nobody. A replica reads a moved changeset again:
 the app merges it column by column, where a stamp already held changes nothing, and the reconciler
-knows it by its `changesetId`.
+knows it by its `changesetId`. A change that waits on a device for a newer app can then be shown
+waiting twice; both apply. That first start also brings every push cursor of reconciliation back to
+zero, since the older one could pass a change the upstream never got, which the next run now sends.
 
 **The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes an envelope
 and writes it over the one held at that position, when both carry the same `changesetId` and

@@ -79,7 +79,8 @@ once; a backup made earlier still holds it.
 
 Updating an older relay needs no migration step: on its next start it keeps the snapshot it was
 serving for each project and deletes the others, and it renumbers, once, the changesets the older
-numbering had left where no device would read them. Back the database up first, as before any
+numbering had left where no device would read them. The next reconciliation also sends the whole log
+again, so that nothing an older one skipped stays behind. Back the database up first, as before any
 update. What it had already pruned from a log is gone.
 
 ## Blobs
