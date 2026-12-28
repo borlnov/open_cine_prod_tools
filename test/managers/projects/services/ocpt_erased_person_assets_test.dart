@@ -134,7 +134,8 @@ void main() {
     expectErased(await asset());
 
     // Read back from a version taken before.
-    final payload = (await versions.loadPayload(database: database, id: version).valueOrFail).value!;
+    final payload =
+        (await versions.loadPayload(database: database, id: version).valueOrFail).value!;
     expectErased(payload.assets.single);
 
     // Packaged with a version taken before.

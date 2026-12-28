@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_erased_files.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_packages.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
@@ -120,7 +121,8 @@ class OcptProjectsManager extends AbsWithLifeCycle
         MixinOcptProjectSettings,
         MixinOcptProjectName,
         MixinOcptProjectPackages,
-        MixinOcptReferencedFiles {
+        MixinOcptReferencedFiles,
+        MixinOcptErasedFiles {
   /// The extension used by project files, without the leading dot.
   ///
   /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
@@ -230,6 +232,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   final OcptOnSetPhotosService onSetPhotosService;
 
   /// The service handing the file of a document or a receipt to the system.
+  @override
   final OcptDocumentOpeningService documentOpeningService;
 
   /// The takes being timed and when each started, kept while the on-set mode is left.
@@ -581,7 +584,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     _isBusy = true;
 
     try {
-      return await OcptProjectOpenOps.openProject(
+      final opened = await OcptProjectOpenOps.openProject(
         filePath: filePath,
         allowMigration: allowMigration,
         currentProject: currentProject,
@@ -595,6 +598,11 @@ class OcptProjectsManager extends AbsWithLifeCycle
         onOpened: (project) => _currentProject.value = project,
         closeCurrentProject: closeCurrentProject,
       );
+      if (opened.status.isSuccess) {
+        await _sweepErasedFilesAfter("an opening");
+      }
+
+      return opened;
     } finally {
       _isBusy = false;
     }
@@ -800,6 +808,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await _propertiesManager.pageMargins.store(restoredPageSetup.margins);
 
     publishKeepingOpenName(project.workingCopy);
+    await _sweepErasedFilesAfter("a restore");
 
     // A restored version may hold a different number of episodes than the working copy did.
     final recorded = await recordCurrentProjectEpisodeCount();
@@ -810,6 +819,15 @@ class OcptProjectsManager extends AbsWithLifeCycle
     }
 
     return result.status;
+  }
+
+  /// Sweep the files of erased people after [step], which goes on whatever becomes of it: the
+  /// next opening sweeps again.
+  Future<void> _sweepErasedFilesAfter(String step) async {
+    final swept = await sweepErasedFiles();
+    if (swept.isError) {
+      _logger.w("The files of erased people were not swept after $step: ${swept.extraInfo}");
+    }
   }
 
   /// Register [reporter], which answers whether the caller holds changes that haven't reached the

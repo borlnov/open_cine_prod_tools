@@ -28,10 +28,9 @@ abstract final class OcptErasedAssetOps {
       return const [];
     }
 
-    final rows =
-        await (database.select(database.ocptAssetsTable)
-              ..where((table) => table.isDeleted & table.path.equals('')))
-            .get();
+    final rows = await (database.select(
+      database.ocptAssetsTable,
+    )..where((table) => table.isDeleted & table.path.equals(''))).get();
 
     return [
       for (final row in rows)

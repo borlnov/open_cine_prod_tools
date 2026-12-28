@@ -52,9 +52,7 @@ class OcptErasedFilesService extends AbsOcptService {
   /// by the next sweep.
   bool _sweepFolderOf(String assetId, String projectFilePath) {
     final folder = ocptOwnedAssetFolderOfId(assetId);
-    final path = folder == null
-        ? null
-        : ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
+    final path = folder == null ? null : ocptOwnedAssetFolderLocalPathOf(projectFilePath, folder);
     if (path == null ||
         FileSystemEntity.typeSync(path, followLinks: false) != FileSystemEntityType.directory) {
       return false;

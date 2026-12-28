@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:collection/collection.dart';
@@ -303,6 +305,9 @@ class OcptResourcesPeopleBloc
       addToMode(const OcptResourcesWriteFailedEvent());
       return;
     }
+
+    // Their files go now; what the disk refuses goes at the next opening.
+    unawaited(_projectsManager.sweepErasedFiles());
 
     if (await modeBloc.reload({OcptResourcesReloadScope.snapshot})) {
       emitter(state.copyWithPersonErased(pendingFieldEdits: _pendingWithoutPerson(event.personId)));
