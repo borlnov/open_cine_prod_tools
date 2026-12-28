@@ -918,8 +918,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       await _propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard());
 
   /// Sweep the files of erased people, at the moment [when] says. What goes on does so whatever
-  /// becomes of it: the
-  /// next opening sweeps again.
+  /// becomes of it: the next opening sweeps again.
   Future<void> _sweepErasedFiles(String when) async {
     final swept = await sweepErasedFiles();
     if (swept.isError) {

@@ -43,8 +43,8 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
   /// The photo this slot shows, or null while the record has none.
   final OcptAssetRef? photo;
 
-  /// What fills the slot while there is no photo, or while its file is not on this device
-  /// to nothing — see [OcptReferencedImage] for why the two read the same.
+  /// What fills the slot while there is no photo, or while its file is not on this device — see
+  /// [OcptReferencedImage] for why the two read the same.
   final WidgetBuilder placeholderBuilder;
 
   /// The palette index the record currently wears, ringed in the menu's grid, or null while the
