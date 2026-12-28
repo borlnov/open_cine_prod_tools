@@ -39,6 +39,10 @@ Le projet garde sa propre copie de chaque fichier, dans le dossier `assets` à c
   connecté au relais. Le message en dessous dit pourquoi quand rien n'arrive.
 - **Pas encore sur le relais** : l'appareil qui l'a ajouté ne l'a pas envoyé. Ouvrez-y le projet en
   étant connecté.
+- **Ce relais ne transporte pas les fichiers.** Le relais vient d'une version antérieure et ne
+  transporte aucun fichier, pas même les photos. Mettez-le à jour : voir [Si vous faites tourner
+  votre propre serveur
+  relais](../collaboration/sharing-a-project.md#si-vous-faites-tourner-votre-propre-serveur-relais).
 - **Le relais n'accepte pas un fichier aussi lourd** : le relais est ancien ou a une limite plus
   basse. Voir [Si vous faites tourner votre propre serveur
   relais](../collaboration/sharing-a-project.md#si-vous-faites-tourner-votre-propre-serveur-relais).

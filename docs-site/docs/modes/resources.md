@@ -94,7 +94,8 @@ recorded.
 A person, a set's location and an element can have photos: the person's and the element's from the
 slot at the top of the sheet, a location's **Scouting photos** with **+ Add a photo**. A person's
 **Image rights** card and a location's **Filming permit** card take a document with **Add a
-document…**, changed with **Replace the document…** and dropped with **Remove this document**.
+document…** and drop it with **Remove this document**. The permit also offers **Replace the
+document…**; on the **Image rights** card, remove the document, then add the new one.
 [The budget](budget.md) does the same with receipts.
 
 Every file you add is **copied into the project**, in an `assets` folder beside the `.ocpt` file.
@@ -138,6 +139,11 @@ shared project from every other device and from the relay. Your original files a
 It does **not** reach:
 
 - a device that never opens the project again, or never connects again;
+- a device still running an older version of the application: it keeps the files;
+- budget receipts and continuity photos that name or show the person: they belong to the entry or
+  to the shoot, so remove them yourself;
+- a file that another record holds too (the same picture added twice): it stays with that record,
+  and on the relay;
 - a project that is no longer shared: the other devices are not told;
 - a package (`.ocptz`) already exported, or a copy of the project folder made by hand;
 - a relay that is too old to delete files, until it is updated;

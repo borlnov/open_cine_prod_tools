@@ -82,11 +82,19 @@ What it costs:
   document.
 - A relay holds larger files against the same quota, and a reverse proxy in front of it must accept
   a body of 20 MiB.
-- An older relay refuses a file over 2 MiB, which then stays on the device that added it, and cannot
-  delete a blob. Older builds of the app read the new owned files as missing.
-- An erasure does not reach a device that never opens the project or never syncs again, a project
-  no longer shared, a package already exported, a relay too old to delete, the user's original files,
-  or a copy another application made of an opened document.
+- A relay has to be updated. One from a release before this decision (0.6.1 is the last) has no
+  blob route and carries no file, photos included. One built from the code between
+  [0043](0043-files-travel-through-the-relay-as-blobs.md) and this decision refuses a file over
+  2 MiB, which then stays on the device that added it, and cannot delete a blob.
+- A build of the app from between [0043](0043-files-travel-through-the-relay-as-blobs.md) and this
+  decision reads the new files ending in `.jpg`, photos among them, downloads them as it does any
+  owned file, and **keeps those of a deleted person**, having nothing that deletes them. It reads
+  the other extensions as missing. Release 0.6.1 cannot open the project at all.
+- An erasure does not reach a device that never opens the project, never syncs again or still runs
+  such an older build, a project no longer shared, a package already exported, a relay too old to
+  delete, the user's original files, or a copy another application made of an opened document. Nor
+  does it remove a budget receipt or a continuity photo that names or shows the person, or a file
+  another record holds too.
 - Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
   type not admitted or cannot be read. They are replaced by hand.
 

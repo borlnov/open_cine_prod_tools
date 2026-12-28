@@ -96,8 +96,9 @@ A001, A002** pour les reels qu'il a enregistrés.
 Une personne, un décor et un élément peuvent avoir des photos : celle d'une personne ou d'un
 élément depuis l'emplacement en tête de la feuille, les **Photos de repérage** d'un décor avec
 **+ Ajouter une photo**. La carte **Droit à l'image** d'une personne et la carte **Autorisation de
-tournage** d'un décor reçoivent un document avec **Ajouter un document…**, qu'on change avec
-**Remplacer le document…** et qu'on retire avec **Retirer ce document**. [Le budget](budget.md)
+tournage** d'un décor reçoivent un document avec **Ajouter un document…**, qu'on retire
+avec **Retirer ce document**. L'autorisation propose aussi **Remplacer le document…** ; sur la
+carte **Droit à l'image**, retirez le document, puis ajoutez le nouveau. [Le budget](budget.md)
 fait de même avec les justificatifs.
 
 Chaque fichier ajouté est **copié dans le projet**, dans un dossier `assets` à côté du fichier
@@ -142,6 +143,11 @@ projet partagé, de tous les autres appareils et du relais. Vos fichiers d'origi
 touchés. L'effacement n'atteint **pas** :
 
 - un appareil qui n'ouvre plus jamais le projet, ou ne se reconnecte plus ;
+- un appareil resté sur une version antérieure de l'application : il garde les fichiers ;
+- les justificatifs du budget et les photos de raccord qui nomment ou montrent la personne : ils
+  tiennent à l'écriture ou au tournage, retirez-les vous-même ;
+- un fichier qu'une autre fiche détient aussi (la même image ajoutée deux fois) : il reste avec
+  cette fiche, et sur le relais ;
 - un projet qui n'est plus partagé : les autres appareils ne sont pas prévenus ;
 - un paquet (`.ocptz`) déjà exporté, ou une copie du dossier du projet faite à la main ;
 - un relais trop ancien pour supprimer des fichiers, tant qu'il n'est pas mis à jour ;

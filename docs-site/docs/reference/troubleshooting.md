@@ -37,6 +37,9 @@ The project keeps its own copy of every file, in the `assets` folder beside the 
   relay. The message under it says why when the download brings nothing.
 - **Not on the relay yet**: the device that added it has not sent it. Open the project there while
   connected.
+- **This relay does not carry files.** The relay is from an older version and carries no file, no
+  photo either. Update it: see [If you run your own relay
+  server](../collaboration/sharing-a-project.md#if-you-run-your-own-relay-server).
 - **The relay does not accept a file this large**: the relay is older or has a lower limit. See [If
   you run your own relay
   server](../collaboration/sharing-a-project.md#if-you-run-your-own-relay-server).

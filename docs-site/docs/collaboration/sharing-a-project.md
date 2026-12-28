@@ -59,9 +59,13 @@ files per project; both limits can be changed by its operator.
 - If a **reverse proxy** sits in front of the relay (nginx, Caddy, Traefik…), it must accept
   request bodies at least that large. nginx stops at 1 MB unless told otherwise:
   `client_max_body_size 20m;`.
-- **Update an older relay.** It refuses files over 2 MB, which then stay on the device that added
-  them, and it does not delete files, so those of a deleted person remain on it. Everything else
-  keeps synchronising.
+- **Update an older relay.** A relay from a version before this one carries **no file at all**, no
+  photo and no document: 0.6.1 is such a version. The rest keeps synchronising, and a document
+  reads "This relay does not carry files." A relay built from the code in between refuses files over
+  2 MB and does not delete them, so those of a deleted person remain on it.
+- **To update it**, get the latest version of the code and rebuild it, with `docker compose up -d
+  --build` if you run it with Docker; what it holds is kept. See [the relay's
+  guide](https://github.com/borlnov/open_cine_prod_tools/blob/main/packages/ocpt_sync_relay/README.md#running-it).
 
 ## The invite
 

@@ -66,9 +66,16 @@ de fichiers par projet ; son opérateur peut changer ces deux limites.
 - Si un **reverse proxy** est placé devant le relais (nginx, Caddy, Traefik…), il doit accepter des
   corps de requête au moins aussi grands. nginx s'arrête à 1 Mo sans réglage :
   `client_max_body_size 20m;`.
-- **Mettez à jour un relais ancien.** Il refuse les fichiers de plus de 2 Mo, qui restent alors sur
-  l'appareil qui les a ajoutés, et il ne supprime pas de fichiers : ceux d'une personne supprimée y
-  restent. Tout le reste continue de se synchroniser.
+- **Mettez à jour un relais ancien.** Un relais d'une version antérieure à celle-ci ne transporte
+  **aucun fichier**, ni photo ni document : la 0.6.1 en est une. Le reste continue de se
+  synchroniser, et un document affiche « Ce relais ne transporte pas les fichiers. » Un relais
+  construit depuis le code entre les deux refuse les fichiers de plus de 2 Mo et ne les supprime
+  pas : ceux d'une personne supprimée y restent.
+- **Pour le mettre à jour**, récupérez la dernière version du code et reconstruisez-le, avec `docker
+  compose up -d --build` si vous le lancez avec Docker ; ce qu'il contient est conservé. Voir [le
+  guide du
+  relais](https://github.com/borlnov/open_cine_prod_tools/blob/main/packages/ocpt_sync_relay/README.md#running-it)
+  (en anglais).
 
 ## L'invitation
 

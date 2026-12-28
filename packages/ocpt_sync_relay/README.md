@@ -101,6 +101,9 @@ volume (`relay-data`), and binds the relay to `127.0.0.1:8080` only — nothing 
 can reach it directly. See the `docker-compose.yml` file itself for how a second person on the same
 host is a second service, not a second tenant of this one.
 
+To update a relay, get the newer code (`git pull`) and run the same command with `--build` added:
+the image is rebuilt and the volume, with everything the relay holds, is kept.
+
 Building the image directly (without compose) has to be done from the **repository root**, not
 from this directory, because this package depends on the sibling package `ocpt_sync_protocol`
 through a relative `path:` dependency, and both packages have to be inside the build context for
