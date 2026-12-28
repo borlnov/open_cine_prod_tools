@@ -46,7 +46,8 @@ in one transaction and answers that the content changed: the cleaning then ends 
 starts again later.
 
 **It also blanks as it reads**, forgetting the mark before it replaces anything, so that what an
-offline device pushes later does not stay.
+offline device pushes later does not stay. A replacement that does not go through holds its reading
+cursor before that changeset, since a cleaning that read the log earlier may still write its mark.
 
 **Publishing a snapshot forgets the mark**, since the publisher may not know of a deletion.
 

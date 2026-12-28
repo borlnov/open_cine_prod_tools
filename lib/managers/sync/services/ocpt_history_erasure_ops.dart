@@ -103,11 +103,15 @@ abstract final class OcptHistoryErasureOps {
   /// history was cleaned.
   ///
   /// The mark is forgotten before the first replacement, so that a replacement that does not go
-  /// through (a connection that drops) leaves a history the next cleaning goes over again. When
-  /// the relay could be reached neither to forget the mark nor to replace a changeset, nothing
-  /// would ever come back to it: its position is answered, and the reader must not move past it,
-  /// so that it is read, and blanked, again. A relay that refuses a call or lacks it holds nothing
-  /// back. Nothing is raised.
+  /// through leaves a history the next cleaning goes over again. When a replacement does not reach
+  /// the relay, or was made from a content replaced since, the position of its changeset is
+  /// answered and the reader must not move past it: a cleaning that read the log before this
+  /// changeset arrived may write its mark afterwards, and nothing else would come back to it. A
+  /// relay that refuses a call or lacks it holds nothing back.
+  ///
+  /// A changeset whose blanking raises does not stop the others: the mark is forgotten, and its
+  /// position is answered only when the relay is out of reach, since one that always raises must
+  /// not hold the reader for ever. Nothing is raised.
   static Future<OcptSequenceNumber?> blankRead({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
@@ -116,66 +120,80 @@ abstract final class OcptHistoryErasureOps {
   }) async {
     OcptSequenceNumber? heldBack;
     try {
-      heldBack = await _blank(database, storage, entries);
+      heldBack = await _blank(database, storage, entries, logger);
     } catch (error, stackTrace) {
-      logger.w(
-        'A changeset just read could not be cleaned: ${error.runtimeType}',
-        null,
-        stackTrace,
-      );
+      _warn(logger, error, stackTrace);
     }
 
     return heldBack;
   }
 
-  /// Do the work of [blankRead], raising whatever goes wrong.
+  /// Warn that a changeset could not be cleaned, saying nothing of what it holds.
+  static void _warn(MixinActLogger logger, Object error, StackTrace stackTrace) => logger.w(
+    'A changeset just read could not be cleaned: ${error.runtimeType}',
+    null,
+    stackTrace,
+  );
+
+  /// Do the work of [blankRead], raising what concerns no changeset in particular.
   static Future<OcptSequenceNumber?> _blank(
     OcptProjectDatabase database,
     OcptRemoteStorage storage,
     List<OcptStoredChangeset> entries,
+    MixinActLogger logger,
   ) async {
     final erasedIds = await erasedIdsOf(database);
     if (erasedIds.isEmpty) {
       return null;
     }
 
+    OcptSequenceNumber? heldBack;
     var isMarkForgotten = false;
-    var isMarkOutOfReach = false;
+
+    // Forget the mark unless it already is, and answer how that went.
+    Future<OcptRemoteStorageStatus> forgetMark() async {
+      var status = OcptRemoteStorageStatus.ok;
+      if (!isMarkForgotten) {
+        status = (await storage.writeHistoryMark(null)).status;
+        isMarkForgotten = status.isSuccess;
+      }
+
+      return status;
+    }
+
     final slice = Stopwatch()..start();
     for (final entry in entries) {
       await breathe(slice);
-      final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
-      if (next == null) {
-        continue;
-      }
-
-      if (!isMarkForgotten) {
-        final forgotten = (await storage.writeHistoryMark(null)).status;
-        if (forgotten == OcptRemoteStorageStatus.unsupported) {
-          return null;
+      OcptRemoteStorageStatus? status;
+      var hasRaised = false;
+      try {
+        final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
+        if (next != null) {
+          status = await forgetMark();
+          if (status != OcptRemoteStorageStatus.unsupported) {
+            status = (await storage.replaceChangeset(
+              next,
+              replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
+            )).status;
+          }
         }
-        isMarkForgotten = forgotten.isSuccess;
-        isMarkOutOfReach = forgotten == OcptRemoteStorageStatus.unreachable;
+      } catch (error, stackTrace) {
+        _warn(logger, error, stackTrace);
+        hasRaised = true;
       }
 
-      final replaced = (await storage.replaceChangeset(
-        next,
-        replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
-      )).status;
-      // Somebody else replaced it since it was read: with the mark forgotten, a cleaning goes
-      // over the history again.
-      if (replaced == OcptRemoteStorageStatus.outdated && !isMarkOutOfReach) {
-        continue;
-      }
-      if (replaced == OcptRemoteStorageStatus.unsupported) {
+      if (hasRaised) {
+        if (await forgetMark() == OcptRemoteStorageStatus.unreachable) {
+          heldBack ??= entry.sequenceNumber;
+        }
+      } else if (status == OcptRemoteStorageStatus.unsupported) {
         return null;
-      }
-      if (replaced == OcptRemoteStorageStatus.unreachable ||
-          replaced == OcptRemoteStorageStatus.outdated) {
-        return isMarkOutOfReach ? entry.sequenceNumber : null;
+      } else if (status == OcptRemoteStorageStatus.unreachable ||
+          status == OcptRemoteStorageStatus.outdated) {
+        return heldBack ?? entry.sequenceNumber;
       }
     }
 
-    return null;
+    return heldBack;
   }
 }

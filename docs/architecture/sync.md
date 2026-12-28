@@ -1198,7 +1198,11 @@ the changeset keeps its place, identity and format. The transport has three call
 of an earlier release, which is then left alone. A replacement names the content it was made from
 (`OcptChangesetReplacement.digestOf`, the SHA-256 of the payload), and is answered `outdated`, with
 nothing written, when the log holds another one by now: a cleaning then ends with no mark and is
-tried again after the retry wait, and blanking on read goes on, the mark being forgotten already.
+tried again after the retry wait. Blanking on read stops the cursor before a changeset whose
+replacement did not reach the relay or was answered `outdated`, so that it is read again: a
+cleaning that read the log before it arrived may write its mark afterwards. One whose blanking
+raises leaves no mark and does not stop the others, and holds the cursor only while the relay is
+out of reach.
 
 - **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
   detached from it: nothing waits for it, closing a project included, it never changes the sync
@@ -1217,8 +1221,8 @@ tried again after the retry wait, and blanking on read goes on, the mark being f
   or parked, that holds data of an erased person, so that what an offline device pushes after the
   cleaning does not stay. It forgets the mark before the first replacement, so that one that does
   not go through is made up for by a cleaning. It runs before the cursor advances, and the cursor
-  stops short of a changeset when the relay could be reached neither to forget the mark nor to
-  replace it, so that the next pull reads it again.
+  stops short of a changeset whose replacement did not reach the relay or was answered `outdated`,
+  so that the next pull reads it again.
 - **Publishing forgets the mark.** `publishSnapshot` (pairing, switching relay, the cleaning) clears
   it before and after the upload, since the publisher may not know of a deletion. A release before
   this one does not, which is a limit.

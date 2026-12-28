@@ -13,6 +13,7 @@ import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:ocpt_sync_relay/ocpt_sync_relay.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_history_erasure_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_history_erasure_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
@@ -800,6 +801,95 @@ void main() {
 
       expect(await a.database.customSelect('SELECT id FROM scrubs').get(), isEmpty);
     });
+  }
+
+  for (final isOutdated in [false, true]) {
+    final why = isOutdated ? 'was replaced meanwhile' : 'could not be replaced';
+    test('a change that $why is read again after a mark written over it', () async {
+      final server = await relay();
+      final (a, b) = await shared(server);
+      await a.deletePerson();
+      // A has read the log and published its copy, and has yet to write its mark.
+      final probe = await openGated(a, server, 'writeMark');
+      await b.replica.setColumns('people', ocptHistoryPersonId, {
+        'first_name': '${ocptHistoryName}2',
+      });
+      await push(b, server);
+      final failed = OcptHistoryProbeStorage(server.open());
+      (isOutdated ? failed.outdating : failed.failing).add('replace');
+      final pulled = await a.replica.changesetService.pullAndApply(
+        database: a.database,
+        storage: failed,
+        relayId: server.baseUri.toString(),
+      );
+      expect(pulled.status.isSuccess, isTrue);
+
+      await release(a, probe, 'writeMark');
+      await a.manager.stopSyncSession();
+      await a.sync(server);
+
+      expect(server.found(), isEmpty);
+    });
+  }
+
+  for (final isMarkOutOfReach in [false, true]) {
+    test(
+      'a change that cannot be blanked leaves no mark, the others blanked'
+      '${isMarkOutOfReach ? ', and is read again when the relay is out of reach' : ''}',
+      () async {
+        final server = await relay();
+        final (a, _) = await shared(server);
+        await a.deletePerson();
+        await a.sync(server);
+        expect(server.mark, isNotNull);
+        // With no table of conflicts, blanking what names one raises.
+        await a.database.customStatement('ALTER TABLE sync_conflicts RENAME TO gone');
+        final entries = <OcptStoredChangeset>[];
+        for (final (index, table, row) in [
+          (1, 'people', ocptHistoryPersonId),
+          (2, 'sync_conflicts', 'bad'),
+          (3, 'people', ocptHistoryPersonId),
+        ]) {
+          final envelope = OcptChangesetEnvelope(
+            changesetId: 'late-$index',
+            originDeviceId: 'device-z',
+            lamport: index,
+            createdAt: DateTime.utc(2026),
+            payload: Uint8List.fromList(
+              utf8.encode(
+                jsonEncode({
+                  'fieldStamps': [
+                    {
+                      'tableName': table,
+                      'rowId': row,
+                      'columnName': 'firstName',
+                      'value': ocptHistoryName,
+                    },
+                  ],
+                }),
+              ),
+            ),
+          );
+          final sequence = (await server.open().append(envelope)).value!;
+          entries.add(OcptStoredChangeset(sequenceNumber: sequence, envelope: envelope));
+        }
+        final probe = OcptHistoryProbeStorage(server.open());
+        if (isMarkOutOfReach) {
+          probe.failing.add('clearMark');
+        }
+
+        final heldBack = await OcptHistoryErasureOps.blankRead(
+          database: a.database,
+          storage: probe,
+          entries: entries,
+          logger: const SilentLogger(),
+        );
+
+        expect(probe.count('replace'), 2);
+        expect(server.mark, isMarkOutOfReach ? isNotNull : isNull);
+        expect(heldBack, isMarkOutOfReach ? entries[1].sequenceNumber : isNull);
+      },
+    );
   }
 
   for (final delay in [const Duration(hours: 1), Duration.zero]) {
