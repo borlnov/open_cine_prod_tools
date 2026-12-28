@@ -52,8 +52,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 /// workspace bloc lives exactly as long as one project stays open, so there is nothing later to
 /// react to.
 ///
-/// The same open also copies the pictures the project still references into files the app owns
-/// ([ocptAdoptReferencedFiles]), without the workspace waiting for it.
+/// The same open also copies the pictures and documents the project still references into files the
+/// app owns ([ocptAdoptReferencedFiles]), without the workspace waiting for it.
 ///
 /// It is likewise where a project that asked to be re-hosted on launch has its own relay brought
 /// back up: [_maybeAutoStartHosting] runs [OcptRelayHostManager.maybeAutoStartHosting] on the same
@@ -204,8 +204,9 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     }
     _syncManager?.updatePresenceMode(mode);
 
-    // Not awaited: a picture takes seconds to reduce, and the workspace is already usable. Asked
-    // for once the session had its chance to start, so that each copy goes to the other devices.
+    // Not awaited: reducing pictures and copying documents takes seconds, and the workspace is
+    // already usable. Asked for once the session had its chance to start, so that each copy goes to
+    // the other devices.
     unawaited(
       ocptAdoptReferencedFiles(projectsManager: _projectsManager, syncManager: _syncManager),
     );

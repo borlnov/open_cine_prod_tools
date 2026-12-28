@@ -10,13 +10,13 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 
 /// Writes and reads the files of an owned asset (an image with its thumbnail, or a document)
-/// beside the project: the one place that puts a file
-/// the app owns on the disk. A path that names no owned file ([ocptIsOwnedAssetPath]) is neither
+/// beside the project: the one place that puts a file the app owns on the disk. A path that names no owned file ([ocptIsOwnedAssetPath]) is neither
 /// read nor written, whoever asks.
 ///
-/// An image is written **once and never modified or deleted** (`docs/adr/0039-owned-photos-next-to-
-/// the-project.md`): the name of the file holds a digest of its bytes, so a second write of the
-/// same image is the same file, and removing an image from the project only buries its row.
+/// A file is written **once and never modified** (`docs/adr/0039-owned-photos-next-to-the-
+/// project.md`): its name holds a digest of its bytes, so a second write of the same content is the
+/// same file, and removing an image or a document from the project only buries its row. The one
+/// deletion is [takeBack], of files just written that no row came to name.
 class OcptOwnedImageStore {
   /// Class constructor
   const OcptOwnedImageStore();
