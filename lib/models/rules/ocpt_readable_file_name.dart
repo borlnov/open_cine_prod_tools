@@ -14,7 +14,9 @@ const ocptReadableFileNameMaxBytes = 180;
 /// What a name may not hold: the separators, what Windows refuses, the control characters and the
 /// marks that reorder how a name reads.
 final _forbidden = RegExp(
-  r'[<>:"/\\|?*\x00-\x1F\x7F-\x9F\u200B-\u200F\u2028-\u202E\u2066-\u2069\uFEFF]',
+  r'[<>:"/\\|?*\x00-\x1F\x7F-\x9F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069'
+  r'\uFEFF\u{E0000}-\u{E007F}]',
+  unicode: true,
 );
 
 /// The names Windows opens as a device rather than as a file, whatever follows their first dot.
@@ -45,7 +47,11 @@ String? ocptReadableFileName({required String label, required String localPath})
 
   // A label that is a file name brings its own extension, which the file's replaces: taken out
   // before the edges are trimmed, so that a name that is only an extension leaves nothing.
-  final stem = label.replaceAll(_forbidden, '_').replaceFirst(_ownExtension, '');
+  // Cut before anything is matched against it: some of the patterns are quadratic on a long run.
+  final stem = _cut(
+    label,
+    ocptReadableFileNameMaxBytes,
+  ).replaceAll(_forbidden, '_').replaceFirst(_ownExtension, '');
   var name = stem.replaceAll(_edges, '');
   name = _cut(name, ocptReadableFileNameMaxBytes - extension.length - 1).replaceAll(_edges, '');
   if (name.isEmpty) {

@@ -52,4 +52,20 @@ void main() {
     expect(nameOf('release', '/tmp/release.sh'), isNull);
     expect(nameOf('release', ''), isNull);
   });
+
+  test('answers at once for a hostile label', () {
+    final label = 'a${' ' * 40000}b';
+    final watch = Stopwatch()..start();
+
+    final name = nameOf(label);
+
+    expect(watch.elapsed, lessThan(const Duration(seconds: 2)));
+    expect(name, 'a.pdf');
+  });
+
+  test('takes out the characters nobody sees', () {
+    for (final code in [0x061C, 0x00AD, 0x2060, 0x2064, 0xE0000, 0xE0041, 0xE007F]) {
+      expect(nameOf('a${String.fromCharCode(code)}b'), 'a_b.pdf', reason: code.toRadixString(16));
+    }
+  });
 }
