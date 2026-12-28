@@ -782,6 +782,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
         projectFilePath: projectFilePath,
         storage: storage,
         deviceId: deviceId,
+        onFilesRemoved: _clearDocumentCopies,
       );
     }
 
@@ -928,6 +929,18 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       _logger.w("The sync on the app's return failed", null, stackTrace);
       _logger.d("${error.runtimeType}");
     }
+  }
+
+  /// Remove the copies of documents handed to the system, which may be of a person just erased.
+  /// Does nothing without a projects manager.
+  Future<void> _clearDocumentCopies() async {
+    final managers = AbsGlobalManager.instance?.managers;
+    final projectsManager =
+        _projectsManagerOverride ??
+        (managers != null && managers.isRegistered<OcptProjectsManager>()
+            ? managers.get<OcptProjectsManager>()
+            : null);
+    await projectsManager?.documentOpeningService.clear();
   }
 
   /// Get the name this person gave this device, or null when they gave none.

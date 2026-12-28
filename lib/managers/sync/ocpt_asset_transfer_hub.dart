@@ -72,13 +72,15 @@ class OcptAssetTransferHub {
 
   /// Start the transfer of the files of the owned assets of the project behind [session], kept in
   /// the file [projectFilePath], over [storage], and make it catch up now when the session is in
-  /// sync and each time it comes back to it.
+  /// sync and each time it comes back to it. [onFilesRemoved] is called when the files of erased
+  /// people were removed from this device.
   Future<void> start({
     required OcptSyncSession session,
     required OcptProjectDatabase database,
     required String projectFilePath,
     required OcptRemoteStorage storage,
     required String deviceId,
+    Future<void> Function()? onFilesRemoved,
   }) async {
     final transfers = OcptAssetTransferService(
       logger: _logger.createSubLogger(subCategory: 'asset_transfer'),
@@ -86,6 +88,7 @@ class OcptAssetTransferHub {
       projectFilePath: projectFilePath,
       storage: storage,
       pushChangesets: session.pushLocalEditsNow,
+      onFilesRemoved: onFilesRemoved,
     );
     _transfers = transfers;
     _deviceId = deviceId;

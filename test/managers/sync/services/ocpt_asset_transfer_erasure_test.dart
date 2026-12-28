@@ -1,0 +1,217 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'dart:async';
+
+import 'package:act_test_utility/act_test_utility.dart';
+import 'package:drift/drift.dart' show Value;
+import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+
+import 'ocpt_asset_transfer_test_doubles.dart';
+
+/// Run the tests of what the transfers do with the files of erased people.
+void main() {
+  setUpAll(() => OcptGlobalManager.instance);
+
+  late TestDevice device;
+  late BlobMemoryStorage storage;
+  late OcptAssetTransferService service;
+  late int removals;
+
+  final photo = TestPhoto('asset-1', 'ada');
+
+  void build() {
+    service = OcptAssetTransferService(
+      logger: const SilentLogger(),
+      database: device.database,
+      projectFilePath: device.projectFilePath,
+      storage: storage,
+      onFilesRemoved: () async => removals++,
+      retryDelays: const [],
+      pingListingInterval: const Duration(milliseconds: 10),
+    )..start();
+  }
+
+  Set<String> digestsOf(TestPhoto of) => {of.imageDigest, of.thumbnailDigest};
+
+  Set<String> deleted() => {
+    for (final line in storage.log)
+      if (line.startsWith('delete:')) line.substring('delete:'.length),
+  };
+
+  void holdOnRelay(TestPhoto of) {
+    storage.blobs[of.imageDigest] = of.image;
+    storage.blobs[of.thumbnailDigest] = of.thumbnail;
+  }
+
+  setUp(() async {
+    device = await TestDevice.create();
+    storage = BlobMemoryStorage();
+    removals = 0;
+  });
+
+  tearDown(() async {
+    await service.stop();
+    await device.close();
+  });
+
+  test('an erasure removes the files here, then on the relay', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    holdOnRelay(photo);
+    build();
+
+    await device.erase('ada', assetIds: ['asset-1']);
+
+    await eventually(() => storage.blobs.isEmpty);
+    expect(device.has(photo.imagePath), isFalse);
+    expect(device.has(photo.thumbnailPath), isFalse);
+    expect(removals, 1);
+  });
+
+  test('a catch-up deletes what is listed of the erased, every time', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.erase('ada', assetIds: ['asset-1']);
+    holdOnRelay(photo);
+    build();
+
+    await service.catchUp();
+    expect(storage.blobs, isEmpty);
+
+    // Another device sent them again.
+    holdOnRelay(photo);
+    await service.catchUp();
+
+    expect(storage.blobs, isEmpty);
+  });
+
+  test('nothing is asked deleted when nothing erased is listed', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.erase('ada', assetIds: ['asset-1']);
+    build();
+
+    await service.catchUp();
+    await service.catchUp();
+
+    expect(deleted(), isEmpty);
+  });
+
+  test('a blob a row to keep holds stays on the relay', () async {
+    final twin = TestPhoto('asset-2', 'ada');
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(twin, personId: 'bob', kind: OcptAssetKind.personPhoto);
+    holdOnRelay(photo);
+    build();
+
+    await device.erase('ada', assetIds: ['asset-1']);
+    await service.catchUp();
+
+    expect(storage.blobs.keys.toSet(), digestsOf(photo));
+    expect(deleted(), isEmpty);
+    expect(device.has(twin.imagePath), isTrue);
+  });
+
+  test('a shared blob the relay lost is sent again from the row kept', () async {
+    final twin = TestPhoto('asset-2', 'ada');
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(twin, personId: 'bob', kind: OcptAssetKind.personPhoto);
+    build();
+
+    await device.erase('ada', assetIds: ['asset-1']);
+
+    await eventually(() => storage.blobs.length == 2);
+    expect(storage.blobs.keys.toSet(), digestsOf(photo));
+  });
+
+  test('a relay that cannot be reached is asked again at the next catch-up', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    holdOnRelay(photo);
+    storage.isOffline = true;
+    build();
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => !device.has(photo.imagePath));
+
+    storage.isOffline = false;
+    await service.catchUp();
+
+    expect(storage.blobs, isEmpty);
+  });
+
+  test('a relay that deletes nothing still takes and gives the other files', () async {
+    final other = TestPhoto('asset-2', 'bob');
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    await device.addPhoto(other);
+    await device.erase('ada', assetIds: ['asset-1']);
+    holdOnRelay(photo);
+    storage.cannotDelete = true;
+    build();
+
+    await service.catchUp();
+
+    expect(storage.blobs.keys, containsAll(digestsOf(other)));
+    expect(service.isRelaySupported, isTrue);
+    storage.cannotDelete = false;
+    await service.catchUp();
+    expect(storage.blobs.keys.toSet(), digestsOf(other));
+  });
+
+  test('an upload under way when the person is erased is followed by a deletion', () async {
+    await device.addPhoto(photo, personId: 'ada', kind: OcptAssetKind.personPhoto);
+    storage.putGate = Completer<void>();
+    build();
+    final sending = service.noteAssetAdded('asset-1');
+    await eventually(() => storage.putCounts.isNotEmpty);
+
+    await device.erase('ada', assetIds: ['asset-1']);
+    await eventually(() => !device.has(photo.imagePath));
+    storage.putGate!.complete();
+    await sending;
+
+    await eventually(() => storage.blobs.isEmpty);
+  });
+
+  test('a download ending after the erasure leaves no file', () async {
+    await device.addPhoto(
+      photo,
+      personId: 'ada',
+      kind: OcptAssetKind.personPhoto,
+      withFiles: false,
+    );
+    holdOnRelay(photo);
+    storage.getGate = Completer<void>();
+    build();
+    final asked = service.requestImage('asset-1');
+    await eventually(() => storage.runningGets > 0);
+
+    await device.erase('ada', assetIds: ['asset-1']);
+    storage.getGate!.complete();
+    await asked;
+    await service.stop();
+
+    expect(await asked, isNot(OcptBlobStatus.ok));
+    expect(device.has(photo.imagePath), isFalse);
+    expect(device.has(photo.thumbnailPath), isFalse);
+  });
+
+  test('a download ending after its row was deleted leaves no file', () async {
+    await device.addPhoto(photo, withFiles: false);
+    holdOnRelay(photo);
+    storage.getGate = Completer<void>();
+    build();
+    final asked = service.requestImage('asset-1');
+    await eventually(() => storage.runningGets > 0);
+
+    await (device.database.update(device.database.ocptAssetsTable))
+        .write(const OcptAssetsTableCompanion(isDeleted: Value(true)));
+    storage.getGate!.complete();
+    await asked;
+    await service.stop();
+
+    expect(device.has(photo.imagePath), isFalse);
+  });
+}

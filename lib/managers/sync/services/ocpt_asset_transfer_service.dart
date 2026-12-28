@@ -9,6 +9,8 @@ import 'dart:typed_data';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:drift/drift.dart' show TableUpdateQuery;
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_asset_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_files_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_priority_lane.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_fetch_queue.dart';
@@ -65,7 +67,13 @@ const ocptDefaultAssetRetryDelays = [
 /// again, at the cost of the whole upload.
 ///
 /// A file written here goes through [OcptOwnedImageStore], so a download is kept only if it hashes
-/// to its digest. Nothing is ever deleted. Nothing blocks the caller: every method answers when it
+/// to its digest, and only while a live row still names it.
+///
+/// **The files of erased people** are the one thing deleted ([OcptErasedAssetOps]): from this
+/// device as soon as the erasure is in the project, then from the relay, except a blob a row to
+/// keep holds too, which is sent again if the relay lacks it. Every catch-up deletes whatever its
+/// listing shows of them, so that a relay that could not be reached, one that deletes nothing and
+/// a device that sends a file again are all answered at the next one. Nothing blocks the caller: every method answers when it
 /// is done and none throws, a failure being recorded in `asset_blob_transfers` and shown as a state
 /// ([changes] announces that something moved). A relay that does not carry blobs
 /// ([isRelaySupported] false) stops every transfer until the next [catchUp].
@@ -110,6 +118,12 @@ class OcptAssetTransferService extends AbsOcptService {
   /// What writes a downloaded file.
   final OcptOwnedImageStore store;
 
+  /// What removes the files of erased people from this device.
+  final OcptErasedFilesService erasedFiles;
+
+  /// Called when files of erased people were removed from this device, or null.
+  final Future<void> Function()? onFilesRemoved;
+
   /// Get the current time.
   final DateTime Function() _now;
 
@@ -138,7 +152,17 @@ class OcptAssetTransferService extends AbsOcptService {
   /// The digests of the images being downloaded.
   final Set<String> _downloadingImages = {};
 
-  /// The writes of downloaded files under way, which [stop] waits for.
+  /// The sweep of the files of erased people under way, or null when none is.
+  Future<void>? _erasureRun;
+
+  /// Whether the project moved while a sweep ran, which one more run answers.
+  bool _isErasureQueued = false;
+
+  /// The digests of erased files the last sweep took to the relay, to ask it nothing while they
+  /// stay the same: a catch-up asks whatever they are.
+  Set<String> _handledDigests = const {};
+
+  /// The writes and removals of files under way, which [stop] waits for.
   final Set<Future<void>> _writes = {};
 
   /// The digests of the blobs the relay refused as too large.
@@ -164,6 +188,9 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// The subscription to the writes made to the table of assets.
   StreamSubscription<Object?>? _assetsSubscription;
+
+  /// The subscription to the writes an erasure makes.
+  StreamSubscription<Object?>? _erasureSubscription;
 
   /// What decides when a ping asks the relay what it holds.
   late final OcptAssetRelayPoll _poll;
@@ -198,7 +225,8 @@ class OcptAssetTransferService extends AbsOcptService {
 
   /// Class constructor
   ///
-  /// [retryDelays], [pingListingInterval] and [now] are what a test replaces.
+  /// [retryDelays], [pingListingInterval] and [now] are what a test replaces. [erasedFiles]
+  /// defaults to a service logging through [logger].
   OcptAssetTransferService({
     required super.logger,
     required this.database,
@@ -208,8 +236,11 @@ class OcptAssetTransferService extends AbsOcptService {
     this.retryDelays = ocptDefaultAssetRetryDelays,
     this.pingListingInterval = const Duration(seconds: 3),
     this.store = const OcptOwnedImageStore(),
+    this.onFilesRemoved,
+    OcptErasedFilesService? erasedFiles,
     DateTime Function()? now,
-  }) : _now = now ?? DateTime.now {
+  }) : erasedFiles = erasedFiles ?? OcptErasedFilesService(logger: logger),
+       _now = now ?? DateTime.now {
     _queue = OcptAssetFetchQueue(
       logger: logger,
       loadWanted: _wantedMissing,
@@ -250,6 +281,17 @@ class OcptAssetTransferService extends AbsOcptService {
           _queue.scheduleScan();
           _documentQueue.scheduleScan();
         });
+    // What an erasure writes, here or received: the assets, and the facts that name the person.
+    _erasureSubscription = database
+        .tableUpdates(
+          TableUpdateQuery.onAllTables([
+            database.ocptAssetsTable,
+            database.ocptPersonErasuresTable,
+            database.ocptLocalErasuresTable,
+          ]),
+        )
+        .listen((_) => _scheduleErasure());
+    _scheduleErasure();
   }
 
   /// Stop every transfer and release what was held: the subscriptions, the timers and [changes].
@@ -260,6 +302,8 @@ class OcptAssetTransferService extends AbsOcptService {
     _newWorkSubscription = null;
     await _assetsSubscription?.cancel();
     _assetsSubscription = null;
+    await _erasureSubscription?.cancel();
+    _erasureSubscription = null;
     _queue.stop();
     _documentQueue.stop();
     _poll.stop();
@@ -441,6 +485,8 @@ class OcptAssetTransferService extends AbsOcptService {
     _isRelaySupported = true;
 
     final onRelay = ids.toSet();
+    final erased = await OcptErasedAssetOps.loadDigests(database);
+    onRelay.removeAll(await _deleteBlobs(erased.toErase.intersection(onRelay)));
     final records = await OcptAssetTransferOps.loadRecords(database);
     final thumbnails = <Future<void> Function()>[];
     final images = <Future<void> Function()>[];
@@ -539,6 +585,10 @@ class OcptAssetTransferService extends AbsOcptService {
     switch (put.status) {
       case OcptBlobStatus.ok:
         await OcptAssetTransferOps.recordOnRelay(database, digest, _now());
+        // The person may have been erased while the file was going.
+        if ((await OcptErasedAssetOps.loadDigests(database)).toErase.contains(digest)) {
+          await _deleteBlobs({digest});
+        }
       case OcptBlobStatus.unsupported:
         _isRelaySupported = false;
       case OcptBlobStatus.payloadTooLarge:
@@ -655,25 +705,20 @@ class OcptAssetTransferService extends AbsOcptService {
       return OcptAssetFetchOutcome.dropped;
     }
 
-    final writing = store.writeDownloaded(
-      projectFilePath: projectFilePath,
-      relativePath: file.path,
-      bytes: bytes,
-      digest: file.digest,
-    );
+    final writing = _writeNamed(file, bytes);
     final settled = writing.then<void>((_) {}, onError: (_) {});
     _writes.add(settled);
     // Null while the write has not answered, as when it failed.
-    bool? isKept;
+    ({bool isKept, bool isNamed})? written;
     try {
-      isKept = await writing;
+      written = await writing;
     } on FileSystemException catch (error) {
       logger.w('A downloaded file could not be written: ${error.runtimeType}');
     } finally {
       _writes.remove(settled);
     }
 
-    if (isKept == null) {
+    if (written == null) {
       // On a full disk the row may not be written either: the outcome is told all the same.
       await _guarded(
         'record',
@@ -682,14 +727,135 @@ class OcptAssetTransferService extends AbsOcptService {
 
       return OcptAssetFetchOutcome.writeFailed;
     }
-    if (!isKept) {
+    if (!written.isKept) {
       return OcptAssetFetchOutcome.refused;
+    }
+    if (!written.isNamed) {
+      return OcptAssetFetchOutcome.dropped;
     }
     if (!_arrivals.isClosed) {
       _arrivals.add(file.kind);
     }
 
     return OcptAssetFetchOutcome.arrived;
+  }
+
+  /// Write [bytes] as [file] when they hash to its digest, then take it back unless a live row
+  /// still names it: its row may have been deleted, or its person erased, while it was coming.
+  Future<({bool isKept, bool isNamed})> _writeNamed(
+    OcptWantedAssetFile file,
+    Uint8List bytes,
+  ) async {
+    final isKept = await store.writeDownloaded(
+      projectFilePath: projectFilePath,
+      relativePath: file.path,
+      bytes: bytes,
+      digest: file.digest,
+    );
+    var isNamed = isKept;
+    if (isKept) {
+      final files = await OcptAssetTransferOps.loadOwnedFiles(database);
+      isNamed = files.any(
+        (asset) => asset.imagePath == file.path || asset.thumbnailPath == file.path,
+      );
+      if (!isNamed) {
+        await store.takeBack(projectFilePath: projectFilePath, relativePaths: [file.path]);
+      }
+    }
+
+    return (isKept: isKept, isNamed: isNamed);
+  }
+
+  /// Sweep the files of erased people now, or once more after the sweep that is running.
+  void _scheduleErasure() {
+    if (!_isRunning) {
+      return;
+    }
+    if (_erasureRun != null) {
+      _isErasureQueued = true;
+      return;
+    }
+
+    final run = _guarded('erasure', () async {
+      try {
+        do {
+          _isErasureQueued = false;
+          await _sweepErased();
+        } while (_isErasureQueued && _isRunning);
+      } finally {
+        _erasureRun = null;
+      }
+    });
+    _erasureRun = run;
+  }
+
+  /// Remove the files of erased people from this device, then, when what is erased moved since the
+  /// last time, from the relay, and send again a blob shared with a row to keep that it lacks.
+  Future<void> _sweepErased() async {
+    final sweeping = erasedFiles.sweep(database: database, projectFilePath: projectFilePath);
+    // Waited for by [stop], as a write is; the calls to the relay are not.
+    final settled = sweeping.then<void>((_) {}, onError: (_) {});
+    _writes.add(settled);
+    final swept = await sweeping;
+    _writes.remove(settled);
+    if (swept.value ?? false) {
+      await onFilesRemoved?.call();
+    }
+
+    final erased = await OcptErasedAssetOps.loadDigests(database);
+    final digests = {...erased.toErase, ...erased.shared};
+    if (!_isRunning ||
+        !_isRelaySupported ||
+        (digests.length == _handledDigests.length && _handledDigests.containsAll(digests))) {
+      return;
+    }
+    _handledDigests = digests;
+    if (digests.isEmpty) {
+      return;
+    }
+
+    final listed = await storage.listBlobs();
+    final ids = listed.value;
+    if (!listed.status.isSuccess || ids == null || !_isRunning) {
+      return;
+    }
+    final onRelay = ids.toSet();
+    await _deleteBlobs(erased.toErase.intersection(onRelay));
+
+    final lacked = erased.shared.difference(onRelay);
+    if (lacked.isEmpty) {
+      return;
+    }
+    final files = await OcptAssetTransferOps.loadOwnedFiles(database);
+    final paths = _pathsByDigest(files);
+    for (final digest in lacked) {
+      final path = paths[digest]?.where(_exists).firstOrNull;
+      if (path != null) {
+        await _upload(digest, path);
+      }
+    }
+  }
+
+  /// Ask the relay to delete the blobs [digests], and answer those it did. One it cannot take now
+  /// ends the pass, and so does a relay that deletes nothing, which goes on carrying files: the
+  /// next catch-up asks again.
+  Future<Set<String>> _deleteBlobs(Set<String> digests) async {
+    final deleted = <String>{};
+    for (final digest in digests) {
+      if (!_isRunning) {
+        break;
+      }
+      final status = (await storage.deleteBlob(digest)).status;
+      if (status == OcptBlobStatus.unsupported || status == OcptBlobStatus.unreachable) {
+        break;
+      }
+      if (status == OcptBlobStatus.ok) {
+        deleted.add(digest);
+        await OcptAssetTransferOps.recordNotOnRelay(database, digest);
+      }
+    }
+
+    return deleted;
   }
 
   /// Get the paths of the files of [assets], images and thumbnails, by the digest they hash to.
