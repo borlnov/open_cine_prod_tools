@@ -377,6 +377,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   /// The names of the calls that answer unreachable instead of going through.
   final Set<String> failing;
 
+  /// The names of the calls the relay refuses instead of answering.
+  final Set<String> refusing;
+
   /// The calls made, by name.
   final List<String> calls;
 
@@ -392,7 +395,10 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   Stream<String> get presenceStream => const Stream.empty();
 
   /// Class constructor
-  OcptHistoryProbeStorage(this.inner) : failing = <String>{}, calls = <String>[];
+  OcptHistoryProbeStorage(this.inner)
+    : failing = <String>{},
+      refusing = <String>{},
+      calls = <String>[];
 
   /// Count the calls named [name].
   int count(String name) => calls.where((call) => call == name).length;
@@ -448,6 +454,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   ) async {
     calls.add('replace');
     await gate?.future;
+    if (refusing.contains('replace')) {
+      return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
+    }
     return failing.contains('replace')
         ? const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unreachable)
         : inner.replaceChangeset(changeset);
@@ -467,6 +476,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async {
     final name = mark == null ? 'clearMark' : 'writeMark';
     calls.add(name);
+    if (refusing.contains(name)) {
+      return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
+    }
     return failing.contains(name)
         ? const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unreachable)
         : inner.writeHistoryMark(mark);

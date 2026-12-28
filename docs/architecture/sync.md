@@ -1207,7 +1207,9 @@ of an earlier release, which is then left alone.
 - **Blanking as it reads**: `pullAndApply` replaces on the relay every changeset just read, applied
   or parked, that holds data of an erased person, so that what an offline device pushes after the
   cleaning does not stay. It forgets the mark before the first replacement, so that one that does
-  not go through is made up for by a cleaning. It runs before the cursor advances.
+  not go through is made up for by a cleaning. It runs before the cursor advances, and the cursor
+  stops short of a changeset when the relay could be reached neither to forget the mark nor to
+  replace it, so that the next pull reads it again.
 - **Publishing forgets the mark.** `publishSnapshot` (pairing, switching relay, the cleaning) clears
   it before and after the upload, since the publisher may not know of a deletion. A release before
   this one does not, which is a limit.

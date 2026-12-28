@@ -76,16 +76,20 @@ abstract final class OcptHistoryErasureOps {
   /// history was cleaned.
   ///
   /// The mark is forgotten before the first replacement, so that a replacement that does not go
-  /// through (a connection that drops) leaves a history the next cleaning goes over again. Nothing
-  /// is raised: the reading it follows does not depend on it.
-  static Future<void> blankRead({
+  /// through (a connection that drops) leaves a history the next cleaning goes over again. When
+  /// the relay could be reached neither to forget the mark nor to replace a changeset, nothing
+  /// would ever come back to it: its position is answered, and the reader must not move past it,
+  /// so that it is read, and blanked, again. A relay that refuses a call or lacks it holds nothing
+  /// back. Nothing is raised.
+  static Future<OcptSequenceNumber?> blankRead({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
     required List<OcptStoredChangeset> entries,
     required MixinActLogger logger,
   }) async {
+    OcptSequenceNumber? heldBack;
     try {
-      await _blank(database, storage, entries);
+      heldBack = await _blank(database, storage, entries);
     } catch (error, stackTrace) {
       logger.w(
         'A changeset just read could not be cleaned: ${error.runtimeType}',
@@ -93,20 +97,23 @@ abstract final class OcptHistoryErasureOps {
         stackTrace,
       );
     }
+
+    return heldBack;
   }
 
   /// Do the work of [blankRead], raising whatever goes wrong.
-  static Future<void> _blank(
+  static Future<OcptSequenceNumber?> _blank(
     OcptProjectDatabase database,
     OcptRemoteStorage storage,
     List<OcptStoredChangeset> entries,
   ) async {
     final erasedIds = await erasedIdsOf(database);
     if (erasedIds.isEmpty) {
-      return;
+      return null;
     }
 
     var isMarkForgotten = false;
+    var isMarkOutOfReach = false;
     for (final entry in entries) {
       final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
       if (next == null) {
@@ -114,18 +121,23 @@ abstract final class OcptHistoryErasureOps {
       }
 
       if (!isMarkForgotten) {
-        final forgotten = await storage.writeHistoryMark(null);
-        if (forgotten.status == OcptRemoteStorageStatus.unsupported) {
-          return;
+        final forgotten = (await storage.writeHistoryMark(null)).status;
+        if (forgotten == OcptRemoteStorageStatus.unsupported) {
+          return null;
         }
-        isMarkForgotten = true;
+        isMarkForgotten = forgotten.isSuccess;
+        isMarkOutOfReach = forgotten == OcptRemoteStorageStatus.unreachable;
       }
 
-      final replaced = await storage.replaceChangeset(next);
-      if (replaced.status == OcptRemoteStorageStatus.unsupported ||
-          replaced.status == OcptRemoteStorageStatus.unreachable) {
-        return;
+      final replaced = (await storage.replaceChangeset(next)).status;
+      if (replaced == OcptRemoteStorageStatus.unsupported) {
+        return null;
+      }
+      if (replaced == OcptRemoteStorageStatus.unreachable) {
+        return isMarkOutOfReach ? entry.sequenceNumber : null;
       }
     }
+
+    return null;
   }
 }

@@ -176,6 +176,60 @@ void main() {
     expect(server.mark, isNotNull);
   });
 
+  /// Get a project cleaned on [server], to which B then pushed the person's name again.
+  Future<OcptHistoryDevice> cleanedThenPushed(OcptHistoryRelay server) async {
+    final (a, b) = await shared(server);
+    await a.deletePerson();
+    await a.sync(server);
+    await b.replica.setColumns('people', ocptHistoryPersonId, {
+      'first_name': '${ocptHistoryName}2',
+    });
+    await push(b, server);
+    return a;
+  }
+
+  for (final isClosedBetween in [false, true]) {
+    test('a change that could neither be blanked nor marked is read again'
+        '${isClosedBetween ? ' at the next opening' : ''}', () async {
+      final server = await relay();
+      final a = await cleanedThenPushed(server);
+      final probe = OcptHistoryProbeStorage(server.open())
+        ..failing.addAll(['clearMark', 'replace']);
+
+      await a.start(server, storage: probe);
+      expect(a.manager.syncStatus, isA<OcptSyncStatusInSync>());
+      expect(server.found(), {ocptHistoryName});
+
+      if (isClosedBetween) {
+        await a.manager.stopSyncSession();
+        await a.sync(server);
+      } else {
+        probe.failing.clear();
+        await a.again();
+      }
+
+      expect(server.found(), isEmpty);
+    });
+  }
+
+  test('a relay refusing to blank does not keep a device from reading on', () async {
+    final server = await relay();
+    final a = await cleanedThenPushed(server);
+    final probe = OcptHistoryProbeStorage(server.open())..refusing.addAll(['clearMark', 'replace']);
+
+    await a.sync(server, storage: probe);
+    final cursor = await a.database.select(a.database.ocptSyncRelayCursorsTable).getSingle();
+
+    expect(
+      cursor.lastAppliedSequence,
+      server.store
+          .readSince(ocptHistoryProjectId, OcptSequenceNumber.zero)
+          .last
+          .sequenceNumber
+          .value,
+    );
+  });
+
   test('two relays reconciled with each other are both cleaned', () async {
     final prep = await relay('prep');
     final set = await relay('set');

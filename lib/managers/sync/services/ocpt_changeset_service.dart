@@ -351,8 +351,9 @@ class OcptChangesetService extends AbsOcptService {
     // What a changeset of this batch was waiting for may have come with the rest of it.
     changes = changes.merge(await _replayParked(database: database, beforeApply: hook));
 
-    // Before the cursor moves, so that a run cut here reads these again.
-    await OcptHistoryErasureOps.blankRead(
+    // Before the cursor moves, so that a run cut here reads these again, as one does that could
+    // not reach the transport to blank them.
+    final heldBack = await OcptHistoryErasureOps.blankRead(
       database: database,
       storage: storage,
       entries: stored,
@@ -362,7 +363,7 @@ class OcptChangesetService extends AbsOcptService {
     await _advanceLastAppliedSequence(
       database: database,
       relayId: relayId,
-      sequence: highestSequence,
+      sequence: heldBack == null ? highestSequence : OcptSequenceNumber(heldBack.value - 1),
     );
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: changes);
