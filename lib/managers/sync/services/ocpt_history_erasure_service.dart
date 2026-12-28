@@ -114,7 +114,12 @@ class OcptHistoryErasureService extends AbsOcptService {
       _settleFailure(held.status, null);
       return;
     }
-    if (OcptHistoryErasureOps.covers(held.value, recorded)) {
+    // Asked before the facts are brought up to date, which scrubs the whole project: a device
+    // that cannot clean for now would otherwise do so at every sync.
+    if (OcptHistoryErasureOps.covers(held.value, recorded) ||
+        _givenUpMark == OcptHistoryErasureOps.markOf(recorded) ||
+        _isHeldBack() ||
+        await _isWaiting(changesetService, database)) {
       return;
     }
 
@@ -125,9 +130,7 @@ class OcptHistoryErasureService extends AbsOcptService {
     final mark = OcptHistoryErasureOps.markOf(erasedIds);
     if (erasedIds.isEmpty ||
         OcptHistoryErasureOps.covers(held.value, erasedIds) ||
-        _givenUpMark == mark ||
-        _isHeldBack() ||
-        await _isWaiting(changesetService, database)) {
+        _givenUpMark == mark) {
       return;
     }
 

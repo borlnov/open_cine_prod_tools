@@ -762,6 +762,43 @@ void main() {
     expect(server.mark, isNotNull);
   });
 
+  for (final isParked in [true, false]) {
+    final why = isParked ? 'holding a change parked' : 'held back by an unreachable relay';
+    test('a device $why does not scrub at each sync', () async {
+      final server = await relay();
+      final (a, _) = await shared(server);
+      await a.deletePerson();
+      if (isParked) {
+        await a.database
+            .into(a.database.ocptSyncParkedChangesetsTable)
+            .insert(
+              OcptSyncParkedChangesetsTableCompanion.insert(
+                relayId: 'elsewhere',
+                sequence: 1,
+                changesetId: 'parked',
+                originDeviceId: 'device-z',
+                payload: Uint8List(0),
+                reason: OcptParkedChangesetReason.unreadable,
+                parkedAt: DateTime.utc(2026),
+              ),
+            );
+      }
+      final probe = OcptHistoryProbeStorage(server.open())..failing.add('readAll');
+      await a.start(server, storage: probe, historyRetryDelay: const Duration(hours: 1));
+      // Every scrub tries to record the erasure again, which these note.
+      await a.database.customStatement('CREATE TABLE scrubs (id INTEGER)');
+      await a.database.customStatement(
+        'CREATE TRIGGER noted BEFORE INSERT ON local_erasures '
+        'BEGIN INSERT INTO scrubs VALUES (1); END',
+      );
+
+      await a.again();
+      await a.again();
+
+      expect(await a.database.customSelect('SELECT id FROM scrubs').get(), isEmpty);
+    });
+  }
+
   test('a relay of an earlier release is left alone', () async {
     final asked = <String>[];
     final server = await environment.relay(
