@@ -79,6 +79,15 @@ mixin MixinOcptJoinedProjects {
     return [..._without(current.where((entry) => !isSame(entry)), path), added];
   });
 
+  /// Take back the entry of [projectId] at [path], as a join that failed does.
+  Future<bool> removeJoinedProject({required String path, required String projectId}) =>
+      _rewriteJoinedProjects(
+        (current) => [
+          for (final entry in current)
+            if (entry.projectId != projectId || !entry.isAt(path)) entry,
+        ],
+      );
+
   /// Forget that a joined project sits at [path], since another one is about to: its id stays.
   Future<bool> forgetJoinedProjectPath(String path) =>
       _rewriteJoinedProjects((current) => _without(current, path));

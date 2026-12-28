@@ -21001,6 +21001,14 @@
   "@joiningFailureSnapshotMessage": {
     "description": "Cause and advice of the join failure overlay when the snapshot received cannot be trusted"
   },
+  "joiningFailureNotRecordedTitle": "The project could not be recorded",
+  "@joiningFailureNotRecordedTitle": {
+    "description": "Title of the join failure overlay when this device cannot record the project it joins"
+  },
+  "joiningFailureNotRecordedMessage": "This device could not record that it received the project, so nothing was kept. Try again.",
+  "@joiningFailureNotRecordedMessage": {
+    "description": "Cause and advice of the join failure overlay when this device cannot record the project it joins"
+  },
   "joiningFailureOpenTitle": "The project could not be opened",
   "@joiningFailureOpenTitle": {
     "description": "Title of the join failure overlay when the retrieved project cannot be opened"

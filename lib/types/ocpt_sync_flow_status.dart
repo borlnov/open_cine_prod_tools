@@ -30,6 +30,9 @@ enum OcptSyncFlowStatus with MixinResultStatus {
   /// digest does not match, its package is unreadable or it carries no relay pairing.
   snapshotFailed(isSuccess: false, canBeRetried: false),
 
+  /// This device could not record that it joined the project, so nothing of it was kept.
+  joinNotRecorded(isSuccess: false, canBeRetried: false),
+
   /// The system's secure storage cannot hold the project token, so the pairing cannot be kept.
   secureStorageUnavailable(isSuccess: false, canBeRetried: false),
 

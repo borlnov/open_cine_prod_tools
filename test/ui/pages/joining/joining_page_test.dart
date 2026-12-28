@@ -95,6 +95,7 @@ class _FailFastSyncManager extends OcptSyncManager {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
+    required String projectId,
   }) async {
     joinCallCount++;
 

@@ -24,6 +24,9 @@ enum OcptJoinFailure {
   /// The system's secure storage cannot keep the project's token.
   secureStorageUnavailable,
 
+  /// This device could not record that it joined the project.
+  notRecorded,
+
   /// Something none of the others covers stopped the join.
   unexpected,
 }

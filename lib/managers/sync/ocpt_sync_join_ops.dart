@@ -10,6 +10,7 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_attempt.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
@@ -29,9 +30,10 @@ abstract final class OcptSyncJoinOps {
   /// [parentDirectoryPath], pairing it with the relay [relayBaseUri] before handing back the
   /// `.ocpt` path it landed at, or the path of the same project already on this device.
   ///
-  /// The new project is marked as joined in [propertiesManager] before anything can open it
-  /// (ADR 0046); when the mark cannot be written, the join fails and leaves nothing behind. A
-  /// project already here is not marked: it is this device's.
+  /// The place the project is about to land at is marked as joined in [propertiesManager], under
+  /// the invite's [projectId], before anything is written there (ADR 0046); the screenplays it
+  /// holds are added once unpacked. Every way out but success removes what was unpacked and the
+  /// marks written here. A project already here is not marked: it is this device's.
   /// The addresses the snapshot says this device wrote are forgotten first
   /// ([_forgetClaimedAddresses]), with the device id asked only when it holds one.
   static Future<ResultWithStatus<OcptSyncFlowStatus, String>> joinFromRelay({
@@ -41,6 +43,7 @@ abstract final class OcptSyncJoinOps {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
+    required String projectId,
     required OcptPropertiesManager propertiesManager,
     required LogsHelper logger,
   }) async {
@@ -60,68 +63,71 @@ abstract final class OcptSyncJoinOps {
     }
     final (descriptor, bytes) = fetched;
 
-    final applied = await snapshotService.applySnapshot(
-      bytes: bytes,
-      parentDirectoryPath: parentDirectoryPath,
-      descriptor: descriptor,
-      numberIfTaken: true,
-    );
-    final projectFilePath = applied.value;
-    if (!applied.status.isSuccess || projectFilePath == null) {
-      return const ResultWithStatus(status: OcptSyncFlowStatus.snapshotFailed);
-    }
-
-    final database = OcptProjectDatabase(File(projectFilePath));
-    var status = OcptSyncFlowStatus.ok;
-    String? resultPath = projectFilePath;
-    String? projectId;
+    final attempt = OcptSyncJoinAttempt(propertiesManager: propertiesManager, logger: logger);
+    var status = OcptSyncFlowStatus.snapshotFailed;
+    String? resultPath;
+    OcptProjectDatabase? database;
     try {
-      projectId = await readSnapshottedProjectId(database);
-      final takenProjectFilePath = applied.extraInfo;
-      if (projectId == null) {
-        logger.e("A joined snapshot carries no relay pairing of its own");
-        status = OcptSyncFlowStatus.snapshotFailed;
-        resultPath = null;
-      } else if (takenProjectFilePath is String &&
-          OcptSyncFileProbeOps.readPairing(takenProjectFilePath, logger)?.projectId == projectId) {
-        // The same project is already here, and two copies of one project must not live on one
-        // device: the copy just unpacked is dropped, whose folder this very call created.
-        await database.close();
-        await _deleteQuietly(Directory(p.dirname(projectFilePath)), logger);
-        logger.i("A joined project was already on this device: $projectId");
-        status = OcptSyncFlowStatus.alreadyHere;
-        resultPath = takenProjectFilePath;
-      } else if (!await propertiesManager.addJoinedProject(
-        path: projectFilePath,
-        projectId: projectId,
-      )) {
-        await database.close();
-        await _deleteQuietly(Directory(p.dirname(projectFilePath)), logger);
-        logger.e("A joined project couldn't be remembered as joined: $projectId");
-        status = OcptSyncFlowStatus.snapshotFailed;
-        resultPath = null;
-      } else {
-        await _forgetClaimedAddresses(
-          database,
-          projectFilePath,
-          propertiesManager.loadOrCreateDeviceId,
-        );
-        await pairingService.savePairing(
-          database: database,
-          projectId: projectId,
-          relayBaseUri: relayBaseUri,
-          token: token,
-        );
+      final applied = await snapshotService.applySnapshot(
+        bytes: bytes,
+        parentDirectoryPath: parentDirectoryPath,
+        descriptor: descriptor,
+        numberIfTaken: true,
+        onDestination: (path) => attempt.claim(path: path, projectId: projectId),
+      );
+      final projectFilePath = applied.value;
+      if (attempt.isNotRecorded) {
+        status = OcptSyncFlowStatus.joinNotRecorded;
+      } else if (applied.status.isSuccess && projectFilePath != null) {
+        database = OcptProjectDatabase(File(projectFilePath));
+        final snapshottedId = await readSnapshottedProjectId(database);
+        final takenProjectFilePath = applied.extraInfo;
+        if (snapshottedId == null) {
+          logger.e("A joined snapshot carries no relay pairing of its own");
+        } else if (takenProjectFilePath is String &&
+            OcptSyncFileProbeOps.readPairing(takenProjectFilePath, logger)?.projectId ==
+                snapshottedId) {
+          // The same project is already here, and two copies of one project must not live on one
+          // device: the copy just unpacked is dropped.
+          logger.i("A joined project was already on this device: $snapshottedId");
+          status = OcptSyncFlowStatus.alreadyHere;
+          resultPath = takenProjectFilePath;
+        } else if (!await attempt.mark(
+          path: projectFilePath,
+          projectId: snapshottedId,
+          screenplayIds: [
+            for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id,
+          ],
+        )) {
+          status = OcptSyncFlowStatus.joinNotRecorded;
+        } else {
+          await _forgetClaimedAddresses(
+            database,
+            projectFilePath,
+            propertiesManager.loadOrCreateDeviceId,
+          );
+          await pairingService.savePairing(
+            database: database,
+            projectId: snapshottedId,
+            relayBaseUri: relayBaseUri,
+            token: token,
+          );
+          status = OcptSyncFlowStatus.ok;
+          resultPath = projectFilePath;
+          logger.i("A project was joined from a relay: $snapshottedId");
+        }
       }
     } on OcptSecretsUnavailableException {
       status = OcptSyncFlowStatus.secureStorageUnavailable;
-      resultPath = null;
+    } catch (error, stackTrace) {
+      logger.e("A project couldn't be joined: ${error.runtimeType}", null, stackTrace);
+      status = OcptSyncFlowStatus.snapshotFailed;
     } finally {
-      await database.close();
+      await database?.close();
     }
 
-    if (status == OcptSyncFlowStatus.ok) {
-      logger.i("A project was joined from a relay: $projectId");
+    if (status != OcptSyncFlowStatus.ok) {
+      await attempt.undo();
     }
 
     return ResultWithStatus(status: status, value: resultPath);
@@ -216,16 +222,5 @@ abstract final class OcptSyncJoinOps {
           ]),
         ))
         .write(const OcptAssetsTableCompanion(path: Value('')));
-  }
-
-  /// Delete [directory] and what it holds, reporting a failure without raising it.
-  static Future<void> _deleteQuietly(Directory directory, LogsHelper logger) async {
-    try {
-      if (directory.existsSync()) {
-        await directory.delete(recursive: true);
-      }
-    } catch (error) {
-      logger.w("A folder can't be deleted: ${error.runtimeType}");
-    }
   }
 }

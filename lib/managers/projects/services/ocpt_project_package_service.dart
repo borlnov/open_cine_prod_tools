@@ -278,10 +278,15 @@ class OcptProjectPackageService extends AbsOcptService {
   /// numbering `ocptFreeFilePath` gives a file), and the report's
   /// [OcptProjectPackageImportReport.takenProjectFilePath] names the project file the taken folder
   /// would have held, so a caller can tell whether it already holds this very project.
+  ///
+  /// [onDestination] is handed the project file path once it is known and before anything is
+  /// written there; answering false gives the import up with nothing written
+  /// ([OcptProjectPackageStatus.ioError]).
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>> readPackage({
     required String packageFilePath,
     required String parentDirectoryPath,
     bool numberIfTaken = false,
+    Future<bool> Function(String projectFilePath)? onDestination,
   }) async {
     Archive? archive;
     try {
@@ -305,6 +310,7 @@ class OcptProjectPackageService extends AbsOcptService {
         packageFilePath: packageFilePath,
         parentDirectoryPath: parentDirectoryPath,
         numberIfTaken: numberIfTaken,
+        onDestination: onDestination,
       );
     } finally {
       // Decoding a zip does not read it: every entry keeps the `.ocptz` open so its bytes can be
@@ -356,6 +362,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String packageFilePath,
     required String parentDirectoryPath,
     required bool numberIfTaken,
+    required Future<bool> Function(String projectFilePath)? onDestination,
   }) async {
     final entriesByName = {
       for (final entry in archive.files)
@@ -413,14 +420,18 @@ class OcptProjectPackageService extends AbsOcptService {
     final destinationDirectory = plan.destinationDirectory;
     final writtenPaths = <String>[];
 
+    final projectFilePath = p.join(
+      destinationDirectory.path,
+      "$folderName.$ocptProjectFileExtension",
+    );
+    if (onDestination != null && !await onDestination(projectFilePath)) {
+      return const ResultWithStatus(status: OcptProjectPackageStatus.ioError);
+    }
+
     ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport> result;
     try {
       destinationDirectory.createSync(recursive: true);
 
-      final projectFilePath = p.join(
-        destinationDirectory.path,
-        "$folderName.$ocptProjectFileExtension",
-      );
       final escapingEntry = await _unpackEntries(
         archive: archive,
         destinationDirectory: destinationDirectory,

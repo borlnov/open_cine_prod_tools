@@ -2808,6 +2808,8 @@
   "joiningFailureEmptyRelayMessage": "Le projet n'a pas encore été publié. Demandez à la personne qui le partage de l'ouvrir une fois sur son appareil, puis réessayez.",
   "joiningFailureSnapshotTitle": "Le projet n'a pas pu être lu",
   "joiningFailureSnapshotMessage": "La copie reçue est abîmée ou incomplète. Réessayez ; si cela se répète, demandez à la personne qui partage le projet de le publier à nouveau.",
+  "joiningFailureNotRecordedTitle": "Le projet n'a pas pu être enregistré",
+  "joiningFailureNotRecordedMessage": "Cet appareil n'a pas pu enregistrer qu'il a reçu le projet, rien n'a donc été conservé. Réessayez.",
   "joiningFailureOpenTitle": "Le projet n'a pas pu être ouvert",
   "joiningFailureOpenMessage": "Le projet a été récupéré mais ne peut pas être ouvert sur cet appareil. Réessayez, et vérifiez que l'application est à jour.",
   "joiningFailureSecureStorageTitle": "Stockage sécurisé indisponible",

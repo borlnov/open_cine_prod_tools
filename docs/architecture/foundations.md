@@ -1022,7 +1022,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   matching; no cap, and removing a recent project leaves it), since nothing in a received file is
   evidence of who wrote it. The screenplay ids are the key that outlives the share and a rename made
   outside the app: no change received removes a screenplay or alters an id. The join writes
-  the entry before anything can open the project and fails, deleting its folder, when it cannot;
+  the entry before the project's file is unpacked and fails, leaving nothing, when it cannot; a
+  join that fails later takes it back;
   `pairExistingProject` and `alreadyHere` write none. A move carries the entry to the new path
   before anything opens the copy; `openProject` records where a project stands, and its screenplays,
   when its path, its relay id or a screenplay id matches; `createProject`, a package import and a

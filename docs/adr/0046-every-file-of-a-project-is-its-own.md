@@ -68,17 +68,17 @@ the row it writes with no author; and deciding a conflict never writes an addres
 **In a project this device joined, an address is followed only inside the project's folder**,
 whoever it says wrote it, unsigned and signed by this device included, and whether the project is
 still shared or not. Such a file was made by somebody else from its first byte, so none of its
-stamps is evidence, and a project just joined has nothing of this device's to copy: what is added
-to it since is copied as it is added. Which projects were joined is kept in the settings of the
-device (`JOINED_PROJECTS`: the path of each, its relay-side id and the ids of its screenplays, any
-one enough), never in the project file, and written by the join before the project can be opened; a
-join that cannot write it fails and leaves nothing. A move takes the mark along, a project found
-elsewhere is remembered there when opened, and a project created, imported or joined where another
-stood does not inherit its path. A list that cannot be read in full counts every project as joined,
-and the next write stores that with the entries still read, so that a join, a move and a creation
-still succeed. It costs that no project of the device then has an address followed outside its own
-folders. A project already on the device when an invite is opened, a project created on it, and one
-joined before this rule keep the rule above.
+stamps is evidence, and a project just joined has nothing of this device's to copy: what is added to
+it since is copied as it is added. Which projects were joined is kept in the settings of the device
+(`JOINED_PROJECTS`: the path of each, its relay-side id and the ids of its screenplays, any one
+enough), never in the project file, and written by the join before the project's file is unpacked; a
+join that cannot write it fails and leaves nothing, and one that fails later takes it back. A move
+takes the mark along, a project found elsewhere is remembered there when opened, and a project
+created, imported or joined where another stood does not inherit its path. A list that cannot be
+read in full counts every project as joined, and the next write stores that with the entries still
+read, so that a join, a move and a creation still succeed. It costs that no project of the device
+then has an address followed outside its own folders. A project already on the device when an invite
+is opened, a project created on it, and one joined before this rule keep the rule above.
 
 A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and
 view it holds (the app declares neither) before anything writes to it. A join then empties the

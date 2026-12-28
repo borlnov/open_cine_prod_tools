@@ -145,11 +145,15 @@ class OcptSnapshotService extends AbsOcptService {
   /// the snapshot lands in a numbered folder beside it, and the result's `extraInfo` is then the
   /// project file path the taken folder would have held (see
   /// [OcptProjectPackageService.readPackage]).
+  ///
+  /// [onDestination] is handed the project file path before anything is written there, and can
+  /// give the call up (see [OcptProjectPackageService.readPackage]).
   Future<ResultWithStatus<OcptSnapshotStatus, String>> applySnapshot({
     required Uint8List bytes,
     required String parentDirectoryPath,
     OcptSnapshotDescriptor? descriptor,
     bool numberIfTaken = false,
+    Future<bool> Function(String projectFilePath)? onDestination,
   }) async {
     if (descriptor != null) {
       final actualDigest = sha256.convert(bytes).toString();
@@ -168,6 +172,7 @@ class OcptSnapshotService extends AbsOcptService {
         packageFilePath: packageFilePath,
         parentDirectoryPath: parentDirectoryPath,
         numberIfTaken: numberIfTaken,
+        onDestination: onDestination,
       );
       if (read.status != OcptProjectPackageStatus.ok) {
         logger.e("A snapshot could not be materialised: ${read.status.name}");

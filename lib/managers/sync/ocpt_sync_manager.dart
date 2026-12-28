@@ -654,6 +654,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
+    required String projectId,
   }) => OcptSyncJoinOps.joinFromRelay(
     storage: storage,
     snapshotService: snapshotService,
@@ -661,6 +662,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     pairingService: pairingService,
     relayBaseUri: relayBaseUri,
     token: token,
+    projectId: projectId,
     propertiesManager: _properties,
     logger: _logger,
   );

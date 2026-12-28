@@ -1273,12 +1273,15 @@ Sync is invisible when it works; the visible surface is deliberately small.
   both resolve to one `OcptRelayInvite`
   (`ocpt://join?r=…&p=…&t=…`); `joinFromRelay` fetches the snapshot into a fresh `.ocpt` (a native
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
-  project. The new project is marked as joined in the device's settings before it can be opened, so
-that no address outside its folder is ever followed in it (ADR 0046, `foundations.md`); a join that
-cannot write the mark fails (`snapshotFailed`) and leaves nothing. An empty relay
-(`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
-  snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an
-  unreadable package, no pairing row) each end in an `OcptJoinFailure` the status overlay words.
+  project. The place the new project is about to land at is marked as joined in the device's
+  settings, under the invite's project id, before anything is written there, so that a join cut
+  short leaves no unmarked file; the screenplay ids are added once unpacked, and no address outside
+  the project's folder is ever followed in it (ADR 0046, `foundations.md`). Every failure removes
+  what was unpacked and the mark, a folder that was already there being left empty; a mark that
+  cannot be written gives `joinNotRecorded`. An empty relay (`OcptSyncFlowStatus.emptyRelay`), a
+  refusal, an unreachable relay or a snapshot that cannot be trusted
+  (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an unreadable package, not exactly one
+  pairing row, a failure while pairing) each end in an `OcptJoinFailure` the status overlay words.
   The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and
   `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and
   10 seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the

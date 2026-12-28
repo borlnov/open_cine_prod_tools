@@ -222,6 +222,39 @@ class _UnrecordingPropertiesManager extends OcptPropertiesManager {
   }) async => false;
 }
 
+/// A properties manager noting whether the file of a join existed when its project was first marked.
+class _WatchingPropertiesManager extends OcptPropertiesManager {
+  /// Whether the project file existed at each mark, in order.
+  final existed = <bool>[];
+
+  /// Note whether the file is there, then write the mark.
+  @override
+  Future<bool> addJoinedProject({
+    required String path,
+    required String projectId,
+    Iterable<String> screenplayIds = const [],
+  }) {
+    existed.add(File(path).existsSync());
+
+    return super.addJoinedProject(path: path, projectId: projectId, screenplayIds: screenplayIds);
+  }
+}
+
+/// A pairing service that fails to keep a pairing.
+class _FailingPairingService extends OcptPairingService {
+  /// Raise, as a database or a disk refusing the write does.
+  @override
+  Future<void> savePairing({
+    required OcptProjectDatabase database,
+    required String projectId,
+    required Uri relayBaseUri,
+    required String token,
+  }) async => throw const FileSystemException('refused');
+
+  /// Class constructor
+  _FailingPairingService({required super.logger, required super.secretsManager});
+}
+
 /// Run the tests of the sync manager snapshot.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -355,6 +388,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(result.status, OcptSyncFlowStatus.emptyRelay);
@@ -386,6 +420,7 @@ void main() {
         ),
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(result.status, OcptSyncFlowStatus.secureStorageUnavailable);
@@ -410,6 +445,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(result.status, OcptSyncFlowStatus.unreachable);
@@ -447,6 +483,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(result.status, OcptSyncFlowStatus.snapshotFailed);
@@ -490,6 +527,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(result.status, OcptSyncFlowStatus.snapshotFailed);
@@ -551,6 +589,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       final database = OcptProjectDatabase(File(joined.value!));
@@ -566,6 +605,9 @@ void main() {
       List<String> statements, {
       List<String> onSnapshot = const [],
       OcptPropertiesManager? joiningProperties,
+      OcptPairingService? joiningPairing,
+      String parentName = 'joined',
+      Uri? relayBaseUri,
     }) async {
       final manager = OcptSyncManager(
         propertiesManager: joiningProperties ?? properties,
@@ -594,13 +636,14 @@ void main() {
         storage.uploaded = _rewritten(storage.uploaded!, onSnapshot, workspace);
       }
 
-      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final parentDirectory = Directory(p.join(workspace.path, parentName))..createSync();
       final joined = await manager.joinFromRelay(
         storage: storage,
         parentDirectoryPath: parentDirectory.path,
-        pairingService: pairingService,
-        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        pairingService: joiningPairing ?? pairingService,
+        relayBaseUri: relayBaseUri ?? Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       return (joined, parentDirectory);
@@ -655,15 +698,115 @@ void main() {
       expect(parentDirectory.listSync(), isEmpty);
     });
 
-    test('fails, leaving nothing, when the project cannot be remembered as joined', () async {
+    test('fails, saying so, when the project cannot be remembered as joined', () async {
       final (joined, parentDirectory) = await joinAfter(
         const [],
         joiningProperties: _UnrecordingPropertiesManager(),
       );
 
-      expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+      expect(joined.status, OcptSyncFlowStatus.joinNotRecorded);
       expect(joined.value, isNull);
       expect(parentDirectory.listSync(), isEmpty);
+    });
+
+    test('marks the project before its file is unpacked, with its screenplays after', () async {
+      final watching = _WatchingPropertiesManager();
+
+      final (joined, _) = await joinAfter(const [], joiningProperties: watching);
+
+      expect(joined.status, OcptSyncFlowStatus.ok);
+      expect(watching.existed, [false, true]);
+      final entry = (await properties.loadJoinedProjects()).entries.single;
+      expect(entry.screenplayIds, ['screenplay-1']);
+      expect(entry.path, joined.value);
+    });
+
+    for (final (title, statements) in [
+      ('no pairing row', ['DELETE FROM sync_pairings']),
+      (
+        'two pairing rows',
+        [
+          'INSERT INTO sync_pairings (project_id, relay_base_url) '
+              "VALUES ('project-def', 'https://other.example.org/')",
+        ],
+      ),
+    ]) {
+      test('leaves no folder and no mark for a snapshot holding $title', () async {
+        final (joined, parentDirectory) = await joinAfter(statements);
+
+        expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+        expect(joined.value, isNull);
+        expect(parentDirectory.listSync(), isEmpty);
+        expect((await properties.loadJoinedProjects()).entries, isEmpty);
+      });
+    }
+
+    for (final parentName in ['joined', 'Les Vagues']) {
+      test('leaves no file and no mark, in $parentName, when pairing raises', () async {
+        final (joined, parentDirectory) = await joinAfter(
+          const [],
+          parentName: parentName,
+          joiningPairing: _FailingPairingService(
+            logger: const SilentLogger(),
+            secretsManager: pairingService.secretsManager,
+          ),
+        );
+
+        expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+        expect(parentDirectory.existsSync(), isTrue);
+        expect(parentDirectory.listSync(), isEmpty);
+        expect((await properties.loadJoinedProjects()).entries, isEmpty);
+      });
+    }
+
+    test('leaves a project created here unmarked when its invite is opened', () async {
+      final folder = Directory(p.join(workspace.path, 'joined', 'Les Vagues'))
+        ..createSync(recursive: true);
+      final mine = p.join(folder.path, 'Les Vagues.ocpt');
+      File(projectPath).copySync(mine);
+
+      final (joined, _) = await joinAfter(const []);
+
+      expect(joined.status, OcptSyncFlowStatus.alreadyHere);
+      expect(joined.value, mine);
+      expect((await properties.loadJoinedProjects()).entries, isEmpty);
+    });
+
+    test('follows no address a foreign key action of the received schema writes', () async {
+      // Saving the pairing updates the relay address, which the key carries to the asset as its
+      // column's default: an address nobody signs, written while the project is being joined.
+      final outside = File(p.join(workspace.path, 'passport.pdf'))..writeAsStringSync('mine');
+      final (joined, _) = await joinAfter(
+        const [],
+        relayBaseUri: Uri.parse(outside.path),
+        onSnapshot: [
+          'CREATE UNIQUE INDEX u ON sync_pairings(relay_base_url)',
+          'PRAGMA writable_schema = ON',
+          '''
+UPDATE sqlite_master SET sql = replace(sql, '"path" TEXT NOT NULL',
+  '"path" TEXT NOT NULL DEFAULT ''${outside.path}'' REFERENCES sync_pairings(relay_base_url)'
+  || ' ON UPDATE SET DEFAULT')
+WHERE name IN ('assets')''',
+          'PRAGMA writable_schema = RESET',
+          'INSERT INTO assets (id, kind, path, added_at) '
+              "VALUES ('y', 'document', 'https://relay.example.org/', '2026-01-01T00:00:00.000Z')",
+        ],
+      );
+      expect(joined.status, OcptSyncFlowStatus.ok);
+      final database = OcptProjectDatabase(File(joined.value!));
+      addTearDown(database.close);
+      final row = await database.select(database.ocptAssetsTable).getSingle();
+      expect(row.path, outside.path);
+      expect(await database.select(database.ocptRowFieldVersionsTable).get(), isEmpty);
+
+      final access = await OcptReferencedFileAccess.load(
+        database: database,
+        projectFilePath: joined.value!,
+        deviceId: await properties.loadOrCreateDeviceId(),
+        joinedProjects: properties.loadJoinedProjects,
+      );
+
+      expect(access.localPathOf(row), '');
     });
 
     test('follows no address written into it after the join, nobody signing it', () async {
@@ -720,6 +863,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: relayBaseUri,
         token: 'token-1',
+        projectId: 'project-abc',
       );
       expect(joined.status, OcptSyncFlowStatus.ok);
       final joinedProjectPath = joined.value!;
@@ -775,6 +919,7 @@ void main() {
           pairingService: pairingService,
           relayBaseUri: Uri.parse('https://relay.example.org/'),
           token: 'token-1',
+          projectId: 'project-abc',
         );
         expect(first.status, OcptSyncFlowStatus.ok);
 
@@ -784,6 +929,7 @@ void main() {
           pairingService: pairingService,
           relayBaseUri: Uri.parse('https://relay.example.org/'),
           token: 'token-2',
+          projectId: 'project-abc',
         );
 
         expect(second.status, OcptSyncFlowStatus.alreadyHere);
@@ -825,6 +971,7 @@ void main() {
         pairingService: pairingService,
         relayBaseUri: Uri.parse('https://relay.example.org/'),
         token: 'token-1',
+        projectId: 'project-abc',
       );
 
       expect(joined.status, OcptSyncFlowStatus.ok);

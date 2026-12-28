@@ -401,6 +401,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
         pairingService: _syncManager.pairingService,
         relayBaseUri: invite.relayBaseUri,
         token: invite.token,
+        projectId: invite.projectId,
       );
       if (state.isCancelled ||
           joined.status != OcptSyncFlowStatus.unreachable ||
@@ -507,6 +508,7 @@ class OcptJoiningBloc extends BlocForMixin<OcptJoiningState> {
     OcptSyncFlowStatus.emptyRelay => OcptJoinFailure.emptyRelay,
     OcptSyncFlowStatus.snapshotFailed => OcptJoinFailure.snapshotUnreadable,
     OcptSyncFlowStatus.secureStorageUnavailable => OcptJoinFailure.secureStorageUnavailable,
+    OcptSyncFlowStatus.joinNotRecorded => OcptJoinFailure.notRecorded,
     OcptSyncFlowStatus.ok ||
     OcptSyncFlowStatus.notPaired ||
     OcptSyncFlowStatus.alreadyHere => OcptJoinFailure.unexpected,
