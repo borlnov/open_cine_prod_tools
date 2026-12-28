@@ -703,10 +703,10 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,
   /// so the modes find the version's state exactly where they usually find the working copy's.
   ///
-  /// [workingDatabase] is the database of the project's file: its pairing and the stamps of the
-  /// asset paths are copied in, so that the preview follows the same addresses as the working copy
-  /// does (see `OcptReferencedFileAccess`), and its asset rows keep the owned files of the
-  /// preview's (see [OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept]).
+  /// [workingDatabase] is the database of the project's file: its pairing, its relay cursors and
+  /// the stamps of the asset paths are copied in, so that the preview follows the same addresses as
+  /// the working copy does (see `OcptReferencedFileAccess`), and its asset rows keep the owned
+  /// files of the preview's (see [OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept]).
   ///
   /// [projectInfo] is the working copy's own header: the preview keeps the project's name, its
   /// creation date and the app version that created it, and takes only what the payload owns — the
@@ -730,6 +730,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       versionRows: payload.assets,
     );
     final pairings = await workingDatabase.select(workingDatabase.ocptSyncPairingsTable).get();
+    final cursors = await workingDatabase.select(workingDatabase.ocptSyncRelayCursorsTable).get();
     final pathStamps =
         await (workingDatabase.select(workingDatabase.ocptRowFieldVersionsTable)..where(
               (table) =>
@@ -796,6 +797,7 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptRoleCandidatesTable, payload.roleCandidates)
         ..insertAll(database.ocptAssetsTable, assets)
         ..insertAll(database.ocptSyncPairingsTable, pairings)
+        ..insertAll(database.ocptSyncRelayCursorsTable, cursors)
         // Both breakdown tables follow every table they may reference (scenes, roles, sets and
         // elements are all written above), so this is not a forward reference — unlike the
         // asset-referencing trio above it, `breakdown_tags` closes no foreign-key cycle of its own.

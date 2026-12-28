@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_config_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
@@ -428,6 +429,49 @@ void main() {
       expect(storage.appended, hasLength(1));
       expect(storage.uploaded!.$1.sequenceUpTo, OcptSequenceNumber.zero);
       expect(await database.select(database.ocptSyncParkedChangesetsTable).get(), isEmpty);
+    });
+
+    test('a project shared once stays shared after a failed hosting and a stop', () async {
+      Future<OcptSyncFlowStatus> share() async => (await manager.pairProjectToRelay(
+        database: database,
+        projectId: projectId,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: 'enrolment-secret-1',
+        deviceId: deviceId,
+      )).status;
+      Future<void> stop() => manager.unpairProject(database: database, projectId: projectId);
+      expect(await share(), OcptSyncFlowStatus.ok);
+      await stop();
+      storage.failWith = OcptRemoteStorageStatus.unreachable;
+      expect(await share(), OcptSyncFlowStatus.unreachable);
+      await stop();
+      // A row of another device, naming a file outside the folder of the project.
+      final outside = Directory.systemTemp.createTempSync('ocpt_shared_once_outside_');
+      addTearDown(() => outside.deleteSync(recursive: true));
+      final path = (File(p.join(outside.path, 'mine.pdf'))..writeAsStringSync('x')).path;
+      await database
+          .into(database.ocptRowFieldVersionsTable)
+          .insert(
+            OcptRowFieldVersionsTableCompanion.insert(
+              targetTableName: 'assets',
+              rowId: 'asset-1',
+              columnName: 'path',
+              version: 1,
+              deviceId: 'device-b',
+            ),
+          );
+
+      final access = await OcptReferencedFileAccess.load(
+        database: database,
+        projectFilePath: projectPath,
+        deviceId: deviceId,
+      );
+
+      expect(await database.select(database.ocptSyncPairingsTable).get(), isEmpty);
+      expect(access.localPathFor(assetId: 'asset-1', path: path), '');
     });
 
     test('publishes a snapshot that covers nothing of a log it has not applied yet', () async {

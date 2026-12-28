@@ -19,11 +19,14 @@ import 'package:path/path.dart' as p;
 /// every reader of a row asks here first, and the answer is the empty path, a missing file, without
 /// the disk having been touched.
 ///
-/// An address is followed when the project is not restricted (no relay pairing), when this device
-/// wrote it or no stamp says who did, and when it lies inside the folder of the project, as the
-/// rows of an imported package or of a joining snapshot do. For that last case the address has to
-/// lie in the folder as written, before it is asked of the disk, and once both are resolved, so
-/// that neither a link nor `..` passes for the folder; the resolved file is the one to read.
+/// A project is restricted when it is **or was** shared: it holds a relay pairing, or the delivery
+/// cursor of a relay, which stopping a share leaves. The rows another device wrote are still there.
+///
+/// An address is followed when the project is not restricted, when this device wrote it or no stamp
+/// says who did, and when it lies inside the folder of the project, as the rows of an imported
+/// package or of a joining snapshot do. For that last case the address has to lie in the folder as
+/// written, before it is asked of the disk, and once both are resolved, so that neither a link nor
+/// `..` passes for the folder; the resolved file is the one to read.
 ///
 /// An address of another system names nothing here.
 class OcptReferencedFileAccess {
@@ -93,15 +96,17 @@ class OcptReferencedFileAccess {
   }
 
   /// Read what decides the access of [database], the project whose file is [projectFilePath], for
-  /// the device [deviceId]: whether it is paired to a relay, and who wrote each path.
+  /// the device [deviceId]: whether it is or was shared, and who wrote each path.
   static Future<OcptReferencedFileAccess> load({
     required OcptProjectDatabase database,
     required String projectFilePath,
     required String deviceId,
   }) async {
-    final isPaired = (await database.select(database.ocptSyncPairingsTable).get()).isNotEmpty;
+    final isShared =
+        (await database.select(database.ocptSyncPairingsTable).get()).isNotEmpty ||
+        (await database.select(database.ocptSyncRelayCursorsTable).get()).isNotEmpty;
     final assets = database.ocptAssetsTable;
-    final stamps = isPaired
+    final stamps = isShared
         ? await (database.select(database.ocptRowFieldVersionsTable)..where(
                 (table) =>
                     table.targetTableName.equals(assets.actualTableName) &
@@ -113,7 +118,7 @@ class OcptReferencedFileAccess {
     return OcptReferencedFileAccess(
       projectFilePath: projectFilePath,
       deviceId: deviceId,
-      isRestricted: isPaired,
+      isRestricted: isShared,
       pathAuthors: {for (final stamp in stamps) stamp.rowId: stamp.deviceId},
     );
   }

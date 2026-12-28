@@ -128,6 +128,14 @@ void main() {
     expect(await export(), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
   });
 
+  test("a project whose sharing stopped is still treated as shared", () async {
+    await database
+        .into(database.ocptSyncRelayCursorsTable)
+        .insert(OcptSyncRelayCursorsTableCompanion.insert(relayId: 'https://r.example/'));
+
+    expect(await export(), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
+  });
+
   test("a copy sent to others leaves it out, paired or not", () async {
     expect(await export(restrictsAddresses: true), {'own.pdf', 'nobody.pdf', 'inside.pdf'});
   });

@@ -42,13 +42,14 @@ replaced or removed the picture meanwhile. Reducing one source gives the same by
 two devices copying one file name it alike.
 
 **In a shared project, a device does not copy a file another one named.** What a device copies, it
-sends to everyone, and any member can write any path in a row. In a project paired to a relay, the
-file a row names is therefore read only when this device wrote the path, when no stamp says who
-did, or when the file lies inside the project's own folder, both paths resolved: an imported package
-and a joining snapshot rewrite paths there without stamping them. Files already under
-`assets/<assetId>/` are used whoever wrote the row. A project paired to no relay is copied as
-before. This holds between devices running the app as it is: a stamp carries the device id its sender
-wrote, which nothing proves, so a modified app could still pose as the reading device.
+sends to everyone, and any member can write any path in a row. In a project that is or was shared
+(it holds a relay pairing or the delivery cursor of a relay, which stopping a share leaves), the
+file a row names is therefore read only when this device wrote the path, when no stamp says who did,
+or when the file lies inside the project's own folder, both paths resolved: an imported package and
+a joining snapshot rewrite paths there without stamping them. Files already under
+`assets/<assetId>/` are used whoever wrote the row. A project never shared is copied as before. This
+holds between devices running the app as it is: a stamp carries the device id its sender wrote,
+which nothing proves, so a modified app could still pose as the reading device.
 
 **A relative path of a row is a file only as `assets/<folder>/<name>.jpg`.** A row comes from
 another device. Any other relative path is a missing file: it is never read, written, sent, packaged

@@ -196,4 +196,25 @@ void main() {
     );
     expect(access.localPathOf(await asset(previewed)), '');
   });
+
+  test('a preview of a project whose sharing stopped follows them too', () async {
+    await insertDocument(_address);
+    await database
+        .into(database.ocptSyncRelayCursorsTable)
+        .insert(OcptSyncRelayCursorsTableCompanion.insert(relayId: 'https://r.example/'));
+    final version = await createVersion();
+    await database.customStatement(
+      "UPDATE row_field_versions SET device_id = 'device-b' "
+      "WHERE table_name = 'assets' AND column_name = 'path'",
+    );
+
+    final previewed = await preview(version);
+
+    final access = await OcptReferencedFileAccess.load(
+      database: previewed,
+      projectFilePath: '/projects/movie.ocpt',
+      deviceId: 'device-a',
+    );
+    expect(access.localPathOf(await asset(previewed)), '');
+  });
 }

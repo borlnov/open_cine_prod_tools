@@ -995,12 +995,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
   device may follow is one rule**, `OcptReferencedFileAccess` (`lib/managers/projects/services/`),
   loaded once per read and asked before the disk is touched, since on Windows merely testing
   `\\server\share` sends the user's credentials: a file the app owns always; an absolute address in
-  a project paired to no relay, or when the `path` stamp of `row_field_versions` is this device's
-  own or absent; otherwise only a file that lies inside the project's folder, as written and once
-  both are resolved (`ocptForeignAddressWithin`: on Windows the forms that may open a server, a
-  device or a root without its drive are refused, and the form compared is the one read). Anything
-  else is the empty path, a missing file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export,
-  package and copy goes through it; a new installation is a new device id.
+  a project never shared, or when the `path` stamp of `row_field_versions` is this device's own or
+  absent; otherwise only a file that lies inside the project's folder, as written and once both are
+  resolved (`ocptForeignAddressWithin`: on Windows the forms that may open a server, a device or a
+  root without its drive are refused, and the form compared is the one read). Anything else is the
+  empty path, a missing file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy
+  goes through it; a new installation is a new device id. **A project is shared once and for all**:
+  it holds a `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the
+  cursor, which `forgetRelay` zeroes and never deletes.
   `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
   photos of people, locations and elements, boards and underlays reduced with a thumbnail,
   documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`
@@ -1018,8 +1020,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   again in the writing transaction, so that one removed or replaced meanwhile is not written.
   **A version keeps the copies**: where it names a row by an absolute address and the row exists,
   restoring or previewing it keeps the path, the digests and the size the row has
-  (`OcptProjectVersionsOwnedFilesOps`). A preview is also given the working copy's pairing and the
-  stamps of the asset paths, so that it follows the same addresses.
+  (`OcptProjectVersionsOwnedFilesOps`). A preview is also given the working copy's pairing, its
+  relay cursors and the stamps of the asset paths, so that it follows the same addresses.
   The copies are announced to the other devices in groups, one group after another, and the open
   modes read again: at the end of the run and at most once every five seconds along it, so that a
   run over many pictures does not push them one by one. A preview does not stop it: it writes the
@@ -1092,7 +1094,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   export never writes the user's own file, not even to checkpoint it.
   A referenced file that is **gone** never blocks anything: `scanAssets` stats every live `assets`
   row first (one this device may not follow counts as gone and is not asked of the disk; the copy
-  sent when sharing applies that rule whether or not the project is paired yet), the caller asks
+  sent when sharing applies that rule even to a project not yet shared), the caller asks
   through `OcptConfirmDialog` with the count and the labels, and continuing records those rows in
   the manifest's `skippedAssets`, which the **import reports again** as the project lands. A
   packaged row is rewritten to its entry inside the archive and back to an absolute path on

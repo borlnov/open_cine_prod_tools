@@ -701,6 +701,30 @@ void main() {
           .write(const OcptRowFieldVersionsTableCompanion(deviceId: Value('device-z')));
     }
 
+    test('sharing stopped, another device file is not read, copied or stamped', () async {
+      await insertAsset('a-panel', outside);
+      await writtenElsewhere('a-panel');
+      // What stopping leaves: no pairing, and the cursor of the relay.
+      await replica.database.delete(replica.database.ocptSyncPairingsTable).go();
+      await replica.database
+          .into(replica.database.ocptSyncRelayCursorsTable)
+          .insert(OcptSyncRelayCursorsTableCompanion.insert(relayId: 'https://relay.example.org/'));
+      final stamps = await replica.database
+          .select(replica.database.ocptRowFieldVersionsTable)
+          .get();
+
+      late List<String> copied;
+      final asked = await recordFileAccess(() async => copied = await adopt(buildService()));
+
+      expect(copied, isEmpty);
+      expect(asked.where((path) => path.contains('mine.jpg')), isEmpty);
+      expect((await asset('a-panel')).path, outside);
+      expect(
+        await replica.database.select(replica.database.ocptRowFieldVersionsTable).get(),
+        stamps,
+      );
+    });
+
     test('a file this device named is copied', () async {
       await insertAsset('a-panel', outside);
 

@@ -94,8 +94,8 @@ class OcptProjectPackageService extends AbsOcptService {
   /// project at all — there is nothing to ask about then, and [writePackage] reports the same
   /// failure with a status of its own.
   ///
-  /// [deviceId] is this device's: in a project paired to a relay, a file another device named is
-  /// reported as missing without being asked of the disk (see [OcptReferencedFileAccess]).
+  /// [deviceId] is this device's: in a project that is or was shared, a file another device named
+  /// is reported as missing without being asked of the disk (see [OcptReferencedFileAccess]).
   OcptProjectPackagePreflight? scanAssets({
     required String projectFilePath,
     required String deviceId,
@@ -135,9 +135,9 @@ class OcptProjectPackageService extends AbsOcptService {
   /// facts a manager already holds.
   ///
   /// [deviceId] is this device's. A file named by an absolute address is packaged only when this
-  /// device may follow it (see [OcptReferencedFileAccess]) in a project paired to a relay, or with
-  /// [restrictsAddresses] whatever the project: what a copy sent to other devices asks, since a
-  /// project being shared for the first time is not paired yet.
+  /// device may follow it (see [OcptReferencedFileAccess]) in a project that is or was shared, or
+  /// with [restrictsAddresses] whatever the project: what a copy sent to other devices asks, since
+  /// a project being shared for the first time may not say so yet.
   ///
   /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
   /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
@@ -872,7 +872,7 @@ class OcptProjectPackageService extends AbsOcptService {
   }
 
   /// Get which files this device may read for the rows of [database], the project file at
-  /// [projectFilePath]: restricted when it is paired to a relay, or with [restrictsAddresses].
+  /// [projectFilePath]: restricted when it is or was shared, or with [restrictsAddresses].
   OcptReferencedFileAccess _accessOf(
     Database database, {
     required String projectFilePath,
@@ -881,8 +881,11 @@ class OcptProjectPackageService extends AbsOcptService {
   }) {
     final isRestricted =
         restrictsAddresses ||
-        (_hasTable(database, "sync_pairings") &&
-            database.select("SELECT 1 FROM sync_pairings LIMIT 1").isNotEmpty);
+        ["sync_pairings", "sync_relay_cursors"].any(
+          (table) =>
+              _hasTable(database, table) &&
+              database.select("SELECT 1 FROM $table LIMIT 1").isNotEmpty,
+        );
     final stamps = isRestricted && _hasTable(database, "row_field_versions")
         ? database.select(
             "SELECT row_id, device_id FROM row_field_versions "
