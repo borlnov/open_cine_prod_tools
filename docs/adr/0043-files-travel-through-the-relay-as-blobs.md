@@ -9,7 +9,9 @@ SPDX-License-Identifier: Apache-2.0
 ## Status
 
 Accepted. Amends [0009](0009-offline-first-sync-through-a-domain-blind-relay.md): the relay gains
-four routes for opaque files, and stays blind to what they are. Completes
+four routes for opaque files, and stays blind to what they are. What a relay keeps of an erased
+person beside their files is taken out by
+[0047](0047-a-device-cleans-what-the-relay-keeps.md). Completes
 [0039](0039-owned-photos-next-to-the-project.md), which made the continuity photos files the app
 owns.
 Amended by [0046](0046-every-file-of-a-project-is-its-own.md): the default cap of a blob is 20 MiB,

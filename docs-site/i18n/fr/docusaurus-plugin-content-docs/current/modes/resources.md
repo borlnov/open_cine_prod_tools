@@ -164,6 +164,9 @@ connexion d'un appareil. Un relais qui n'est pas mis à jour les garde. Un appar
 version antérieure de l'application peut aussi les y remettre, en partageant de nouveau le projet ou
 en changeant son relais.
 
+Un appareil qui garde une modification en attente d'une version plus récente de l'application ne
+nettoie pas le relais ; un autre appareil s'en charge.
+
 ## Confirmations
 
 Chaque suppression sur une feuille — personne, rôle, sous-décor, élément — et **Retirer ce

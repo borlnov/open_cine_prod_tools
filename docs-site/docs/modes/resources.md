@@ -158,6 +158,9 @@ person's details leave them as well, the next time a device connects. A relay th
 keeps them. A device still running an older version of the application can also put them back, by
 sharing the project again or switching its relay.
 
+A device that holds a change waiting for a newer version of the application does not clear the
+relay; another device does.
+
 ## Confirmations
 
 Every delete on a sheet — person, role, set, element — and **Remove this candidate** ask first,

@@ -67,6 +67,9 @@ What it costs:
   earlier.
 - **An older app does not forget the mark when it publishes.** A copy it sends of a project it has
   not synchronised holds the deleted person until the next erasure or publication by a newer one.
+- A device unaware of the deletion that publishes between the moment the cleaning reads its own
+  copy back and the moment it writes the mark leaves that older copy behind a current mark, until
+  the next erasure or publication.
 - A device that reads an original an instant before it is replaced applies its own erasure; nothing
   locks the log.
 - The mark says which erasures were cleaned, not that nothing arrived since: an original copied
