@@ -934,8 +934,10 @@ it speaks of one relay's log.
 
 **What is superseded or replaced leaves the disk when the request is answered.** The store runs with
 `PRAGMA secure_delete`, which overwrites freed content in the database file as the transaction
-commits, and truncates the write-ahead log afterwards for a database set to use one. What the file
-system keeps of a deleted journal is out of its reach.
+commits, and truncates the write-ahead log afterwards for a database set to use one. Another
+connection reading the database at that moment keeps the log from being truncated: the bytes then
+stay in the files until the next write after it is done, or the next start. What the file system
+keeps of a deleted journal is out of its reach.
 
 **`append` is idempotent on the envelope's own `changesetId`.** `OcptRelayStore`'s `changesets`
 table carries a `changesetId TEXT` column (a legacy database gets it through an idempotent

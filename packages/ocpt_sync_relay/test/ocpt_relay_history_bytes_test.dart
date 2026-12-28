@@ -96,6 +96,52 @@ void main() {
     supersede();
   });
 
+  /// Replace a changeset while another connection is reading the database, whose write-ahead log
+  /// then cannot be emptied, and get that connection, done reading.
+  (OcptRelayStore, Database) replaceUnderAReader() {
+    sqlite3.open(path)
+      ..execute('PRAGMA journal_mode = WAL')
+      ..dispose();
+    final store = OcptRelayStore(path)..append('project-1', _envelope('changeset-1', _content));
+    final reader = sqlite3.open(path)
+      ..execute('BEGIN')
+      ..select('SELECT COUNT(*) FROM changesets');
+
+    store.replaceChangeset(
+      'project-1',
+      const OcptSequenceNumber(1),
+      _envelope('changeset-1', Uint8List(0)),
+    );
+
+    expect(onDisk(asStored), isTrue);
+    reader.execute('COMMIT');
+
+    return (store, reader);
+  }
+
+  test('a write-ahead log a reader held is emptied by the next write', () {
+    final (store, reader) = replaceUnderAReader();
+
+    store.saveHistoryMark('project-1', 'mark');
+
+    expect(onDisk(asStored), isFalse);
+    reader.dispose();
+    store.close();
+  });
+
+  test('a write-ahead log a reader held is emptied at the next start', () {
+    final (store, reader) = replaceUnderAReader();
+    // The reader stays open, so that closing the store does not empty the log by itself.
+    store.close();
+    expect(onDisk(asStored), isTrue);
+
+    final next = OcptRelayStore(path);
+
+    expect(onDisk(asStored), isFalse);
+    next.close();
+    reader.dispose();
+  });
+
   /// Write the snapshots [held] into a new database as an older relay did, where the number of a
   /// snapshot may be anything, the one flagged being what it served.
   void writeOlderSnapshots(List<(String, int, Uint8List, bool)> held) {

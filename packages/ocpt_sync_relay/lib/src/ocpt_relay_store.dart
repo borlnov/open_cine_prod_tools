@@ -94,6 +94,9 @@ class OcptRelayStore {
   /// record of the blobs deleted.
   final Database _db;
 
+  /// Whether a reader kept the write-ahead log from being emptied the last time it was tried.
+  bool _isWriteAheadLogPending = false;
+
   /// Open (creating if absent) the database at [path], and create the schema below if it is not
   /// already there. Pass the literal string `:memory:` to open a private, in-memory database — the
   /// form every test in this package uses.
@@ -111,6 +114,8 @@ class OcptRelayStore {
     try {
       _createSchemaIfAbsent();
       _takeOverOlderDatabase();
+      // What an earlier run could not empty out of it.
+      _emptyWriteAheadLog();
     } catch (_) {
       _db.dispose();
       rethrow;
@@ -125,6 +130,7 @@ class OcptRelayStore {
       tokenHash,
       DateTime.now().toUtc().toIso8601String(),
     ]);
+    _retryEmptyingWriteAheadLog();
   }
 
   /// Get the project registered under [projectId], or null when none has been created yet.
@@ -174,6 +180,7 @@ class OcptRelayStore {
       'INSERT INTO changesets (projectId, sequence, payload, changesetId) VALUES (?, ?, ?, ?)',
       [projectId, sequence.value, _encodeEnvelope(envelope), envelope.changesetId],
     );
+    _retryEmptyingWriteAheadLog();
 
     return sequence;
   }
@@ -252,14 +259,14 @@ class OcptRelayStore {
   void saveHistoryMark(String projectId, String? mark) {
     if (mark == null) {
       _db.execute('DELETE FROM history_marks WHERE projectId = ?', [projectId]);
-
-      return;
+    } else {
+      _db.execute(
+        'INSERT INTO history_marks (projectId, mark) VALUES (?, ?) '
+        'ON CONFLICT (projectId) DO UPDATE SET mark = excluded.mark',
+        [projectId, mark],
+      );
     }
-    _db.execute(
-      'INSERT INTO history_marks (projectId, mark) VALUES (?, ?) '
-      'ON CONFLICT (projectId) DO UPDATE SET mark = excluded.mark',
-      [projectId, mark],
-    );
+    _retryEmptyingWriteAheadLog();
   }
 
   /// Store [bytes] under [descriptor] as [projectId]'s snapshot, in the place of the one held, and
@@ -350,6 +357,7 @@ class OcptRelayStore {
       blobId,
       bytes,
     ]);
+    _retryEmptyingWriteAheadLog();
 
     return OcptRelayBlobPutOutcome.stored;
   }
@@ -511,6 +519,7 @@ class OcptRelayStore {
       'pullCursor = excluded.pullCursor',
       [upstream, projectId, push.value, pull.value],
     );
+    _retryEmptyingWriteAheadLog();
   }
 
   /// Delete the blob [deletion] names, held or not, and record [deletion], in one transaction.
@@ -537,6 +546,7 @@ class OcptRelayStore {
       _db.execute('ROLLBACK');
       rethrow;
     }
+    _retryEmptyingWriteAheadLog();
   }
 
   /// Get the position [projectId]'s held snapshot reaches, or null when it has none.
@@ -582,7 +592,6 @@ class OcptRelayStore {
       _db.execute('ROLLBACK');
       rethrow;
     }
-    _emptyWriteAheadLog();
   }
 
   /// Tell whether the database has the `history_marks` table.
@@ -644,7 +653,19 @@ class OcptRelayStore {
 
   /// Copy the write-ahead log into the database and empty it, so that what was just overwritten
   /// does not stay in it. This does nothing for a database that has no such log.
-  void _emptyWriteAheadLog() => _db.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+  ///
+  /// A connection reading the database keeps the log from being emptied, which is answered and not
+  /// raised: the next write tries again ([_retryEmptyingWriteAheadLog]), and so does the next
+  /// start.
+  void _emptyWriteAheadLog() =>
+      _isWriteAheadLogPending = _db.select('PRAGMA wal_checkpoint(TRUNCATE)').first['busy'] != 0;
+
+  /// Empty the write-ahead log if it could not be the last time.
+  void _retryEmptyingWriteAheadLog() {
+    if (_isWriteAheadLogPending) {
+      _emptyWriteAheadLog();
+    }
+  }
 
   /// Get the highest sequence number already given out for [projectId], or
   /// [OcptSequenceNumber.zero] when none was — so [append] always has a value to call `next()` on.
