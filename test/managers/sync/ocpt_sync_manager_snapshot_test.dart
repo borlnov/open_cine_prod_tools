@@ -7,6 +7,8 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:archive/archive.dart';
+import 'package:crypto/crypto.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,6 +23,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
@@ -29,6 +32,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:sqlite3/sqlite3.dart';
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
 /// `ocpt_pairing_service_test.dart`'s own mock, which this file's [OcptPairingService] needs the
@@ -158,6 +162,42 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Close the controller behind [newWorkStream].
   Future<void> dispose() => _newWorkController.close();
+}
+
+/// Get [snapshot] as a relay would hold it once [statements] were run on the database it packs,
+/// unpacked for that into [workspace].
+(OcptSnapshotDescriptor, Uint8List) _rewritten(
+  (OcptSnapshotDescriptor, Uint8List) snapshot,
+  List<String> statements,
+  Directory workspace,
+) {
+  final (descriptor, bytes) = snapshot;
+  final file = File(p.join(workspace.path, 'snapshot.db'));
+  final rewritten = Archive();
+  for (final entry in ZipDecoder().decodeBytes(bytes).files) {
+    var content = entry.readBytes()!;
+    if (entry.name == ocptPackageDatabaseEntry) {
+      file.writeAsBytesSync(content);
+      final database = sqlite3.open(file.path);
+      for (final statement in statements) {
+        database.execute(statement);
+      }
+      database.dispose();
+      content = file.readAsBytesSync();
+    }
+    rewritten.addFile(ArchiveFile.bytes(entry.name, content));
+  }
+  final encoded = ZipEncoder().encodeBytes(rewritten);
+
+  return (
+    OcptSnapshotDescriptor(
+      snapshotId: descriptor.snapshotId,
+      sequenceUpTo: descriptor.sequenceUpTo,
+      byteLength: encoded.length,
+      contentDigest: sha256.convert(encoded).toString(),
+    ),
+    encoded,
+  );
 }
 
 /// A secrets manager whose secure storage never answers.
@@ -500,6 +540,99 @@ void main() {
         {for (final row in await database.select(database.ocptAssetsTable).get()) row.id: row.path},
         {'mine': '', 'nobody': '', 'theirs': '/home/ana/theirs.pdf'},
       );
+    });
+
+    /// Join a snapshot of the source project once [statements] have been run on it.
+    Future<(ResultWithStatus<OcptSyncFlowStatus, String>, Directory)> joinAfter(
+      List<String> statements, {
+      List<String> onSnapshot = const [],
+    }) async {
+      final manager = OcptSyncManager(
+        propertiesManager: properties,
+        changesetService: const OcptChangesetService(
+          logger: SilentLogger(),
+          mergeService: OcptMergeService(logger: SilentLogger()),
+        ),
+      );
+      final storage = _FakeRemoteStorage();
+      addTearDown(storage.dispose);
+
+      final source = OcptProjectDatabase(File(projectPath));
+      for (final statement in statements) {
+        await source.customStatement(statement);
+      }
+      await source.close();
+      await manager.publishSnapshot(
+        deviceId: 'test-device',
+        storage: storage,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        sequenceUpTo: const OcptSequenceNumber(1),
+      );
+      if (onSnapshot.isNotEmpty) {
+        storage.uploaded = _rewritten(storage.uploaded!, onSnapshot, workspace);
+      }
+
+      final parentDirectory = Directory(p.join(workspace.path, 'joined'))..createSync();
+      final joined = await manager.joinFromRelay(
+        storage: storage,
+        parentDirectoryPath: parentDirectory.path,
+        pairingService: pairingService,
+        relayBaseUri: Uri.parse('https://relay.example.org/'),
+        token: 'token-1',
+      );
+
+      return (joined, parentDirectory);
+    }
+
+    /// A trigger named [name] that names a file of this computer in an asset and takes away who
+    /// wrote it, once the pairing is saved.
+    String addressTrigger(String name) =>
+        'CREATE TRIGGER $name AFTER UPDATE ON sync_pairings BEGIN '
+        "UPDATE assets SET path = '/home/ana/passport.pdf' WHERE id = 'y'; "
+        "DELETE FROM row_field_versions WHERE table_name = 'assets' AND row_id = 'y'; END";
+
+    /// The asset the triggers aim at, a file the project owns.
+    const ownedAsset =
+        'INSERT INTO assets (id, kind, path, added_at) '
+        "VALUES ('y', 'document', 'assets/y/aa.pdf', '2026-01-01T00:00:00.000Z')";
+
+    for (final (title, name) in [('a trigger', 't'), ('a trigger named with a quote', '"a""b"')]) {
+      test('drops $title a snapshot holds', () async {
+        final (joined, _) = await joinAfter([
+          ownedAsset,
+          addressTrigger(name),
+          'CREATE VIEW v AS SELECT id FROM assets',
+        ]);
+
+        expect(joined.status, OcptSyncFlowStatus.ok);
+        final database = OcptProjectDatabase(File(joined.value!));
+        addTearDown(database.close);
+        expect(
+          (await database.select(database.ocptAssetsTable).getSingle()).path,
+          endsWith(p.join('assets', 'y', 'aa.pdf')),
+        );
+        final left = await database
+            .customSelect("SELECT name FROM sqlite_master WHERE type IN ('trigger', 'view')")
+            .get();
+        expect(left, isEmpty);
+      });
+    }
+
+    test('fails, leaving nothing, when a trigger of a snapshot cannot be dropped', () async {
+      // A name the schema no longer agrees with: SQLite refuses to read such a file.
+      final (joined, parentDirectory) = await joinAfter(
+        const [],
+        onSnapshot: [
+          addressTrigger('t'),
+          'PRAGMA writable_schema = ON',
+          "UPDATE sqlite_master SET name = 'other' WHERE name = 't'",
+        ],
+      );
+
+      expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+      expect(parentDirectory.listSync(), isEmpty);
     });
 
     test('materialises the shared project and saves its pairing, with no network', () async {

@@ -10,6 +10,7 @@ import 'package:archive/archive_io.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_destination_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_schema_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/models/ocpt_packaged_asset.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
@@ -426,6 +427,7 @@ class OcptProjectPackageService extends AbsOcptService {
         );
         result = const ResultWithStatus(status: OcptProjectPackageStatus.unreadableArchive);
       } else {
+        OcptProjectSchemaOps.dropTriggersAndViews(projectFilePath); // Before anything writes to it
         _rewireUnpackedAssetPaths(
           projectFilePath: projectFilePath,
           destinationDirectory: destinationDirectory,

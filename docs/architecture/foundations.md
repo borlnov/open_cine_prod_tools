@@ -1138,12 +1138,14 @@ the persistence, the project versions, the sync-ready data model and the read-on
   says `owned`, and the import leaves the row alone instead of rewiring it onto an absolute path,
   since the files land beside the unpacked `.ocpt` exactly where the row points. A photo whose image
   is not on the exporting device still sends the thumbnail that is there: it is listed as left out
-  all the same, and counted among neither the packaged nor the imported assets. An import unpacks
-  into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe for a file name,
-  unless the parent the person picked is itself an empty folder of that name: it is then filled
-  directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder is theirs, so a
-  failed import empties it of what it wrote and never deletes it; a folder the import created is
-  deleted whole. The home page names the folder the project file landed in through a notice, carried
+  all the same, and counted among neither the packaged nor the imported assets. Unpacking first
+  drops every trigger and view of the database (`OcptProjectSchemaOps`, ADR 0046), a join's snapshot
+  included. An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name
+  made safe for a file name, unless the parent the person picked is itself an empty folder of that
+  name: it is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That
+  folder is theirs, so a failed import empties it of what it wrote and never deletes it; a folder
+  the import created is deleted whole. The home page names the folder the project file landed in
+  through a notice, carried
   over to the workspace by the app's root messenger. Moving a project (`OcptProjectMoveOps`) copies
   the asset folders its rows name to beside the new file before anything is swapped. Once the move
   has succeeded, each old file the destination now holds a file of its own for is deleted, then the

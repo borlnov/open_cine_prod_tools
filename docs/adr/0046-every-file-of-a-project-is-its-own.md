@@ -63,12 +63,21 @@ asked about it.
 of its stamps and nothing checks them: an incoming `assets.path` that is an address and claims the
 receiving device is applied empty, unless the row already holds that address as that device's own;
 a row group that carries a primary key value other than its row's is dropped, as it would leave
-the row it writes with no author; a join empties the addresses outside the project's folder that no
-stamp gives to another device; and deciding a conflict never writes an address nor a key. An address
-of this device's may therefore come back emptied, and reads as a missing file, in two cases: after a
-restored backup, with no row left holding it; and on joining again, on the same device, a project
-whose local copy was removed, for a file the snapshot could not carry. The file itself is not
-touched.
+the row it writes with no author; and deciding a conflict never writes an address nor a key.
+
+A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and
+view it holds (the app declares neither) before anything writes to it. A join then empties the
+addresses outside the project's folder that no stamp gives to another device. The versions such a
+file carries are not rewritten: one naming an asset the project does not hold, which no version of
+a project's own does since no row is ever deleted, is previewed and restored without its address.
+Two things are not covered: the rest of a received file's schema, the actions of its foreign keys
+among it, is taken as it is; and a `.ocpt` file handed over and opened as it stands is not
+stripped.
+
+An address of this device's may therefore come back emptied, and reads as a missing file, in two
+cases: after a restored backup, with no row left holding it; and on joining again, on the same
+device, a project whose local copy was removed, for a file the snapshot could not carry. The file
+itself is not touched.
 
 **Erasing a person deletes that person's files** (their photo and documents), on every device that
 hears of it and on the relay, with a `DELETE` route and a record of the deletions that two relays
