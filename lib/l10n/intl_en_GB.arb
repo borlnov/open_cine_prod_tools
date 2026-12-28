@@ -4930,7 +4930,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "resourcesDeleteConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from this device. The original files on your computer are not touched. This can't be undone.",
+  "resourcesDeleteConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from this device. Your original files are not touched. This can't be undone.",
   "@resourcesDeleteConfirmMessage": {
     "description": "Message of the dialog confirming a person's deletion, naming the person and stating the deletion is an erasure",
     "context": "Displayed in the resources mode's delete confirmation dialog",
@@ -4941,7 +4941,7 @@
       }
     }
   },
-  "resourcesDeleteSharedConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from every member's device. The original files on their own computers are not touched. This can't be undone.",
+  "resourcesDeleteSharedConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from each member's device the next time it connects. Your original files are not touched. This can't be undone.",
   "@resourcesDeleteSharedConfirmMessage": {
     "description": "Message of the dialog confirming a person's deletion in a shared project, naming the person and stating the deletion is an erasure on every device",
     "context": "Displayed in the resources mode's delete confirmation dialog",
