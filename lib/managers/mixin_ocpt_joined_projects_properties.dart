@@ -14,9 +14,11 @@ import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 /// The part of the properties manager remembering which projects this device joined (ADR 0046).
 ///
 /// The list is kept on this device and never in a project file, which somebody else made. It has no
-/// cap, and nothing that only tidies the recent projects touches it. A list that cannot be read in
-/// full counts every project as joined, and the next write stores that fact ([_everyProjectKey])
-/// with the entries it could read: what was lost is never read as never joined.
+/// cap, and nothing that only tidies the recent projects touches it. A stored value that is damaged
+/// counts every project as joined, and the next write stores that fact ([_everyProjectKey]) with
+/// the entries it could read: what was lost is never read as never joined. A storage that fails to
+/// read is asked again; when it still fails every project counts as joined and nothing is written,
+/// since the list may be whole.
 mixin MixinOcptJoinedProjects {
   /// The key of the stored item saying that every project counts as joined.
   static const _everyProjectKey = "everyProject";
@@ -36,15 +38,8 @@ mixin MixinOcptJoinedProjects {
   Future<void>? _pendingJoinedWrite;
 
   /// Get the projects this device joined.
-  Future<OcptJoinedProjects> loadJoinedProjects() async {
-    final result = await joinedProjects.load();
-    if (result.isError) {
-      _joinedLogger.w("The joined projects couldn't be read, every project counts as joined");
-      return const OcptJoinedProjects.everyProject();
-    }
-
-    return result.value ?? const OcptJoinedProjects([]);
-  }
+  Future<OcptJoinedProjects> loadJoinedProjects() async =>
+      await _readJoinedProjects() ?? const OcptJoinedProjects.everyProject();
 
   /// Tell whether the project whose file is [path], of relay-side id [projectId], holding the
   /// screenplays [screenplayIds], was joined.
@@ -143,11 +138,30 @@ mixin MixinOcptJoinedProjects {
     return write;
   }
 
-  /// Store what [rewrite] makes of the joined projects, or nothing when it changes none.
+  /// Get the stored list, asking the storage again once when it fails, or null when it still does.
+  Future<OcptJoinedProjects?> _readJoinedProjects() async {
+    var result = await joinedProjects.load();
+    if (result.isError) {
+      result = await joinedProjects.load();
+    }
+    if (result.isError) {
+      _joinedLogger.w("The joined projects couldn't be read");
+      return null;
+    }
+
+    return result.value ?? const OcptJoinedProjects([]);
+  }
+
+  /// Store what [rewrite] makes of the joined projects, or nothing when it changes none. Answer
+  /// false, writing nothing, when the list cannot be read.
   Future<bool> _storeJoinedProjects(
     List<OcptJoinedProjectModel> Function(List<OcptJoinedProjectModel> current) rewrite,
   ) async {
-    final current = await loadJoinedProjects();
+    final current = await _readJoinedProjects();
+    if (current == null) {
+      return false;
+    }
+
     final entries = rewrite(current.entries).toSet().toList();
     if (const ListEquality<OcptJoinedProjectModel>().equals(entries, current.entries)) {
       return true;

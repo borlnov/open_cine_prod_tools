@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
@@ -10,16 +11,38 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 import 'package:shared_preferences_platform_interface/types.dart';
 
+/// Preferences whose next reads of the joined projects can be made to fail, as a passing error of
+/// the system's storage does.
+final class _FlakyPreferences extends InMemorySharedPreferencesAsync {
+  /// How many reads of the joined projects still fail.
+  int failingReads = 0;
+
+  /// Class constructor
+  _FlakyPreferences() : super.empty();
+
+  /// Raise while reads are meant to fail.
+  @override
+  Future<String?> getString(String key, SharedPreferencesOptions options) {
+    if (key.endsWith('JOINED_PROJECTS') && failingReads > 0) {
+      failingReads--;
+      throw PlatformException(code: 'unavailable');
+    }
+
+    return super.getString(key, options);
+  }
+}
+
 /// Run the tests of the joined projects the properties manager remembers.
 void main() {
   // The properties manager wraps a process-wide singleton, so it is created once and cleared
   // between tests.
   late OcptPropertiesManager properties;
+  final preferences = _FlakyPreferences();
 
   setUpAll(() async {
     OcptGlobalManager.instance;
 
-    SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
+    SharedPreferencesAsyncPlatform.instance = preferences;
     properties = OcptPropertiesManager();
     await properties.initLifeCycle();
   });
@@ -137,19 +160,27 @@ void main() {
     });
   }
 
-  test("a value that cannot be read counts every project as joined, and can be written", () async {
-    await SharedPreferencesAsyncPlatform.instance!.setInt(
-      'JOINED_PROJECTS',
-      1,
-      const SharedPreferencesOptions(),
-    );
+  test("a read that fails once is made again, and nothing of the list is lost", () async {
+    await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p');
+    preferences.failingReads = 1;
 
-    expect(await isJoined('/a/movie.ocpt', 'p'), isTrue);
-    expect(
-      await properties.carryJoinedProjectPath(oldPath: '/a/movie.ocpt', newPath: '/b/movie.ocpt'),
-      isTrue,
-    );
-    expect(await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p'), isTrue);
+    expect(await properties.addJoinedProject(path: '/b/movie.ocpt', projectId: 'q'), isTrue);
+
+    final stored = await properties.loadJoinedProjects();
+    expect(stored.isEveryProjectJoined, isFalse);
+    expect(stored.entries.map((entry) => entry.projectId), ['p', 'q']);
+  });
+
+  test("a read that keeps failing writes nothing, and counts every project joined", () async {
+    await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p');
+    preferences.failingReads = 2;
+
+    expect(await properties.addJoinedProject(path: '/b/movie.ocpt', projectId: 'q'), isFalse);
+
+    final stored = await properties.loadJoinedProjects();
+    expect(stored.isEveryProjectJoined, isFalse);
+    expect(stored.entries.map((entry) => entry.projectId), ['p']);
+    preferences.failingReads = 2;
     expect(await isJoined('/z/movie.ocpt', 'z'), isTrue);
   });
 
