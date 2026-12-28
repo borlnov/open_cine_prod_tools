@@ -76,16 +76,6 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
     }
   }
 
-  /// End the watch on the photo.
-  @override
-  void dispose() {
-    final bloc = _bloc;
-    if (bloc != null && !bloc.isClosed) {
-      bloc.add(OcptPhotoViewClosedEvent(assetId: widget.photo.id));
-    }
-    super.dispose();
-  }
-
   /// Build the viewer on where the files stand.
   @override
   Widget build(BuildContext context) {
@@ -152,5 +142,15 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
       isInProgress: isInProgress,
       isBlurred: isInProgress,
     );
+  }
+
+  /// End the watch on the photo.
+  @override
+  void dispose() {
+    final bloc = _bloc;
+    if (bloc != null && !bloc.isClosed) {
+      bloc.add(OcptPhotoViewClosedEvent(assetId: widget.photo.id));
+    }
+    super.dispose();
   }
 }

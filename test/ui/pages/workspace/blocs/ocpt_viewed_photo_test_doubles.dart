@@ -52,10 +52,10 @@ class ViewedPhotoProjectsManager extends Fake implements OcptProjectsManager {
   @override
   final OcptOpenProjectModel currentProject;
 
-  /// Close the project under whoever reads it.
-  void closeProject() => (currentProject as ViewedPhotoProject).closed.add(true);
-
   /// Class constructor
   ViewedPhotoProjectsManager(OcptProjectDatabase database)
     : currentProject = ViewedPhotoProject(database);
+
+  /// Close the project under whoever reads it.
+  void closeProject() => (currentProject as ViewedPhotoProject).closed.add(true);
 }

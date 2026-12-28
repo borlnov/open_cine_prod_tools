@@ -21,8 +21,8 @@ import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 /// From the moment an erasure is in the project, written here or received, their files leave this
 /// device. They leave the relay once this device has pulled what it was missing, so that a row it
 /// has not heard of yet is not robbed of its blob; a blob a row to keep holds too stays, and is
-/// sent again when the relay lacks it. Every catch-up then deletes whatever its listing shows of them
-/// ([deleteListed]), so that a relay that could not be reached, one that deletes nothing and a
+/// sent again when the relay lacks it. Every catch-up then deletes whatever its listing shows of
+/// them ([deleteListed]), so that a relay that could not be reached, one that deletes nothing and a
 /// device that sends a file again are all answered at the next one. Nothing is noted as done once
 /// for all, and nothing is asked of the relay when nothing erased is listed.
 class OcptAssetErasurePass {
