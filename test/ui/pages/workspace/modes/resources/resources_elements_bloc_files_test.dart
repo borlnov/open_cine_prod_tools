@@ -211,4 +211,14 @@ void main() {
     elementsBloc.add(const OcptResourcesElementFileImportErrorDismissedEvent());
     await waitForElements((state) => state.importError == null);
   });
+
+  test("a picked photo of another type is told, and adds nothing", () async {
+    selector.pickedPath = fileOf("photo.heic", testJpegBytes());
+
+    pickPhoto();
+    await waitForElements((state) => state.importError == OcptOwnedFileImportError.imageUnreadable);
+
+    expect(modeBloc.state.selectedElement!.photo, isNull);
+    expect(ownedFiles(), isEmpty);
+  });
 }

@@ -240,6 +240,12 @@ void main() {
     await expectRefusal(pickPhoto, OcptOwnedFileImportError.imageUnreadable);
   });
 
+  test("a picked photo of another type is told, and adds nothing", () async {
+    selector.pickedPath = fileOf("photo.heic", testJpegBytes());
+
+    await expectRefusal(pickPhoto, OcptOwnedFileImportError.imageUnreadable);
+  });
+
   test("a document over the limit is told, and adds nothing", () async {
     final file = File(p.join(tempDir.path, "big.pdf"))..createSync();
     file.openSync(mode: FileMode.write)

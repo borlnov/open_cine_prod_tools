@@ -583,6 +583,7 @@ class OcptResourcesElementsBloc
       fileSelectorManager: _fileSelectorManager,
       allowedExtensions: ocptImageFileExtensions,
       label: event.fileTypeLabel,
+      isExtensionChecked: false,
     );
     if (file == null || state.importingPhotoElementIds.contains(elementId)) {
       return;

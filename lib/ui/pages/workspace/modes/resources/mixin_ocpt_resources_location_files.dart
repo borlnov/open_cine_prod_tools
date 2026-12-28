@@ -71,6 +71,7 @@ mixin MixinOcptResourcesLocationFiles
       fileSelectorManager: fileSelectorManager,
       allowedExtensions: ocptImageFileExtensions,
       label: event.fileTypeLabel,
+      isExtensionChecked: false,
     );
     if (file == null || state.importingPhotoLocationIds.contains(locationId)) {
       return;
