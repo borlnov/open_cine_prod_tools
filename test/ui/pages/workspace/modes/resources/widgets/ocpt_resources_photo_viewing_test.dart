@@ -4,12 +4,15 @@
 
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
+import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -22,6 +25,7 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 import '../../../../../../on_set_photo_test_doubles.dart';
 import '../../../../../widgets/ocpt_popup_dialog_test_doubles.dart';
 import '../../../blocs/ocpt_photo_files_test_doubles.dart';
+import '../../../blocs/ocpt_viewed_photo_test_doubles.dart';
 
 /// Run the widget tests of the photos of the resources mode: what they draw, and what a tap on
 /// them opens.
@@ -53,6 +57,7 @@ void main() {
     Widget child, {
     Size size = desktopSize,
     double textScale = 1,
+    OcptProjectsManager? projectsManager,
   }) async {
     setWindow(tester, size);
     await tester.pumpWidget(
@@ -66,7 +71,8 @@ void main() {
           child: app!,
         ),
         home: BlocProvider(
-          create: (context) => OcptPhotoFilesBloc(syncManager: manager),
+          create: (context) =>
+              OcptPhotoFilesBloc(syncManager: manager, projectsManager: projectsManager),
           child: Scaffold(body: SingleChildScrollView(child: child)),
         ),
       ),
@@ -192,6 +198,27 @@ void main() {
       find.text('The full photo could not be downloaded. Check your connection.'),
       findsOneWidget,
     );
+  });
+
+  testWidgets('the viewer closes when its photo is removed while it is read', (tester) async {
+    writeThumbnail();
+    writeImage();
+    final database = (await tester.runAsync(() => viewedPhotoDatabase(photo.id)))!;
+    addTearDown(database.close);
+    await mount(tester, slot(), projectsManager: ViewedPhotoProjectsManager(database));
+    await tester.tap(find.byType(OcptResourcesPhotoSlot));
+    await settle(tester);
+    expect(find.byType(OcptPhotoViewer), findsOneWidget);
+
+    await tester.runAsync(() async {
+      await (database.update(database.ocptAssetsTable))
+          .write(const OcptAssetsTableCompanion(isDeleted: Value(true)));
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    });
+    await settle(tester);
+    await settle(tester);
+
+    expect(find.byType(OcptPhotoViewer), findsNothing);
   });
 
   testWidgets('a photo whose image is here is shown without asking for anything', (tester) async {

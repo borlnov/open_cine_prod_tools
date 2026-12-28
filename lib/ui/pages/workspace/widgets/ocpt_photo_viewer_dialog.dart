@@ -22,7 +22,8 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 ///
 /// When the image is not on this device yet, it asks for it, that one alone, and shows the
 /// thumbnail meanwhile, with a sentence saying why when the image does not come. It only reads:
-/// the photo is replaced or removed from its sheet.
+/// the photo is replaced or removed from its sheet. It closes when the photo leaves the project
+/// while it is read, here or from another device.
 class OcptPhotoViewerDialog extends StatefulWidget {
   /// The photo shown.
   final OcptAssetRef photo;
@@ -64,21 +65,40 @@ class _OcptPhotoViewerDialogState extends State<OcptPhotoViewerDialog> {
   void initState() {
     super.initState();
     final photo = widget.photo;
+    final bloc = context.read<OcptPhotoFilesBloc?>();
+    bloc?.add(OcptPhotoViewedEvent(assetId: photo.id));
     if (ocptIsOwnedAssetPath(photo.path) && !File(photo.localPath).existsSync()) {
-      context.read<OcptPhotoFilesBloc?>()?.add(OcptPhotoImageRequestedEvent(assetId: photo.id));
+      bloc?.add(OcptPhotoImageRequestedEvent(assetId: photo.id));
     }
   }
 
   /// Build the viewer on where the files stand.
   @override
-  Widget build(BuildContext context) => OcptPhotoFilesBuilder(
-    builder: (context, files) => OcptPhotoViewer(
-      imagePath: widget.photo.localPath,
-      caption: widget.caption,
-      waiting: _waitingOf(context, files),
-      onClosed: () => globalGetIt().get<OcptRouterManager>().pop(),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final viewer = OcptPhotoFilesBuilder(
+      builder: (context, files) => OcptPhotoViewer(
+        imagePath: widget.photo.localPath,
+        caption: widget.caption,
+        waiting: _waitingOf(context, files),
+        onClosed: _close,
+      ),
+    );
+    final bloc = context.read<OcptPhotoFilesBloc?>();
+
+    return bloc == null
+        ? viewer
+        : BlocListener<OcptPhotoFilesBloc, OcptPhotoFilesState>(
+            bloc: bloc,
+            listenWhen: (previous, current) =>
+                !previous.removedIds.contains(widget.photo.id) &&
+                current.removedIds.contains(widget.photo.id),
+            listener: (context, files) => _close(),
+            child: viewer,
+          );
+  }
+
+  /// Close the viewer.
+  void _close() => globalGetIt().get<OcptRouterManager>().pop();
 
   /// Get what is shown while the image is not on this device, or null when it is, or when there
   /// is no thumbnail to show and nothing that could bring the photo.

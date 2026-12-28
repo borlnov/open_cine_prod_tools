@@ -16,6 +16,24 @@ final class OcptPhotoFilesArrivedEvent extends OcptPhotoFilesEvent {
   const OcptPhotoFilesArrivedEvent();
 }
 
+/// Tell that a photo is being read full screen, to be told when it is no longer there.
+final class OcptPhotoViewedEvent extends OcptPhotoFilesEvent {
+  /// The id of the asset.
+  final String assetId;
+
+  /// Class constructor
+  const OcptPhotoViewedEvent({required this.assetId});
+}
+
+/// Tell that a photo being read is no longer in the project.
+final class OcptPhotoRemovedEvent extends OcptPhotoFilesEvent {
+  /// The id of the asset.
+  final String assetId;
+
+  /// Class constructor
+  const OcptPhotoRemovedEvent({required this.assetId});
+}
+
 /// Request the image of one photo.
 final class OcptPhotoImageRequestedEvent extends OcptPhotoFilesEvent {
   /// The id of the asset.

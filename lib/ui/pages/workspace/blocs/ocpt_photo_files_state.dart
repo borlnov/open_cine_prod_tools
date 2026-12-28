@@ -18,15 +18,24 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
   /// What the last request for the image of an asset met, by asset id, when it did not bring it.
   final Map<String, OcptBlobStatus> failures;
 
+  /// The ids of the assets read full screen which left the project since, removed or their person
+  /// erased.
+  final Set<String> removedIds;
+
   /// Class constructor
   const OcptPhotoFilesState({
     required this.revision,
     required this.requestedIds,
     required this.failures,
+    required this.removedIds,
   });
 
   /// Build the state of a bloc that has seen nothing.
-  const OcptPhotoFilesState.init() : revision = 0, requestedIds = const {}, failures = const {};
+  const OcptPhotoFilesState.init()
+    : revision = 0,
+      requestedIds = const {},
+      failures = const {},
+      removedIds = const {};
 
   /// Copy this state, replacing the given fields.
   @override
@@ -34,13 +43,15 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
     int? revision,
     Set<String>? requestedIds,
     Map<String, OcptBlobStatus>? failures,
+    Set<String>? removedIds,
   }) => OcptPhotoFilesState(
     revision: revision ?? this.revision,
     requestedIds: requestedIds ?? this.requestedIds,
     failures: failures ?? this.failures,
+    removedIds: removedIds ?? this.removedIds,
   );
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, revision, requestedIds, failures];
+  List<Object?> get props => [...super.props, revision, requestedIds, failures, removedIds];
 }
