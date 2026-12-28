@@ -566,7 +566,7 @@ void main() {
     expect((await running).status, OcptDatabaseStatus.databaseError);
   });
 
-  test('a restore of a version taken before the copy brings the picture back', () async {
+  test('a restore of a version taken before the copy leaves nothing to copy again', () async {
     await replica.insertProjectInfo();
     final path = original('panel.jpg');
     await insertAsset('a-panel', path);
@@ -576,10 +576,9 @@ void main() {
     File(path).deleteSync();
 
     await replica.restoreVersion(before);
-    expect((await asset('a-panel')).path, path);
-
-    expect(await adopt(buildService()), ['a-panel']);
     expect((await asset('a-panel')).path, copied.path);
+
+    expect(await adopt(buildService()), isEmpty);
   });
   group('in a project shared through a relay', () {
     /// A picture of this computer, outside the folder of the project.
