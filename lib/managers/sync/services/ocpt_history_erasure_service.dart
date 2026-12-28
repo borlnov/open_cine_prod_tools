@@ -92,7 +92,7 @@ class OcptHistoryErasureService extends AbsOcptService {
       _settleFailure(held.status, null);
       return;
     }
-    if (held.value == OcptHistoryErasureOps.markOf(recorded)) {
+    if (OcptHistoryErasureOps.covers(held.value, recorded)) {
       return;
     }
 
@@ -102,7 +102,7 @@ class OcptHistoryErasureService extends AbsOcptService {
     final erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
     final mark = OcptHistoryErasureOps.markOf(erasedIds);
     if (erasedIds.isEmpty ||
-        held.value == mark ||
+        OcptHistoryErasureOps.covers(held.value, erasedIds) ||
         _givenUpMark == mark ||
         await _isWaiting(changesetService, database)) {
       return;

@@ -505,6 +505,31 @@ void main() {
     expect(log(), contains('Grace'));
   });
 
+  for (final (title, held, isCleaned) in [
+    (
+      'a later rule for the same people is left alone',
+      (String mark) => 'v2:${mark.substring(3)}',
+      false,
+    ),
+    ('a later rule for other people is cleaned over', (String mark) => 'v2:0000', true),
+    ('a mark that reads as none is cleaned over', (String mark) => 'cleaned', true),
+  ]) {
+    test(title, () async {
+      final server = await relay();
+      final (a, _) = await shared(server);
+      await a.deletePerson();
+      await a.sync(server);
+      final ours = server.mark!;
+      await server.open().writeHistoryMark(held(ours));
+      final probe = OcptHistoryProbeStorage(server.open());
+
+      await a.sync(server, storage: probe);
+
+      expect(probe.count('readAll'), isCleaned ? 1 : 0);
+      expect(server.mark, isCleaned ? ours : held(ours));
+    });
+  }
+
   test('a relay of an earlier release is left alone', () async {
     final asked = <String>[];
     final server = await environment.relay(

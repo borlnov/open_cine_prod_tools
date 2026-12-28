@@ -18,8 +18,11 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 /// [OcptErasureScrub] applies to the changesets a replica keeps parked.
 abstract final class OcptHistoryErasureOps {
   /// The version of the blanking rule, written in front of a mark: a later rule that takes more
-  /// out changes it, so that every history is cleaned again.
-  static const _ruleVersion = 'v1';
+  /// out raises it, so that every history is cleaned again.
+  static const _ruleVersion = 1;
+
+  /// What a mark reads as: the version of its rule, then the digest of the ids.
+  static final _markPattern = RegExp(r'^v(\d{1,9}):(.+)$');
 
   /// Get the ids of the people whose data is taken out of a history: what `person_erasures`, the
   /// fact every replica shares, holds. A `local_erasures` row with no fact may be stale (a version
@@ -40,7 +43,20 @@ abstract final class OcptHistoryErasureOps {
   static String markOf(Set<String> erasedIds) {
     final sorted = erasedIds.toList()..sort();
 
-    return '$_ruleVersion:${sha256.convert(utf8.encode(sorted.join('\n')))}';
+    return 'v$_ruleVersion:${sha256.convert(utf8.encode(sorted.join('\n')))}';
+  }
+
+  /// Tell whether a history whose mark is [held] needs no cleaning of [erasedIds]: it holds this
+  /// rule's mark for them, or a later rule's. A device of an earlier rule that cleaned over a
+  /// later one would be cleaned over in turn, for ever. A later rule's mark for other people, and
+  /// a mark that cannot be read, cover nothing.
+  static bool covers(String? held, Set<String> erasedIds) {
+    final read = held == null ? null : _markPattern.firstMatch(held);
+    final mark = markOf(erasedIds);
+
+    return read != null &&
+        int.parse(read.group(1)!) >= _ruleVersion &&
+        mark.endsWith(':${read.group(2)}');
   }
 
   /// Get [entry] with what concerns [erasedIds] blanked, or null when it holds nothing of them.

@@ -33,6 +33,11 @@ them, with the rule that already blanks its parked changesets, publishes a new s
 relay holds it, and writes the mark last. A blanked stamp is never removed: a row whose insert is
 missing would never apply.
 
+**A later rule is left alone.** The number of the mark is the version of the blanking rule. A device
+cleans when the mark is not there, cannot be read, is of an earlier rule or is for other people, and
+leaves a mark of a later rule for the same people: two versions of the app would otherwise clean over
+each other for ever. With other people it cleans as usual, and the later version cleans again, once.
+
 **It also blanks as it reads**, forgetting the mark before it replaces anything, so that what an
 offline device pushes later does not stay.
 
