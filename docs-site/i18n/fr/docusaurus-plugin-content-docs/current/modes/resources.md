@@ -94,7 +94,7 @@ A001, A002** pour les reels qu'il a enregistrés.
 ## Photos et documents
 
 Une personne, un décor et un élément peuvent avoir des photos : celle d'une personne ou d'un
-élément depuis l'emplacement en tête de la feuille, les **Photos de repérage** d'un décor avec
+élément depuis l'emplacement en tête de la fiche, les **Photos de repérage** d'un décor avec
 **+ Ajouter une photo**. La carte **Droit à l'image** d'une personne et la carte **Autorisation de
 tournage** d'un décor reçoivent un document avec **Ajouter un document…**, qu'on retire
 avec **Retirer ce document**. L'autorisation propose aussi **Remplacer le document…** ; sur la
@@ -110,10 +110,10 @@ projet ne le suit pas : pour prendre une version plus récente, remplacez-le dan
 - Un **document** est copié tel quel : PDF, JPG, PNG, WEBP, BMP ou GIF, **20 Mo au plus**. Un
   fichier trop lourd, d'un autre type ou illisible est refusé avec un message, et rien n'est ajouté.
 
-Retirer ou remplacer un fichier l'enlève de la feuille mais garde l'ancienne copie dans le dossier,
+Retirer ou remplacer un fichier l'enlève de la fiche mais garde l'ancienne copie dans le dossier,
 et sur le relais d'un projet partagé : seule la suppression d'une personne efface des fichiers.
 
-Touchez une photo d'une feuille pour la voir en grand. **Ouvrir**, sous un document, en confie une
+Touchez une photo d'une fiche pour la voir en grand. **Ouvrir**, sous un document, en confie une
 copie à l'application par défaut de l'ordinateur, ou au menu de partage sur un téléphone ou une
 tablette ; les changements faits là ne reviennent pas dans le projet.
 
@@ -162,7 +162,7 @@ touchés. L'effacement n'atteint **pas** :
 
 Chaque suppression sur une feuille — personne, rôle, sous-décor, élément — et **Retirer ce
 candidat** demandent d'abord confirmation, par un dialogue dont le libellé varie selon l'action.
-Retirer une photo ou un document d'une feuille aussi : dans un projet partagé, il disparaît pour
+Retirer une photo ou un document d'une fiche aussi : dans un projet partagé, il disparaît pour
 tous les membres.
 
 ## Les deux documents
