@@ -134,39 +134,43 @@ class OcptBudgetCashJournalBloc
     final fields = event.fields;
     // One transaction: the resource, the taking and the share the entry names as still to be made
     // are written with it or not at all, so that a retry never creates them twice.
-    final isCreated = await _writeWithReceipt(project, fields, (staged) async {
-      final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
-      final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
-      final shareId = await _createNewShareOf(project, fields).valueOrAbort();
-      final entryId = await _budgetJournalService
-          .createEntry(
-            database: project.database,
-            date: fields.date,
-            label: fields.label,
-            accountId: fields.accountId,
-            resourceId: resourceId ?? fields.resourceId,
-            revenueId: revenueId ?? fields.revenueId,
-            shareId: shareId ?? fields.shareId,
-            commitmentId: fields.commitmentId,
-            personId: fields.personId,
-            debitCents: fields.isDebit ? fields.amountCents : 0,
-            creditCents: fields.isDebit ? 0 : fields.amountCents,
-            isTaxInclusive: fields.isTaxInclusive,
-            vatRateBasisPoints: fields.vatRateBasisPoints,
-          )
-          .valueOrAbort();
+    final isCreated = await _writeWithReceipt(
+      project,
+      fields,
+      (staged) => project.database.transaction(() async {
+        final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
+        final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
+        final shareId = await _createNewShareOf(project, fields).valueOrAbort();
+        final entryId = await _budgetJournalService
+            .createEntry(
+              database: project.database,
+              date: fields.date,
+              label: fields.label,
+              accountId: fields.accountId,
+              resourceId: resourceId ?? fields.resourceId,
+              revenueId: revenueId ?? fields.revenueId,
+              shareId: shareId ?? fields.shareId,
+              commitmentId: fields.commitmentId,
+              personId: fields.personId,
+              debitCents: fields.isDebit ? fields.amountCents : 0,
+              creditCents: fields.isDebit ? 0 : fields.amountCents,
+              isTaxInclusive: fields.isTaxInclusive,
+              vatRateBasisPoints: fields.vatRateBasisPoints,
+            )
+            .valueOrAbort();
 
-      return entryId == null
-          ? null
-          : _budgetJournalService
-                .writeEntryReceiptChange(
-                  database: project.database,
-                  entryId: entryId,
-                  fields: fields,
-                  staged: staged,
-                )
-                .valueOrAbort();
-    });
+        return entryId == null
+            ? null
+            : await _budgetJournalService
+                  .writeEntryReceiptChange(
+                    database: project.database,
+                    entryId: entryId,
+                    fields: fields,
+                    staged: staged,
+                  )
+                  .valueOrAbort();
+      }),
+    );
 
     // A refused creation kept nothing: the dialog stays open on what was typed.
     if (isCreated) {
@@ -223,39 +227,43 @@ class OcptBudgetCashJournalBloc
     final personId = fields.personId;
     // One transaction: a refused write keeps none of the rows, so that a retry never creates the
     // resource, the taking or the share the entry names as still to be made twice.
-    final isSaved = await _writeWithReceipt(project, fields, (staged) async {
-      final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
-      final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
-      final shareId = await _createNewShareOf(project, fields).valueOrAbort();
-      await _budgetJournalService
-          .updateEntry(
-            database: project.database,
-            entryId: event.entryId,
-            date: Value(fields.date),
-            label: Value(fields.label),
-            accountId: Value(fields.accountId),
-            resourceId: Value(resourceId ?? fields.resourceId),
-            revenueId: Value(revenueId ?? fields.revenueId),
-            shareId: Value(shareId ?? fields.shareId),
-            commitmentId: commitmentId == null ? const Value.absent() : Value(commitmentId),
-            personId: personId == null ? const Value.absent() : Value(personId),
-            debitCents: Value(fields.isDebit ? fields.amountCents : 0),
-            creditCents: Value(fields.isDebit ? 0 : fields.amountCents),
-            isTaxInclusive: Value(fields.isTaxInclusive),
-            vatRateBasisPoints: Value(fields.vatRateBasisPoints),
-            voucherNumber: voucherNumber == null ? const Value.absent() : Value(voucherNumber),
-          )
-          .okOrAbort();
+    final isSaved = await _writeWithReceipt(
+      project,
+      fields,
+      (staged) => project.database.transaction(() async {
+        final resourceId = await _createNewResourceOf(project, fields).valueOrAbort();
+        final revenueId = await _createNewRevenueOf(project, fields).valueOrAbort();
+        final shareId = await _createNewShareOf(project, fields).valueOrAbort();
+        await _budgetJournalService
+            .updateEntry(
+              database: project.database,
+              entryId: event.entryId,
+              date: Value(fields.date),
+              label: Value(fields.label),
+              accountId: Value(fields.accountId),
+              resourceId: Value(resourceId ?? fields.resourceId),
+              revenueId: Value(revenueId ?? fields.revenueId),
+              shareId: Value(shareId ?? fields.shareId),
+              commitmentId: commitmentId == null ? const Value.absent() : Value(commitmentId),
+              personId: personId == null ? const Value.absent() : Value(personId),
+              debitCents: Value(fields.isDebit ? fields.amountCents : 0),
+              creditCents: Value(fields.isDebit ? 0 : fields.amountCents),
+              isTaxInclusive: Value(fields.isTaxInclusive),
+              vatRateBasisPoints: Value(fields.vatRateBasisPoints),
+              voucherNumber: voucherNumber == null ? const Value.absent() : Value(voucherNumber),
+            )
+            .okOrAbort();
 
-      return _budgetJournalService
-          .writeEntryReceiptChange(
-            database: project.database,
-            entryId: event.entryId,
-            fields: fields,
-            staged: staged,
-          )
-          .valueOrAbort();
-    });
+        return _budgetJournalService
+            .writeEntryReceiptChange(
+              database: project.database,
+              entryId: event.entryId,
+              fields: fields,
+              staged: staged,
+            )
+            .valueOrAbort();
+      }),
+    );
 
     if (isSaved) {
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
@@ -466,35 +474,39 @@ class OcptBudgetCashJournalBloc
 
     final fields = event.fields;
     // One transaction: the entry and its voucher are written together or not at all.
-    final isSettled = await _writeWithReceipt(project, fields, (staged) async {
-      final entryId = await _budgetJournalService
-          .createEntry(
-            database: project.database,
-            date: fields.date,
-            label: fields.label,
-            accountId: fields.accountId,
-            resourceId: fields.resourceId,
-            revenueId: fields.revenueId,
-            shareId: fields.shareId,
-            commitmentId: event.commitmentId,
-            debitCents: fields.isDebit ? fields.amountCents : 0,
-            creditCents: fields.isDebit ? 0 : fields.amountCents,
-            isTaxInclusive: fields.isTaxInclusive,
-            vatRateBasisPoints: fields.vatRateBasisPoints,
-          )
-          .valueOrAbort();
+    final isSettled = await _writeWithReceipt(
+      project,
+      fields,
+      (staged) => project.database.transaction(() async {
+        final entryId = await _budgetJournalService
+            .createEntry(
+              database: project.database,
+              date: fields.date,
+              label: fields.label,
+              accountId: fields.accountId,
+              resourceId: fields.resourceId,
+              revenueId: fields.revenueId,
+              shareId: fields.shareId,
+              commitmentId: event.commitmentId,
+              debitCents: fields.isDebit ? fields.amountCents : 0,
+              creditCents: fields.isDebit ? 0 : fields.amountCents,
+              isTaxInclusive: fields.isTaxInclusive,
+              vatRateBasisPoints: fields.vatRateBasisPoints,
+            )
+            .valueOrAbort();
 
-      return entryId == null
-          ? null
-          : _budgetJournalService
-                .writeEntryReceiptChange(
-                  database: project.database,
-                  entryId: entryId,
-                  fields: fields,
-                  staged: staged,
-                )
-                .valueOrAbort();
-    });
+        return entryId == null
+            ? null
+            : await _budgetJournalService
+                  .writeEntryReceiptChange(
+                    database: project.database,
+                    entryId: entryId,
+                    fields: fields,
+                    staged: staged,
+                  )
+                  .valueOrAbort();
+      }),
+    );
 
     // A refused settlement kept nothing: the dialog stays open on what was typed.
     if (isSettled) {
@@ -503,7 +515,7 @@ class OcptBudgetCashJournalBloc
     }
   }
 
-  /// Run [write] in one transaction and answer whether it was kept. The file of the voucher
+  /// Run [write], a transaction of its own, and answer whether it was kept. The file of the voucher
   /// [fields] picked is written before, so that the database is not held while it is, and is taken
   /// back unless [write] answers the id of the row naming it. That row is then announced.
   Future<bool> _writeWithReceipt(
@@ -528,7 +540,7 @@ class OcptBudgetCashJournalBloc
     var isWritten = false;
     String? receiptAssetId;
     try {
-      receiptAssetId = await project.database.transaction(() => write(staged));
+      receiptAssetId = await write(staged);
       isWritten = true;
     } on Exception {
       // Nothing of it was kept: the transaction rolled back.

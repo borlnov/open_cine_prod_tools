@@ -29,6 +29,9 @@ const permanentServiceExceptions = <String, String>{
       'failure of the database itself still raises, for the sync session to settle.',
   'OcptScreenplayService.snapshotBeforeRestore':
       "Runs inside the restore's own transaction, which rolls back on what it raises.",
+  'OcptBudgetJournalService.discardStagedReceipt':
+      'Takes back a file no row names: one that cannot be deleted stays, referred to by no row; it '
+      'reads and writes no row.',
   'OcptMergeService.sealScreenplayTexts':
       "Hands on the answer of the screenplay merge service, which answers through the boundary, or "
       'an answer of its own when none is configured.',

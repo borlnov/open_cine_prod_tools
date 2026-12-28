@@ -15,12 +15,12 @@ class SlowReceiptFile extends XFile {
   /// What completes once the content may be answered.
   final Completer<void> _held = Completer<void>();
 
-  /// Class constructor
-  SlowReceiptFile() : super("/slow/ticket.pdf");
-
   /// The name of the file.
   @override
   String get name => "ticket.pdf";
+
+  /// Class constructor
+  SlowReceiptFile() : super("/slow/ticket.pdf");
 
   /// Let the content be answered.
   void release() => _held.complete();

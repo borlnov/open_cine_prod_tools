@@ -17,7 +17,7 @@ class OcptStagedReceipt extends Equatable {
   /// Class constructor
   const OcptStagedReceipt({required this.assetId, required this.document});
 
-  /// Object properties
+  /// List the fields that decide equality.
   @override
   List<Object?> get props => [assetId, document];
 }
