@@ -79,6 +79,19 @@ right panel, where a tap on a poste opens its figures; where room is short (a na
 phone) each poste is a card showing the quote, then what is committed, paid, remaining and the
 variance.
 
+## Receipts
+
+A journal entry can carry one **receipt** (a till ticket, an invoice, a bank slip): **Attach
+receipt** or **Replace receipt** in the entry's dialog. The file is **copied into the project** when
+you save the entry, and your original is not touched. PDF, JPG, PNG, WEBP, BMP and GIF are accepted,
+**20 MB at most**.
+
+In a [shared project](../collaboration/how-collaboration-works.md), the other devices get the
+receipt's name only: in the entry's dialog, **Download** fetches it, then **Open** shows it. This
+needs a connection to the relay. Every member of the project can open every receipt. The journal's
+marker says when a receipt is not on this device. More in [Photos and
+documents](resources.md#photos-and-documents).
+
 ## The financing plan and catering & travel
 
 The **Resources** tab is what pays for the film. It groups three families: **subsidies**,

@@ -15,7 +15,9 @@ what that means before you open the sharing screens themselves.
 There is no server holding "the real" project that your device only borrows from. Each device
 that joins a shared project keeps a **complete copy** of it — the screenplay, the breakdown, the
 resources, the schedule, the budget, all of it — and stays fully usable with that copy alone, with
-no connection at all.
+no connection at all. The exception is some files: a document, a receipt or the large version of a
+photo is downloaded when you ask for it (see [Photos and
+documents](../modes/resources.md#in-a-shared-project)).
 
 This is what makes the application work on a set with no signal: you keep writing, tagging shots,
 moving people on the schedule, and every change is saved locally exactly as it would be in a

@@ -23,12 +23,15 @@ People is your master contact list. A person appears only **once**, whatever num
 wear: the same person can be a cast role, a crew position and a location's owner, without their
 name ever being copied.
 
-- **Photo**: the header avatar is a slot, not a field. A menu lets you reference a photo, then
-  choose a fallback colour. A referenced photo shows up by itself in the list and on the cast
-  avatar.
+- **Photo**: the header avatar is a slot, not a field. While it is empty, pressing it opens a menu
+  to **Add a photo…** and to choose a fallback colour. Once it shows a picture, pressing it opens
+  the photo large, and the **…** button in its corner offers **Replace the photo…**, **Remove the
+  photo** and the colour. The photo shows up by itself in the list and on the cast avatar.
 - **Editing**: free-text fields save themselves, after a short delay. A badly filled field (an
   invalid email, say) is **flagged** without refusing what you typed.
-- **Deleting**: the sheet ends with **Delete this person**, which **asks first**.
+- **Deleting**: the sheet ends with **Delete this person**, which **asks first**. It erases their
+  personal details, their photo and their documents (see [What deleting a person
+  erases](#what-deleting-a-person-erases)).
 
 ## The cast (Roles)
 
@@ -88,8 +91,57 @@ recorded.
 
 ## Photos and documents
 
-Photos and documents are **referenced by their path, never embedded**. A record simply points at
-a file; a missing file is a **normal, expected** situation, not an error.
+A person, a set's location and an element can have photos: the person's and the element's from the
+slot at the top of the sheet, a location's **Scouting photos** with **+ Add a photo**. A person's
+**Image rights** card and a location's **Filming permit** card take a document with **Add a
+document…**, changed with **Replace the document…** and dropped with **Remove this document**.
+[The budget](budget.md) does the same with receipts.
+
+Every file you add is **copied into the project**, in an `assets` folder beside the `.ocpt` file.
+Your original file on your disk is never changed, moved or deleted, and the project does not follow
+it: to take a newer version, replace it in the project.
+
+- A **photo** is made smaller (2048 pixels on the long side, 2 MB at most). JPG, PNG, WEBP, BMP and
+  GIF are accepted.
+- A **document** is copied as it is: PDF, JPG, PNG, WEBP, BMP or GIF, **20 MB at most**. A file
+  that is too large, of another type or unreadable is refused with a message, and nothing is added.
+
+Removing or replacing a file takes it off the sheet but keeps the old copy in the folder, and on the
+relay of a shared project: only deleting a person erases files.
+
+Press a photo on a sheet to see it large. **Open** under a document hands a copy of it to your computer's
+default application, or to the sharing menu on a phone or a tablet; changes made there do not come
+back into the project.
+
+### In a shared project
+
+- The **small version** of every photo reaches every device in advance. The large one is downloaded
+  when somebody opens the photo, which shows the small one meanwhile.
+- A **document** arrives by its name only. Press **Download** to fetch it, then **Open**. Without a
+  connection to the relay, a message says the download failed: try again once connected. A
+  document you downloaded stays on your device.
+
+**Every member of a shared project can open every document**, whatever it holds. Loading a document
+only when asked saves space; it protects nothing. Share a project only with people who may read all
+of it.
+
+A project made with an earlier version only pointed at your files. The application copies them by
+itself, in the background, when you open the project (or restore a version) on a device that has
+them. In a project that is or has been shared, your device only copies the files you added on it,
+or the ones inside the project's folder. A file that stays uncopied (not found, over 20 MB, of
+another type, unreadable) reads **File not found** on the other devices: add it again.
+
+### What deleting a person erases
+
+Deleting a person also deletes their photo and their documents from the project folder, and in a
+shared project from every other device and from the relay. Your original files are not touched.
+It does **not** reach:
+
+- a device that never opens the project again, or never connects again;
+- a project that is no longer shared: the other devices are not told;
+- a package (`.ocptz`) already exported, or a copy of the project folder made by hand;
+- a relay that is too old to delete files, until it is updated;
+- a copy another application saved of a document you opened or shared.
 
 ## Confirmations
 
@@ -108,11 +160,11 @@ A search in the toolbar filters the active tab's list, ignoring diacritics ("lea
 
 ## The help
 
-The first time you open the Resources mode on a device, a short help opens by itself: five pages
+The first time you open the Resources mode on a device, a short help opens by itself: six pages
 you swipe through (or step with **Previous** / **Next**, or the arrow keys), on the four lists, the
 roles that come from the screenplay, choosing an actor among the candidates, the
-unavailabilities, and the gear to give back. **Skip** or **Done**, or Escape, closes it, and the
-mode is then not shown the help again by itself.
+unavailabilities, the gear to give back, and photos and documents. **Skip** or **Done**, or Escape,
+closes it, and the mode is then not shown the help again by itself.
 
 - Tick **Don't show the help when a mode opens** to turn the automatic help off for every mode.
 - **Help for this mode**, in the **⋮** menu of the toolbar, opens it again at any time.

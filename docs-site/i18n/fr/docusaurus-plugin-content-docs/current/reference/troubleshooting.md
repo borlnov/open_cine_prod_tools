@@ -33,12 +33,20 @@ de migration.
 
 ## Une photo ou un document n'apparaît pas
 
-Photos et documents sont **référencés par leur chemin, pas incorporés** dans le projet. Si le
-fichier a été déplacé ou supprimé, la fiche le signale : c'est une situation normale. Remettez le
-fichier à son emplacement, ou référencez-le à nouveau depuis la fiche.
+Le projet garde sa propre copie de chaque fichier, dans le dossier `assets` à côté du `.ocpt`.
 
-Les images de storyboard et les fonds de plan au sol sont à part : le projet en garde [sa propre
-copie](../modes/shot-list.md#les-images-du-projet). Une image signalée absente de l'appareil n'est
+- Un document montre **Télécharger** : il n'est pas encore sur cet appareil. Touchez-le en étant
+  connecté au relais. Le message en dessous dit pourquoi quand rien n'arrive.
+- **Pas encore sur le relais** : l'appareil qui l'a ajouté ne l'a pas envoyé. Ouvrez-y le projet en
+  étant connecté.
+- **Le relais n'accepte pas un fichier aussi lourd** : le relais est ancien ou a une limite plus
+  basse. Voir [Si vous faites tourner votre propre serveur
+  relais](../collaboration/sharing-a-project.md#si-vous-faites-tourner-votre-propre-serveur-relais).
+- **Fichier introuvable** : le projet a été copié sans son dossier `assets`, ou un ancien fichier
+  n'a jamais été copié dans le projet. Ajoutez-le de nouveau depuis la fiche.
+
+Pour les [images de storyboard et les fonds de plan au
+sol](../modes/shot-list.md#les-images-du-projet), une image signalée absente de l'appareil n'est
 pas encore arrivée, ou a été copiée sans son dossier `assets`. Une ancienne image d'un projet
 partagé peut aussi n'avoir jamais été copiée : remplacez-la.
 
@@ -50,6 +58,6 @@ dictionnaire](../concepts/spell-check-and-dictionary.md).
 
 ## Un envoi de projet signale des fichiers manquants
 
-Avant d'écrire un paquet `.ocptz`, l'application vérifie les fichiers référencés et vous prévient
-si certains manquent. Vous pouvez poursuivre malgré tout : le paquet portera alors les
-références, sans les fichiers absents.
+Avant d'écrire un paquet `.ocptz`, l'application vérifie les fichiers du projet et vous prévient
+si certains manquent sur cet appareil, les documents jamais téléchargés compris. Vous pouvez
+poursuivre malgré tout : le paquet portera alors leurs noms, sans les fichiers absents.

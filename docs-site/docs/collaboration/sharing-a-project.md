@@ -51,6 +51,18 @@ next person who joins can download it, and starts syncing. If the address or the
 a message at the bottom of the screen says the pairing failed and asks you to check them. From
 this point on, the project is shared.
 
+## If you run your own relay server
+
+A relay installed on a server of yours accepts files of up to **20 MB** each (20 MiB), and 2 GB of
+files per project; both limits can be changed by its operator.
+
+- If a **reverse proxy** sits in front of the relay (nginx, Caddy, Traefik…), it must accept
+  request bodies at least that large. nginx stops at 1 MB unless told otherwise:
+  `client_max_body_size 20m;`.
+- **Update an older relay.** It refuses files over 2 MB, which then stay on the device that added
+  them, and it does not delete files, so those of a deleted person remain on it. Everything else
+  keeps synchronising.
+
 ## The invite
 
 Once paired, the screen moves to its second step — the badges now read "② Invite" and "In sync"
@@ -62,6 +74,9 @@ Share the QR by pointing a colleague's camera at your screen, or send the copied
 would send any other link (chat, email). The invite carries no password of its own to read out
 loud; whoever holds the QR or the link can join, so treat it the way you would a shared document
 link.
+
+Every member can open every document of the project, signed releases and receipts included: see
+[Photos and documents](../modes/resources.md#in-a-shared-project). The relay holds the files too.
 
 A **Connection** card below shows the relay's address and the project token, which is hidden
 until you choose the reveal icon next to it.

@@ -16,7 +16,10 @@ les écrans de partage eux-mêmes.
 Il n'existe pas de serveur détenant « le vrai » projet dont votre appareil ne ferait qu'emprunter
 un aperçu. Chaque appareil qui rejoint un projet partagé en garde une **copie complète** — le
 scénario, le dépouillement, les ressources, le plan de travail, le budget, tout — et reste
-entièrement utilisable avec cette seule copie, sans aucune connexion.
+entièrement utilisable avec cette seule copie, sans aucune connexion. L'exception porte sur
+certains fichiers : un document, un justificatif ou la grande version d'une photo se télécharge
+quand vous le demandez (voir [Photos et
+documents](../modes/resources.md#dans-un-projet-partagé)).
 
 C'est ce qui permet à l'application de fonctionner sur un plateau sans réseau : vous continuez à
 écrire, à taguer des plans, à déplacer des personnes sur le plan de travail, et chaque changement

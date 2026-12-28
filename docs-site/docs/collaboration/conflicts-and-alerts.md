@@ -155,6 +155,9 @@ recorded about them is wiped. If somebody edited a person's record while another
 conflict is raised: the erasure wins, and the details are blank on every device. An alert that was
 set aside about that person is dropped too.
 
+Their photo and documents are deleted from every device and from the relay too, with the limits
+listed in [What deleting a person erases](../modes/resources.md#what-deleting-a-person-erases).
+
 ## Every device must update together
 
 Every device of a shared project has to run a version of the application that knows conflicts. A

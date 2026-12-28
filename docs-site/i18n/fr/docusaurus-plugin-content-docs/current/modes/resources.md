@@ -24,13 +24,16 @@ Personnes est votre liste de contacts maîtresse. Une personne n'apparaît qu'**
 que soit le nombre de casquettes qu'elle porte : la même personne peut être un rôle du casting,
 un poste de l'équipe et le propriétaire d'un décor, sans que son nom soit jamais recopié.
 
-- **Photo** : l'avatar de l'en-tête est un emplacement, pas un champ. Un menu permet de
-  référencer une photo, puis de choisir une couleur de repli. Une photo référencée apparaît
-  d'elle-même dans la liste et sur l'avatar du casting.
+- **Photo** : l'avatar de l'en-tête est un emplacement, pas un champ. Tant qu'il est vide, le
+  toucher ouvre un menu pour **Ajouter une photo…** et choisir une couleur de repli. Dès qu'il
+  montre une image, le toucher ouvre la photo en grand, et le bouton **…** dans son coin propose
+  **Remplacer la photo…**, **Retirer la photo** et la couleur. La photo apparaît d'elle-même dans
+  la liste et sur l'avatar du casting.
 - **Édition** : les champs libres s'enregistrent seuls, avec un court délai. Un champ mal rempli
   (une adresse e-mail invalide, par exemple) est **signalé** sans refuser ce que vous avez tapé.
 - **Suppression** : la feuille se termine par **Supprimer cette personne**, qui **demande
-  d'abord** confirmation.
+  d'abord** confirmation. Elle efface ses informations personnelles, sa photo et ses documents
+  (voir [Ce qu'efface la suppression d'une personne](#effacement-personne)).
 
 ## Le casting (Rôles)
 
@@ -90,9 +93,59 @@ A001, A002** pour les reels qu'il a enregistrés.
 
 ## Photos et documents
 
-Photos et documents sont **référencés par leur chemin, jamais incorporés**. Une fiche pointe
-simplement vers un fichier ; un fichier manquant est une situation **normale et attendue**, pas
-une erreur.
+Une personne, un décor et un élément peuvent avoir des photos : celle d'une personne ou d'un
+élément depuis l'emplacement en tête de la feuille, les **Photos de repérage** d'un décor avec
+**+ Ajouter une photo**. La carte **Droit à l'image** d'une personne et la carte **Autorisation de
+tournage** d'un décor reçoivent un document avec **Ajouter un document…**, qu'on change avec
+**Remplacer le document…** et qu'on retire avec **Retirer ce document**. [Le budget](budget.md)
+fait de même avec les justificatifs.
+
+Chaque fichier ajouté est **copié dans le projet**, dans un dossier `assets` à côté du fichier
+`.ocpt`. Votre fichier d'origine, sur votre disque, n'est jamais modifié, déplacé ni supprimé, et le
+projet ne le suit pas : pour prendre une version plus récente, remplacez-le dans le projet.
+
+- Une **photo** est réduite (2048 pixels sur le grand côté, 2 Mo au plus). JPG, PNG, WEBP, BMP et
+  GIF sont acceptés.
+- Un **document** est copié tel quel : PDF, JPG, PNG, WEBP, BMP ou GIF, **20 Mo au plus**. Un
+  fichier trop lourd, d'un autre type ou illisible est refusé avec un message, et rien n'est ajouté.
+
+Retirer ou remplacer un fichier l'enlève de la feuille mais garde l'ancienne copie dans le dossier,
+et sur le relais d'un projet partagé : seule la suppression d'une personne efface des fichiers.
+
+Touchez une photo d'une feuille pour la voir en grand. **Ouvrir**, sous un document, en confie une copie à
+l'application par défaut de l'ordinateur, ou au menu de partage sur un téléphone ou une tablette ;
+les changements faits là ne reviennent pas dans le projet.
+
+### Dans un projet partagé
+
+- La **petite version** de chaque photo arrive d'avance sur tous les appareils. La grande est
+  téléchargée quand quelqu'un ouvre la photo, qui montre la petite en attendant.
+- Un **document** n'arrive qu'avec son nom. Touchez **Télécharger** pour le faire venir, puis
+  **Ouvrir**. Sans connexion au relais, un message dit que le téléchargement a échoué : réessayez
+  une fois connecté. Un document téléchargé reste sur votre appareil.
+
+**Chaque membre d'un projet partagé peut ouvrir tous les documents**, quoi qu'ils contiennent. Ne
+les charger qu'à la demande économise de la place et ne protège rien. Ne partagez un projet qu'avec
+des personnes qui peuvent tout y lire.
+
+Un projet fait avec une version antérieure ne faisait que désigner vos fichiers. L'application les
+copie d'elle-même, en arrière-plan, à l'ouverture du projet (ou à la restauration d'une version) sur
+un appareil qui les a. Dans un projet partagé, ou qui l'a été, votre appareil ne copie que les
+fichiers que vous y avez ajoutés, ou ceux qui sont dans le dossier du projet. Un fichier resté sans
+copie (introuvable, de plus de 20 Mo, d'un autre type, illisible) est **Fichier introuvable** sur
+les autres appareils : ajoutez-le de nouveau.
+
+### Ce qu'efface la suppression d'une personne {#effacement-personne}
+
+Supprimer une personne supprime aussi sa photo et ses documents du dossier du projet et, dans un
+projet partagé, de tous les autres appareils et du relais. Vos fichiers d'origine ne sont pas
+touchés. L'effacement n'atteint **pas** :
+
+- un appareil qui n'ouvre plus jamais le projet, ou ne se reconnecte plus ;
+- un projet qui n'est plus partagé : les autres appareils ne sont pas prévenus ;
+- un paquet (`.ocptz`) déjà exporté, ou une copie du dossier du projet faite à la main ;
+- un relais trop ancien pour supprimer des fichiers, tant qu'il n'est pas mis à jour ;
+- la copie qu'une autre application a gardée d'un document ouvert ou partagé.
 
 ## Confirmations
 
@@ -113,11 +166,11 @@ Une recherche dans la barre d'outils filtre la liste de l'onglet actif, en ignor
 ## L'aide
 
 La première fois que vous ouvrez le mode Ressources sur un appareil, une courte aide s'ouvre
-d'elle-même : cinq pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
+d'elle-même : six pages que l'on fait défiler (ou que l'on parcourt avec **Précédent** /
 **Suivant**, ou les flèches du clavier), sur les quatre listes, les rôles qui viennent du scénario,
-le choix d'un comédien parmi les candidats, les indisponibilités et le matériel à rendre.
-**Passer** ou **Terminer**, ou
-Échap, la ferme, et le mode ne montre alors plus l'aide de lui-même.
+le choix d'un comédien parmi les candidats, les indisponibilités, le matériel à rendre, et les
+photos et documents. **Passer** ou **Terminer**, ou Échap, la ferme, et le mode ne montre alors
+plus l'aide de lui-même.
 
 - Cochez **Ne plus afficher l'aide à l'ouverture des modes** pour couper l'aide automatique de tous
   les modes.
