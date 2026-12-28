@@ -203,6 +203,10 @@ class OcptSyncSession extends AbsOcptService {
   /// Tell whether [start] has run and [stop] has not been called since.
   bool get isRunning => _isRunning;
 
+  /// Get the future of the cleaning of the history in flight, completed when none is.
+  @visibleForTesting
+  Future<void> get historyPassSettled => _historyPass ?? Future<void>.value();
+
   /// Class constructor
   ///
   /// [pushInterval] defaults to [ocptDefaultSyncPushInterval]; a test hands in a much shorter one
@@ -289,10 +293,6 @@ class OcptSyncSession extends AbsOcptService {
 
   /// Run [OcptChangesetService.syncOnce] once, on demand — what the status indicator's tap calls.
   Future<void> syncNow() => _runSyncOnce();
-
-  /// Get the future of the cleaning of the history in flight, completed when none is.
-  @visibleForTesting
-  Future<void> get historyPassSettled => _historyPass ?? Future<void>.value();
 
   /// Push this replica's pending local edits right now, without waiting for [localEditPushDelay]
   /// or [localEditPushMaxWait]: the call for a discrete gesture whose effect the other devices

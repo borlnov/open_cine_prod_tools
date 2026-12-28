@@ -84,6 +84,45 @@ class OcptHistoryEnvironment {
   /// Class constructor
   OcptHistoryEnvironment._(this.properties, this.pairingService);
 
+  /// Serve a new relay over a database file of its own, its handler wrapped by [wrap].
+  Future<OcptHistoryRelay> relay(
+    String name, {
+    shelf.Handler Function(shelf.Handler handler)? wrap,
+  }) async {
+    final folder = Directory(p.join(directory.path, 'relay-$name'))..createSync();
+    final store = OcptRelayStore(p.join(folder.path, 'relay.db'));
+    final handler = OcptRelayServer(store: store, enrolmentSecret: _secret).handler;
+    final server = await shelf_io.serve(wrap?.call(handler) ?? handler, 'localhost', 0);
+
+    return OcptHistoryRelay._(folder, store, server);
+  }
+
+  /// Make a directory for one test and let its requests through.
+  void open() {
+    // `flutter test` installs a global HttpOverrides that fails every real request.
+    _previousOverrides = HttpOverrides.current;
+    HttpOverrides.global = null;
+    directory = Directory.systemTemp.createTempSync('ocpt_history_');
+  }
+
+  /// Get the first device of the project, holding the project and nothing else, paired with
+  /// [relay].
+  Future<OcptHistoryDevice> firstDevice(OcptHistoryRelay relay) async {
+    final seed = await OcptSyncReplica.first('device-seed');
+    await seed.insertProjectInfo();
+    final path = p.join(directory.path, 'a.ocpt');
+    final replica = await seed.copyTo('device-a', File(path));
+    await seed.close();
+    await pairingService.savePairing(
+      database: replica.database,
+      projectId: ocptHistoryProjectId,
+      relayBaseUri: relay.baseUri,
+      token: _token,
+    );
+
+    return OcptHistoryDevice(this, replica, path);
+  }
+
   /// Set up the services, with a secure storage held in memory.
   static Future<OcptHistoryEnvironment> start() async {
     OcptGlobalManager.instance;
@@ -127,49 +166,10 @@ class OcptHistoryEnvironment {
     );
   }
 
-  /// Make a directory for one test and let its requests through.
-  void open() {
-    // `flutter test` installs a global HttpOverrides that fails every real request.
-    _previousOverrides = HttpOverrides.current;
-    HttpOverrides.global = null;
-    directory = Directory.systemTemp.createTempSync('ocpt_history_');
-  }
-
   /// Delete the directory of the test.
   void close() {
     directory.deleteSync(recursive: true);
     HttpOverrides.global = _previousOverrides;
-  }
-
-  /// Serve a new relay over a database file of its own, its handler wrapped by [wrap].
-  Future<OcptHistoryRelay> relay(
-    String name, {
-    shelf.Handler Function(shelf.Handler handler)? wrap,
-  }) async {
-    final folder = Directory(p.join(directory.path, 'relay-$name'))..createSync();
-    final store = OcptRelayStore(p.join(folder.path, 'relay.db'));
-    final handler = OcptRelayServer(store: store, enrolmentSecret: _secret).handler;
-    final server = await shelf_io.serve(wrap?.call(handler) ?? handler, 'localhost', 0);
-
-    return OcptHistoryRelay._(folder, store, server);
-  }
-
-  /// Get the first device of the project, holding the project and nothing else, paired with
-  /// [relay].
-  Future<OcptHistoryDevice> firstDevice(OcptHistoryRelay relay) async {
-    final seed = await OcptSyncReplica.first('device-seed');
-    await seed.insertProjectInfo();
-    final path = p.join(directory.path, 'a.ocpt');
-    final replica = await seed.copyTo('device-a', File(path));
-    await seed.close();
-    await pairingService.savePairing(
-      database: replica.database,
-      projectId: ocptHistoryProjectId,
-      relayBaseUri: relay.baseUri,
-      token: _token,
-    );
-
-    return OcptHistoryDevice(this, replica, path);
   }
 }
 
@@ -184,11 +184,17 @@ class OcptHistoryRelay {
   /// The socket the relay is served on.
   final HttpServer server;
 
-  /// Class constructor
-  OcptHistoryRelay._(this.folder, this.store, this.server);
-
   /// Get the address of the relay.
   Uri get baseUri => Uri.parse('http://localhost:${server.port}');
+
+  /// Get the project's history mark.
+  String? get mark => store.historyMark(ocptHistoryProjectId);
+
+  /// Get the descriptor of the held copy, or null.
+  OcptSnapshotDescriptor? get copy => store.fetchLatestSnapshot(ocptHistoryProjectId)?.$1;
+
+  /// Class constructor
+  OcptHistoryRelay._(this.folder, this.store, this.server);
 
   /// Open a transport to the shared project on this relay.
   OcptRelayRemoteStorage open() => OcptRelayRemoteStorage(
@@ -198,12 +204,6 @@ class OcptHistoryRelay {
     token: _token,
     enrolmentSecret: _secret,
   );
-
-  /// Get the project's history mark.
-  String? get mark => store.historyMark(ocptHistoryProjectId);
-
-  /// Get the descriptor of the held copy, or null.
-  OcptSnapshotDescriptor? get copy => store.fetchLatestSnapshot(ocptHistoryProjectId)?.$1;
 
   /// Get the secrets found anywhere the relay keeps something: in its database files as written
   /// and once their base 64 runs are decoded (the changesets are kept that way), and inside the
@@ -262,6 +262,9 @@ class OcptHistoryDevice {
   /// The manager of the device.
   final OcptSyncManager manager;
 
+  /// Get the project file of the replica.
+  OcptProjectDatabase get database => replica.database;
+
   /// Class constructor
   OcptHistoryDevice(this.environment, this.replica, this.path)
     : manager = OcptSyncManager(
@@ -269,9 +272,6 @@ class OcptHistoryDevice {
         pairingService: environment.pairingService,
         changesetService: replica.changesetService,
       );
-
-  /// Get the project file of the replica.
-  OcptProjectDatabase get database => replica.database;
 
   /// Copy this replica's file as another device's, as it stands.
   Future<OcptHistoryDevice> copy(String name) async {
@@ -383,26 +383,31 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   /// What a replacement waits for before it goes through, or null.
   Completer<void>? gate;
 
+  /// Announce nothing.
+  @override
+  Stream<void> get newWorkStream => const Stream.empty();
+
+  /// Emit nothing.
+  @override
+  Stream<String> get presenceStream => const Stream.empty();
+
   /// Class constructor
   OcptHistoryProbeStorage(this.inner) : failing = <String>{}, calls = <String>[];
 
   /// Count the calls named [name].
   int count(String name) => calls.where((call) => call == name).length;
 
-  @override
-  Stream<void> get newWorkStream => const Stream.empty();
-
-  @override
-  Stream<String> get presenceStream => const Stream.empty();
-
+  /// Drop the payload.
   @override
   void sendPresence(String opaquePayload) {}
 
+  /// Append through [inner].
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, OcptSequenceNumber>> append(
     OcptChangesetEnvelope envelope,
   ) => inner.append(envelope);
 
+  /// Note the read, and answer it unless it is made to fail.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, List<OcptStoredChangeset>>> readSince(
     OcptSequenceNumber cursor,
@@ -414,6 +419,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.readSince(cursor);
   }
 
+  /// Note the upload, and do it unless it is made to fail.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> uploadSnapshot(
     OcptSnapshotDescriptor descriptor,
@@ -425,6 +431,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.uploadSnapshot(descriptor, bytes);
   }
 
+  /// Note the fetch, and answer it unless it is made to fail.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() async {
@@ -434,6 +441,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.fetchLatestSnapshot();
   }
 
+  /// Note the replacement, wait for [gate], and do it unless it is made to fail.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
     OcptStoredChangeset changeset,
@@ -445,6 +453,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.replaceChangeset(changeset);
   }
 
+  /// Note the read of the mark, and answer it unless it is made to fail.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async {
     calls.add('readMark');
@@ -453,6 +462,7 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.readHistoryMark();
   }
 
+  /// Note the write of the mark, and do it unless it is made to fail.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async {
     final name = mark == null ? 'clearMark' : 'writeMark';
@@ -462,20 +472,25 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
         : inner.writeHistoryMark(mark);
   }
 
+  /// Put the blob through [inner].
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
       inner.putBlob(blobId, bytes);
 
+  /// Get the blob through [inner].
   @override
   Future<ResultWithStatus<OcptBlobStatus, Uint8List>> getBlob(String blobId) =>
       inner.getBlob(blobId);
 
+  /// Ask [inner] for the blob.
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> hasBlob(String blobId) => inner.hasBlob(blobId);
 
+  /// List the blobs of [inner].
   @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() => inner.listBlobs();
 
+  /// Delete the blob through [inner].
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) => inner.deleteBlob(blobId);
 }

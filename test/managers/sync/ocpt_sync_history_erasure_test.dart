@@ -303,7 +303,8 @@ void main() {
     final (a, _) = await shared(server);
     await a.deletePerson();
     await a.database.customStatement(
-      "UPDATE sync_relay_cursors SET last_applied_sequence = 7 WHERE relay_id = '${server.baseUri}'",
+      'UPDATE sync_relay_cursors SET last_applied_sequence = 7 '
+      "WHERE relay_id = '${server.baseUri}'",
     );
     await a.database
         .into(a.database.ocptSyncParkedChangesetsTable)

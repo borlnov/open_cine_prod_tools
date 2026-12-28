@@ -249,6 +249,22 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
 
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
   /// Drop the payload.
   @override
   void sendPresence(String opaquePayload) {}
@@ -352,19 +368,6 @@ class BlobMemoryStorage implements OcptRemoteStorage {
 
     return isOffline ? OcptBlobStatus.unreachable : null;
   }
-
-  @override
-  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
-
-  @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
-      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
-
-  @override
-  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
-      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// Wait, in real time, until [condition] holds, or fail after [timeout].

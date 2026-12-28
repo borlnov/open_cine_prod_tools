@@ -13,7 +13,8 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 /// operations `docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md` gives the relay:
 /// append a changeset, read changesets since a sequence number, upload a snapshot, fetch the
 /// latest snapshot, and a stream announcing new work has arrived. Three more serve the cleaning of
-/// the history (`docs/adr/0047-a-device-cleans-what-the-relay-keeps.md`): [replaceChangeset], [readHistoryMark] and [writeHistoryMark].
+/// the history (`docs/adr/0047-a-device-cleans-what-the-relay-keeps.md`): [replaceChangeset],
+/// [readHistoryMark] and [writeHistoryMark].
 ///
 /// This interface speaks only `ocpt_sync_protocol`'s own wire types and opaque bytes — never a
 /// table name, a column name or a domain model — so an implementation never has to know what a

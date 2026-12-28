@@ -86,6 +86,22 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
       const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
   /// Record the payload sent.
   @override
   void sendPresence(String opaquePayload) => sentPayloads.add(opaquePayload);
@@ -99,19 +115,6 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Close the controller behind [presenceStream].
   Future<void> dispose() => _presenceController.close();
-
-  @override
-  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
-    OcptStoredChangeset changeset,
-  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
-
-  @override
-  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
-      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
-
-  @override
-  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
-      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// Waits for [condition] to become true, polling every 5ms, failing the test if [timeout] elapses

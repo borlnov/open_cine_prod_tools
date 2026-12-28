@@ -51,55 +51,76 @@ class OcptHistoryErasureService extends AbsOcptService {
     required bool Function() isCancelled,
   }) async {
     try {
-      if (_isUnsupported || (await OcptHistoryErasureOps.erasedIdsOf(database)).isEmpty) {
-        return;
-      }
-
-      final held = await storage.readHistoryMark();
-      if (!held.status.isSuccess) {
-        _settleFailure(held.status, null);
-        return;
-      }
-      var erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
-      var mark = OcptHistoryErasureOps.markOf(erasedIds);
-      if (held.value == mark ||
-          _givenUpMark == mark ||
-          await _isWaiting(changesetService, database)) {
-        return;
-      }
-
-      // The copy published below is this replica's file: the erasure has to be whole in it.
-      await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
-      erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
-      mark = OcptHistoryErasureOps.markOf(erasedIds);
-
-      if (isCancelled() || !await _blankLog(database, storage, erasedIds, mark, isCancelled)) {
-        return;
-      }
-
-      if (await _isWaiting(changesetService, database) || isCancelled()) {
-        return;
-      }
-      final sequenceUpTo = await changesetService.appliedSequence(
+      await _clean(
         database: database,
+        storage: storage,
+        changesetService: changesetService,
         relayId: relayId,
+        deviceId: deviceId,
+        publishCopy: publishCopy,
+        isCancelled: isCancelled,
       );
-      if (!await _replaceCopy(storage, publishCopy, sequenceUpTo, mark) || isCancelled()) {
-        return;
-      }
-
-      final written = await storage.writeHistoryMark(mark);
-      if (written.status.isSuccess) {
-        logger.i('The history kept for the project was cleaned');
-      } else {
-        _settleFailure(written.status, mark);
-      }
     } catch (error, stackTrace) {
       logger.d(
         'The history could not be cleaned this time: ${error.runtimeType}',
         null,
         stackTrace,
       );
+    }
+  }
+
+  /// Do the work of [clean], raising whatever goes wrong.
+  Future<void> _clean({
+    required OcptProjectDatabase database,
+    required OcptRemoteStorage storage,
+    required OcptChangesetService changesetService,
+    required String relayId,
+    required String deviceId,
+    required OcptHistoryCopyPublisher publishCopy,
+    required bool Function() isCancelled,
+  }) async {
+    if (_isUnsupported || (await OcptHistoryErasureOps.erasedIdsOf(database)).isEmpty) {
+      return;
+    }
+
+    final held = await storage.readHistoryMark();
+    if (!held.status.isSuccess) {
+      _settleFailure(held.status, null);
+      return;
+    }
+    var erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
+    var mark = OcptHistoryErasureOps.markOf(erasedIds);
+    if (held.value == mark ||
+        _givenUpMark == mark ||
+        await _isWaiting(changesetService, database)) {
+      return;
+    }
+
+    // The copy published below is this replica's file: the erasure has to be whole in it.
+    await changesetService.syncErasureFacts(database: database, deviceId: deviceId);
+    erasedIds = await OcptHistoryErasureOps.erasedIdsOf(database);
+    mark = OcptHistoryErasureOps.markOf(erasedIds);
+
+    if (isCancelled() || !await _blankLog(database, storage, erasedIds, mark, isCancelled)) {
+      return;
+    }
+
+    if (await _isWaiting(changesetService, database) || isCancelled()) {
+      return;
+    }
+    final sequenceUpTo = await changesetService.appliedSequence(
+      database: database,
+      relayId: relayId,
+    );
+    if (!await _replaceCopy(storage, publishCopy, sequenceUpTo, mark) || isCancelled()) {
+      return;
+    }
+
+    final written = await storage.writeHistoryMark(mark);
+    if (written.status.isSuccess) {
+      logger.i('The history kept for the project was cleaned');
+    } else {
+      _settleFailure(written.status, mark);
     }
   }
 

@@ -129,13 +129,6 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// service may not import this manager, and a restated extension could drift from it.
   static const projectFileExtension = ocptProjectFileExtension;
 
-  /// The logger category linked to this manager.
-  static const _loggerCategory = "projects";
-
-  /// The name of the folder created inside the platform's documents directory to hold projects
-  /// created/saved without the user picking a different location.
-  static const _defaultProjectsDirectoryName = "OpenCineProdTools";
-
   /// The app version stamped into newly created and migrated projects' `project_info` (see
   /// [createProject] and `_gateOnFileFormat`).
   ///
@@ -152,6 +145,13 @@ class OcptProjectsManager extends AbsWithLifeCycle
   // version-controlled default for every build that doesn't pass one.
   // ignore: do_not_use_environment
   static const buildVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.6.1");
+
+  /// The logger category linked to this manager.
+  static const _loggerCategory = "projects";
+
+  /// The name of the folder created inside the platform's documents directory to hold projects
+  /// created/saved without the user picking a different location.
+  static const _defaultProjectsDirectoryName = "OpenCineProdTools";
 
   /// The service used to load/save a screenplay's text and manage its snapshots.
   final OcptScreenplayService screenplayService;

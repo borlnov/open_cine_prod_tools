@@ -534,9 +534,9 @@ class OcptChangesetService extends AbsOcptService {
   /// `outboxHighWaterMark` is not one — it is a Lamport version of this device's own stamps, a
   /// number of another nature — and a relay already holding another replica's changesets would
   /// lose those this file never applied. A changeset this replica has just pushed sits above that
-  /// position, where a joiner applies it again, harmlessly, since applying one is idempotent. Behaviourally inert on its own, exactly like
-  /// [countUnpushedEdits]: nothing about calling this changes [relayId]'s cursor or anything else
-  /// in [database].
+  /// position, where a joiner applies it again, harmlessly, since applying one is idempotent.
+  /// Behaviourally inert on its own, exactly like [countUnpushedEdits]: nothing about calling this
+  /// changes [relayId]'s cursor or anything else in [database].
   Future<OcptSequenceNumber> appliedSequence({
     required OcptProjectDatabase database,
     required String relayId,

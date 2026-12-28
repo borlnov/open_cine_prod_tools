@@ -84,38 +84,47 @@ abstract final class OcptHistoryErasureOps {
     required MixinActLogger logger,
   }) async {
     try {
-      final erasedIds = await erasedIdsOf(database);
-      if (erasedIds.isEmpty) {
-        return;
-      }
-
-      var isMarkForgotten = false;
-      for (final entry in entries) {
-        final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
-        if (next == null) {
-          continue;
-        }
-
-        if (!isMarkForgotten) {
-          final forgotten = await storage.writeHistoryMark(null);
-          if (forgotten.status == OcptRemoteStorageStatus.unsupported) {
-            return;
-          }
-          isMarkForgotten = true;
-        }
-
-        final replaced = await storage.replaceChangeset(next);
-        if (replaced.status == OcptRemoteStorageStatus.unsupported ||
-            replaced.status == OcptRemoteStorageStatus.unreachable) {
-          return;
-        }
-      }
+      await _blank(database, storage, entries);
     } catch (error, stackTrace) {
       logger.w(
         'A changeset just read could not be cleaned: ${error.runtimeType}',
         null,
         stackTrace,
       );
+    }
+  }
+
+  /// Do the work of [blankRead], raising whatever goes wrong.
+  static Future<void> _blank(
+    OcptProjectDatabase database,
+    OcptRemoteStorage storage,
+    List<OcptStoredChangeset> entries,
+  ) async {
+    final erasedIds = await erasedIdsOf(database);
+    if (erasedIds.isEmpty) {
+      return;
+    }
+
+    var isMarkForgotten = false;
+    for (final entry in entries) {
+      final next = await blanked(database: database, entry: entry, erasedIds: erasedIds);
+      if (next == null) {
+        continue;
+      }
+
+      if (!isMarkForgotten) {
+        final forgotten = await storage.writeHistoryMark(null);
+        if (forgotten.status == OcptRemoteStorageStatus.unsupported) {
+          return;
+        }
+        isMarkForgotten = true;
+      }
+
+      final replaced = await storage.replaceChangeset(next);
+      if (replaced.status == OcptRemoteStorageStatus.unsupported ||
+          replaced.status == OcptRemoteStorageStatus.unreachable) {
+        return;
+      }
     }
   }
 }
