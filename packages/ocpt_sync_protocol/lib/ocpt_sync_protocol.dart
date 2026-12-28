@@ -3,7 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 /// The domain-blind sync wire format shared by the app and the relay
-/// (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`): changeset envelopes,
+/// (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`): changeset envelopes and
+/// their replacements,
 /// snapshot descriptors, blob ids and blob deletions, the history mark, sequence numbers, the
 /// Lamport ordering rule, and error shapes.
 ///
@@ -14,6 +15,7 @@ library;
 export 'package:ocpt_sync_protocol/src/ocpt_blob_deletion.dart';
 export 'package:ocpt_sync_protocol/src/ocpt_blob_id.dart';
 export 'package:ocpt_sync_protocol/src/ocpt_changeset_envelope.dart';
+export 'package:ocpt_sync_protocol/src/ocpt_changeset_replacement.dart';
 export 'package:ocpt_sync_protocol/src/ocpt_history_mark.dart';
 export 'package:ocpt_sync_protocol/src/ocpt_lamport_stamp.dart';
 export 'package:ocpt_sync_protocol/src/ocpt_sequence_number.dart';

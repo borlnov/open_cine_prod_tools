@@ -40,4 +40,8 @@ enum OcptSyncErrorCode {
 
   /// The changeset held at the position named is not the one the request says it replaces.
   changesetMismatch,
+
+  /// The changeset held at the position named no longer holds the content the request says it was
+  /// made from: somebody else replaced it since it was read.
+  changesetContentMismatch,
 }
