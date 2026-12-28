@@ -108,8 +108,13 @@ class OcptRelayStore {
     // What is deleted is overwritten rather than left in the file's free pages: a deleted blob may
     // be personal data somebody asked to have erased.
     _db.execute('PRAGMA secure_delete = ON');
-    _createSchemaIfAbsent();
-    _dropSupersededSnapshots();
+    try {
+      _createSchemaIfAbsent();
+      _takeOverOlderDatabase();
+    } catch (_) {
+      _db.dispose();
+      rethrow;
+    }
   }
 
   /// Register a new project with [projectId], remembering only [tokenHash] — a fast hash of the
@@ -546,33 +551,31 @@ class OcptRelayStore {
         : _decodeSnapshotDescriptor(rows.first['descriptor'] as Uint8List).sequenceUpTo;
   }
 
-  /// Delete every snapshot but one of each project: a database written by an older relay holds all
-  /// it was ever sent.
+  /// Bring the database an older relay wrote to what this store expects, in one transaction: a
+  /// start cut in the middle leaves it as it was.
   ///
-  /// The one kept is the one flagged as the latest, which is what joiners were served, or the one
-  /// stored last when none is flagged. How far each reaches is not compared: apps up to v0.5.1
-  /// numbered their snapshots from their own clock rather than from the log.
-  void _dropSupersededSnapshots() {
-    final rows = _db.select(
-      'SELECT rowid AS id, projectId, isLatest FROM snapshots ORDER BY isLatest, rowid',
-    );
-    final kept = {for (final row in rows) row['projectId'] as String: row['id'] as int};
-    final superseded = [
-      for (final row in rows)
-        if (kept[row['projectId']] != row['id']) row['id'] as int,
-    ];
-
-    // Nothing is written when there is nothing to clean: another process may be using the file.
-    if (superseded.isEmpty) {
+  /// Such a relay holds every snapshot it was ever sent, and only one of each project is kept
+  /// ([_dropSupersededSnapshots]). The changesets it left behind its snapshot are moved above it
+  /// once ([_renumberStrandedChangesets]), the absence of the `history_marks` table, created here
+  /// and nowhere else, telling that this is still to do.
+  void _takeOverOlderDatabase() {
+    // Nothing is written when there is nothing to do: another process may be using the file.
+    if (_hasHistoryMarks() && !_hasSupersededSnapshots()) {
       return;
     }
-    _db.execute('BEGIN');
+    _db.execute('BEGIN IMMEDIATE');
     try {
-      for (final id in superseded) {
-        _db.execute('DELETE FROM snapshots WHERE rowid = ?', [id]);
-      }
-      for (final id in kept.values) {
-        _db.execute('UPDATE snapshots SET isLatest = 1 WHERE rowid = ?', [id]);
+      final isFirstStart = !_hasHistoryMarks();
+      _dropSupersededSnapshots();
+      if (isFirstStart) {
+        _renumberStrandedChangesets();
+        // One opaque mark per project, the replicas' own business.
+        _db.execute('''
+          CREATE TABLE history_marks (
+            projectId TEXT PRIMARY KEY,
+            mark TEXT NOT NULL
+          );
+        ''');
       }
       _db.execute('COMMIT');
     } catch (_) {
@@ -580,6 +583,63 @@ class OcptRelayStore {
       rethrow;
     }
     _emptyWriteAheadLog();
+  }
+
+  /// Tell whether the database has the `history_marks` table.
+  bool _hasHistoryMarks() => _db
+      .select("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'history_marks'")
+      .isNotEmpty;
+
+  /// Tell whether a project holds more than one snapshot.
+  bool _hasSupersededSnapshots() => _db
+      .select('SELECT 1 FROM snapshots GROUP BY projectId HAVING COUNT(*) > 1 LIMIT 1')
+      .isNotEmpty;
+
+  /// Delete every snapshot but one of each project, and flag that one as the latest.
+  ///
+  /// The one kept is the one already flagged, which is what joiners were served, or the one stored
+  /// last when none is. How far each reaches is not compared: apps up to v0.5.1 numbered their
+  /// snapshots from their own clock rather than from the log.
+  void _dropSupersededSnapshots() {
+    final rows = _db.select(
+      'SELECT rowid AS id, projectId FROM snapshots ORDER BY isLatest, rowid',
+    );
+    final kept = {for (final row in rows) row['projectId'] as String: row['id'] as int};
+    for (final row in rows) {
+      if (kept[row['projectId']] != row['id']) {
+        _db.execute('DELETE FROM snapshots WHERE rowid = ?', [row['id']]);
+      }
+    }
+    for (final id in kept.values) {
+      _db.execute('UPDATE snapshots SET isLatest = 1 WHERE rowid = ?', [id]);
+    }
+  }
+
+  /// Number above the log, in their order, the changesets sitting at or below the position their
+  /// project's snapshot reaches.
+  ///
+  /// An older relay deleted every changeset at or below a snapshot as it took it, then numbered the
+  /// next ones from what was left, from 1 again when nothing was. So a changeset found there was
+  /// appended after the snapshot, behind the cursors of the replicas and before the position a
+  /// joiner reads from: nobody would read it. A replica that did read it reads it again, which
+  /// changes nothing.
+  void _renumberStrandedChangesets() {
+    for (final row in _db.select('SELECT projectId FROM snapshots')) {
+      final projectId = row['projectId'] as String;
+      final stranded = _db.select(
+        'SELECT sequence FROM changesets WHERE projectId = ? AND sequence <= ? ORDER BY sequence',
+        [projectId, _latestSequenceUpTo(projectId)!.value],
+      );
+      var last = _highestSequenceNumber(projectId);
+      for (final changeset in stranded) {
+        last = last.next();
+        _db.execute('UPDATE changesets SET sequence = ? WHERE projectId = ? AND sequence = ?', [
+          last.value,
+          projectId,
+          changeset['sequence'],
+        ]);
+      }
+    }
   }
 
   /// Copy the write-ahead log into the database and empty it, so that what was just overwritten
@@ -674,14 +734,6 @@ class OcptRelayStore {
         deletedAt  TEXT NOT NULL,
         mark       INTEGER NOT NULL,
         PRIMARY KEY (projectId, deletionId)
-      );
-    ''');
-    // One opaque mark per project, the replicas' own business. Created like the other tables, so an
-    // older database gains it on the next start.
-    _db.execute('''
-      CREATE TABLE IF NOT EXISTS history_marks (
-        projectId TEXT PRIMARY KEY,
-        mark TEXT NOT NULL
       );
     ''');
     // Relay-local bookkeeping only, never synchronised and never read by any route a replica

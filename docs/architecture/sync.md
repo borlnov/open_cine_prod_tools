@@ -905,11 +905,18 @@ changeset removed from the log would be lost to any device that had not read it 
 leaves the log alone. It does keep one snapshot per project, the one reaching the furthest
 (`sequenceUpTo`), the newer of two reaching as far: in one transaction it deletes the previous one
 and writes the new one, and an upload stopping short of the held one is dropped, answered `204` like
-any other and pinging nobody. A store opened over an older relay's database keeps of each project
-the snapshot flagged as its latest, which is what joiners were served, or the one stored last when
-none is, and deletes the others: apps up to v0.5.1 numbered their snapshots from their own clock, so
-how far those reach cannot be compared. A log such a relay had emptied is numbered on from its snapshot, so that new
-changesets are not placed behind the replicas' cursors. A relay without this still prunes.
+any other and pinging nobody. A relay without this still prunes.
+
+**A store opened over an older relay's database takes it over**, in one transaction, so that a start
+cut short leaves it as it was. It keeps of each project the snapshot flagged as its latest, which is
+what joiners were served, or the one stored last when none is, and deletes the others: apps up to
+v0.5.1 numbered their snapshots from their own clock, so how far those reach cannot be compared.
+Once, when the database has no `history_marks` table yet, it also numbers above the log, in their
+order, the changesets sitting at or below the position that snapshot reaches. The old relay deleted
+everything there as it took a snapshot and counted on from what was left, so such a changeset came
+later and sat behind the replicas' cursors, read by nobody. A replica reads a moved changeset again:
+the app merges it column by column, where a stamp already held changes nothing, and the reconciler
+knows it by its `changesetId`.
 
 **The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes an envelope
 and writes it over the one held at that position, when both carry the same `changesetId` and
@@ -922,7 +929,7 @@ nobody: there is nothing to read again. The relay is not told why.
 
 **Each project holds one mark.** `GET/PUT …/history-mark` reads and keeps `{"mark": string|null}`
 (`OcptHistoryMark`), at most 128 characters, in `history_marks`, a table an older database gains on
-its next start; a null forgets it. The relay never reads it, and reconciliation never carries it:
+its first start; a null forgets it. The relay never reads it, and reconciliation never carries it:
 it speaks of one relay's log.
 
 **What is superseded or replaced leaves the disk when the request is answered.** The store runs with

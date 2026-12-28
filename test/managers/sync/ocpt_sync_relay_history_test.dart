@@ -214,4 +214,39 @@ void main() {
     final people = await b.database.select(b.database.ocptPeopleTable).get();
     expect({for (final person in people) person.id}, {'first', 'from-c'});
   });
+
+  test('a change read again, after newer ones, alters nothing and raises no conflict', () async {
+    final relay = await _Relay.start();
+    addTearDown(relay.stop);
+    final a = await OcptSyncReplica.first('device-a');
+    addTearDown(a.close);
+    await a.insertProjectInfo();
+    final b = await a.copyTo('device-b', File('${directory.path}/b.ocpt'));
+    addTearDown(b.close);
+    final storage = relay.open();
+    addTearDown(storage.dispose);
+
+    await a.insertRow(
+      a.database.ocptPeopleTable,
+      'ada',
+      OcptPeopleTableCompanion.insert(id: 'ada', firstName: const Value('Ada')),
+    );
+    await a.sync(storage);
+    await b.sync(storage);
+    await b.setColumns('people', 'ada', {'first_name': 'Grace'});
+    await b.sync(storage);
+    await a.sync(storage);
+    final before = await b.database.select(b.database.ocptPeopleTable).get();
+
+    // A fresh cursor reads the whole log again, as a renumbered changeset is read again.
+    await b.sync(storage, relayId: 'read-again');
+
+    expect(await b.database.select(b.database.ocptPeopleTable).get(), before);
+    expect(before.single.firstName, 'Grace');
+    expect(await b.conflicts(), isEmpty);
+    expect(await b.changesetService.parkedSummary(database: b.database), (
+      count: 0,
+      dominantReason: null,
+    ));
+  });
 }
