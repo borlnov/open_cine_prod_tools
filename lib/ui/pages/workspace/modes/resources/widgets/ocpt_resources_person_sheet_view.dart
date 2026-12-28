@@ -52,6 +52,7 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
     }
 
     final peopleBloc = context.read<OcptResourcesPeopleBloc>();
+    final isProjectShared = peopleBloc.isProjectShared;
 
     return BlocBuilder<OcptResourcesPeopleBloc, OcptResourcesPeopleState>(
       builder: (context, peopleState) => OcptPersonSheet(
@@ -81,7 +82,7 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
           ocptConfirmFileRemoval(
             context,
             isDocument: false,
-            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            isProjectShared: isProjectShared,
             onConfirmed: () =>
                 peopleBloc.add(OcptResourcesPersonPhotoClearedEvent(personId: selectedPerson.id)),
           ),
@@ -96,7 +97,7 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
           ocptConfirmFileRemoval(
             context,
             isDocument: true,
-            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            isProjectShared: isProjectShared,
             onConfirmed: () => peopleBloc.add(
               OcptResourcesImageRightsDocumentClearedEvent(personId: selectedPerson.id),
             ),

@@ -60,6 +60,7 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
 
     final bloc = context.read<OcptResourcesBloc>();
     final locationsBloc = context.read<OcptResourcesLocationsBloc>();
+    final isProjectShared = context.read<OcptResourcesPeopleBloc>().isProjectShared;
 
     return BlocBuilder<OcptResourcesLocationsBloc, OcptResourcesLocationsState>(
       builder: (context, locationsState) => OcptLocationSheet(
@@ -135,7 +136,7 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
           ocptConfirmFileRemoval(
             context,
             isDocument: false,
-            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            isProjectShared: isProjectShared,
             onConfirmed: () => locationsBloc.add(OcptResourcesAssetRemovedEvent(assetId: assetId)),
           ),
         ),
@@ -149,7 +150,7 @@ class OcptResourcesLocationSheetView extends StatelessWidget {
           ocptConfirmFileRemoval(
             context,
             isDocument: true,
-            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            isProjectShared: isProjectShared,
             onConfirmed: () => locationsBloc.add(
               OcptResourcesPermitDocumentClearedEvent(locationId: selectedLocation.id),
             ),

@@ -58,6 +58,7 @@ class OcptResourcesElementSheetView extends StatelessWidget {
 
     final bloc = context.read<OcptResourcesBloc>();
     final elementsBloc = context.read<OcptResourcesElementsBloc>();
+    final isProjectShared = context.read<OcptResourcesPeopleBloc>().isProjectShared;
 
     return BlocBuilder<OcptResourcesElementsBloc, OcptResourcesElementsState>(
       builder: (context, elementsState) => OcptElementSheet(
@@ -83,7 +84,7 @@ class OcptResourcesElementSheetView extends StatelessWidget {
           ocptConfirmFileRemoval(
             context,
             isDocument: false,
-            isProjectShared: context.read<OcptResourcesPeopleBloc>().isProjectShared,
+            isProjectShared: isProjectShared,
             onConfirmed: () => elementsBloc.add(
               OcptResourcesElementPhotoClearedEvent(elementId: selectedElement.id),
             ),
