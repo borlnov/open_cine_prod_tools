@@ -12836,7 +12836,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "workspaceExportProjectPackageDescription": "The whole project as one archive to send: the project file, and every photo, permit and document it references.",
+  "workspaceExportProjectPackageDescription": "The whole project as one archive to send: the project file, and every photo, permit and document of the project that is on this device.",
   "@workspaceExportProjectPackageDescription": {
     "description": "Line saying what the portable project package holds",
     "context": "Displayed under the project package card's title, in every production mode's Export panel",

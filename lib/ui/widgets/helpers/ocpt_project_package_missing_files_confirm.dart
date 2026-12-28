@@ -17,16 +17,15 @@ import 'package:path/path.dart' as p;
 /// that happen to agree.
 const ocptMissingAssetsSeparator = ", ";
 
-/// Ask whether to write the package even though [preflight] found files the project references and
-/// that are no longer there, and return true if the user said to go on.
+/// Ask whether to write the package even though [preflight] found files of the project that are
+/// not on this device, and return true if the user said to go on.
 ///
 /// Opened by the mode, never by a widget, exactly as every other question this app asks — and
-/// worded here rather than in each of the five modes, since what it asks about is the project
+/// worded here rather than in each mode, since what it asks about is the project
 /// rather than the mode the user happened to be standing in.
 ///
-/// Not destructive: nothing is lost by exporting, the files are already gone. What the question
-/// buys is that a package never travels short in silence — the import states the same list again as
-/// the project lands.
+/// Not destructive: exporting loses nothing. What the question buys is that a package never
+/// travels short in silence: the import states the same list again as the project lands.
 Future<bool?> ocptAskAboutMissingPackagedFiles(
   BuildContext context,
   OcptProjectPackagePreflight preflight,

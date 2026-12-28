@@ -1715,7 +1715,7 @@
   "workspaceAddEpisodeTooltip": "Faire de ce projet une série : ses épisodes se gèrent dans les paramètres du projet",
   "workspaceExportProjectSectionHeading": "Le projet lui-même",
   "workspaceExportProjectPackageTitle": "Paquet du projet",
-  "workspaceExportProjectPackageDescription": "Tout le projet en une seule archive à envoyer : le fichier du projet, et chaque photo, autorisation et document qu'il référence.",
+  "workspaceExportProjectPackageDescription": "Tout le projet en une seule archive à envoyer : le fichier du projet, et chaque photo, autorisation et document du projet présent sur cet appareil.",
   "workspaceExportProjectPackagePreviewReason": "Un paquet s'écrit à partir de la copie de travail, pas de la version prévisualisée. Quittez la prévisualisation pour l'exporter.",
   "projectPackageFileTypeLabel": "Paquet de projet",
   "projectPackageMissingFilesConfirmTitle": "Des fichiers ne sont pas sur cet appareil",
