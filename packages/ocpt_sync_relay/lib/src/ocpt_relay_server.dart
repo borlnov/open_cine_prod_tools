@@ -36,6 +36,18 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// - `GET /projects/<projectId>/changesets?since=<seq>` — `since` is required and must be a
 ///   non-negative integer; answers `200` with the JSON list of [OcptStoredChangeset.toJson],
 ///   oldest first, exactly as [OcptRelayStore.readSince] returns them.
+/// - `PUT /projects/<projectId>/changesets/<sequence>` — body is one
+///   [OcptChangesetEnvelope.toJson], which replaces the content held under that sequence number
+///   ([OcptRelayStore.replaceChangeset]). Answers `204` with an empty body, `404`
+///   [OcptSyncErrorCode.unknownChangeset] when the log holds nothing there, `409`
+///   [OcptSyncErrorCode.changesetMismatch] when the held changeset has another `changesetId` or
+///   `originDeviceId`, and `400` for a body or a sequence number that cannot be read. It creates
+///   no project and notifies nobody: there is nothing for anyone to read again.
+/// - `GET /projects/<projectId>/history-mark` — `200` with [OcptHistoryMark.toJson], the
+///   project's opaque mark, which is null until one is kept.
+/// - `PUT /projects/<projectId>/history-mark` — body is one [OcptHistoryMark.toJson]; keeps it
+///   over the held one and answers `204`, or `400` [OcptSyncErrorCode.malformed] for a mark longer
+///   than [OcptHistoryMark.maxLength]. It notifies nobody.
 /// - `POST /projects/<projectId>/snapshot` — body is
 ///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`. Keeps it in the
 ///   place of the held one unless it stops short of it ([OcptRelayStore.uploadSnapshot]),
@@ -203,6 +215,9 @@ class OcptRelayServer {
     final router = shelf_router.Router()
       ..post('/projects/<projectId>/changesets', _postChangesets)
       ..get('/projects/<projectId>/changesets', _getChangesets)
+      ..put('/projects/<projectId>/changesets/<sequence>', _putChangeset)
+      ..get('/projects/<projectId>/history-mark', _getHistoryMark)
+      ..put('/projects/<projectId>/history-mark', _putHistoryMark)
       ..post('/projects/<projectId>/snapshot', _postSnapshot)
       ..get('/projects/<projectId>/snapshot', _getSnapshot)
       ..get('/projects/<projectId>/events', _getEvents)
@@ -292,6 +307,96 @@ class OcptRelayServer {
     final stored = store.readSince(projectId, OcptSequenceNumber(since));
 
     return _jsonResponse(200, [for (final changeset in stored) changeset.toJson()]);
+  }
+
+  /// Handle `PUT /projects/<projectId>/changesets/<sequence>`: authenticate and replace the
+  /// content of that changeset by the envelope sent as body.
+  Future<shelf.Response> _putChangeset(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    final sequence = int.tryParse(request.params['sequence']!);
+    if (sequence == null || sequence <= 0) {
+      return _errorResponse(400, OcptSyncErrorCode.malformed, 'bad sequence number');
+    }
+
+    // Assigned by the read below whenever no refusal was recorded. What the decoding says of the
+    // body is not quoted back: this body is content somebody may be erasing.
+    late final OcptChangesetEnvelope envelope;
+    shelf.Response? refusal;
+    try {
+      envelope = OcptChangesetEnvelope.fromJson(_decodeJsonObject(await request.readAsString()));
+    } on FormatException {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad changeset envelope');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    } on OcptSyncUnsupportedFormatError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.unsupportedFormat, error.toString());
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    switch (store.replaceChangeset(projectId, OcptSequenceNumber(sequence), envelope)) {
+      case OcptRelayChangesetReplaceOutcome.replaced:
+        onEvent?.call('changeset replaced: project=$projectId sequence=$sequence');
+
+        return shelf.Response(204);
+      case OcptRelayChangesetReplaceOutcome.unknownSequence:
+        return _errorResponse(
+          404,
+          OcptSyncErrorCode.unknownChangeset,
+          'project $projectId holds no changeset $sequence',
+        );
+      case OcptRelayChangesetReplaceOutcome.identityMismatch:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.changesetMismatch,
+          'changeset $sequence of project $projectId is another one',
+        );
+    }
+  }
+
+  /// Handle `GET /projects/<projectId>/history-mark`: authenticate and answer with the project's
+  /// mark.
+  Future<shelf.Response> _getHistoryMark(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    return _jsonResponse(200, OcptHistoryMark(store.historyMark(projectId)).toJson());
+  }
+
+  /// Handle `PUT /projects/<projectId>/history-mark`: authenticate and keep the mark sent as body.
+  Future<shelf.Response> _putHistoryMark(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    // Assigned by the read below whenever no refusal was recorded.
+    late final OcptHistoryMark mark;
+    shelf.Response? refusal;
+    try {
+      mark = OcptHistoryMark.fromJson(_decodeJsonObject(await request.readAsString()));
+    } on FormatException {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad history mark');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    store.saveHistoryMark(projectId, mark.mark);
+
+    return shelf.Response(204);
   }
 
   /// Handle `POST /projects/<projectId>/snapshot`: authenticate, decode the descriptor and the

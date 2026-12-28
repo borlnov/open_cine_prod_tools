@@ -10,8 +10,9 @@ A self-hostable, single-tenant server for Open Cine Prod Tools' offline-first sy
 (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`).
 
 One binary, one port, one SQLite file. It exposes its routes over one bearer token per project —
-append a changeset, read changesets since a sequence number, upload a snapshot, fetch the latest
-snapshot, a WebSocket announcing new work, and the routes for opaque blobs (below) — and it never reads what a changeset carries or learns a
+append a changeset, read changesets since a sequence number, replace the content of one, upload a
+snapshot, fetch the latest snapshot, read and keep a history mark, a WebSocket announcing new work,
+and the routes for opaque blobs (below) — and it never reads what a changeset carries or learns a
 table name: the domain model on top of it can change without ever redeploying this server. If you are
 looking for what it does internally rather than how to run it, start at `lib/ocpt_sync_relay.dart`
 and `docs/architecture/sync.md` instead; this file is only the self-hoster's guide. For a "day on
@@ -64,7 +65,16 @@ openssl rand -hex 32
 The relay keeps every changeset it was sent: a device that was away reads what it missed, however
 many snapshots were uploaded meanwhile. Of the snapshots it keeps one per project, the one reaching
 the furthest (the newer of two reaching as far); an upload stopping short of it is answered as a
-success and dropped. What it supersedes is overwritten in the database file at
+success and dropped. Same bearer token as every other route:
+
+| Route | Answers |
+| --- | --- |
+| `PUT /projects/<id>/changesets/<sequence>` | an envelope replacing the one held there; `204`, `404` no such sequence, `409` another changeset, `400` bad body |
+| `GET /projects/<id>/history-mark` | `{"mark": string or null}` |
+| `PUT /projects/<id>/history-mark` | `{"mark": string or null}`, 128 characters at most; `204` or `400` |
+
+A replacement keeps the sequence number and the creation date, and neither it nor a mark notifies
+anybody. What a replacement or a newer snapshot supersedes is overwritten in the database file at
 once; a backup made earlier still holds it.
 
 Updating an older relay needs no migration step: on its next start it deletes the snapshots it

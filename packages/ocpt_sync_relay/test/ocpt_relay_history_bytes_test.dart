@@ -19,6 +19,15 @@ const _marker = 'ERASE-ME-NOW';
 /// The marker repeated over several database pages.
 final _content = Uint8List.fromList(utf8.encode(_marker * 2000));
 
+/// Get the changeset [changesetId] carrying [payload].
+OcptChangesetEnvelope _envelope(String changesetId, Uint8List payload) => OcptChangesetEnvelope(
+  changesetId: changesetId,
+  originDeviceId: 'device-1',
+  lamport: 1,
+  createdAt: DateTime.utc(2026),
+  payload: payload,
+);
+
 /// Upload [bytes] as the snapshot [snapshotId] of the project.
 void _upload(OcptRelayStore store, String snapshotId, Uint8List bytes) => store.uploadSnapshot(
   'project-1',
@@ -48,21 +57,36 @@ void main() {
     (file) => latin1.decode(file.readAsBytesSync()).contains(text),
   );
 
-  /// Supersede a snapshot, checking the disk while the store is still open and once it is closed.
+  final asStored = base64Encode(utf8.encode(_marker));
+
+  /// Fill the log so that what is replaced sits among other changesets, then replace and
+  /// supersede, checking the disk while the store is still open and once it is closed.
   void supersede() {
     final store = OcptRelayStore(path);
     final plain = Uint8List.fromList(List.filled(900, 7));
+    for (var i = 1; i <= 40; i++) {
+      store.append('project-1', _envelope('changeset-$i', i == 20 ? _content : plain));
+    }
     _upload(store, 'snapshot-1', _content);
     expect(onDisk(_marker), isTrue);
+    expect(onDisk(asStored), isTrue);
+
+    store.replaceChangeset(
+      'project-1',
+      const OcptSequenceNumber(20),
+      _envelope('changeset-20', plain),
+    );
+    expect(onDisk(asStored), isFalse);
 
     _upload(store, 'snapshot-2', plain);
     expect(onDisk(_marker), isFalse);
 
     store.close();
+    expect(onDisk(asStored), isFalse);
     expect(onDisk(_marker), isFalse);
   }
 
-  test('what is superseded leaves the database at once', supersede);
+  test('what is replaced or superseded leaves the database at once', supersede);
 
   test('it leaves the write-ahead log at once too', () {
     sqlite3.open(path)

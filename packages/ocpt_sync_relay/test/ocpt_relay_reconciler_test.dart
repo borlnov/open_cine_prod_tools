@@ -160,6 +160,30 @@ void main() {
         'upstream-2',
       });
     }, timeout: _timeout);
+
+    test('a changeset replaced on one side only comes back on neither', () async {
+      setRelayStore.append('project-1', _envelope('changeset-1'));
+      await reconciler.reconcileProject(projectId: 'project-1', enrolmentSecret: _enrolmentSecret);
+      final replaced = _envelope('changeset-1', lamport: 2);
+      setRelayStore.replaceChangeset('project-1', const OcptSequenceNumber(1), replaced);
+      // Cursors forgotten, so that both logs are read whole again.
+      setRelayStore.saveReconcileCursors(
+        upstream: upstreamBaseUri.toString(),
+        projectId: 'project-1',
+        push: OcptSequenceNumber.zero,
+        pull: OcptSequenceNumber.zero,
+      );
+
+      final result = await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect(result.pulled, 0);
+      List<int> lamports(OcptRelayStore store) => [
+        for (final entry in store.readSince('project-1', OcptSequenceNumber.zero))
+          entry.envelope.lamport,
+      ];
+      expect(lamports(setRelayStore), [2]);
+      expect(lamports(upstreamStore), [1]);
+    }, timeout: _timeout);
   });
 }
 

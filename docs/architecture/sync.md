@@ -836,10 +836,12 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
 holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by an
-assigned per-project sequence, its latest snapshot, its blobs, and the record of the blobs deleted.
-`OcptRelayServer` is a `shelf` handler over it with twelve routes — five for the log and the live
-socket, seven for blobs (below): `POST/GET …/changesets` (append returns the assigned sequence; read
-is since a required `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the
+assigned per-project sequence, its latest snapshot, its blobs, the record of the blobs deleted and
+one opaque mark per project.
+`OcptRelayServer` is a `shelf` handler over it with fifteen routes — eight for the log, its snapshot,
+its mark and the live socket, seven for blobs (below): `POST/GET …/changesets` (append returns the
+assigned sequence; read is since a required `?since=`), `PUT …/changesets/<sequence>` and `GET/PUT
+…/history-mark` (below), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the
 `…/events` WebSocket, which is bidirectional: it pings a project's subscribers whenever a replica
 appends, and rebroadcasts any *other* frame a subscriber sends — a peer's opaque presence payload —
 to that project's other subscribers, never to the sender. It moves opaque bytes and never decodes a
@@ -907,7 +909,21 @@ any other and pinging nobody. A store opened over an older relay's database dele
 would not have kept. A log such a relay had emptied is numbered on from its snapshot, so that new
 changesets are not placed behind the replicas' cursors. A relay without this still prunes.
 
-**What is superseded leaves the disk when the request is answered.** The store runs with
+**The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes an envelope
+and writes it over the one held at that position, when both carry the same `changesetId` and
+`originDeviceId`: `204`; `404 unknownChangeset` when the log holds nothing there; `409
+changesetMismatch` when the identity differs; `400` for what cannot be read. The sequence number,
+the order of the log and the changeset's `createdAt` stay. A row written before `changesetId` had a
+column is compared with its stored envelope, and gets the column filled. It has the authentication,
+the throttling and the absence of a size limit of the append route, creates no project, and pings
+nobody: there is nothing to read again. The relay is not told why.
+
+**Each project holds one mark.** `GET/PUT …/history-mark` reads and keeps `{"mark": string|null}`
+(`OcptHistoryMark`), at most 128 characters, in `history_marks`, a table an older database gains on
+its next start; a null forgets it. The relay never reads it, and reconciliation never carries it:
+it speaks of one relay's log.
+
+**What is superseded or replaced leaves the disk when the request is answered.** The store runs with
 `PRAGMA secure_delete`, which overwrites freed content in the database file as the transaction
 commits, and truncates the write-ahead log afterwards for a database set to use one. What the file
 system keeps of a deleted journal is out of its reach.
@@ -968,7 +984,9 @@ reconciliation.
   dedup on both ends is the real safety net when a cursor is stale or absent, so reconciling twice,
   or against a cursor reset to zero, converges to the same state as reconciling once. It returns how
   many changesets were genuinely new on each side this run, careful not to double-count a changeset
-  this same run both pushed and then read back as an echo of its own push. After the changesets it
+  this same run both pushed and then read back as an echo of its own push. A changeset replaced on
+  one side keeps its `changesetId`, so neither version of it travels: each relay is cleaned by the
+  devices that connect to it. After the changesets it
   reconciles **blob deletions**, before any blob moves, as a union by `deletionId`: each side
   applies the ones it did not know, and one it knows is never applied again, so a blob put back
   after a deletion both know travels like any other. An upstream with no deletion route is reported

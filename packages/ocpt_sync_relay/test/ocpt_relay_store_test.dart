@@ -257,6 +257,69 @@ void main() {
       expect(store.append('project-1', _envelope('changeset-1')), const OcptSequenceNumber(8));
     });
 
+    test('a replacement keeps the sequence, the order and the creation date', () {
+      store
+        ..append('project-1', _envelope('changeset-1'))
+        ..append('project-1', _envelope('changeset-2'));
+      final replacement = OcptChangesetEnvelope(
+        changesetId: 'changeset-1',
+        originDeviceId: 'device-1',
+        lamport: 1,
+        createdAt: DateTime.utc(2030),
+        payload: Uint8List.fromList([9]),
+      );
+
+      final outcome = store.replaceChangeset('project-1', const OcptSequenceNumber(1), replacement);
+
+      expect(outcome, OcptRelayChangesetReplaceOutcome.replaced);
+      final stored = store.readSince('project-1', OcptSequenceNumber.zero);
+      expect([for (final entry in stored) entry.sequenceNumber.value], [1, 2]);
+      expect(stored.first.envelope.payload, [9]);
+      expect(stored.first.envelope.createdAt, DateTime.utc(2026));
+      // Sent again as it first was, the changeset is still the one held.
+      expect(store.append('project-1', _envelope('changeset-1')), const OcptSequenceNumber(1));
+      expect(store.readSince('project-1', OcptSequenceNumber.zero), stored);
+    });
+
+    test('a replacement of nothing, or of another changeset, writes nothing', () {
+      store.append('project-1', _envelope('changeset-1'));
+      final held = store.readSince('project-1', OcptSequenceNumber.zero);
+
+      expect(
+        store.replaceChangeset('project-1', const OcptSequenceNumber(2), _envelope('changeset-1')),
+        OcptRelayChangesetReplaceOutcome.unknownSequence,
+      );
+      for (final other in [
+        _envelope('changeset-2'),
+        OcptChangesetEnvelope(
+          changesetId: 'changeset-1',
+          originDeviceId: 'device-2',
+          lamport: 1,
+          createdAt: DateTime.utc(2026),
+          payload: Uint8List(0),
+        ),
+      ]) {
+        expect(
+          store.replaceChangeset('project-1', const OcptSequenceNumber(1), other),
+          OcptRelayChangesetReplaceOutcome.identityMismatch,
+        );
+      }
+      expect(store.readSince('project-1', OcptSequenceNumber.zero), held);
+    });
+
+    test('a history mark is kept per project, over the held one, until forgotten', () {
+      expect(store.historyMark('project-1'), isNull);
+
+      store
+        ..saveHistoryMark('project-1', 'first')
+        ..saveHistoryMark('project-1', 'second');
+
+      expect(store.historyMark('project-1'), 'second');
+      expect(store.historyMark('project-2'), isNull);
+      store.saveHistoryMark('project-1', null);
+      expect(store.historyMark('project-1'), isNull);
+    });
+
     test('reconcileCursors returns zero/zero when no row has ever been saved', () {
       final cursors = store.reconcileCursors(
         upstream: 'https://relay.example.org/',

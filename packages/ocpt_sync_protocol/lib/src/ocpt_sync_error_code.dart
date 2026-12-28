@@ -34,4 +34,10 @@ enum OcptSyncErrorCode {
 
   /// A delete of the blob was asked after the point the upload was made conditional on.
   deletedMeanwhile,
+
+  /// The request names a position of the changeset log the project holds nothing under.
+  unknownChangeset,
+
+  /// The changeset held at the position named is not the one the request says it replaces.
+  changesetMismatch,
 }

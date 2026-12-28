@@ -89,9 +89,13 @@ class OcptRelayReconcileResult {
 /// stored under an id that is not its digest. An upstream that does not know the blob routes is
 /// skipped for blobs and reported, never failing the changesets.
 ///
-/// Snapshots are never exchanged: the state a set relay's morning snapshot covers is what the prep
-/// relay already held when the project was handed to it. The changeset a device seeds the set relay
-/// with travels upstream with the day's, and applying it changes nothing there.
+/// Snapshots and history marks are never exchanged: the state a set relay's morning snapshot
+/// covers is what the prep relay already held when the project was handed to it, and a mark says
+/// something of one relay's log only. The changeset a device seeds the set relay with travels
+/// upstream with the day's, and applying it changes nothing there.
+///
+/// A changeset whose content was replaced on one side keeps its `changesetId`, so neither version
+/// of it travels to the other side: each relay is cleaned by the replicas that connect to it.
 ///
 /// Re-running [reconcileProject] for the same project is always safe. In the common case, the
 /// per-upstream cursors [OcptRelayStore.reconcileCursors] tracks mean a re-run pushes and pulls

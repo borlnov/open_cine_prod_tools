@@ -41,6 +41,19 @@ enum OcptRelayBlobPutOutcome {
   deletedMeanwhile,
 }
 
+/// What [OcptRelayStore.replaceChangeset] did with the envelope it was given.
+enum OcptRelayChangesetReplaceOutcome {
+  /// The content at that sequence number is now the envelope given.
+  replaced,
+
+  /// The project's log holds nothing under that sequence number, and nothing was written.
+  unknownSequence,
+
+  /// The changeset held under that sequence number has another `changesetId` or another
+  /// `originDeviceId`, and nothing was written.
+  identityMismatch,
+}
+
 /// The relay's own storage, over a plain `sqlite3` database file (or an in-memory one, for tests).
 ///
 /// Every table this store owns holds an opaque payload plus routing and bookkeeping columns only:
@@ -56,8 +69,10 @@ enum OcptRelayBlobPutOutcome {
 /// anything out of the log: a replica that was away reads the changesets it missed, since only a
 /// joining one reads a snapshot.
 ///
-/// What is superseded is overwritten in the database file (`secure_delete`), and in its
-/// write-ahead log when it has one.
+/// The content of one changeset of the log may be replaced ([replaceChangeset]), its position and
+/// its identity staying, and each project holds one opaque mark ([historyMark]). The store never
+/// learns why either is done. What is superseded or replaced is overwritten in the database file
+/// (`secure_delete`), and in its write-ahead log when it has one.
 ///
 /// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed
 /// by the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only
@@ -175,6 +190,71 @@ class OcptRelayStore {
           envelope: _decodeEnvelope(row['payload'] as Uint8List),
         ),
     ];
+  }
+
+  /// Replace the content of the changeset at [sequence] of [projectId]'s log by [envelope], which
+  /// has to carry the `changesetId` and the `originDeviceId` of the changeset held there.
+  ///
+  /// The sequence number and the row stay, so the order of the log does not change, and so does the
+  /// creation date of the changeset: whatever `createdAt` [envelope] carries, the held one is kept.
+  /// A row written before this store kept `changesetId` in a column of its own is compared with the
+  /// envelope stored in it, and gets the column filled, so that [append] recognises the changeset
+  /// from then on.
+  OcptRelayChangesetReplaceOutcome replaceChangeset(
+    String projectId,
+    OcptSequenceNumber sequence,
+    OcptChangesetEnvelope envelope,
+  ) {
+    final rows = _db.select('SELECT payload FROM changesets WHERE projectId = ? AND sequence = ?', [
+      projectId,
+      sequence.value,
+    ]);
+    if (rows.isEmpty) {
+      return OcptRelayChangesetReplaceOutcome.unknownSequence;
+    }
+
+    final held = _decodeEnvelope(rows.first['payload'] as Uint8List);
+    if (held.changesetId != envelope.changesetId ||
+        held.originDeviceId != envelope.originDeviceId) {
+      return OcptRelayChangesetReplaceOutcome.identityMismatch;
+    }
+
+    final replacement = OcptChangesetEnvelope(
+      changesetId: envelope.changesetId,
+      originDeviceId: envelope.originDeviceId,
+      lamport: envelope.lamport,
+      createdAt: held.createdAt,
+      payload: envelope.payload,
+      protocolFormat: envelope.protocolFormat,
+    );
+    _db.execute(
+      'UPDATE changesets SET payload = ?, changesetId = ? WHERE projectId = ? AND sequence = ?',
+      [_encodeEnvelope(replacement), replacement.changesetId, projectId, sequence.value],
+    );
+    _emptyWriteAheadLog();
+
+    return OcptRelayChangesetReplaceOutcome.replaced;
+  }
+
+  /// Get the mark [projectId] holds, or null when it holds none.
+  String? historyMark(String projectId) {
+    final rows = _db.select('SELECT mark FROM history_marks WHERE projectId = ?', [projectId]);
+
+    return rows.isEmpty ? null : rows.first['mark'] as String;
+  }
+
+  /// Keep [mark] as [projectId]'s mark, over the one it held; null forgets it.
+  void saveHistoryMark(String projectId, String? mark) {
+    if (mark == null) {
+      _db.execute('DELETE FROM history_marks WHERE projectId = ?', [projectId]);
+
+      return;
+    }
+    _db.execute(
+      'INSERT INTO history_marks (projectId, mark) VALUES (?, ?) '
+      'ON CONFLICT (projectId) DO UPDATE SET mark = excluded.mark',
+      [projectId, mark],
+    );
   }
 
   /// Store [bytes] under [descriptor] as [projectId]'s snapshot, in the place of the one held, and
@@ -606,6 +686,14 @@ class OcptRelayStore {
         deletedAt  TEXT NOT NULL,
         mark       INTEGER NOT NULL,
         PRIMARY KEY (projectId, deletionId)
+      );
+    ''');
+    // One opaque mark per project, the replicas' own business. Created like the other tables, so an
+    // older database gains it on the next start.
+    _db.execute('''
+      CREATE TABLE IF NOT EXISTS history_marks (
+        projectId TEXT PRIMARY KEY,
+        mark TEXT NOT NULL
       );
     ''');
     // Relay-local bookkeeping only, never synchronised and never read by any route a replica

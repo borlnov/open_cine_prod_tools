@@ -64,6 +64,21 @@ Future<shelf.Response> _get(shelf.Handler handler, String path, {String? token})
   ),
 );
 
+/// Send a `PUT` of [jsonBody] to [path] through [handler], with the bearer [token] when given.
+Future<shelf.Response> _put(
+  shelf.Handler handler,
+  String path, {
+  String? token,
+  Object? jsonBody,
+}) async => handler(
+  shelf.Request(
+    'PUT',
+    Uri.parse('http://relay.test$path'),
+    headers: {if (token != null) 'authorization': 'Bearer $token'},
+    body: jsonBody == null ? null : jsonEncode(jsonBody),
+  ),
+);
+
 /// Decode the body of [response] as a JSON object.
 Future<Map<String, dynamic>> _jsonBodyOf(shelf.Response response) =>
     response.readAsString().then((body) => jsonDecode(body) as Map<String, dynamic>);
@@ -472,5 +487,72 @@ void main() {
         }
       },
     );
+
+    group('replacing a changeset and the history mark', () {
+      setUp(() {
+        store
+          ..createProject(
+            projectId: 'project-1',
+            tokenHash: sha256.convert(utf8.encode('token-1')).toString(),
+          )
+          ..append('project-1', _envelope('changeset-1'));
+      });
+
+      Future<(int, String?)> put(String path, Object body, {String token = 'token-1'}) async {
+        final response = await _put(handler, path, token: token, jsonBody: body);
+        final text = await response.readAsString();
+
+        return (
+          response.statusCode,
+          text.isEmpty ? null : (jsonDecode(text) as Map<String, dynamic>)['code'] as String,
+        );
+      }
+
+      test('a changeset is replaced, or refused with its reason', () async {
+        const path = '/projects/project-1/changesets/1';
+        final same = _envelope('changeset-1', lamport: 2).toJson();
+
+        expect(await put(path, same), (204, null));
+        expect(store.readSince('project-1', OcptSequenceNumber.zero).single.envelope.lamport, 2);
+        expect(await put('/projects/project-1/changesets/2', same), (404, 'unknownChangeset'));
+        expect(await put(path, _envelope('other').toJson()), (409, 'changesetMismatch'));
+        expect(await put(path, {'nothing': true}), (400, 'malformed'));
+        expect(await put('/projects/project-1/changesets/first', same), (400, 'malformed'));
+        expect(await put(path, same, token: 'wrong'), (401, 'badToken'));
+        expect(await put('/projects/other/changesets/1', same), (404, 'unknownProject'));
+        expect(store.findProject('other'), isNull);
+      });
+
+      test('the mark is null, then the one kept', () async {
+        const path = '/projects/project-1/history-mark';
+        Future<Map<String, dynamic>> mark() async =>
+            _jsonBodyOf(await _get(handler, path, token: 'token-1'));
+
+        expect(await mark(), {'mark': null});
+        expect(await put(path, {'mark': 'a-mark'}), (204, null));
+        expect(await mark(), {'mark': 'a-mark'});
+        expect(await put(path, {'mark': 'x' * 129}), (400, 'malformed'));
+        expect(await put(path, {'mark': 'b'}, token: 'wrong'), (401, 'badToken'));
+        expect(await mark(), {'mark': 'a-mark'});
+        expect((await _get(handler, path)).statusCode, 401);
+      });
+
+      test('a failed replacement counts against its source like any other', () async {
+        final throttled = OcptRelayServer(
+          store: store,
+          enrolmentSecret: _enrolmentSecret,
+          maxAuthFailuresPerSource: 1,
+        ).handler;
+        Future<int> replace(String token) async => (await _put(
+          throttled,
+          '/projects/project-1/changesets/1',
+          token: token,
+          jsonBody: _envelope('changeset-1').toJson(),
+        )).statusCode;
+
+        expect(await replace('wrong'), 401);
+        expect(await replace('token-1'), 429);
+      });
+    });
   });
 }
