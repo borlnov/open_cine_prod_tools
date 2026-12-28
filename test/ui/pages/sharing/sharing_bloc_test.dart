@@ -128,22 +128,25 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
       const ResultWithStatus(status: OcptBlobStatus.unsupported);
 
-  /// Drop the payload.
-  @override
-  void sendPresence(String opaquePayload) {}
-
+  /// Answer that the transport has no history calls.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
     OcptStoredChangeset changeset,
   ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 
+  /// Answer that the transport has no history calls.
   @override
   Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
       const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
 
+  /// Answer that the transport has no history calls.
   @override
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
       const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Drop the payload.
+  @override
+  void sendPresence(String opaquePayload) {}
 }
 
 /// An [OcptSyncManager] whose [openRelayRemoteStorage] hands back a fixed fake transport instead of
@@ -259,6 +262,8 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     propertiesManager = OcptPropertiesManager();
     await propertiesManager.initLifeCycle();
+    // Stopping a share reads the joined projects through it.
+    OcptGlobalManager.instance.managers.registerSingleton<OcptPropertiesManager>(propertiesManager);
 
     final configManager = OcptConfigManager();
     await configManager.initLifeCycle();
