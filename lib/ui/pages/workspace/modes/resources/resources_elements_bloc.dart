@@ -592,8 +592,9 @@ class OcptResourcesElementsBloc
     emitter(state.copyWithPhotoImport(elementId: elementId, isImporting: true));
     final read = await ocptReadPickedPhoto(file, encoder: _encoder);
     final image = read.image;
+    var isOpen = _isStillOpen(project);
     if (image != null) {
-      await _addElementFile(
+      isOpen = await _addElementFile(
         project: project,
         editBases: editBases,
         action: () => _elementsService.setElementPhoto(
@@ -610,22 +611,21 @@ class OcptResourcesElementsBloc
     emitter(
       state
           .copyWithPhotoImport(elementId: elementId, isImporting: false)
-          .copyWithImportError(
-            _isStillOpen(project) ? read.error : OcptOwnedFileImportError.projectNotOpen,
-          ),
+          .copyWithImportError(isOpen ? read.error : OcptOwnedFileImportError.projectNotOpen),
     );
   }
 
   /// Write through [action] a file read for [project], unless the project is no longer the one
   /// open (reading takes long enough to close it, or to start previewing one of its versions),
-  /// then announce it to the other devices and have the mode read the catalogue again.
-  Future<void> _addElementFile({
+  /// then announce it to the other devices and have the mode read the catalogue again. Answer
+  /// whether the project was still the one open to write into: one left afterwards has the file.
+  Future<bool> _addElementFile({
     required OcptOpenProjectModel project,
     required OcptEditBases editBases,
     required Future<OcptDatabaseResult<String>> Function() action,
   }) async {
     if (!_isStillOpen(project)) {
-      return;
+      return false;
     }
 
     String? assetId;
@@ -639,12 +639,12 @@ class OcptResourcesElementsBloc
     );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
-      return;
+      return true;
     }
 
     final newAssetId = assetId;
     if (newAssetId == null) {
-      return;
+      return true;
     }
     ocptAnnounceAssetAdded(newAssetId, syncManager: _syncManager);
 
@@ -655,6 +655,8 @@ class OcptResourcesElementsBloc
     if (isClosing || modeBloc.isClosing) {
       ocptAnnouncePictureRows(const {'elements'}, syncManager: _syncManager);
     }
+
+    return true;
   }
 
   /// Tell whether [project] is still the one open, its database included.

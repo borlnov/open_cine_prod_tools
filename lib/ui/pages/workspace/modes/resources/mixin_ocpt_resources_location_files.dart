@@ -80,8 +80,9 @@ mixin MixinOcptResourcesLocationFiles
     emitter(state.copyWithPhotoImport(locationId: locationId, isImporting: true));
     final read = await ocptReadPickedPhoto(file, encoder: encoder);
     final image = read.image;
+    var isOpen = _isStillOpen(project);
     if (image != null) {
-      await _addLocationFile(
+      isOpen = await _addLocationFile(
         project: project,
         action: () => locationsService.addLocationPhoto(
           database: project.database,
@@ -97,7 +98,7 @@ mixin MixinOcptResourcesLocationFiles
     emitter(
       state
           .copyWithPhotoImport(locationId: locationId, isImporting: false)
-          .copyWithImportError(_errorIfOpen(project, read.error)),
+          .copyWithImportError(isOpen ? read.error : OcptOwnedFileImportError.projectNotOpen),
     );
   }
 
@@ -131,8 +132,9 @@ mixin MixinOcptResourcesLocationFiles
     emitter(state.copyWithDocumentImport(locationId: locationId, isImporting: true));
     final read = await ocptReadPickedDocument(file, reader: documentReader);
     final document = read.document;
+    var isOpen = _isStillOpen(project);
     if (document != null) {
-      await _addLocationFile(
+      isOpen = await _addLocationFile(
         project: project,
         editBases: editBases,
         action: () => locationsService.setPermitDocument(
@@ -147,20 +149,21 @@ mixin MixinOcptResourcesLocationFiles
     emitter(
       state
           .copyWithDocumentImport(locationId: locationId, isImporting: false)
-          .copyWithImportError(_errorIfOpen(project, read.error)),
+          .copyWithImportError(isOpen ? read.error : OcptOwnedFileImportError.projectNotOpen),
     );
   }
 
   /// Write through [action] a file read for [project], unless the project is no longer the one
   /// open (reading takes long enough to close it, or to start previewing one of its versions),
-  /// then announce it to the other devices and have the mode read the catalogue again.
-  Future<void> _addLocationFile({
+  /// then announce it to the other devices and have the mode read the catalogue again. Answer
+  /// whether the project was still the one open to write into: one left afterwards has the file.
+  Future<bool> _addLocationFile({
     required OcptOpenProjectModel project,
     required Future<OcptDatabaseResult<String>> Function() action,
     OcptEditBases editBases = const {},
   }) async {
     if (!_isStillOpen(project)) {
-      return;
+      return false;
     }
 
     String? assetId;
@@ -174,12 +177,12 @@ mixin MixinOcptResourcesLocationFiles
     );
     if (written.isError) {
       addToMode(const OcptResourcesWriteFailedEvent());
-      return;
+      return true;
     }
 
     final newAssetId = assetId;
     if (newAssetId == null) {
-      return;
+      return true;
     }
     ocptAnnounceAssetAdded(newAssetId, syncManager: syncManager);
 
@@ -190,14 +193,9 @@ mixin MixinOcptResourcesLocationFiles
     if (isClosing || modeBloc.isClosing) {
       ocptAnnouncePictureRows(const {'locations'}, syncManager: syncManager);
     }
-  }
 
-  /// Get [error] while [project] is still the one open, else that it no longer is: nothing was
-  /// added, which is to be said should the view still be on screen.
-  OcptOwnedFileImportError? _errorIfOpen(
-    OcptOpenProjectModel project,
-    OcptOwnedFileImportError? error,
-  ) => _isStillOpen(project) ? error : OcptOwnedFileImportError.projectNotOpen;
+    return true;
+  }
 
   /// Tell whether [project] is still the one open, its database included.
   bool _isStillOpen(OcptOpenProjectModel project) =>

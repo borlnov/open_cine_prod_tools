@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_document_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_bloc.dart';
@@ -63,19 +64,38 @@ class _RecordingSyncManager extends Fake implements OcptSyncManager {
   /// The relay project the project is paired with, or null when it is not shared.
   String? pairedProjectId;
 
+  /// Called as an asset is announced, right after its row was written.
+  void Function()? onAnnounced;
+
   /// Answer [pairedProjectId].
   @override
   Future<String?> loadPairedProjectId(OcptProjectDatabase database) async => pairedProjectId;
 
   /// Record [assetId] instead of sending its files.
   @override
-  Future<void> announceAssetAdded(String assetId) async => announcedIds.add(assetId);
+  Future<void> announceAssetAdded(String assetId) async {
+    announcedIds.add(assetId);
+    onAnnounced?.call();
+  }
+}
+
+/// A projects manager whose open project a test can take from view, as a preview does.
+class _HideableProjectsManager extends OcptProjectsManager {
+  /// Whether no project is told as open.
+  bool isHidden = false;
+
+  /// Get the open project, unless it is hidden.
+  @override
+  OcptOpenProjectModel? get currentProject => isHidden ? null : super.currentProject;
+
+  /// Class constructor
+  _HideableProjectsManager({required super.propertiesManager, required super.appLanguageCode});
 }
 
 /// Run the tests of the files [OcptResourcesPeopleBloc] adds to a person.
 void main() {
   late OcptPropertiesManager propertiesManager;
-  late OcptProjectsManager projectsManager;
+  late _HideableProjectsManager projectsManager;
   late Directory tempDir;
   late OcptResourcesBloc modeBloc;
   late OcptResourcesPeopleBloc peopleBloc;
@@ -100,7 +120,7 @@ void main() {
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_resources_people_files_test_");
-    projectsManager = OcptProjectsManager(
+    projectsManager = _HideableProjectsManager(
       propertiesManager: propertiesManager,
       appLanguageCode: () => "en",
     );
@@ -139,6 +159,7 @@ void main() {
   });
 
   tearDown(() async {
+    projectsManager.isHidden = false;
     await peopleBloc.close();
     await modeBloc.close();
     await projectsManager.disposeLifeCycle();
@@ -221,6 +242,18 @@ void main() {
 
     expect(ownedFiles(), isEmpty);
     expect(peopleBloc.state.importError, OcptOwnedFileImportError.projectNotOpen);
+  });
+
+  test("a photo added as the project is left is not told as refused", () async {
+    selector.pickedPath = fileOf("clara.jpg", testJpegBytes());
+    syncManager.onAnnounced = () => projectsManager.isHidden = true;
+
+    pickPhoto();
+    await waitForPeople((state) => state.importingPhotoPersonIds.contains(personId));
+    await waitForPeople((state) => state.importingPhotoPersonIds.isEmpty);
+
+    expect(syncManager.announcedIds, hasLength(1));
+    expect(peopleBloc.state.importError, isNull);
   });
 
   /// Expect the pick started by [pick] to tell [error], and nothing to be added.
