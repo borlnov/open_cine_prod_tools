@@ -3,7 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_test_utility/act_test_utility.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show BooleanExpressionOperators, Value;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
@@ -81,6 +81,7 @@ void main() {
     'path': 'assets/a/0123456789abcdef.pdf',
     'label': 'permit.pdf',
     'content_digest': 'digest',
+    'thumbnail_digest': 'thumbnail',
     'byte_length': 12,
     if (isDeleted) 'is_deleted': 1,
   });
@@ -112,10 +113,20 @@ void main() {
     return previewDatabase;
   }
 
+  /// Get who wrote the path of the row last, and at which version.
+  Future<(String, int)> pathStamp() async {
+    final stamp = await (database.select(
+      database.ocptRowFieldVersionsTable,
+    )..where((table) => table.rowId.equals('a') & table.columnName.equals('path'))).getSingle();
+
+    return (stamp.deviceId, stamp.version);
+  }
+
   void expectOwned(OcptAssetRow row) {
     expect(row.path, 'assets/a/0123456789abcdef.pdf');
     expect(row.label, 'permit.pdf');
     expect(row.contentDigest, 'digest');
+    expect(row.thumbnailDigest, 'thumbnail');
     expect(row.byteLength, 12);
     expect(row.isDeleted, isFalse);
   }
@@ -124,10 +135,13 @@ void main() {
     await insertDocument(_address);
     final version = await createVersion();
     await adopt();
+    final stamped = await pathStamp();
 
     await restore(version);
 
     expectOwned(await asset(database));
+    // The path was not written, so it still says who wrote it.
+    expect(await pathStamp(), stamped);
   });
 
   test('a row removed since the version comes back with its copied file', () async {
@@ -167,11 +181,11 @@ void main() {
         .insert(
           OcptSyncPairingsTableCompanion.insert(projectId: 'p', relayBaseUrl: 'https://r.example/'),
         );
+    final version = await createVersion();
     await database.customStatement(
       "UPDATE row_field_versions SET device_id = 'device-b' "
       "WHERE table_name = 'assets' AND column_name = 'path'",
     );
-    final version = await createVersion();
 
     final previewed = await preview(version);
 
