@@ -30,6 +30,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:path/path.dart' as p;
 
 import '../../../../../../on_set_photo_test_doubles.dart';
+import 'ocpt_budget_receipt_test_doubles.dart';
 
 /// A router manager whose [pop] only records the last call and its value — mirrors
 /// `ocpt_project_version_create_dialog_test.dart`'s own instance of this pattern.
@@ -504,6 +505,51 @@ void main() {
       );
 
       expect(find.text(tr.budgetEntryDialogReceiptEmptyHint), findsOneWidget);
+    });
+
+    testWidgets("the cross on a replacement just picked goes back to the entry's receipt", (
+      tester,
+    ) async {
+      final file = SlowReceiptFile()..release();
+      await registerReceiptFile(file);
+      await pumpDialog(
+        tester,
+        accounts: [_account(id: "poste-1", label: "Camera")],
+        existingReceipt: _receipt(path: "/tmp/invoice.pdf"),
+      );
+      await tester.tap(find.byType(OutlinedButton));
+      await testPumpUntil(tester, () => find.text("ticket.pdf").evaluate().isNotEmpty);
+
+      await tester.tap(find.byIcon(Icons.close));
+      await tester.pumpAndSettle();
+      expect(find.text("ticket.pdf"), findsNothing);
+      expect(find.text("invoice.pdf"), findsOneWidget);
+      await tester.tap(find.byKey(const Key("ocptBudgetEntryWizardSaveButton")));
+      await tester.pumpAndSettle();
+
+      final fields = routerManager.poppedValue! as OcptBudgetEntryFormFields;
+      expect(fields.pickedReceipt, isNull);
+      expect(fields.isReceiptDetached, isFalse);
+    });
+
+    testWidgets("Enregistrer is disabled while a file is being read", (tester) async {
+      final file = SlowReceiptFile();
+      await registerReceiptFile(file);
+      await pumpDialog(
+        tester,
+        accounts: [_account(id: "poste-1", label: "Camera")],
+      );
+      FilledButton save() =>
+          tester.widget<FilledButton>(find.byKey(const Key("ocptBudgetEntryWizardSaveButton")));
+
+      await tester.tap(find.byType(OutlinedButton));
+      await tester.pump();
+      await tester.pump();
+      expect(save().onPressed, isNull);
+
+      file.release();
+      await testPumpUntil(tester, () => find.text("ticket.pdf").evaluate().isNotEmpty);
+      expect(save().onPressed, isNotNull);
     });
 
     testWidgets("Retirer marks the existing voucher detached", (tester) async {

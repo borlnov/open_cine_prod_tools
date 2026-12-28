@@ -340,7 +340,7 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog>
         ),
         FilledButton(
           key: const Key("ocptBudgetEntryWizardSaveButton"),
-          onPressed: _isSaving ? null : _submit,
+          onPressed: _isSaving || isReadingReceipt ? null : _submit,
           child: Text(tr.budgetEntryDialogConfirmAction),
         ),
       ],

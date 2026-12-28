@@ -787,7 +787,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
       OcptBudgetGesture.planTaking => _revenueDraft == null ? null : _submitRevenue,
       OcptBudgetGesture.defrayPerson => _allowanceDraft == null ? null : _submitAllowance,
       OcptBudgetGesture.addSharingParticipant => _shareDraft == null ? null : _submitShare,
-      _ => _submitMovement,
+      _ => isReadingReceipt ? null : _submitMovement,
     };
   }
 

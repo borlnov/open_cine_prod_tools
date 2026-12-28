@@ -59,10 +59,14 @@ mixin MixinOcptBudgetReceiptPick<T extends StatefulWidget> on State<T> {
     });
   }
 
-  /// Drop the voucher: the one just picked, and the one the entry had.
+  /// Drop the voucher shown: the one just picked, which brings back the one the entry had, or the
+  /// one the entry had.
   void removeReceipt() => setState(() {
-    pickedReceipt = null;
-    isReceiptDetached = true;
+    if (pickedReceipt == null) {
+      isReceiptDetached = true;
+    } else {
+      pickedReceipt = null;
+    }
     receiptError = null;
   });
 }
