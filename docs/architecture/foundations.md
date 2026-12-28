@@ -1133,7 +1133,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   what is missing. **A file the app owns travels at its relative path**: the image and its thumbnail
   of an owned asset are added to the archive under the very path the row holds, the manifest entry
   says `owned`, and the import leaves the row alone instead of rewiring it onto an absolute path,
-  since the files land beside the unpacked `.ocpt` exactly where the row points. An import unpacks
+  since the files land beside the unpacked `.ocpt` exactly where the row points. A photo whose image
+  is not on the exporting device still sends the thumbnail that is there: it is listed as left out
+  all the same, and counted among neither the packaged nor the imported assets. An import unpacks
   into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe for a file name,
   unless the parent the person picked is itself an empty folder of that name: it is then filled
   directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder is theirs, so a

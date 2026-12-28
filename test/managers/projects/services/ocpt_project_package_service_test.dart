@@ -880,6 +880,33 @@ void main() {
       expect(preflight.missingAssets.map((asset) => asset.assetId), ["asset-photo"]);
     });
 
+    test("a photo whose image is not here travels as its thumbnail, listed as left out", () async {
+      final relative = await addOwnedPhoto();
+      File(p.join(workspace.path, relative)).deleteSync();
+
+      final exported = await export();
+
+      expect(exported.value!.skippedAssets.map((asset) => asset.assetId), ["asset-photo"]);
+      expect(exported.value!.packagedAssetCount, 0);
+      expect(packagedEntries(), contains("assets/asset-photo/0123456789abcdef.thumb.jpg"));
+      expect(packagedEntries(), isNot(contains(relative)));
+
+      final importsParent = Directory(p.join(workspace.path, "imports"))
+        ..createSync(recursive: true);
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: importsParent.path,
+      );
+
+      expect(imported.value!.importedAssetCount, 0);
+      expect(imported.value!.skippedAssets.map((asset) => asset.assetId), ["asset-photo"]);
+      final folder = p.dirname(imported.value!.projectFilePath);
+      expect(
+        File(p.join(folder, "assets/asset-photo/0123456789abcdef.thumb.jpg")).existsSync(),
+        isTrue,
+      );
+    });
+
     test("a photo without a thumbnail still travels", () async {
       await addOwnedPhoto(hasThumbnail: false);
 

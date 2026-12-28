@@ -221,7 +221,7 @@ class OcptProjectPackageService extends AbsOcptService {
         status: OcptProjectPackageStatus.ok,
         value: OcptProjectPackageExportReport(
           packagePath: packageFilePath,
-          packagedAssetCount: {for (final asset in packaged) asset.assetId}.length,
+          packagedAssetCount: _wholeAssetCount(packaged, skipped),
           skippedAssets: skipped,
         ),
       );
@@ -437,7 +437,7 @@ class OcptProjectPackageService extends AbsOcptService {
           value: OcptProjectPackageImportReport(
             projectFilePath: projectFilePath,
             projectName: manifest.projectName,
-            importedAssetCount: {for (final asset in manifest.assets) asset.assetId}.length,
+            importedAssetCount: _wholeAssetCount(manifest.assets, manifest.skippedAssets),
             skippedAssets: manifest.skippedAssets,
             takenProjectFilePath: takenProjectFilePath,
           ),
@@ -789,11 +789,17 @@ class OcptProjectPackageService extends AbsOcptService {
           !ocptIsOwnedAssetPath(row.path) && ocptOwnedAssetFolderOfId(row.id) == null;
       if (isUnusable || !_referencedFileExists(access, row.id, row.path)) {
         skipped.add(OcptSkippedAsset(assetId: row.id, label: row.label, originalPath: row.path));
+        // The thumbnail alone still shows the picture, the image being listed as left out.
+        if (ocptIsOwnedAssetPath(row.path)) {
+          final thumbnail = ocptOwnedImageThumbnailPathOf(row.path);
+          _planOwnedFiles(projectFilePath, row.id, [thumbnail], packaged);
+        }
         continue;
       }
 
       if (ocptIsOwnedAssetPath(row.path)) {
-        _planOwnedAsset(projectFilePath, row.id, row.path, packaged);
+        final files = [row.path, ocptOwnedImageThumbnailPathOf(row.path)];
+        _planOwnedFiles(projectFilePath, row.id, files, packaged);
         continue;
       }
 
@@ -830,28 +836,31 @@ class OcptProjectPackageService extends AbsOcptService {
     };
   }
 
-  /// Add the image of the owned asset [assetId] at [path], and its thumbnail when the file is
-  /// there, to [packaged], each at its own relative path.
-  void _planOwnedAsset(
+  /// Add those of [relativePaths], the files of the owned asset [assetId], that are beside the
+  /// project to [packaged], each at its own relative path.
+  void _planOwnedFiles(
     String projectFilePath,
     String assetId,
-    String path,
+    List<String> relativePaths,
     List<OcptPackagedAsset> packaged,
   ) {
-    final thumbnailPath = ocptOwnedImageThumbnailPathOf(path);
-    for (final relativePath in [path, thumbnailPath]) {
+    for (final relativePath in relativePaths) {
       final localPath = ocptAssetLocalPathOf(projectFilePath, relativePath);
-      if (relativePath == path || File(localPath).existsSync()) {
+      if (File(localPath).existsSync()) {
+        final entry = relativePath;
         packaged.add(
-          OcptPackagedAsset(
-            assetId: assetId,
-            entry: relativePath,
-            originalPath: localPath,
-            isOwned: true,
-          ),
+          OcptPackagedAsset(assetId: assetId, entry: entry, originalPath: localPath, isOwned: true),
         );
       }
     }
+  }
+
+  /// Get how many of the assets of [packaged] travelled whole: one [skipped] sent only in part
+  /// is not counted.
+  int _wholeAssetCount(List<OcptPackagedAsset> packaged, List<OcptSkippedAsset> skipped) {
+    final leftOut = {for (final asset in skipped) asset.assetId};
+
+    return {for (final asset in packaged) asset.assetId}.difference(leftOut).length;
   }
 
   /// Get every live `assets` row of [database], or none at all when the table is not part of that
