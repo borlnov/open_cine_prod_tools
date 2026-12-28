@@ -570,6 +570,16 @@ void main() {
       });
     }
 
+    test("refuses a snapshot of another project than the invite's", () async {
+      final (joined, parentDirectory) = await joinAfter([
+        "UPDATE sync_pairings SET project_id = 'project-def'",
+      ]);
+
+      expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+      expect(parentDirectory.listSync(), isEmpty);
+      expect((await properties.loadJoinedProjects()).entries, isEmpty);
+    });
+
     test('leaves a project created here unmarked when its invite is opened', () async {
       final folder = Directory(p.join(workspace.path, 'joined', 'Les Vagues'))
         ..createSync(recursive: true);

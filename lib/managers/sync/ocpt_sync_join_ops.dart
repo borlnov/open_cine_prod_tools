@@ -83,19 +83,21 @@ abstract final class OcptSyncJoinOps {
         database = OcptProjectDatabase(File(projectFilePath));
         final snapshottedId = await readSnapshottedProjectId(database);
         final takenProjectFilePath = applied.extraInfo;
-        if (snapshottedId == null) {
-          logger.e("A joined snapshot carries no relay pairing of its own");
+        if (snapshottedId != projectId) {
+          // The relay is asked for the project of the invite, and a snapshot is only ever
+          // published under the id its own pairing holds.
+          logger.e("A joined snapshot carries no relay pairing of the project invited");
         } else if (takenProjectFilePath is String &&
             OcptSyncFileProbeOps.readPairing(takenProjectFilePath, logger)?.projectId ==
-                snapshottedId) {
+                projectId) {
           // The same project is already here, and two copies of one project must not live on one
           // device: the copy just unpacked is dropped.
-          logger.i("A joined project was already on this device: $snapshottedId");
+          logger.i("A joined project was already on this device: $projectId");
           status = OcptSyncFlowStatus.alreadyHere;
           resultPath = takenProjectFilePath;
         } else if (!await attempt.mark(
           path: projectFilePath,
-          projectId: snapshottedId,
+          projectId: projectId,
           screenplayIds: [
             for (final row in await database.select(database.ocptScreenplaysTable).get()) row.id,
           ],
@@ -109,13 +111,13 @@ abstract final class OcptSyncJoinOps {
           );
           await pairingService.savePairing(
             database: database,
-            projectId: snapshottedId,
+            projectId: projectId,
             relayBaseUri: relayBaseUri,
             token: token,
           );
           status = OcptSyncFlowStatus.ok;
           resultPath = projectFilePath;
-          logger.i("A project was joined from a relay: $snapshottedId");
+          logger.i("A project was joined from a relay: $projectId");
         }
       }
     } on OcptSecretsUnavailableException {
