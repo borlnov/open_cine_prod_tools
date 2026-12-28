@@ -141,7 +141,8 @@ It does **not** reach:
 - a device that never opens the project again, or never connects again;
 - a device still running an older version of the application: it keeps the files;
 - budget receipts and continuity photos that name or show the person: they belong to the entry or
-  to the shoot, so remove them yourself;
+  to the shoot. You can remove them yourself, but that does not erase the files either: the copies
+  stay in the project folders, and on the relay of a shared project;
 - a file that another record holds too (the same picture added twice): it stays with that record,
   and on the relay;
 - a project that is no longer shared: the other devices are not told;

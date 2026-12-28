@@ -145,7 +145,9 @@ touchés. L'effacement n'atteint **pas** :
 - un appareil qui n'ouvre plus jamais le projet, ou ne se reconnecte plus ;
 - un appareil resté sur une version antérieure de l'application : il garde les fichiers ;
 - les justificatifs du budget et les photos de raccord qui nomment ou montrent la personne : ils
-  tiennent à l'écriture ou au tournage, retirez-les vous-même ;
+  tiennent à l'écriture ou au tournage. Vous pouvez les retirer vous-même, mais cela n'efface pas
+  non plus les fichiers : les copies restent dans les dossiers du projet, et sur le relais d'un
+  projet partagé ;
 - un fichier qu'une autre fiche détient aussi (la même image ajoutée deux fois) : il reste avec
   cette fiche, et sur le relais ;
 - un projet qui n'est plus partagé : les autres appareils ne sont pas prévenus ;
