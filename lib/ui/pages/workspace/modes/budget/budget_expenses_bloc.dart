@@ -106,7 +106,10 @@ class OcptBudgetExpensesBloc
     on<OcptBudgetLineDeletionConfirmedEvent>(_onLineDeletionConfirmed);
     on<OcptBudgetLineTaxInclusiveChangedEvent>(_onLineTaxInclusiveChanged);
     on<OcptBudgetLineVatRateInheritedRequestedEvent>(_onLineVatRateInheritedRequested);
-    on<OcptBudgetLinePaidDirectlyEvent>(_onLinePaidDirectly);
+    on<OcptBudgetLinePaidDirectlyEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onLinePaidDirectly(event, emitter)),
+    );
     on<OcptBudgetFieldChangedEvent>(_onFieldChanged);
     on<OcptBudgetFieldEditFlushRequestedEvent>(_onFieldEditFlushRequested);
   }
@@ -556,6 +559,7 @@ class OcptBudgetExpensesBloc
       ocptAnnounceAssetAdded(receiptAssetId, syncManager: _syncManager);
     }
 
+    event.saved?.complete(true);
     await modeBloc.reload({OcptBudgetReloadScope.snapshot});
   }
 

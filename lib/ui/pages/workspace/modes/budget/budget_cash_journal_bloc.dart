@@ -105,7 +105,10 @@ class OcptBudgetCashJournalBloc
     );
     on<OcptBudgetCommitmentUpdateConfirmedEvent>(_onCommitmentUpdateConfirmed);
     on<OcptBudgetCommitmentDeletionConfirmedEvent>(_onCommitmentDeletionConfirmed);
-    on<OcptBudgetCommitmentSettlementConfirmedEvent>(_onCommitmentSettlementConfirmed);
+    on<OcptBudgetCommitmentSettlementConfirmedEvent>(
+      (event, emitter) =>
+          ocptBudgetRunSaving(event.saved, () => _onCommitmentSettlementConfirmed(event, emitter)),
+    );
     on<OcptBudgetCommitmentPromotedToQuoteEvent>(_onCommitmentPromotedToQuote);
     on<OcptBudgetCommitmentUnsettleRequestedEvent>(_onCommitmentUnsettleRequested);
   }
@@ -516,8 +519,10 @@ class OcptBudgetCashJournalBloc
       // Nothing of it was kept: the transaction rolled back.
     }
 
+    // A refused settlement kept nothing: the dialog stays open on what was typed.
     if (isSettled) {
       _announceReceipt(receiptAssetId);
+      event.saved?.complete(true);
       await modeBloc.reload({OcptBudgetReloadScope.snapshot});
     }
   }

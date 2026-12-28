@@ -925,7 +925,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceipt: null,
+            pickedReceipt: pickedReceipt,
             isReceiptDetached: false,
           ),
           acceptedSuggestion: acceptedSuggestion,

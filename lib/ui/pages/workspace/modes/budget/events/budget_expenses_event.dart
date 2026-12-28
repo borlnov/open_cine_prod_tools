@@ -236,10 +236,14 @@ class OcptBudgetLinePaidDirectlyEvent extends OcptBudgetExpensesEvent {
   /// Every field the capture wizard collected for the payment itself.
   final OcptBudgetEntryFormFields fields;
 
+  /// Completed with whether the payment was written, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it was not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
-  const OcptBudgetLinePaidDirectlyEvent({required this.lineId, required this.fields});
+  const OcptBudgetLinePaidDirectlyEvent({required this.lineId, required this.fields, this.saved});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, lineId, fields];
+  List<Object?> get props => [...super.props, lineId, fields, saved];
 }
