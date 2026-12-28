@@ -59,6 +59,32 @@ class OcptPhotoFilesState extends BlocStateForMixin<OcptPhotoFilesState> {
     viewer: viewer ?? this.viewer,
   );
 
+  /// Copy this state after files of photos may have arrived.
+  OcptPhotoFilesState copyWithArrival() => copyWith(revision: revision + 1);
+
+  /// Copy this state with the photo of [assetId] read by the viewer [viewer] stands for.
+  OcptPhotoFilesState copyWithViewed({required String assetId, required Object viewer}) =>
+      copyWith(viewer: viewer, removedIds: {...removedIds}..remove(assetId));
+
+  /// Copy this state with the photo of [assetId] no longer in the project.
+  OcptPhotoFilesState copyWithRemoved({required String assetId}) =>
+      copyWith(removedIds: {...removedIds, assetId});
+
+  /// Copy this state with the image of [assetId] asked for, and what had failed of it dropped.
+  OcptPhotoFilesState copyWithImageRequested({required String assetId}) =>
+      copyWith(requestedIds: {...requestedIds, assetId}, failures: {...failures}..remove(assetId));
+
+  /// Copy this state with the request for the image of [assetId] answered by [status], the photos
+  /// to be looked for again.
+  OcptPhotoFilesState copyWithImageAnswered({
+    required String assetId,
+    required OcptBlobStatus status,
+  }) => copyWith(
+    revision: revision + 1,
+    requestedIds: {...requestedIds}..remove(assetId),
+    failures: status == OcptBlobStatus.ok ? null : {...failures, assetId: status},
+  );
+
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
   List<Object?> get props => [...super.props, revision, requestedIds, failures, removedIds, viewer];

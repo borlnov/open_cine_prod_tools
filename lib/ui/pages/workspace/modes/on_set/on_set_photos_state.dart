@@ -169,6 +169,10 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
         isViewerFromContinuity: isFromContinuity,
       );
 
+  /// Copy this state with the image of the photo the viewer shows not brought, for [failure].
+  OcptOnSetPhotosState copyWithViewedFailure({required OcptBlobStatus failure}) =>
+      copyWith(viewedFailure: failure);
+
   /// Copy this state with the viewer closed.
   OcptOnSetPhotosState copyWithViewerClosed() => copyWith(forceViewedPhotoIdValue: true);
 

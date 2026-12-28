@@ -118,15 +118,7 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
           projectFilePath: project.path,
         );
         if (!emitter.isDone) {
-          final isTransferring = manager.isTransferringAssets;
-          emitter(
-            state.copyWith(
-              files: files,
-              isTransferring: isTransferring,
-              // What failed while nothing was transferring says nothing of the transfers now.
-              failedDownloadIds: isTransferring && !state.isTransferring ? const {} : null,
-            ),
-          );
+          emitter(state.copyWithRead(files: files, isTransferring: manager.isTransferringAssets));
         }
       } catch (error) {
         // What was read before stays shown, and nothing waits on this read for good.
@@ -149,23 +141,12 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
       return;
     }
 
-    emitter(
-      state.copyWith(
-        requestedIds: {...state.requestedIds, assetId},
-        failedDownloadIds: {...state.failedDownloadIds}..remove(assetId),
-        failedOpenIds: {...state.failedOpenIds}..remove(assetId),
-      ),
-    );
+    emitter(state.copyWithDownloadRequested(assetId: assetId));
     final status = await manager.requestAssetImage(assetId);
     await _read(emitter);
     if (!emitter.isDone) {
       emitter(
-        state.copyWith(
-          requestedIds: {...state.requestedIds}..remove(assetId),
-          failedDownloadIds: status == OcptBlobStatus.ok
-              ? null
-              : {...state.failedDownloadIds, assetId},
-        ),
+        state.copyWithDownloadAnswered(assetId: assetId, hasFailed: status != OcptBlobStatus.ok),
       );
     }
   }
@@ -181,7 +162,7 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
       return;
     }
 
-    emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds}..remove(asset.id)));
+    emitter(state.copyWithoutOpenFailure(assetId: asset.id));
     final status = await service.open(
       localPath: asset.localPath,
       label: asset.displayName,
@@ -192,7 +173,7 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
     if (status != OcptDocumentOpenStatus.failed || emitter.isDone) {
       return;
     }
-    emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds, asset.id}));
+    emitter(state.copyWithOpenFailure(assetId: asset.id));
 
     // The file may have been deleted by hand: read where it stands again, and drop the failure
     // when there is nothing left to open.
@@ -203,7 +184,7 @@ class OcptDocumentFilesBloc extends BlocForMixin<OcptDocumentFilesState> {
         files != OcptDocumentFileState.onDevice &&
         files != OcptDocumentFileState.tooLargeForRelay;
     if (isGone && !emitter.isDone) {
-      emitter(state.copyWith(failedOpenIds: {...state.failedOpenIds}..remove(asset.id)));
+      emitter(state.copyWithoutOpenFailure(assetId: asset.id));
     }
   }
 

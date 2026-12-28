@@ -69,6 +69,43 @@ class OcptDocumentFilesState extends BlocStateForMixin<OcptDocumentFilesState> {
     failedOpenIds: failedOpenIds ?? this.failedOpenIds,
   );
 
+  /// Copy this state with where each file stands read as [files], while files are being
+  /// transferred when [isTransferring] is true. What failed while nothing was transferring says
+  /// nothing of the transfers that just started, and is dropped.
+  OcptDocumentFilesState copyWithRead({
+    required Map<String, OcptDocumentFileState> files,
+    required bool isTransferring,
+  }) => copyWith(
+    files: files,
+    isTransferring: isTransferring,
+    failedDownloadIds: isTransferring && !this.isTransferring ? const {} : null,
+  );
+
+  /// Copy this state with the download of [assetId] asked for, and what had failed of it dropped.
+  OcptDocumentFilesState copyWithDownloadRequested({required String assetId}) => copyWith(
+    requestedIds: {...requestedIds, assetId},
+    failedDownloadIds: {...failedDownloadIds}..remove(assetId),
+    failedOpenIds: {...failedOpenIds}..remove(assetId),
+  );
+
+  /// Copy this state with the download of [assetId] answered, without the file when [hasFailed] is
+  /// true.
+  OcptDocumentFilesState copyWithDownloadAnswered({
+    required String assetId,
+    required bool hasFailed,
+  }) => copyWith(
+    requestedIds: {...requestedIds}..remove(assetId),
+    failedDownloadIds: hasFailed ? {...failedDownloadIds, assetId} : null,
+  );
+
+  /// Copy this state with the file of [assetId] that could not be opened.
+  OcptDocumentFilesState copyWithOpenFailure({required String assetId}) =>
+      copyWith(failedOpenIds: {...failedOpenIds, assetId});
+
+  /// Copy this state with nothing said of a failure to open the file of [assetId].
+  OcptDocumentFilesState copyWithoutOpenFailure({required String assetId}) =>
+      copyWith(failedOpenIds: {...failedOpenIds}..remove(assetId));
+
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
   List<Object?> get props => [

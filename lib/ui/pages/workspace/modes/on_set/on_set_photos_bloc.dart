@@ -365,7 +365,7 @@ class OcptOnSetPhotosBloc
       return;
     }
 
-    emitter(state.copyWith(viewedFailure: event.status));
+    emitter(state.copyWithViewedFailure(failure: event.status));
   }
 
   /// Read again where the files of the photos stand, and ask for the images of the photos of the

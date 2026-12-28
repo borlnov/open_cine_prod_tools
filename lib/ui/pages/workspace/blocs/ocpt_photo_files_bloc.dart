@@ -67,18 +67,13 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
 
   /// Have the photos looked for again.
   void _onArrived(OcptPhotoFilesArrivedEvent event, Emitter<OcptPhotoFilesState> emitter) {
-    emitter(state.copyWith(revision: state.revision + 1));
+    emitter(state.copyWithArrival());
   }
 
   /// Watch the photo read, in the place of the one read before.
   void _onViewed(OcptPhotoViewedEvent event, Emitter<OcptPhotoFilesState> emitter) {
     // One read again, brought back since it left, is told again when it leaves.
-    emitter(
-      state.copyWith(
-        viewer: event.viewer,
-        removedIds: {...state.removedIds}..remove(event.assetId),
-      ),
-    );
+    emitter(state.copyWithViewed(assetId: event.assetId, viewer: event.viewer));
     final project = _projectsManager?.currentProject;
     if (project == null) {
       return;
@@ -108,7 +103,7 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
 
   /// Keep that a photo read is no longer in the project.
   void _onRemoved(OcptPhotoRemovedEvent event, Emitter<OcptPhotoFilesState> emitter) {
-    emitter(state.copyWith(removedIds: {...state.removedIds, event.assetId}));
+    emitter(state.copyWithRemoved(assetId: event.assetId));
   }
 
   /// Tell the bloc when the photo of [assetId] is no longer in the project: its row is gone or
@@ -154,24 +149,13 @@ class OcptPhotoFilesBloc extends BlocForMixin<OcptPhotoFilesState> {
       return;
     }
 
-    emitter(
-      state.copyWith(
-        requestedIds: {...state.requestedIds, assetId},
-        failures: {...state.failures}..remove(assetId),
-      ),
-    );
+    emitter(state.copyWithImageRequested(assetId: assetId));
     var status = await _syncManager?.requestAssetImage(assetId) ?? OcptBlobStatus.unsupported;
     if (status == OcptBlobStatus.unsupported && await _isRelayNotReached()) {
       status = OcptBlobStatus.unreachable;
     }
     if (!emitter.isDone) {
-      emitter(
-        state.copyWith(
-          revision: state.revision + 1,
-          requestedIds: {...state.requestedIds}..remove(assetId),
-          failures: status == OcptBlobStatus.ok ? null : {...state.failures, assetId: status},
-        ),
-      );
+      emitter(state.copyWithImageAnswered(assetId: assetId, status: status));
     }
   }
 
