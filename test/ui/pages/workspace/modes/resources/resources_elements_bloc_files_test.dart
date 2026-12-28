@@ -175,6 +175,28 @@ void main() {
     expect(syncManager.announcedIds, [photo.id]);
   });
 
+  test("a photo read while the project is switched is written nowhere", () async {
+    final gate = Completer<void>();
+    encoder.gate = gate;
+    selector.pickedPath = fileOf("front.jpg", testJpegBytes());
+    pickPhoto();
+    await waitForElements((state) => state.importingPhotoElementIds.contains(elementId));
+
+    final other = await projectsManager.createProject(
+      name: "Another Movie",
+      filePath: p.join(tempDir.path, "other.ocpt"),
+    );
+    expect(other.status.isSuccess, isTrue);
+    gate.complete();
+    await waitForElements((state) => state.importingPhotoElementIds.isEmpty);
+
+    expect(ownedFiles(), isEmpty);
+    expect(syncManager.announcedIds, isEmpty);
+    expect(elementsBloc.state.importError, isNull);
+    final database = projectsManager.currentProject!.database;
+    expect(await database.select(database.ocptAssetsTable).get(), isEmpty);
+  });
+
   test("a picture that cannot be read is told, and adds nothing", () async {
     selector.pickedPath = fileOf("broken.jpg", [1, 2, 3]);
 
