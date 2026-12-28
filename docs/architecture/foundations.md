@@ -1119,6 +1119,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   **Their files go too** (`sync.md`, "The files of erased people"): the rows keep their digests,
   which say which blobs held the files, and `OcptErasedFilesService` sweeps the folders. A package,
   and so the copy a joiner gets, carries none of them.
+  **The bytes go too**: every connection that writes a project file runs with `secure_delete`, so
+  that blanking a row leaves no copy of it in the free space of the file. A deletion made before
+  this leaves its bytes there until the space is used again.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is

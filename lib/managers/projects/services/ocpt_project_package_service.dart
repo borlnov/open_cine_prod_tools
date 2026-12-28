@@ -582,6 +582,8 @@ class OcptProjectPackageService extends AbsOcptService {
 
     final database = sqlite3.open(projectFilePath);
     try {
+      // As every connection writing a project file does.
+      database.execute("PRAGMA secure_delete = ON");
       if (!_hasTable(database, "assets")) {
         return;
       }

@@ -16,6 +16,8 @@ abstract final class OcptProjectSchemaOps {
   static void dropTriggersAndViews(String projectFilePath) {
     final database = sqlite3.open(projectFilePath);
     try {
+      // As every connection writing a project file does.
+      database.execute('PRAGMA secure_delete = ON');
       // The triggers first: those of a view go with it.
       for (final type in const ["trigger", "view"]) {
         final rows = database.select("SELECT name FROM sqlite_master WHERE type = ?", [type]);
