@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_access_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_destination_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_parked_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_schema_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
@@ -680,6 +681,8 @@ class OcptProjectPackageService extends AbsOcptService {
       return;
     }
 
+    // What a rewrite frees is zeroed, or the copy would still hold the text it took out.
+    staged.execute("PRAGMA secure_delete = ON");
     _scrubErasedConflicts(staged, erasedPersonIds);
 
     if (_hasTable(staged, "project_versions")) {
@@ -753,7 +756,7 @@ class OcptProjectPackageService extends AbsOcptService {
     }
 
     if (_hasTable(staged, "sync_parked_changesets")) {
-      staged.execute("DELETE FROM sync_parked_changesets");
+      OcptProjectPackageParkedOps.drop(staged);
     }
   }
 

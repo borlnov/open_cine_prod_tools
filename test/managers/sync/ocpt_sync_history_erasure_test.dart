@@ -298,6 +298,48 @@ void main() {
     expect(server.found(), isEmpty);
   });
 
+  test('a copy that drops parked changesets reads them again from the relay', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    await a.database.customStatement(
+      "UPDATE sync_relay_cursors SET last_applied_sequence = 7 WHERE relay_id = '${server.baseUri}'",
+    );
+    await a.database
+        .into(a.database.ocptSyncParkedChangesetsTable)
+        .insert(
+          OcptSyncParkedChangesetsTableCompanion.insert(
+            relayId: server.baseUri.toString(),
+            sequence: 4,
+            changesetId: 'parked',
+            originDeviceId: 'device-z',
+            payload: Uint8List(0),
+            reason: OcptParkedChangesetReason.unreadable,
+            parkedAt: DateTime.utc(2026),
+          ),
+        );
+
+    await a.manager.publishSnapshot(
+      storage: server.open(),
+      projectFilePath: a.path,
+      projectName: 'Movie',
+      appVersion: '0.1.0',
+      sequenceUpTo: const OcptSequenceNumber(3),
+      deviceId: 'device-a',
+    );
+    final (descriptor, bytes) = server.store.fetchLatestSnapshot(ocptHistoryProjectId)!;
+    final applied = await a.manager.snapshotService.applySnapshot(
+      bytes: bytes,
+      descriptor: descriptor,
+      parentDirectoryPath: Directory(p.join(environment.directory.path, 'copy')).path,
+    );
+    final joined = OcptProjectDatabase(File(applied.value!));
+    addTearDown(joined.close);
+    final cursors = await joined.select(joined.ocptSyncRelayCursorsTable).get();
+
+    expect(cursors.single.lastAppliedSequence, 3);
+  });
+
   test('a copy published by a device unaware of the deletion is replaced again', () async {
     final server = await relay();
     final (a, b) = await shared(server);
