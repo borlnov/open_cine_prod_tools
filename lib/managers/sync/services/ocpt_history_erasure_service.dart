@@ -13,9 +13,11 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 
 /// Publish a full copy of the project that claims the log up to `sequenceUpTo`, answering with its
-/// [OcptSnapshotDescriptor] as `extraInfo` when it went through.
+/// [OcptSnapshotDescriptor] as `extraInfo` when it went through. `isCancelled` is asked before
+/// anything is sent.
 typedef OcptHistoryCopyPublisher = Future<StatusWithExtraInfo<OcptSyncFlowStatus>> Function(
   OcptSequenceNumber sequenceUpTo,
+  bool Function() isCancelled,
 );
 
 /// Clean the history one transport keeps of the data of the deleted people
@@ -119,7 +121,8 @@ class OcptHistoryErasureService extends AbsOcptService {
       database: database,
       relayId: relayId,
     );
-    if (!await _replaceCopy(storage, publishCopy, sequenceUpTo, mark) || isCancelled()) {
+    final isCopied = await _replaceCopy(storage, publishCopy, sequenceUpTo, mark, isCancelled);
+    if (!isCopied || isCancelled()) {
       return;
     }
 
@@ -177,8 +180,9 @@ class OcptHistoryErasureService extends AbsOcptService {
     OcptHistoryCopyPublisher publishCopy,
     OcptSequenceNumber sequenceUpTo,
     String mark,
+    bool Function() isCancelled,
   ) async {
-    final published = await publishCopy(sequenceUpTo);
+    final published = await publishCopy(sequenceUpTo, isCancelled);
     final descriptor = published.extraInfo;
     if (!published.status.isSuccess || descriptor is! OcptSnapshotDescriptor) {
       if (published.status == OcptSyncFlowStatus.rejected) {

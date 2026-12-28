@@ -733,13 +733,14 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       beforeApply: pendingEdits.flushAll,
       publishHistoryCopy: projectFilePath == null
           ? null
-          : (sequenceUpTo) async => publishSnapshot(
+          : OcptSyncPublishOps.historyPublisher(
+              snapshotService: snapshotService,
               storage: storage,
+              database: database,
               projectFilePath: projectFilePath,
-              projectName: await OcptSyncPublishOps.projectNameOf(database),
-              appVersion: OcptProjectsManager.buildVersion,
-              sequenceUpTo: sequenceUpTo,
               deviceId: deviceId,
+              loadJoinedProjects: _properties.loadJoinedProjects,
+              logger: _logger,
             ),
     );
     _syncSession = session;

@@ -530,6 +530,35 @@ void main() {
     });
   }
 
+  test('a copy being sent when the project closes is not sent', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    await push(a, server);
+    final probe = OcptHistoryProbeStorage(server.open())..markGate = Completer<void>();
+
+    await a.manager.startSyncSession(
+      projectId: ocptHistoryProjectId,
+      database: a.database,
+      deviceId: a.replica.deviceId,
+      relayId: server.baseUri.toString(),
+      storage: probe,
+      projectFilePath: a.path,
+      pushInterval: const Duration(hours: 1),
+    );
+    while (probe.count('clearMark') == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final settled = a.manager.syncSession!.historyPassSettled;
+    await a.manager.stopSyncSession();
+    probe.markGate!.complete();
+    await settled;
+
+    expect(probe.count('upload'), 0);
+    expect(server.copy, isNull);
+    expect(server.mark, isNull);
+  });
+
   test('a relay of an earlier release is left alone', () async {
     final asked = <String>[];
     final server = await environment.relay(

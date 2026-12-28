@@ -386,6 +386,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   /// What a replacement waits for before it goes through, or null.
   Completer<void>? gate;
 
+  /// What forgetting the mark waits for before it goes through, or null.
+  Completer<void>? markGate;
+
   /// Announce nothing.
   @override
   Stream<void> get newWorkStream => const Stream.empty();
@@ -476,6 +479,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async {
     final name = mark == null ? 'clearMark' : 'writeMark';
     calls.add(name);
+    if (mark == null) {
+      await markGate?.future;
+    }
     if (refusing.contains(name)) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.rejected);
     }

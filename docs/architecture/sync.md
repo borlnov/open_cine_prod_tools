@@ -1197,7 +1197,7 @@ of an earlier release, which is then left alone.
 
 - **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
   detached from it: nothing waits for it, closing a project included, and it never changes the sync
-  status. With `person_erasures` or `local_erasures` naming people, it compares the relay's mark
+  status, and a session that stops sends nothing more. With `person_erasures` or `local_erasures` naming people, it compares the relay's mark
   with `v1:<SHA-256 of their sorted ids>`. When they differ it waits while any changeset is parked,
   brings the local erasure up to date, reads the log from zero, replaces the changesets the rule
   changes, publishes a new full copy at `appliedSequence`, reads back that the relay holds that very
