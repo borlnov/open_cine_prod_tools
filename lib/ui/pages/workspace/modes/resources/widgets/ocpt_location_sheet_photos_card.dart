@@ -25,9 +25,9 @@ const double _tileSpacing = 8;
 /// "Scouting photos": the location's photos as a grid of thumbnails, and the tile that adds
 /// another.
 ///
-/// A photo with no file on this device — its thumbnail not arrived yet, or an address of another
-/// machine — is a **normal** state, not a failure: the tile says the file was not found and keeps
-/// the photo.
+/// A photo with no file on this device is a **normal** state, and the tile keeps it: a photo of the
+/// project says its image is not on this device (its thumbnail has not arrived yet), an address of
+/// another machine says the file was not found.
 class OcptLocationSheetPhotosCard extends StatelessWidget {
   /// The photos referenced for this location, in display order.
   final List<OcptAssetRef> photos;
@@ -102,7 +102,7 @@ class OcptLocationSheetPhotosCard extends StatelessWidget {
   }
 }
 
-/// One photo: its picture, which a tap opens, or the "file not found" state when no file is on
+/// One photo: its picture, which a tap opens, or what says why there is none when no file is on
 /// this device, with the control dropping it on top.
 class _OcptPhotoTile extends StatelessWidget {
   /// The photo this tile shows.
@@ -137,7 +137,8 @@ class _OcptPhotoTile extends StatelessWidget {
                   path: photo.thumbnailLocalPath,
                   otherPath: photo.localPath,
                   revision: files.revision,
-                  fallbackBuilder: (context) => const _MissingFile(),
+                  fallbackBuilder: (context) =>
+                      _MissingFile(isOwned: ocptIsOwnedAssetPath(photo.path)),
                   pictureBuilder: (context, picture) => GestureDetector(
                     onTap: () => OcptPhotoViewerDialog.show(
                       context,
@@ -172,27 +173,34 @@ class _OcptPhotoTile extends StatelessWidget {
 
 /// What a tile shows in place of a thumbnail when its path resolves to nothing.
 class _MissingFile extends StatelessWidget {
+  /// Whether the photo is one of the project's, which is only waited for.
+  final bool isOwned;
+
   /// Class constructor
-  const _MissingFile();
+  const _MissingFile({required this.isOwned});
 
   /// Build the missing file as a [Center].
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final color = isOwned ? theme.colorScheme.onSurfaceVariant : theme.colorScheme.error;
+
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.image_not_supported_outlined, size: 18, color: theme.colorScheme.error),
+          Icon(Icons.image_not_supported_outlined, size: 18, color: color),
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 6),
             child: Text(
-              Tr.of(context).resourcesAssetFileMissing,
+              isOwned
+                  ? Tr.of(context).storyboardImageMissing
+                  : Tr.of(context).resourcesAssetFileMissing,
               textAlign: TextAlign.center,
-              maxLines: 2,
+              maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.error),
+              style: theme.textTheme.labelSmall?.copyWith(color: color),
             ),
           ),
         ],

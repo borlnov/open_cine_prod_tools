@@ -72,4 +72,24 @@ void main() {
     expect(_stateOfTileShowing(tester, second.path), same(secondState));
     expect(_stateOfTileShowing(tester, third.path), same(thirdState));
   });
+
+  testWidgets("only a photo named by an address is a file not found", (tester) async {
+    await tester.pumpWidget(
+      _wrapInApp(
+        OcptLocationSheetPhotosCard(
+          photos: [
+            _photo("photo-1", "assets/photo-1/0123456789abcdef.jpg"),
+            _photo("photo-2", "/missing/second.jpg"),
+          ],
+          onPhotoAddRequested: null,
+          onPhotoRemoved: null,
+        ),
+      ),
+    );
+    await tester.pump();
+    final tr = Tr.of(tester.element(_tiles().first));
+
+    expect(find.text(tr.storyboardImageMissing), findsOneWidget);
+    expect(find.text(tr.resourcesAssetFileMissing), findsOneWidget);
+  });
 }
