@@ -149,7 +149,7 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
       return StatusWithExtraInfo(status: failure);
     }
     uploaded = (descriptor, bytes);
-    // What a relay does with a snapshot: the log it covers is dropped.
+    // What an older relay does with a snapshot: the log it covers is dropped.
     log.removeWhere((entry) => entry.sequenceNumber.value <= descriptor.sequenceUpTo.value);
 
     return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.ok);

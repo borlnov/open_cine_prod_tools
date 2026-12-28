@@ -37,8 +37,10 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 ///   non-negative integer; answers `200` with the JSON list of [OcptStoredChangeset.toJson],
 ///   oldest first, exactly as [OcptRelayStore.readSince] returns them.
 /// - `POST /projects/<projectId>/snapshot` — body is
-///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`. Stores it, notifies
-///   that project's `events` subscribers, and answers `204` with an empty body.
+///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`. Keeps it in the
+///   place of the held one unless it stops short of it ([OcptRelayStore.uploadSnapshot]),
+///   notifies that project's `events` subscribers when it is kept, and answers `204` with an empty
+///   body either way.
 /// - `GET /projects/<projectId>/snapshot` — answers `200` with
 ///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}` for the project's
 ///   latest snapshot, or `404` when it has none yet.
@@ -321,9 +323,12 @@ class OcptRelayServer {
       return refusal;
     }
 
-    store.uploadSnapshot(projectId, descriptor, bytes);
-    _notifyNewWork(projectId);
-    onEvent?.call('snapshot uploaded: project=$projectId bytes=${bytes.length}');
+    if (store.uploadSnapshot(projectId, descriptor, bytes)) {
+      _notifyNewWork(projectId);
+      onEvent?.call('snapshot uploaded: project=$projectId bytes=${bytes.length}');
+    } else {
+      onEvent?.call('snapshot older than the one held, dropped: project=$projectId');
+    }
 
     return shelf.Response(204);
   }

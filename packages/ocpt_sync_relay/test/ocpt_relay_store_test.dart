@@ -196,63 +196,65 @@ void main() {
       expect(fetched.$2, secondBytes);
     });
 
-    test('pruning not losing a changeset a replica has not yet read', () {
+    /// Upload a snapshot of [content] reaching [sequenceUpTo], and tell whether it was kept.
+    bool upload(
+      String snapshotId,
+      int sequenceUpTo,
+      String content, {
+      String project = 'project-1',
+    }) {
+      final bytes = Uint8List.fromList(utf8.encode(content));
+
+      return store.uploadSnapshot(
+        project,
+        _descriptor(
+          snapshotId: snapshotId,
+          sequenceUpTo: OcptSequenceNumber(sequenceUpTo),
+          bytes: bytes,
+        ),
+        bytes,
+      );
+    }
+
+    test('a snapshot takes nothing out of the log', () {
       for (var i = 1; i <= 5; i++) {
         store.append('project-1', _envelope('changeset-$i'));
       }
 
-      final snapshotBytes = Uint8List.fromList(utf8.encode('state up to sequence 3'));
-      final descriptor = _descriptor(
-        snapshotId: 'snapshot-1',
-        sequenceUpTo: const OcptSequenceNumber(3),
-        bytes: snapshotBytes,
-      );
-      store.uploadSnapshot('project-1', descriptor, snapshotBytes);
+      upload('snapshot-1', 3, 'state up to sequence 3');
 
-      // (a) the changesets at/below the snapshot's sequence are pruned from the log.
-      final sinceZero = store.readSince('project-1', OcptSequenceNumber.zero);
-      expect(sinceZero.map((changeset) => changeset.envelope.changesetId), [
-        'changeset-4',
-        'changeset-5',
-      ]);
-
-      // (b) reading since the snapshot's own position returns exactly what is above it.
-      final sinceSnapshot = store.readSince('project-1', const OcptSequenceNumber(3));
-      expect(sinceSnapshot.map((changeset) => changeset.envelope.changesetId), [
-        'changeset-4',
-        'changeset-5',
-      ]);
-
-      // (c) a replica at a cursor behind the snapshot still converges: fetching the snapshot jumps
-      // it to sequence 3, and reading since 3 hands it everything above — nothing lost.
-      final replicaCursor = const OcptSequenceNumber(1);
-      final fetched = store.fetchLatestSnapshot('project-1')!;
-      expect(fetched.$1.sequenceUpTo, const OcptSequenceNumber(3));
-      expect(replicaCursor < fetched.$1.sequenceUpTo, isTrue);
-      final replicaCatchUp = store.readSince('project-1', fetched.$1.sequenceUpTo);
-      expect(replicaCatchUp.map((changeset) => changeset.envelope.changesetId), [
-        'changeset-4',
-        'changeset-5',
-      ]);
+      expect(store.readSince('project-1', OcptSequenceNumber.zero), hasLength(5));
     });
 
-    test('pruning is per-project', () {
-      store.append('project-a', _envelope('a-1'));
-      store.append('project-a', _envelope('a-2'));
-      store.append('project-b', _envelope('b-1'));
-      store.append('project-b', _envelope('b-2'));
+    test('a snapshot that stops short of the held one is dropped', () {
+      expect(upload('snapshot-1', 3, 'furthest'), isTrue);
 
-      final bytes = Uint8List.fromList(utf8.encode('project-a snapshot'));
-      final descriptor = _descriptor(
-        snapshotId: 'snapshot-a-1',
-        sequenceUpTo: const OcptSequenceNumber(2),
-        bytes: bytes,
-      );
-      store.uploadSnapshot('project-a', descriptor, bytes);
+      expect(upload('snapshot-2', 2, 'short'), isFalse);
 
-      expect(store.readSince('project-a', OcptSequenceNumber.zero), isEmpty);
-      final sinceZeroOnB = store.readSince('project-b', OcptSequenceNumber.zero);
-      expect(sinceZeroOnB.map((changeset) => changeset.envelope.changesetId), ['b-1', 'b-2']);
+      expect(store.fetchLatestSnapshot('project-1')!.$1.snapshotId, 'snapshot-1');
+    });
+
+    test('a snapshot reaching as far as the held one replaces it', () {
+      upload('snapshot-1', 3, 'first');
+
+      expect(upload('snapshot-1', 3, 'second'), isTrue);
+
+      expect(utf8.decode(store.fetchLatestSnapshot('project-1')!.$2), 'second');
+    });
+
+    test('a snapshot read before it is replaced stays whole', () {
+      upload('snapshot-1', 1, 'first');
+      final read = store.fetchLatestSnapshot('project-1')!;
+
+      upload('snapshot-2', 2, 'second');
+
+      expect(utf8.decode(read.$2), 'first');
+    });
+
+    test('a log an older relay emptied is numbered on from its snapshot', () {
+      upload('snapshot-1', 7, 'state');
+
+      expect(store.append('project-1', _envelope('changeset-1')), const OcptSequenceNumber(8));
     });
 
     test('reconcileCursors returns zero/zero when no row has ever been saved', () {

@@ -32,7 +32,7 @@ never reference their dependents), each a CI matrix row gated by `dart analyze` 
   hex SHA-256), `OcptSyncError`, and their JSON codecs. It carries no
   table name and no domain type.
 - **`packages/ocpt_sync_relay`** — the server: `shelf` + `shelf_router`, a `sqlite3` file of opaque
-  payloads, the routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
+  payloads, the routes, token checking. It depends on `ocpt_sync_protocol`; **the
   app never depends on it** — the client talks to it purely over HTTP and a WebSocket.
 
 ## The client — `OcptSyncManager`
@@ -84,8 +84,9 @@ one-service-per-responsibility split `OcptExportManager` set:
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
   stamps a descriptor (a fresh id, the relay sequence it reflects — the replica's own
   `lastAppliedSequence` of that relay, held short of the lowest changeset parked for it,
-  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay prunes its log up
-  to that number —, the byte length, a sha256 digest);
+  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay keeps the copy
+  reaching the furthest and an older relay prunes its log up to that number —, the byte length, a
+  sha256 digest);
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
@@ -835,7 +836,7 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
 holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by an
-assigned per-project sequence, its snapshots, its blobs, and the record of the blobs deleted.
+assigned per-project sequence, its latest snapshot, its blobs, and the record of the blobs deleted.
 `OcptRelayServer` is a `shelf` handler over it with twelve routes — five for the log and the live
 socket, seven for blobs (below): `POST/GET …/changesets` (append returns the assigned sequence; read
 is since a required `?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the
@@ -897,10 +898,19 @@ proxy in front of a relay has to let request bodies of the per-blob cap through 
 says how). The app's client gives one blob request 5 minutes (below), which 20 MiB fits into from
 about 0.6 Mbit/s.
 
-**A snapshot lets the log below it be pruned.** A snapshot at sequence *N* is a complete,
-self-consistent state, so `uploadSnapshot` deletes every changeset at or below *N* in the same
-transaction: a replica behind *N* catches up by fetching the snapshot and then reading changesets
-above it, losing nothing.
+**The log is never pruned, and one copy is kept.** Only a joining device reads a snapshot, so a
+changeset removed from the log would be lost to any device that had not read it yet: `uploadSnapshot`
+leaves the log alone. It does keep one snapshot per project, the one reaching the furthest
+(`sequenceUpTo`), the newer of two reaching as far: in one transaction it deletes the previous one
+and writes the new one, and an upload stopping short of the held one is dropped, answered `204` like
+any other and pinging nobody. A store opened over an older relay's database deletes the snapshots it
+would not have kept. A log such a relay had emptied is numbered on from its snapshot, so that new
+changesets are not placed behind the replicas' cursors. A relay without this still prunes.
+
+**What is superseded leaves the disk when the request is answered.** The store runs with
+`PRAGMA secure_delete`, which overwrites freed content in the database file as the transaction
+commits, and truncates the write-ahead log afterwards for a database set to use one. What the file
+system keeps of a deleted journal is out of its reach.
 
 **`append` is idempotent on the envelope's own `changesetId`.** `OcptRelayStore`'s `changesets`
 table carries a `changesetId TEXT` column (a legacy database gets it through an idempotent
@@ -943,8 +953,8 @@ reconciliation.
   (carrying an optional `X-Ocpt-Enrolment-Secret` so the very first push can create the project on
   the upstream, exactly as a fresh pairing does). Snapshot routes are deliberately not spoken here —
   reconciliation never exchanges snapshots: the state a set relay's own morning snapshot covers is
-  exactly what the prep relay already held when the project was handed to it, so the only new work a
-  reconciliation ever moves is the day's changesets, all sitting above that snapshot. It also
+  what the prep relay already held when the project was handed to it. The changeset a device seeds
+  the set relay with travels upstream with the day's, and applying it changes nothing. It also
   speaks the blob routes (`putBlob`, `getBlob`, `hasBlob`, `listBlobs`), which answer an
   `OcptRelayBlobStatus` instead of throwing: `ok`, `unknownBlob` (a relay that knows blobs does not
   hold this one), `payloadTooLarge`, `quotaExceeded`, and `unsupported` — a `404` that is none of

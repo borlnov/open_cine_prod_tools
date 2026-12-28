@@ -11,9 +11,8 @@ A self-hostable, single-tenant server for Open Cine Prod Tools' offline-first sy
 
 One binary, one port, one SQLite file. It exposes its routes over one bearer token per project —
 append a changeset, read changesets since a sequence number, upload a snapshot, fetch the latest
-snapshot, a WebSocket announcing new work, and four routes for opaque blobs (below) — and it never
-parses a changeset or learns a table
-name: the domain model on top of it can change without ever redeploying this server. If you are
+snapshot, a WebSocket announcing new work, and the routes for opaque blobs (below) — and it never reads what a changeset carries or learns a
+table name: the domain model on top of it can change without ever redeploying this server. If you are
 looking for what it does internally rather than how to run it, start at `lib/ocpt_sync_relay.dart`
 and `docs/architecture/sync.md` instead; this file is only the self-hoster's guide. For a "day on
 set" walkthrough — starting a relay, sharing its enrolment QR, and the evening reconciliation below
@@ -59,6 +58,17 @@ Generate an enrolment secret with any source of high-entropy randomness, for exa
 ```sh
 openssl rand -hex 32
 ```
+
+## The changeset log and the snapshot
+
+The relay keeps every changeset it was sent: a device that was away reads what it missed, however
+many snapshots were uploaded meanwhile. Of the snapshots it keeps one per project, the one reaching
+the furthest (the newer of two reaching as far); an upload stopping short of it is answered as a
+success and dropped. What it supersedes is overwritten in the database file at
+once; a backup made earlier still holds it.
+
+Updating an older relay needs no migration step: on its next start it deletes the snapshots it
+should not keep. What it had already pruned from a log is gone.
 
 ## Blobs
 

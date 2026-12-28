@@ -51,11 +51,13 @@ enum OcptRelayBlobPutOutcome {
 /// (`docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md`): a self-hostable server
 /// that cannot see what it is carrying.
 ///
-/// Besides the changeset log ([append]/[readSince]), this store holds each project's snapshots
-/// ([uploadSnapshot]/[fetchLatestSnapshot]). A snapshot at sequence *N* is a complete
-/// self-consistent state, so [uploadSnapshot] also prunes every changeset at or below *N* from
-/// that project's log, atomically with the snapshot write — see [uploadSnapshot] for why that is
-/// safe for a replica that has not read that far yet.
+/// Besides the changeset log ([append]/[readSince]), this store holds each project's latest
+/// snapshot ([uploadSnapshot]/[fetchLatestSnapshot]), and only that one. A snapshot never takes
+/// anything out of the log: a replica that was away reads the changesets it missed, since only a
+/// joining one reads a snapshot.
+///
+/// What is superseded is overwritten in the database file (`secure_delete`), and in its
+/// write-ahead log when it has one.
 ///
 /// It also holds each project's opaque blobs ([putBlob]/[getBlob]/[hasBlob]/[listBlobIds]), keyed
 /// by the SHA-256 of their bytes. The store never learns what a blob is — a photo, today — only
@@ -92,6 +94,7 @@ class OcptRelayStore {
     // be personal data somebody asked to have erased.
     _db.execute('PRAGMA secure_delete = ON');
     _createSchemaIfAbsent();
+    _dropSupersededSnapshots();
   }
 
   /// Register a new project with [projectId], remembering only [tokenHash] — a fast hash of the
@@ -174,35 +177,35 @@ class OcptRelayStore {
     ];
   }
 
-  /// Store [bytes] under [descriptor]'s own `snapshotId` for [projectId] and mark it that
-  /// project's latest — the one [fetchLatestSnapshot] returns — clearing the flag off whatever
-  /// snapshot held it before, mirroring `OcptFolderRemoteStorage.uploadSnapshot`'s `LATEST` marker.
+  /// Store [bytes] under [descriptor] as [projectId]'s snapshot, in the place of the one held, and
+  /// tell whether it was kept. The changeset log is left as it is.
   ///
-  /// A snapshot at `descriptor.sequenceUpTo` is a complete, self-consistent state on its own: a
-  /// replica behind that position converges by fetching the snapshot (which jumps its cursor to
-  /// `sequenceUpTo`) and then reading whatever comes after, never the changesets the snapshot
-  /// already subsumes. So this method also deletes every changeset at or below `sequenceUpTo` from
-  /// [projectId]'s log, in the same `sqlite3` transaction as the snapshot write and the `isLatest`
-  /// update — a crash between them would otherwise leave a snapshot without its prune, or a prune
-  /// with no snapshot to stand in for what it removed.
-  void uploadSnapshot(String projectId, OcptSnapshotDescriptor descriptor, Uint8List bytes) {
+  /// The snapshot kept is the one reaching the furthest ([OcptSnapshotDescriptor.sequenceUpTo]),
+  /// and the newer one of two reaching as far: one that stops short of the held one is dropped.
+  /// The previous one is deleted and the new one written in one transaction, so that the project
+  /// is never without a snapshot.
+  bool uploadSnapshot(String projectId, OcptSnapshotDescriptor descriptor, Uint8List bytes) {
+    final held = _latestSequenceUpTo(projectId);
+    if (held != null && descriptor.sequenceUpTo < held) {
+      return false;
+    }
+
     _db.execute('BEGIN');
     try {
-      _db.execute('UPDATE snapshots SET isLatest = 0 WHERE projectId = ?', [projectId]);
+      _db.execute('DELETE FROM snapshots WHERE projectId = ?', [projectId]);
       _db.execute(
         'INSERT INTO snapshots (projectId, snapshotId, descriptor, bytes, isLatest) '
         'VALUES (?, ?, ?, ?, 1)',
         [projectId, descriptor.snapshotId, _encodeSnapshotDescriptor(descriptor), bytes],
       );
-      _db.execute('DELETE FROM changesets WHERE projectId = ? AND sequence <= ?', [
-        projectId,
-        descriptor.sequenceUpTo.value,
-      ]);
       _db.execute('COMMIT');
     } catch (_) {
       _db.execute('ROLLBACK');
       rethrow;
     }
+    _emptyWriteAheadLog();
+
+    return true;
   }
 
   /// Get [projectId]'s latest snapshot — its descriptor and its own bytes — or null when it has
@@ -451,16 +454,85 @@ class OcptRelayStore {
     }
   }
 
-  /// Get the highest sequence number already stored for [projectId], or [OcptSequenceNumber.zero]
-  /// when
-  /// its log holds nothing yet — so [append] always has a value to call `next()` on.
+  /// Get the position [projectId]'s held snapshot reaches, or null when it has none.
+  OcptSequenceNumber? _latestSequenceUpTo(String projectId) {
+    final rows = _db.select(
+      'SELECT descriptor FROM snapshots WHERE projectId = ? AND isLatest = 1',
+      [projectId],
+    );
+
+    return rows.isEmpty
+        ? null
+        : _decodeSnapshotDescriptor(rows.first['descriptor'] as Uint8List).sequenceUpTo;
+  }
+
+  /// Delete every snapshot but the one [uploadSnapshot] would keep, of each project: a database
+  /// written by an older relay holds all it was ever sent.
+  void _dropSupersededSnapshots() {
+    final rows = _db.select(
+      'SELECT rowid AS id, projectId, descriptor, isLatest FROM snapshots ORDER BY rowid',
+    );
+    final kept = <String, ({int id, OcptSequenceNumber sequenceUpTo, bool isLatest})>{};
+    final superseded = <int>[];
+    for (final row in rows) {
+      final projectId = row['projectId'] as String;
+      final candidate = (
+        id: row['id'] as int,
+        sequenceUpTo: _decodeSnapshotDescriptor(row['descriptor'] as Uint8List).sequenceUpTo,
+        isLatest: row['isLatest'] == 1,
+      );
+      final current = kept[projectId];
+      if (current == null || candidate.sequenceUpTo >= current.sequenceUpTo) {
+        kept[projectId] = candidate;
+        if (current != null) {
+          superseded.add(current.id);
+        }
+      } else {
+        superseded.add(candidate.id);
+      }
+    }
+
+    // Nothing is written when there is nothing to clean: another process may be using the file.
+    if (superseded.isEmpty) {
+      return;
+    }
+    _db.execute('BEGIN');
+    try {
+      for (final id in superseded) {
+        _db.execute('DELETE FROM snapshots WHERE rowid = ?', [id]);
+      }
+      for (final snapshot in kept.values) {
+        if (!snapshot.isLatest) {
+          _db.execute('UPDATE snapshots SET isLatest = 1 WHERE rowid = ?', [snapshot.id]);
+        }
+      }
+      _db.execute('COMMIT');
+    } catch (_) {
+      _db.execute('ROLLBACK');
+      rethrow;
+    }
+    _emptyWriteAheadLog();
+  }
+
+  /// Copy the write-ahead log into the database and empty it, so that what was just overwritten
+  /// does not stay in it. This does nothing for a database that has no such log.
+  void _emptyWriteAheadLog() => _db.execute('PRAGMA wal_checkpoint(TRUNCATE)');
+
+  /// Get the highest sequence number already given out for [projectId], or
+  /// [OcptSequenceNumber.zero] when none was — so [append] always has a value to call `next()` on.
+  ///
+  /// The snapshot's own position counts too: an older relay emptied the log a snapshot covered, and
+  /// numbering from the start again would put new changesets behind the cursors of the replicas.
   OcptSequenceNumber _highestSequenceNumber(String projectId) {
     final rows = _db.select('SELECT MAX(sequence) AS highest FROM changesets WHERE projectId = ?', [
       projectId,
     ]);
     final highest = rows.first['highest'] as int?;
 
-    return highest == null ? OcptSequenceNumber.zero : OcptSequenceNumber(highest);
+    final logged = highest == null ? OcptSequenceNumber.zero : OcptSequenceNumber(highest);
+    final covered = _latestSequenceUpTo(projectId);
+
+    return covered != null && covered > logged ? covered : logged;
   }
 
   /// Get the opaque bytes [envelope] is stored as: its own JSON, UTF-8 encoded.
