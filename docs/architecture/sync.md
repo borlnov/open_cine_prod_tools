@@ -905,8 +905,10 @@ changeset removed from the log would be lost to any device that had not read it 
 leaves the log alone. It does keep one snapshot per project, the one reaching the furthest
 (`sequenceUpTo`), the newer of two reaching as far: in one transaction it deletes the previous one
 and writes the new one, and an upload stopping short of the held one is dropped, answered `204` like
-any other and pinging nobody. A store opened over an older relay's database deletes the snapshots it
-would not have kept. A log such a relay had emptied is numbered on from its snapshot, so that new
+any other and pinging nobody. A store opened over an older relay's database keeps of each project
+the snapshot flagged as its latest, which is what joiners were served, or the one stored last when
+none is, and deletes the others: apps up to v0.5.1 numbered their snapshots from their own clock, so
+how far those reach cannot be compared. A log such a relay had emptied is numbered on from its snapshot, so that new
 changesets are not placed behind the replicas' cursors. A relay without this still prunes.
 
 **The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes an envelope

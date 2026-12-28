@@ -77,8 +77,8 @@ A replacement keeps the sequence number and the creation date, and neither it no
 anybody. What a replacement or a newer snapshot supersedes is overwritten in the database file at
 once; a backup made earlier still holds it.
 
-Updating an older relay needs no migration step: on its next start it deletes the snapshots it
-should not keep. What it had already pruned from a log is gone.
+Updating an older relay needs no migration step: on its next start it keeps the snapshot it was
+serving for each project and deletes the others. What it had already pruned from a log is gone.
 
 ## Blobs
 

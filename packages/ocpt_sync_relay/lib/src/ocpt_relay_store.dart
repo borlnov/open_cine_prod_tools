@@ -546,31 +546,21 @@ class OcptRelayStore {
         : _decodeSnapshotDescriptor(rows.first['descriptor'] as Uint8List).sequenceUpTo;
   }
 
-  /// Delete every snapshot but the one [uploadSnapshot] would keep, of each project: a database
-  /// written by an older relay holds all it was ever sent.
+  /// Delete every snapshot but one of each project: a database written by an older relay holds all
+  /// it was ever sent.
+  ///
+  /// The one kept is the one flagged as the latest, which is what joiners were served, or the one
+  /// stored last when none is flagged. How far each reaches is not compared: apps up to v0.5.1
+  /// numbered their snapshots from their own clock rather than from the log.
   void _dropSupersededSnapshots() {
     final rows = _db.select(
-      'SELECT rowid AS id, projectId, descriptor, isLatest FROM snapshots ORDER BY rowid',
+      'SELECT rowid AS id, projectId, isLatest FROM snapshots ORDER BY isLatest, rowid',
     );
-    final kept = <String, ({int id, OcptSequenceNumber sequenceUpTo, bool isLatest})>{};
-    final superseded = <int>[];
-    for (final row in rows) {
-      final projectId = row['projectId'] as String;
-      final candidate = (
-        id: row['id'] as int,
-        sequenceUpTo: _decodeSnapshotDescriptor(row['descriptor'] as Uint8List).sequenceUpTo,
-        isLatest: row['isLatest'] == 1,
-      );
-      final current = kept[projectId];
-      if (current == null || candidate.sequenceUpTo >= current.sequenceUpTo) {
-        kept[projectId] = candidate;
-        if (current != null) {
-          superseded.add(current.id);
-        }
-      } else {
-        superseded.add(candidate.id);
-      }
-    }
+    final kept = {for (final row in rows) row['projectId'] as String: row['id'] as int};
+    final superseded = [
+      for (final row in rows)
+        if (kept[row['projectId']] != row['id']) row['id'] as int,
+    ];
 
     // Nothing is written when there is nothing to clean: another process may be using the file.
     if (superseded.isEmpty) {
@@ -581,10 +571,8 @@ class OcptRelayStore {
       for (final id in superseded) {
         _db.execute('DELETE FROM snapshots WHERE rowid = ?', [id]);
       }
-      for (final snapshot in kept.values) {
-        if (!snapshot.isLatest) {
-          _db.execute('UPDATE snapshots SET isLatest = 1 WHERE rowid = ?', [snapshot.id]);
-        }
+      for (final id in kept.values) {
+        _db.execute('UPDATE snapshots SET isLatest = 1 WHERE rowid = ?', [id]);
       }
       _db.execute('COMMIT');
     } catch (_) {

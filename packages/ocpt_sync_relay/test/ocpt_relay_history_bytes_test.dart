@@ -96,13 +96,12 @@ void main() {
     supersede();
   });
 
-  test('opening the database of an older relay keeps only the furthest snapshot', () {
+  /// Write the snapshots [held] into a new database as an older relay did, where the number of a
+  /// snapshot may be anything, the one flagged being what it served.
+  void writeOlderSnapshots(List<(String, int, Uint8List, bool)> held) {
     OcptRelayStore(path).close();
     final older = sqlite3.open(path);
-    for (final (id, upTo, bytes) in [
-      ('furthest', 5, Uint8List.fromList(utf8.encode('kept'))),
-      ('latest', 3, _content),
-    ]) {
+    for (final (id, upTo, bytes, isLatest) in held) {
       final descriptor = OcptSnapshotDescriptor(
         snapshotId: id,
         sequenceUpTo: OcptSequenceNumber(upTo),
@@ -114,15 +113,38 @@ void main() {
         id,
         Uint8List.fromList(utf8.encode(jsonEncode(descriptor.toJson()))),
         bytes,
-        if (id == 'latest') 1 else 0,
+        if (isLatest) 1 else 0,
       ]);
     }
     older.dispose();
+  }
 
+  /// Open the database, and get the id of the snapshot it then serves.
+  String servedAfterOpening() {
     final store = OcptRelayStore(path);
-
-    expect(store.fetchLatestSnapshot('project-1')!.$1.snapshotId, 'furthest');
-    expect(onDisk(_marker), isFalse);
+    final served = store.fetchLatestSnapshot('project-1')!.$1.snapshotId;
     store.close();
+
+    return served;
+  }
+
+  test('opening the database of an older relay keeps the snapshot it served', () {
+    writeOlderSnapshots([
+      ('share-day', 3000, _content, false),
+      ('served', 45, Uint8List.fromList(utf8.encode('kept')), true),
+    ]);
+
+    expect(servedAfterOpening(), 'served');
+    expect(onDisk(_marker), isFalse);
+  });
+
+  test('with no snapshot flagged, the one stored last is kept', () {
+    writeOlderSnapshots([
+      ('first', 3000, _content, false),
+      ('last', 45, Uint8List.fromList(utf8.encode('kept')), false),
+    ]);
+
+    expect(servedAfterOpening(), 'last');
+    expect(onDisk(_marker), isFalse);
   });
 }
