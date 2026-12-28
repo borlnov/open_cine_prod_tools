@@ -17,6 +17,9 @@ class OcptSyncJoinAttempt {
   /// The logger of the sync manager.
   final LogsHelper logger;
 
+  /// Whether a mark could not be written.
+  bool isNotRecorded = false;
+
   /// The project file being unpacked, null until its place is known.
   String? _projectFilePath;
 
@@ -25,9 +28,6 @@ class OcptSyncJoinAttempt {
 
   /// The ids of the marks this attempt added at [_projectFilePath].
   final _markedIds = <String>{};
-
-  /// Whether a mark could not be written.
-  bool isNotRecorded = false;
 
   /// Create an attempt that has written nothing.
   OcptSyncJoinAttempt({required this.propertiesManager, required this.logger});

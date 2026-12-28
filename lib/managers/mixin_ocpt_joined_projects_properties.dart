@@ -18,11 +18,11 @@ import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 /// full counts every project as joined, and the next write stores that fact ([_everyProjectKey])
 /// with the entries it could read: what was lost is never read as never joined.
 mixin MixinOcptJoinedProjects {
-  /// The logger of the reads and writes of the joined projects.
-  static final LogsHelper _joinedLogger = buildOcptLogsHelper("properties");
-
   /// The key of the stored item saying that every project counts as joined.
   static const _everyProjectKey = "everyProject";
+
+  /// The logger of the reads and writes of the joined projects.
+  static final LogsHelper _joinedLogger = buildOcptLogsHelper("properties");
 
   /// The key the joined projects are stored under.
   final SharedPrefsItemWithParser<OcptJoinedProjects, String> joinedProjects =
