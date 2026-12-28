@@ -892,6 +892,68 @@ void main() {
       },
     );
   });
+
+  group('the history', () {
+    /// Get a storage whose every request is answered [status] with [body].
+    OcptRelayRemoteStorage answering(int status, String body) => OcptRelayRemoteStorage(
+      logger: const SilentLogger(),
+      relayBaseUri: Uri.parse('http://relay.test'),
+      projectId: 'project-1',
+      token: 'token-1',
+      httpClient: MockClient((request) async => http.Response(body, status)),
+    );
+
+    final changeset = OcptStoredChangeset(
+      sequenceNumber: const OcptSequenceNumber(3),
+      envelope: _envelope('a'),
+    );
+
+    test('a 404 with no error of ours is a relay with no such calls', () async {
+      final storage = answering(404, 'Route not found');
+
+      expect(
+        (await storage.replaceChangeset(changeset)).status,
+        OcptRemoteStorageStatus.unsupported,
+      );
+      expect((await storage.readHistoryMark()).status, OcptRemoteStorageStatus.unsupported);
+      expect((await storage.writeHistoryMark(null)).status, OcptRemoteStorageStatus.unsupported);
+    });
+
+    test('a 404 of ours is a refusal', () async {
+      const error = OcptSyncError(code: OcptSyncErrorCode.unknownChangeset, message: 'none');
+      final storage = answering(404, jsonEncode(error.toJson()));
+
+      final replaced = await storage.replaceChangeset(changeset);
+
+      expect(replaced.status, OcptRemoteStorageStatus.rejected);
+      expect(replaced.extraInfo, error);
+    });
+
+    test('the mark is read, and written to the changeset and mark routes', () async {
+      final requests = <http.Request>[];
+      final storage = OcptRelayRemoteStorage(
+        logger: const SilentLogger(),
+        relayBaseUri: Uri.parse('http://relay.test'),
+        projectId: 'project-1',
+        token: 'token-1',
+        httpClient: MockClient((request) async {
+          requests.add(request);
+          return request.method == 'GET'
+              ? http.Response(jsonEncode(const OcptHistoryMark('held').toJson()), 200)
+              : http.Response('', 204);
+        }),
+      );
+
+      expect((await storage.readHistoryMark()).value, 'held');
+      expect((await storage.writeHistoryMark('next')).status, OcptRemoteStorageStatus.ok);
+      expect((await storage.replaceChangeset(changeset)).status, OcptRemoteStorageStatus.ok);
+      expect(requests.map((request) => '${request.method} ${request.url.path}'), [
+        'GET /projects/project-1/history-mark',
+        'PUT /projects/project-1/history-mark',
+        'PUT /projects/project-1/changesets/3',
+      ]);
+    });
+  });
 }
 
 /// An HTTP client that answers nothing and notes whether it was closed.

@@ -190,7 +190,8 @@ abstract final class OcptSyncJoinOps {
   /// Get the [OcptSyncFlowStatus] a failed [OcptRemoteStorageStatus] stands for.
   static OcptSyncFlowStatus flowStatusOf(OcptRemoteStorageStatus status) => switch (status) {
     OcptRemoteStorageStatus.ok => OcptSyncFlowStatus.ok,
-    OcptRemoteStorageStatus.rejected => OcptSyncFlowStatus.rejected,
+    OcptRemoteStorageStatus.rejected ||
+    OcptRemoteStorageStatus.unsupported => OcptSyncFlowStatus.rejected,
     OcptRemoteStorageStatus.unreachable => OcptSyncFlowStatus.unreachable,
   };
 

@@ -130,6 +130,19 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
   /// Drop the payload.
   @override
   void sendPresence(String opaquePayload) {}
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// An [OcptSyncManager] whose [openRelayRemoteStorage] hands back a fixed fake transport instead of

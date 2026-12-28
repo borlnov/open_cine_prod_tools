@@ -147,6 +147,79 @@ void main() {
     });
   });
 
+  group('the history', () {
+    test('a replaced changeset stays at its place, with its date', () async {
+      final sequence = (await storage.append(_envelope('a'))).value!;
+      final blanked = OcptChangesetEnvelope(
+        changesetId: 'changeset-a',
+        originDeviceId: 'device-a',
+        lamport: 1,
+        createdAt: DateTime.utc(2027),
+        payload: Uint8List.fromList('blank'.codeUnits),
+      );
+
+      final replaced = await storage.replaceChangeset(
+        OcptStoredChangeset(sequenceNumber: sequence, envelope: blanked),
+      );
+
+      final stored = (await storage.readSince(OcptSequenceNumber.zero)).value!.single;
+      expect(replaced.status, OcptRemoteStorageStatus.ok);
+      expect(stored.sequenceNumber, sequence);
+      expect(stored.envelope.payload, 'blank'.codeUnits);
+      expect(stored.envelope.createdAt, DateTime.utc(2026));
+    });
+
+    test('another changeset, or none, at that place is refused', () async {
+      final sequence = (await storage.append(_envelope('a'))).value!;
+
+      final other = await storage.replaceChangeset(
+        OcptStoredChangeset(sequenceNumber: sequence, envelope: _envelope('b')),
+      );
+      final none = await storage.replaceChangeset(
+        OcptStoredChangeset(sequenceNumber: sequence.next(), envelope: _envelope('a')),
+      );
+
+      expect((other.extraInfo! as OcptSyncError).code, OcptSyncErrorCode.changesetMismatch);
+      expect((none.extraInfo! as OcptSyncError).code, OcptSyncErrorCode.unknownChangeset);
+      final stored = (await storage.readSince(OcptSequenceNumber.zero)).value!.single;
+      expect(stored.envelope, _envelope('a'));
+    });
+
+    test('the mark is kept, replaced and forgotten', () async {
+      expect((await storage.readHistoryMark()).value, isNull);
+
+      await storage.writeHistoryMark('first');
+      await storage.writeHistoryMark('second');
+      expect((await storage.readHistoryMark()).value, 'second');
+
+      await storage.writeHistoryMark(null);
+      final read = await storage.readHistoryMark();
+      expect(read.status, OcptRemoteStorageStatus.ok);
+      expect(read.value, isNull);
+    });
+
+    test('only the last copy is kept', () async {
+      for (final id in ['first', 'second']) {
+        await storage.uploadSnapshot(
+          OcptSnapshotDescriptor(
+            snapshotId: id,
+            sequenceUpTo: OcptSequenceNumber.zero,
+            byteLength: 1,
+            contentDigest: id,
+          ),
+          Uint8List.fromList([1]),
+        );
+      }
+
+      final names = Directory('${tempDir.path}/snapshots')
+          .listSync()
+          .map((entry) => entry.uri.pathSegments.last)
+          .toSet();
+
+      expect(names, {'second.json', 'second.bin', 'LATEST'});
+    });
+  });
+
   group('sendPresence/presenceStream', () {
     test('presenceStream emits nothing — a plain directory has no peer to reach', () async {
       final frames = <String>[];

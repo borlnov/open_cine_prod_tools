@@ -9,10 +9,11 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 
-/// The transport a project's changeset engine exchanges its work through, exposing the same five
+/// The transport a project's changeset engine exchanges its work through, exposing the five
 /// operations `docs/adr/0009-offline-first-sync-through-a-domain-blind-relay.md` gives the relay:
 /// append a changeset, read changesets since a sequence number, upload a snapshot, fetch the
-/// latest snapshot, and a stream announcing new work has arrived.
+/// latest snapshot, and a stream announcing new work has arrived. Three more serve the cleaning of
+/// the history (`docs/adr/0047-a-device-cleans-what-the-relay-keeps.md`): [replaceChangeset], [readHistoryMark] and [writeHistoryMark].
 ///
 /// This interface speaks only `ocpt_sync_protocol`'s own wire types and opaque bytes — never a
 /// table name, a column name or a domain model — so an implementation never has to know what a
@@ -25,7 +26,7 @@ import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 /// travelling through a changeset. [putBlob], [getBlob], [hasBlob], [listBlobs] and [deleteBlob]
 /// answer an [OcptBlobStatus] and know nothing of what a blob holds.
 ///
-/// The four request/response operations never throw for a failure of the transport: they answer an
+/// The request/response operations never throw for a failure of the transport: they answer an
 /// [OcptRemoteStorageStatus] — [OcptRemoteStorageStatus.rejected] when the relay answered with a
 /// sync error, [OcptRemoteStorageStatus.unreachable] for everything else the transport hit — and
 /// leave what to do about it (go offline, report an error) to the caller.
@@ -81,6 +82,27 @@ abstract interface class OcptRemoteStorage {
   /// answer with no value when no snapshot has ever been uploaded.
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot();
+
+  /// Replace the content of the changeset the log holds at `changeset.sequenceNumber` by
+  /// `changeset.envelope`, which carries the same `changesetId` and origin device: the way what a
+  /// deleted person's data was in leaves the history the transport keeps.
+  ///
+  /// The changeset stays where it is in the log, so that a replica that has not read it yet still
+  /// does. A transport that has no such call answers [OcptRemoteStorageStatus.unsupported].
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  );
+
+  /// Return the project's history mark, or a successful answer with no value when it holds none.
+  ///
+  /// The mark is an opaque string a replica writes once it has cleaned the history, and compares
+  /// with what it would write. A transport that keeps none answers
+  /// [OcptRemoteStorageStatus.unsupported].
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark();
+
+  /// Keep [mark] as the project's history mark, or forget the one held when [mark] is null. A
+  /// transport that keeps none answers [OcptRemoteStorageStatus.unsupported].
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark);
 
   /// Store [bytes] as the blob [blobId] of the project, a lowercase hex SHA-256 of [bytes].
   ///

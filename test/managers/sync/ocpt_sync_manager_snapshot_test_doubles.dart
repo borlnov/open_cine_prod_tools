@@ -113,6 +113,19 @@ class FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Close the controller behind [newWorkStream].
   Future<void> dispose() => _newWorkController.close();
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// Get [snapshot] as a relay would hold it once [statements] were run on the database it packs,

@@ -111,6 +111,19 @@ class _HidingStorage implements OcptRemoteStorage {
   /// Send the presence frame to the relay.
   @override
   void sendPresence(String opaquePayload) => inner.sendPresence(opaquePayload);
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// Run the scenarios of concurrent writes of the same column: three devices, two relays, a

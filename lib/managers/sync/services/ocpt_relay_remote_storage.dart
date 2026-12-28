@@ -327,6 +327,51 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
   });
 
+  /// Put [changeset]'s envelope to the route of the changeset at its sequence number. A relay
+  /// that has no such route answers [OcptRemoteStorageStatus.unsupported].
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) => _guarded<Object>(() async {
+    final response = await _httpClient.put(
+      _projectUri('changesets/${changeset.sequenceNumber.value}'),
+      headers: _jsonHeaders(),
+      body: jsonEncode(changeset.envelope.toJson()),
+    );
+
+    return _historyRefusalOf(response) ??
+        const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+  });
+
+  /// Get the project's mark from the relay's history mark route.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() => _guarded(() async {
+    final response = await _httpClient.get(_historyMarkUri(), headers: _authHeaders());
+    final refusal = _historyRefusalOf<String>(response);
+    if (refusal != null) {
+      return refusal;
+    }
+
+    return ResultWithStatus(
+      status: OcptRemoteStorageStatus.ok,
+      value: OcptHistoryMark.fromJson(jsonDecode(response.body) as Map<String, dynamic>).mark,
+    );
+  });
+
+  /// Put [mark] to the relay's history mark route.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) =>
+      _guarded<Object>(() async {
+        final response = await _httpClient.put(
+          _historyMarkUri(),
+          headers: _jsonHeaders(),
+          body: jsonEncode(OcptHistoryMark(mark).toJson()),
+        );
+
+        return _historyRefusalOf(response) ??
+            const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+      });
+
   /// Put [bytes] to the relay's blob route as the blob [blobId].
   @override
   Future<StatusWithExtraInfo<OcptBlobStatus>> putBlob(String blobId, Uint8List bytes) =>
@@ -575,6 +620,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// Get the URI of the project's changesets route.
   Uri _changesetsUri() => _projectUri('changesets');
 
+  /// Get the URI of the project's history mark route.
+  Uri _historyMarkUri() => _projectUri('history-mark');
+
   /// Get the URI of the project's snapshot route.
   Uri _snapshotUri() => _projectUri('snapshot');
 
@@ -715,6 +763,22 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
             message: 'the relay refused the call with HTTP ${response.statusCode}',
           ),
     );
+  }
+
+  /// Get what a non-2xx [response] of a history route means, or null when it is a 2xx: a `404`
+  /// that carries none of this relay's own errors comes from a relay with no such route, any other
+  /// refusal is a rejection.
+  ResultWithStatus<OcptRemoteStorageStatus, T>? _historyRefusalOf<T>(http.Response response) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return null;
+    }
+
+    final error = _syncErrorOrNull(response);
+    if (response.statusCode == 404 && error == null) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+    }
+
+    return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: error);
   }
 
   /// Get the [OcptSyncError] [response]'s body is, or null when it is not one.

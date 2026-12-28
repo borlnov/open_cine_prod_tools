@@ -192,6 +192,19 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Close the controller behind [newWorkStream].
   Future<void> dispose() => _newWorkController.close();
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset,
+  ) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 }
 
 /// An [OcptSyncManager] whose [openRelayRemoteStorage] hands back a fixed [storage] instead of a
