@@ -33,7 +33,6 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
-import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
@@ -210,6 +209,13 @@ class _UnavailableSecretsManager extends OcptSecretsManager {
 
   /// Class constructor
   _UnavailableSecretsManager({required super.propertiesGetter, required super.confGetter});
+}
+
+/// A properties manager that cannot write which projects were joined.
+class _UnrecordingPropertiesManager extends OcptPropertiesManager {
+  /// Answer that nothing was written.
+  @override
+  Future<bool> addJoinedProject({required String path, required String projectId}) async => false;
 }
 
 /// Run the tests of the sync manager snapshot.
@@ -555,9 +561,10 @@ void main() {
     Future<(ResultWithStatus<OcptSyncFlowStatus, String>, Directory)> joinAfter(
       List<String> statements, {
       List<String> onSnapshot = const [],
+      OcptPropertiesManager? joiningProperties,
     }) async {
       final manager = OcptSyncManager(
-        propertiesManager: properties,
+        propertiesManager: joiningProperties ?? properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -645,13 +652,10 @@ void main() {
     });
 
     test('fails, leaving nothing, when the project cannot be remembered as joined', () async {
-      await SharedPreferencesAsyncPlatform.instance!.setInt(
-        'JOINED_PROJECTS',
-        1,
-        const SharedPreferencesOptions(),
+      final (joined, parentDirectory) = await joinAfter(
+        const [],
+        joiningProperties: _UnrecordingPropertiesManager(),
       );
-
-      final (joined, parentDirectory) = await joinAfter(const []);
 
       expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
       expect(joined.value, isNull);

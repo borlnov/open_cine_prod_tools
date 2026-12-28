@@ -92,18 +92,34 @@ void main() {
     expect(await isJoined('/a/movie.ocpt'), isTrue);
   });
 
-  test("a stored value that is no list is read as nothing", () async {
-    await SharedPreferencesAsyncPlatform.instance!.setString(
-      'JOINED_PROJECTS',
-      'not json',
-      const SharedPreferencesOptions(),
-    );
+  /// Put [value] where the joined projects are stored.
+  Future<void> storeRaw(String value) => SharedPreferencesAsyncPlatform.instance!.setString(
+    'JOINED_PROJECTS',
+    value,
+    const SharedPreferencesOptions(),
+  );
 
-    expect(await isJoined('/a/movie.ocpt', 'p'), isFalse);
-    expect(await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p'), isTrue);
-  });
+  for (final (title, value) in [
+    ('text that is not JSON', 'not json'),
+    ('something else than a list', '{}'),
+    ('a bad entry', '[{"path":"/c/movie.ocpt","projectId":"r"},{"path":1}]'),
+  ]) {
+    test("a stored $title counts every project as joined, after a write too", () async {
+      await storeRaw(value);
 
-  test("a value that cannot be read counts every project as joined, and is kept", () async {
+      expect(await isJoined('/a/movie.ocpt', 'p'), isTrue);
+      expect(await properties.forgetJoinedProjectPath('/a/movie.ocpt'), isTrue);
+      expect(await isJoined('/a/movie.ocpt', 'p'), isTrue);
+      expect(await properties.addJoinedProject(path: '/b/movie.ocpt', projectId: 'q'), isTrue);
+      expect(await isJoined('/a/movie.ocpt', 'p'), isTrue);
+      expect(
+        (await properties.loadJoinedProjects()).entries.map((e) => e.projectId),
+        contains('q'),
+      );
+    });
+  }
+
+  test("a value that cannot be read counts every project as joined, and can be written", () async {
     await SharedPreferencesAsyncPlatform.instance!.setInt(
       'JOINED_PROJECTS',
       1,
@@ -111,10 +127,29 @@ void main() {
     );
 
     expect(await isJoined('/a/movie.ocpt', 'p'), isTrue);
-    expect(await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p'), isFalse);
     expect(
       await properties.carryJoinedProjectPath(oldPath: '/a/movie.ocpt', newPath: '/b/movie.ocpt'),
       isTrue,
+    );
+    expect(await properties.addJoinedProject(path: '/a/movie.ocpt', projectId: 'p'), isTrue);
+    expect(await isJoined('/z/movie.ocpt', 'z'), isTrue);
+  });
+
+  test("a write that changes nothing writes nothing", () async {
+    await storeRaw('[ ]');
+
+    expect(
+      await properties.carryJoinedProjectPath(oldPath: '/a/mine.ocpt', newPath: '/b/mine.ocpt'),
+      isTrue,
+    );
+    expect(await properties.forgetJoinedProjectPath('/a/mine.ocpt'), isTrue);
+
+    expect(
+      await SharedPreferencesAsyncPlatform.instance!.getString(
+        'JOINED_PROJECTS',
+        const SharedPreferencesOptions(),
+      ),
+      '[ ]',
     );
   });
 }

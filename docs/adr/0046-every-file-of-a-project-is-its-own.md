@@ -74,7 +74,9 @@ device (`JOINED_PROJECTS`: the path of each and its relay-side id, either one en
 project file, and written by the join before the project can be opened; a join that cannot write it
 fails and leaves nothing. A move takes the mark along, a project found elsewhere while still shared
 is remembered there, and a project created, imported or joined where another stood does not inherit
-its path. A list that cannot be read counts every project as joined. A project already on the device
+its path. A list that cannot be read in full counts every project as joined, and the next write
+stores that with the entries still read, so that a join, a move and a creation still succeed; what
+it costs is that no project of the device then has an address followed outside its own folders. A project already on the device
 when an invite is opened, a project created on it, and one joined before this rule keep the rule
 above.
 

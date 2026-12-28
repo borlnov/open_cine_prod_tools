@@ -7,21 +7,26 @@ import 'dart:convert';
 
 import 'package:act_local_storage_manager/act_local_storage_manager.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
+import 'package:collection/collection.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 /// The part of the properties manager remembering which projects this device joined (ADR 0046).
 ///
 /// The list is kept on this device and never in a project file, which somebody else made. It has no
-/// cap, and nothing that only tidies the recent projects touches it. A write answers false, and
-/// writes nothing, when the stored list cannot be read.
+/// cap, and nothing that only tidies the recent projects touches it. A list that cannot be read in
+/// full counts every project as joined, and the next write stores that fact ([_everyProjectKey])
+/// with the entries it could read: what was lost is never read as never joined.
 mixin MixinOcptJoinedProjects {
   /// The logger of the reads and writes of the joined projects.
   static final LogsHelper _joinedLogger = buildOcptLogsHelper("properties");
 
+  /// The key of the stored item saying that every project counts as joined.
+  static const _everyProjectKey = "everyProject";
+
   /// The key the joined projects are stored under.
-  final SharedPrefsItemWithParser<List<OcptJoinedProjectModel>, String> joinedProjects =
-      const SharedPrefsItemWithParser<List<OcptJoinedProjectModel>, String>(
+  final SharedPrefsItemWithParser<OcptJoinedProjects, String> joinedProjects =
+      const SharedPrefsItemWithParser<OcptJoinedProjects, String>(
         "JOINED_PROJECTS",
         parser: _parseJoinedProjects,
         castTo: _castJoinedProjects,
@@ -35,10 +40,10 @@ mixin MixinOcptJoinedProjects {
     final result = await joinedProjects.load();
     if (result.isError) {
       _joinedLogger.w("The joined projects couldn't be read, every project counts as joined");
-      return const OcptJoinedProjects.unreadable();
+      return const OcptJoinedProjects.everyProject();
     }
 
-    return OcptJoinedProjects(result.value ?? const []);
+    return result.value ?? const OcptJoinedProjects([]);
   }
 
   /// Tell whether the project whose file is [path], of relay-side id [projectId], was joined.
@@ -63,11 +68,9 @@ mixin MixinOcptJoinedProjects {
       _rewriteJoinedProjects((current) => _without(current, path));
 
   /// Mark [newPath] as [oldPath] is marked, keeping the latter: what a move asks before anything
-  /// opens the copy, so that the mark is there whether the move then succeeds or not. An
-  /// unreadable list needs no mark, every project counting as joined already.
-  Future<bool> carryJoinedProjectPath({required String oldPath, required String newPath}) async =>
-      (await loadJoinedProjects()).isUnreadable ||
-      await _rewriteJoinedProjects(
+  /// opens the copy, so that the mark is there whether the move then succeeds or not.
+  Future<bool> carryJoinedProjectPath({required String oldPath, required String newPath}) =>
+      _rewriteJoinedProjects(
         (current) => [
           ..._without(current, newPath),
           for (final entry in current)
@@ -117,16 +120,21 @@ mixin MixinOcptJoinedProjects {
     return write;
   }
 
-  /// Store what [rewrite] makes of the joined projects, or nothing when they cannot be read.
+  /// Store what [rewrite] makes of the joined projects, or nothing when it changes none.
   Future<bool> _storeJoinedProjects(
     List<OcptJoinedProjectModel> Function(List<OcptJoinedProjectModel> current) rewrite,
   ) async {
     final current = await loadJoinedProjects();
-    if (current.isUnreadable) {
-      return false;
+    final entries = rewrite(current.entries).toSet().toList();
+    if (const ListEquality<OcptJoinedProjectModel>().equals(entries, current.entries)) {
+      return true;
     }
 
-    return joinedProjects.store(rewrite(current.entries).toSet().toList());
+    return joinedProjects.store(
+      current.isEveryProjectJoined
+          ? OcptJoinedProjects.everyProject(entries)
+          : OcptJoinedProjects(entries),
+    );
   }
 
   /// Get [entries] with those at [path] left with their id only.
@@ -138,8 +146,9 @@ mixin MixinOcptJoinedProjects {
       if (entry.isAt(path)) OcptJoinedProjectModel(path: '', projectId: entry.projectId) else entry,
   ];
 
-  /// Parse the stored [value], reading anything that is not an entry as nothing.
-  static List<OcptJoinedProjectModel> _parseJoinedProjects(String value) {
+  /// Parse the stored [value]: anything that is not a list of entries counts every project as
+  /// joined.
+  static OcptJoinedProjects _parseJoinedProjects(String value) {
     Object? decoded;
     try {
       decoded = jsonDecode(value);
@@ -148,14 +157,29 @@ mixin MixinOcptJoinedProjects {
       _joinedLogger.w("The joined projects stored in the local storage aren't JSON");
     }
 
-    return [
-      if (decoded is List<dynamic>)
-        for (final item in decoded)
-          if (item is Map<String, dynamic>) ?OcptJoinedProjectModel.fromJson(item),
-    ];
+    if (decoded is! List<dynamic>) {
+      return const OcptJoinedProjects.everyProject();
+    }
+
+    final entries = <OcptJoinedProjectModel>[];
+    var isEveryProject = false;
+    for (final item in decoded) {
+      final entry = item is Map<String, dynamic> && item[_everyProjectKey] != true
+          ? OcptJoinedProjectModel.fromJson(item)
+          : null;
+      if (entry == null) {
+        isEveryProject = true;
+      } else {
+        entries.add(entry);
+      }
+    }
+
+    return isEveryProject ? OcptJoinedProjects.everyProject(entries) : OcptJoinedProjects(entries);
   }
 
   /// Cast the joined projects to the text stored in the local storage.
-  static String? _castJoinedProjects(List<OcptJoinedProjectModel> value) =>
-      jsonEncode([for (final entry in value) entry.toJson()]);
+  static String? _castJoinedProjects(OcptJoinedProjects value) => jsonEncode([
+    if (value.isEveryProjectJoined) const {_everyProjectKey: true},
+    for (final entry in value.entries) entry.toJson(),
+  ]);
 }

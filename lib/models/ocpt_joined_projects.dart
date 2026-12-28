@@ -68,24 +68,24 @@ class OcptJoinedProjects extends Equatable {
   /// The entries, in the order they were added.
   final List<OcptJoinedProjectModel> entries;
 
-  /// Whether the list could not be read, in which case every project counts as joined.
-  final bool isUnreadable;
+  /// Whether every project counts as joined, as once the stored list could not be read in full.
+  final bool isEveryProjectJoined;
 
   /// Class constructor
-  const OcptJoinedProjects(this.entries) : isUnreadable = false;
+  const OcptJoinedProjects(this.entries) : isEveryProjectJoined = false;
 
-  /// Create the answer of a list that could not be read.
-  const OcptJoinedProjects.unreadable() : entries = const [], isUnreadable = true;
+  /// Create the answer of a list holding [entries] where every project counts as joined.
+  const OcptJoinedProjects.everyProject([this.entries = const []]) : isEveryProjectJoined = true;
 
   /// Tell whether the project whose file is [projectFilePath] and whose relay-side id is
   /// [projectId], when it has one, was joined: either matching is enough.
   bool contains({required String projectFilePath, String? projectId}) =>
-      isUnreadable ||
+      isEveryProjectJoined ||
       entries.any((entry) => entry.isAt(projectFilePath) || entry.projectId == projectId);
 
   /// List the fields that decide equality.
   @override
-  List<Object?> get props => [entries, isUnreadable];
+  List<Object?> get props => [entries, isEveryProjectJoined];
 }
 
 /// The signature reading the projects this device joined, as the services are given it.
