@@ -1210,15 +1210,15 @@
   },
   "homeImportSkippedFilesTitle": "Some files did not travel",
   "@homeImportSkippedFilesTitle": {
-    "description": "Title of the dialog stating that an imported package's project references files that did not travel",
+    "description": "Title of the dialog stating that an imported package's project has files that did not travel",
     "context": "Displayed before the workspace opens, once a project package import has landed",
     "type": "text",
     "placeholders": {}
   },
-  "homeImportSkippedFilesMessage": "{count, plural, one{{count} file this project references was already missing when the package was written, and is not here:} other{{count} files this project references were already missing when the package was written, and are not here:}} {labels}",
+  "homeImportSkippedFilesMessage": "{count, plural, one{{count} file of this project was not on the device that wrote the package, and is not here:} other{{count} files of this project were not on the device that wrote the package, and are not here:}} {labels}",
   "@homeImportSkippedFilesMessage": {
-    "description": "Message naming how many referenced files did not travel, and which ones",
-    "context": "Displayed in the dialog stating that an imported package's project references files that did not travel",
+    "description": "Message naming how many files of the project did not travel, and which ones",
+    "context": "Displayed in the dialog stating that an imported package's project has files that did not travel",
     "type": "text",
     "placeholders": {
       "count": {
@@ -1232,7 +1232,7 @@
   "homeImportSkippedFilesCloseAction": "Close",
   "@homeImportSkippedFilesCloseAction": {
     "description": "Label of the button dismissing the skipped files dialog",
-    "context": "Displayed in the dialog stating that an imported package's project references files that did not travel",
+    "context": "Displayed in the dialog stating that an imported package's project has files that did not travel",
     "type": "text",
     "placeholders": {}
   },
@@ -12808,17 +12808,17 @@
     "type": "text",
     "placeholders": {}
   },
-  "projectPackageMissingFilesConfirmTitle": "Some referenced files are missing",
+  "projectPackageMissingFilesConfirmTitle": "Some files are not on this device",
   "@projectPackageMissingFilesConfirmTitle": {
-    "description": "Title of the dialog asking whether to write a package that cannot carry every referenced file",
+    "description": "Title of the dialog asking whether to write a package that cannot carry every file",
     "context": "Displayed after picking the project package card, when the pre-flight found missing files",
     "type": "text",
     "placeholders": {}
   },
-  "projectPackageMissingFilesConfirmMessage": "{count, plural, one{{count} file the project references is no longer there, and will not travel in the package:} other{{count} files the project references are no longer there, and will not travel in the package:}} {labels}",
+  "projectPackageMissingFilesConfirmMessage": "{count, plural, one{{count} file of the project is not on this device, and will not travel in the package:} other{{count} files of the project are not on this device, and will not travel in the package:}} {labels}",
   "@projectPackageMissingFilesConfirmMessage": {
-    "description": "Message naming how many referenced files are missing, and which ones",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "description": "Message naming how many files are missing, and which ones",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {
       "count": {
@@ -12832,14 +12832,14 @@
   "projectPackageMissingFilesConfirmCancelAction": "Cancel",
   "@projectPackageMissingFilesConfirmCancelAction": {
     "description": "Label of the button leaving the package unwritten",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {}
   },
   "projectPackageMissingFilesConfirmContinueAction": "Export anyway",
   "@projectPackageMissingFilesConfirmContinueAction": {
     "description": "Label of the button writing the package without the missing files",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {}
   },
