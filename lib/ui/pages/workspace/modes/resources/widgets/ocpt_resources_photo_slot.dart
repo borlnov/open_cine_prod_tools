@@ -15,14 +15,14 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 /// The width and height of a sheet header's photo slot.
 const Size ocptPhotoSlotSize = Size(104, 130);
 
-/// A sheet header's photo slot: the referenced photo, or [placeholderBuilder]'s answer inside a
-/// dashed outline while there is none, over the menu that references one, drops it, and picks the
+/// A sheet header's photo slot: the record's photo, or [placeholderBuilder]'s answer inside a
+/// dashed outline while there is none, over the menu that adds one, removes it, and picks the
 /// record's fallback colour.
 ///
 /// Shared by the person sheet's header and the element sheet's, which differ only in what they show
-/// while no photo is referenced — a person's initials on their colour, an element's category icon.
+/// while there is no photo — a person's initials on their colour, an element's category icon.
 ///
-/// **One anchor, both things a slot is about.** Referencing a photo and picking a colour are the
+/// **One anchor, both things a slot is about.** Adding a photo and picking a colour are the
 /// same question asked twice — what this record looks like — and the colour is the *fallback* for
 /// the photo rather than a competing setting, so they belong behind one click rather than two
 /// controls fighting for 104 px. The palette is the shared [OcptResourcesColorSwatches] grid, which
@@ -40,10 +40,10 @@ const Size ocptPhotoSlotSize = Size(104, 130);
 /// and [onColorChanged] null there is no menu, and the picture can still be opened — which is
 /// exactly what a project version being previewed should show.
 class OcptResourcesPhotoSlot extends StatelessWidget {
-  /// The photo this slot shows, or null while the record references none.
+  /// The photo this slot shows, or null while the record has none.
   final OcptAssetRef? photo;
 
-  /// What fills the slot while no photo is referenced, or while the file at [photo]'s path resolves
+  /// What fills the slot while there is no photo, or while its file is not on this device
   /// to nothing — see [OcptReferencedImage] for why the two read the same.
   final WidgetBuilder placeholderBuilder;
 
@@ -51,7 +51,7 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
   /// record has no colour of its own — the grid is then not part of the menu at all.
   final int? currentColorIndex;
 
-  /// Called when the menu's "reference a photo" entry is picked, or null while the sheet may not be
+  /// Called when the menu's "add a photo" entry is picked, or null while the sheet may not be
   /// written to.
   final VoidCallback? onPhotoPickRequested;
 
@@ -198,7 +198,7 @@ class _OcptPhotoOpener extends StatelessWidget {
 /// The [MenuAnchor] popover [OcptResourcesPhotoSlot] opens: the two photo entries, then the
 /// palette.
 class _OcptPhotoSlotMenu extends StatelessWidget {
-  /// Whether a photo is referenced, which is what decides the wording of the first entry and
+  /// Whether there is a photo, which is what decides the wording of the first entry and
   /// whether the second one exists at all.
   final bool hasPhoto;
 
@@ -208,7 +208,7 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
   /// Whether the menu carries the palette grid at all.
   final bool showsColors;
 
-  /// Called when the reference entry is picked, or null while it may not be used.
+  /// Called when the add entry is picked, or null while it may not be used.
   final VoidCallback? onPhotoPickRequested;
 
   /// Called when the remove entry is picked, or null while it may not be used.
