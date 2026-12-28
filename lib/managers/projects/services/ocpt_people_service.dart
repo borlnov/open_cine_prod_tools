@@ -363,8 +363,9 @@ class OcptPeopleService extends AbsOcptService {
   ///
   /// The `assets` rows this person owns — their photo, their signed release — are tombstoned **and
   /// their path and label blanked**, through `OcptAssetsService.erasePersonAssets`: a path names
-  /// the person as readily as a field does, and says where a photograph of them sits. The
-  /// referenced files themselves are not touched, being the user's own and never copied in.
+  /// the person as readily as a field does, and says where a photograph of them sits. The app's own
+  /// copies beside the project are then deleted (`OcptErasedFilesService`); the user's original
+  /// files are not touched.
   ///
   /// The `role_candidates` rows naming them — the parts they were seen for — go the same way,
   /// through `OcptRoleCandidatesService.eraseCandidaciesOfPerson`: tombstoned, with the `notes`

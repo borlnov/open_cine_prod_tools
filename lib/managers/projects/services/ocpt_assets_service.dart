@@ -258,9 +258,10 @@ class OcptAssetsService extends AbsOcptService {
   /// absolute path routinely names the person (`…/cession-droits-Jean-Dupont.pdf`) and always says
   /// where a photograph of them sits on this machine — so erasing somebody has to stop the file
   /// from holding it, exactly as `person_skills.label` and `person_unavailabilities.reason` are
-  /// blanked rather than merely tombstoned. **The referenced file itself is not touched**: it is
-  /// not the app's, it was never copied in, and deleting a user's own document off their disk is
-  /// not what removing a person from a production means.
+  /// blanked rather than merely tombstoned. The digests are kept, which say which copies to delete:
+  /// the app's own files beside the project go (`OcptErasedFilesService`). **The user's original
+  /// file is not touched**: it is not the app's, and removing a person from a production does not
+  /// mean deleting a document off somebody's disk.
   ///
   /// **Unguarded, for the reason [insertAsset] is**: it runs inside `deletePerson`'s transaction.
   /// Its mirror on the version side is `OcptProjectVersionsPayloadOps.scrubErasedPeople`, and the
