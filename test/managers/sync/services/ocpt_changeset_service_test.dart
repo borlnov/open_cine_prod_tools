@@ -514,4 +514,82 @@ void main() {
       );
     });
   });
+
+  group('forgetRelay', () {
+    /// Hold what an old log of [relayId] left: cursors far ahead of a new one.
+    Future<void> insertOldCursor() => database
+        .into(database.ocptSyncRelayCursorsTable)
+        .insert(
+          OcptSyncRelayCursorsTableCompanion.insert(
+            relayId: relayId,
+            lastAppliedSequence: const Value(9),
+            outboxHighWaterMark: const Value(1 << 60),
+          ),
+        );
+
+    test('keeps the row, with nothing delivered either way', () async {
+      await insertOldCursor();
+
+      await service.forgetRelay(database: database, relayId: relayId);
+
+      final row = await database.select(database.ocptSyncRelayCursorsTable).getSingle();
+      expect(row.relayId, relayId);
+      expect(row.lastAppliedSequence, 0);
+      expect(row.outboxHighWaterMark, 0);
+    });
+
+    test('creates no row for a relay never talked to', () async {
+      await service.forgetRelay(database: database, relayId: relayId);
+
+      expect(await database.select(database.ocptSyncRelayCursorsTable).get(), isEmpty);
+    });
+
+    test('pushes every edit again and skips no changeset of the new log', () async {
+      // Another replica is the first to write to the new log.
+      final other = OcptProjectDatabase.memory();
+      addTearDown(other.close);
+      await other
+          .into(other.ocptLocationsTable)
+          .insert(OcptLocationsTableCompanion.insert(id: 'location-2', name: 'Harbour'));
+      await other
+          .into(other.ocptRowFieldVersionsTable)
+          .insert(
+            OcptRowFieldVersionsTableCompanion.insert(
+              targetTableName: 'locations',
+              rowId: 'location-2',
+              columnName: 'name',
+              version: 1,
+              deviceId: 'device-2',
+            ),
+          );
+      await service
+          .pushLocalEdits(database: other, storage: storage, relayId: relayId, deviceId: 'device-2')
+          .okOrFail;
+      // This replica holds that location under its former name.
+      await insertLocation('location-2');
+      await insertLocation('location-1');
+      await insertStamp(tableName: 'locations', rowId: 'location-1', columnName: 'name');
+      await insertOldCursor();
+
+      await service.forgetRelay(database: database, relayId: relayId);
+      await service
+          .pushLocalEdits(
+            database: database,
+            storage: storage,
+            relayId: relayId,
+            deviceId: deviceId,
+          )
+          .okOrFail;
+      await service.pullAndApply(database: database, storage: storage, relayId: relayId).okOrFail;
+
+      expect(
+        (await readAppendedFieldStamps()).map((stamp) => stamp.rowId),
+        containsAll(['location-1', 'location-2']),
+      );
+      expect(
+        (await database.select(database.ocptLocationsTable).get()).map((row) => row.name),
+        containsAll(['Untitled', 'Harbour']),
+      );
+    });
+  });
 }

@@ -400,7 +400,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   ///    can reuse rather than minting a second token.
   /// 3. Opens the relay transport with [openRelayRemoteStorage], carrying [enrolmentSecret] so the
   ///    very first append below is allowed to create [projectId] on that relay.
-  /// 4. Forgets what this replica exchanged with the same relay address before
+  /// 4. Brings back to zero what this replica exchanged with the same relay address before
   ///    ([OcptChangesetService.forgetRelay]), since [projectId] is new there, then pushes
   ///    [database]'s own un-pushed local edits to that transport
   ///    ([OcptChangesetService.pushLocalEdits]) — the append that actually creates the project on

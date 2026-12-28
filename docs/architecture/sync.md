@@ -238,26 +238,27 @@ local synchronised edit stamps) and pushes two seconds after the last write of a
 latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
 the session's own runs write — a pull applying another replica's changes stamps rows too — never
 schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
-`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture
-the crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
+`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture the
+crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
 which does nothing when no session runs) pushes the pending edits at once: it cancels the two
-timers, waits for the runs in flight to settle so that two never overlap, and runs one
-`syncOnce`; calls made meanwhile share one more run, started when it settles. The on-set mode
-calls it after each gesture that wrote (see `on-set.md`), never for typed text. The session is
-started and stopped explicitly — the workspace starts it when it opens a paired project and stops
-it on close. It exposes `OcptSyncStatus` (a sealed value:
-in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
-(`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
-the project database failing under a run — is offline, and a later success recovers to in sync; a
-transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
-(`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
-when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
-relay so the same project behind two relays keeps two independent delivery cursors. Since the key
-names no project, `pairProjectToRelay` forgets that relay's cursors and parked changesets before it
-pushes (`OcptChangesetService.forgetRelay`): its project id is new, so the relay's log of it is
-empty, even at an address this replica already used under another id. A project unshared and then
-hosted again is that case. Without it, the old cursors hold back every edit, and the relay, which
-creates a project on its first append only, refuses the snapshot.
+timers, waits for the runs in flight to settle so that two never overlap, and runs one `syncOnce`;
+calls made meanwhile share one more run, started when it settles. The on-set mode calls it after
+each gesture that wrote (see `on-set.md`), never for typed text. The session is started and stopped
+explicitly — the workspace starts it when it opens a paired project and stops it on close. It
+exposes `OcptSyncStatus` (a sealed value: in sync, syncing, offline with a pending count, or an
+error): the relay rejecting a request (`rejected`) is an error, anything else — a refused
+connection, a dropped socket (`unreachable`), the project database failing under a run — is offline,
+and a later success recovers to in sync; a transport failure never throws out of the session.
+`start()` answers an `OcptSyncSessionStatus` (`alreadyRunning` rather than a `StateError`), and so
+does `OcptSyncManager.syncNow` (`notRunning` when no session runs). The `relayId` keying
+`sync_relay_cursors` is the relay's base URL, stable per relay so the same project behind two relays
+keeps two independent delivery cursors. Since the key names no project, `pairProjectToRelay` brings
+that relay's cursors back to zero and drops its parked changesets before it pushes
+(`OcptChangesetService.forgetRelay`; the cursor row is kept, as the trace that the project was
+shared): its project id is new, so the relay's log of it is empty, even at an address this replica
+already used under another id. A project unshared and then hosted again is that case. Without it,
+the old cursors hold back every edit, and the relay, which creates a project on its first append
+only, refuses the snapshot.
 
 A locked phone suspends the app, and the relay's `events` socket dies with it, often without ever
 reporting it, so only the sixty-second fallback or a tap on the indicator would recover.
