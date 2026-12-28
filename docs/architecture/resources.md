@@ -353,6 +353,17 @@ their sets, the elements catalogue, and the two documents the mode prints.
     widget builds a piece of itself with a `_build…` method: a part used once is a private widget
     of its file, a part shared is a widget of its own.
 
+## The files of documents
+
+A signed release or a permit is a file of the project that arrives on another device by name only.
+`OcptDocumentFileLine` shows where it stands (`OcptDocumentFileState`, `sync.md`): **Open** when it
+is here, **Download** when it is not, the reason under the name when a download brought nothing.
+Both are answered by `OcptDocumentFilesBloc` (`lib/ui/pages/workspace/blocs/`), one per mode that
+shows documents (this one and the budget). It reads no data of the mode and writes nothing, so it
+stays under a read-only preview, and a file arriving redraws its line alone: what is typed and what
+is selected stay. It registers no flusher and takes no mode bloc, having nothing to hold back. A
+dialog is a route of its own, so it is handed the bloc.
+
 ## Conflicts
 
 Each list row (people, roles, locations, elements) carries the dot of `OcptConflictRowMark` for the

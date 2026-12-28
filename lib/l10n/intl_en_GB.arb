@@ -7315,6 +7315,42 @@
   "@ownedFileProjectNotOpen": {
     "description": "Message when a picked file was read after its project was closed or previewed"
   },
+  "documentFileDownloadAction": "Download",
+  "@documentFileDownloadAction": {
+    "description": "Button downloading the file of a document"
+  },
+  "documentFileOpenAction": "Open",
+  "@documentFileOpenAction": {
+    "description": "Button opening the file of a document"
+  },
+  "documentFileDownloading": "Downloading…",
+  "@documentFileDownloading": {
+    "description": "The file of a document is on its way"
+  },
+  "documentFileNotOnRelay": "Not on the relay yet: the device that added it has not sent it.",
+  "@documentFileNotOnRelay": {
+    "description": "The relay does not hold the file of a document"
+  },
+  "documentFileUnreachable": "The download failed. Check your connection, then try again.",
+  "@documentFileUnreachable": {
+    "description": "The last download of a document did not work"
+  },
+  "documentFileRelayWithoutFiles": "This relay does not carry files.",
+  "@documentFileRelayWithoutFiles": {
+    "description": "The relay is too old to carry files"
+  },
+  "documentFileTooLargeForRelay": "The relay does not accept a file this large: it stays on this device only.",
+  "@documentFileTooLargeForRelay": {
+    "description": "Told on the device that added a file the relay refused"
+  },
+  "documentFileOpenFailed": "This file could not be opened.",
+  "@documentFileOpenFailed": {
+    "description": "The system did not open the file of a document"
+  },
+  "budgetCashJournalVoucherElsewhereTooltip": "This entry carries a voucher that is not on this device.",
+  "@budgetCashJournalVoucherElsewhereTooltip": {
+    "description": "Tooltip of a voucher whose file is elsewhere"
+  },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
     "description": "Marker shown for a document whose file is not there",

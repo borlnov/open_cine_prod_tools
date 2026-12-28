@@ -1081,6 +1081,10 @@ tables and the version codec pin on purpose.
   either a replace or a `clearEntryReceipt`, ADR 0013's own reading of a missing path as a normal
   state applying to a voucher exactly as it does to a permit or a photo.
 
+  The voucher is a document of the project like a release or a permit: elsewhere until somebody
+  downloads it, from the entry dialog's own line (`resources.md`, "The files of documents"), and the
+  journal's marker tells whether it is here, elsewhere or missing.
+
 ## The one deliberate divergence: picking a receipt
 
 - The capture wizard and the reduced edit dialog (`OcptBudgetEntryDialog`) each resolve

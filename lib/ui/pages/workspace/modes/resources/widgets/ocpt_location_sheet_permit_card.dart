@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
@@ -181,7 +181,7 @@ class _Document extends StatelessWidget {
             child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
           )
         else if (permitDocument != null)
-          OcptAssetFileLine(asset: permitDocument, onRemoved: onPermitDocumentCleared)
+          OcptDocumentFileLine(asset: permitDocument, onRemoved: onPermitDocumentCleared)
         else if (onPermitDocumentPickRequested == null)
           Text(
             ocptResourcesEmptyValue,

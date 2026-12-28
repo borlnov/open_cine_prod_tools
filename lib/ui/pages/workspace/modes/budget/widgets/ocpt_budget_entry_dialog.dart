@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -20,6 +21,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_vat.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_link_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_nature.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/mixin_ocpt_budget_receipt_pick.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_binary_choice.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
@@ -130,21 +132,27 @@ class OcptBudgetEntryDialog extends StatefulWidget {
     required int? defaultVatRateBasisPoints,
     required bool isSimplified,
     Future<bool> Function(OcptBudgetEntryFormFields fields)? onSave,
+    OcptDocumentFilesBloc? filesBloc,
   }) => showDialog<OcptBudgetEntryFormFields>(
     context: context,
-    builder: (context) => OcptBudgetEntryDialog(
-      onSave: onSave,
-      existing: existing,
-      existingReceipt: existingReceipt,
-      accounts: accounts,
-      resources: resources,
-      revenues: revenues,
-      shares: shares,
-      people: people,
-      currencyCode: currencyCode,
-      defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-      isSimplified: isSimplified,
-    ),
+    builder: (context) {
+      final dialog = OcptBudgetEntryDialog(
+        onSave: onSave,
+        existing: existing,
+        existingReceipt: existingReceipt,
+        accounts: accounts,
+        resources: resources,
+        revenues: revenues,
+        shares: shares,
+        people: people,
+        currencyCode: currencyCode,
+        defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+        isSimplified: isSimplified,
+      );
+
+      // A dialog is a route of its own, which does not see the mode's providers.
+      return filesBloc == null ? dialog : BlocProvider.value(value: filesBloc, child: dialog);
+    },
   );
 }
 

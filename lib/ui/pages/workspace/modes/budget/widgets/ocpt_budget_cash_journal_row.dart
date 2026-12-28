@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_amount_cell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_metrics.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_cash_journal_voucher_marker.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
@@ -153,7 +154,13 @@ class OcptBudgetCashJournalRow extends StatelessWidget {
                   child: Row(
                     children: [
                       if (receipt != null) ...[
-                        OcptBudgetCashJournalVoucherMarker(path: receipt!.localPath),
+                        OcptDocumentFileBuilder(
+                          asset: receipt!,
+                          builder: (context, file) => OcptBudgetCashJournalVoucherMarker(
+                            asset: receipt!,
+                            fileState: file.state,
+                          ),
+                        ),
                         const SizedBox(width: 6),
                       ],
                       Expanded(

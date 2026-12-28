@@ -8,7 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
@@ -100,7 +100,7 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
               child: LinearProgressIndicator(),
             )
           else if (document != null)
-            OcptAssetFileLine(asset: document, onRemoved: onDocumentCleared)
+            OcptDocumentFileLine(asset: document, onRemoved: onDocumentCleared)
           else if (onDocumentPickRequested != null)
             Align(
               alignment: Alignment.centerLeft,

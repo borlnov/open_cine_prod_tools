@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_line.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_owned_file_import_error_message.dart';
 
 /// The voucher of a budget dialog: its file line or an empty hint, why the last file picked was
@@ -81,7 +82,7 @@ class OcptBudgetReceiptControl extends StatelessWidget {
             onRemoved: onRemoved,
           )
         else if (existingReceipt != null)
-          OcptAssetFileLine(asset: existingReceipt, onRemoved: onRemoved)
+          OcptDocumentFileLine(asset: existingReceipt, onRemoved: onRemoved)
         else
           Text(
             tr.budgetEntryDialogReceiptEmptyHint,
