@@ -11,4 +11,5 @@ String ocptOwnedFileImportErrorMessage(Tr tr, OcptOwnedFileImportError error) =>
   OcptOwnedFileImportError.documentUnreadable => tr.ownedFileDocumentUnreadable,
   OcptOwnedFileImportError.documentTooLarge => tr.ownedFileDocumentTooLarge,
   OcptOwnedFileImportError.documentRefused => tr.ownedFileDocumentRefused,
+  OcptOwnedFileImportError.projectNotOpen => tr.ownedFileProjectNotOpen,
 };

@@ -15,4 +15,8 @@ enum OcptOwnedFileImportError {
 
   /// The document is of a type the project takes none of.
   documentRefused,
+
+  /// The project the file was picked for was closed, or one of its versions previewed, while the
+  /// file was read.
+  projectNotOpen,
 }

@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_tracking_flag.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/types/ocpt_pending_writes_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_right_dock_tab.dart';
@@ -608,7 +609,9 @@ class OcptResourcesElementsBloc
     emitter(
       state
           .copyWithPhotoImport(elementId: elementId, isImporting: false)
-          .copyWithImportError(_isStillOpen(project) ? read.error : null),
+          .copyWithImportError(
+            _isStillOpen(project) ? read.error : OcptOwnedFileImportError.projectNotOpen,
+          ),
     );
   }
 

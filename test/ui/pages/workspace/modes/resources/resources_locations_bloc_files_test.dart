@@ -229,7 +229,7 @@ void main() {
 
     expect(ownedFiles(), isEmpty);
     expect(syncManager.announcedIds, isEmpty);
-    expect(locationsBloc.state.importError, isNull);
+    expect(locationsBloc.state.importError, OcptOwnedFileImportError.projectNotOpen);
     final database = projectsManager.currentProject!.database;
     expect(await database.select(database.ocptAssetsTable).get(), isEmpty);
   });

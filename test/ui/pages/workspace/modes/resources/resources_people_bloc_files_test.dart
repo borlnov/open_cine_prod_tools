@@ -196,6 +196,25 @@ void main() {
     expect(syncManager.announcedIds, [document.id]);
   });
 
+  test("a photo read while the project is switched is not added, and told", () async {
+    final gate = Completer<void>();
+    encoder.gate = gate;
+    selector.pickedPath = fileOf("clara.jpg", testJpegBytes());
+    pickPhoto();
+    await waitForPeople((state) => state.importingPhotoPersonIds.contains(personId));
+
+    final other = await projectsManager.createProject(
+      name: "Another Movie",
+      filePath: p.join(tempDir.path, "other.ocpt"),
+    );
+    expect(other.status.isSuccess, isTrue);
+    gate.complete();
+    await waitForPeople((state) => state.importingPhotoPersonIds.isEmpty);
+
+    expect(ownedFiles(), isEmpty);
+    expect(peopleBloc.state.importError, OcptOwnedFileImportError.projectNotOpen);
+  });
+
   /// Expect the pick started by [pick] to tell [error], and nothing to be added.
   Future<void> expectRefusal(void Function() pick, OcptOwnedFileImportError error) async {
     pick();

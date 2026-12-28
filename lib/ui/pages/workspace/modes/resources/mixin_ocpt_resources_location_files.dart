@@ -191,11 +191,12 @@ mixin MixinOcptResourcesLocationFiles
     }
   }
 
-  /// Get [error] while [project] is still the one open: nobody is left to tell otherwise.
+  /// Get [error] while [project] is still the one open, else that it no longer is: nothing was
+  /// added, which is to be said should the view still be on screen.
   OcptOwnedFileImportError? _errorIfOpen(
     OcptOpenProjectModel project,
     OcptOwnedFileImportError? error,
-  ) => _isStillOpen(project) ? error : null;
+  ) => _isStillOpen(project) ? error : OcptOwnedFileImportError.projectNotOpen;
 
   /// Tell whether [project] is still the one open, its database included.
   bool _isStillOpen(OcptOpenProjectModel project) =>

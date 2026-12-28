@@ -727,11 +727,12 @@ class OcptResourcesPeopleBloc
   bool _isStillOpen(OcptOpenProjectModel project) =>
       identical(_projectsManager.currentProject?.database, project.database);
 
-  /// Get [error] while [project] is still the one open: nobody is left to tell otherwise.
+  /// Get [error] while [project] is still the one open, else that it no longer is: nothing was
+  /// added, which is to be said should the view still be on screen.
   OcptOwnedFileImportError? _errorIfOpen(
     OcptOpenProjectModel project,
     OcptOwnedFileImportError? error,
-  ) => _isStillOpen(project) ? error : null;
+  ) => _isStillOpen(project) ? error : OcptOwnedFileImportError.projectNotOpen;
 
   /// Forget the reason a picked file was not added, once it was shown.
   Future<void> _onFileImportErrorDismissed(

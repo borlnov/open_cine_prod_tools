@@ -7295,7 +7295,7 @@
   "@resourcesAssetUnnamedDocument": {
     "description": "Name shown for a document of the project that has none"
   },
-  "ownedFileImageUnreadable": "This image can't be read.",
+  "ownedFileImageUnreadable": "This image can't be read. Choose a JPG, PNG, WEBP, BMP or GIF file.",
   "@ownedFileImageUnreadable": {
     "description": "Message when a picked photo cannot be read"
   },
@@ -7307,9 +7307,13 @@
   "@ownedFileDocumentTooLarge": {
     "description": "Message when a picked document is over the size limit"
   },
-  "ownedFileDocumentRefused": "This type of file can't be added. Choose a PDF or an image.",
+  "ownedFileDocumentRefused": "This type of file can't be added. Choose a PDF, JPG, PNG, WEBP, BMP or GIF file.",
   "@ownedFileDocumentRefused": {
     "description": "Message when a picked document is of a type the project does not take"
+  },
+  "ownedFileProjectNotOpen": "The file was not added: the project was closed, or a version is being previewed.",
+  "@ownedFileProjectNotOpen": {
+    "description": "Message when a picked file was read after its project was closed or previewed"
   },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
