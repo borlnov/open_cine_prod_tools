@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_label_above.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_matching_strip.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_receipt_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_vat_receipt_fields.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 
 /// Step 3 of the seven `cashMovement` gestures: the date, amount and tax basis, the wording, the
@@ -177,26 +178,18 @@ class OcptBudgetNewMovementForm extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _OcptBudgetNewVatField(
-                  controller: vatRateController,
-                  defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _OcptBudgetNewReceiptField(
-                  pickedReceipt: pickedReceipt,
-                  isReading: isReadingReceipt,
-                  error: receiptError,
-                  onRemoved: onReceiptRemoved,
-                  onPickRequested: onReceiptPickRequested,
-                ),
-              ),
-            ],
+          OcptBudgetVatReceiptFields(
+            vat: _OcptBudgetNewVatField(
+              controller: vatRateController,
+              defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+            ),
+            receipt: _OcptBudgetNewReceiptField(
+              pickedReceipt: pickedReceipt,
+              isReading: isReadingReceipt,
+              error: receiptError,
+              onRemoved: onReceiptRemoved,
+              onPickRequested: onReceiptPickRequested,
+            ),
           ),
           const SizedBox(height: 12),
           Text(

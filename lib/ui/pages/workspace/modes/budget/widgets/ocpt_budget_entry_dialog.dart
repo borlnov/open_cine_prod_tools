@@ -33,6 +33,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_vat_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_receipt_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_revenue_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_vat_receipt_fields.dart';
 
 /// The dialog that **edits** a cash-journal entry already on the books — creating one moved to the
 /// capture wizard, `OcptBudgetNewDialog`, whose own step 3 draws `OcptBudgetMovementFormBody` for
@@ -300,29 +301,21 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog>
                 onPersonChanged: (value) => setState(() => _personId = value),
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: OcptBudgetEntryVatField(
-                      controller: _vatRateController,
-                      defaultVatRateBasisPoints: widget.defaultVatRateBasisPoints,
-                    ),
+              OcptBudgetVatReceiptFields(
+                vat: OcptBudgetEntryVatField(
+                  controller: _vatRateController,
+                  defaultVatRateBasisPoints: widget.defaultVatRateBasisPoints,
+                ),
+                receipt: OcptBudgetEntryReceiptField(
+                  child: OcptBudgetReceiptControl(
+                    existingReceipt: isReceiptDetached ? null : widget.existingReceipt,
+                    pickedReceipt: pickedReceipt,
+                    isReading: isReadingReceipt,
+                    error: receiptError,
+                    onRemoved: removeReceipt,
+                    onPickRequested: pickReceipt,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OcptBudgetEntryReceiptField(
-                      child: OcptBudgetReceiptControl(
-                        existingReceipt: isReceiptDetached ? null : widget.existingReceipt,
-                        pickedReceipt: pickedReceipt,
-                        isReading: isReadingReceipt,
-                        error: receiptError,
-                        onRemoved: removeReceipt,
-                        onPickRequested: pickReceipt,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
