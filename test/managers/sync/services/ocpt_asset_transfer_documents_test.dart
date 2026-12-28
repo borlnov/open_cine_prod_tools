@@ -190,6 +190,25 @@ void main() {
     });
   }
 
+  for (final kind in [
+    OcptAssetKind.personPhoto,
+    OcptAssetKind.locationPhoto,
+    OcptAssetKind.elementPhoto,
+  ]) {
+    test('the thumbnail of a ${kind.name} is fetched ahead, its image is not', () async {
+      final photo = TestPhoto('p1', 'face');
+      await sharer.addPhoto(photo, kind: kind);
+      await device.addPhoto(photo, kind: kind, withFiles: false);
+      await (serviceOf(sharer)..start()).catchUp();
+      final service = serviceOf(device)..start();
+
+      await service.catchUp();
+
+      expect(device.has(photo.thumbnailPath), isTrue);
+      expect(device.has(photo.imagePath), isFalse);
+    });
+  }
+
   test('documents are sent one at a time, and hold back no thumbnail', () async {
     final gated = _GatedStorage();
     storage = gated;
