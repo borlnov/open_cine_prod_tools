@@ -490,6 +490,9 @@ class OcptHistoryProbeStorage implements OcptRemoteStorage {
   }) async {
     calls.add('replace');
     await gates['replace']?.future;
+    if (throwing.remove('replaceOnce')) {
+      throw StateError(ocptHistoryPhone);
+    }
     if (outdating.contains('replace')) {
       return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.outdated);
     }

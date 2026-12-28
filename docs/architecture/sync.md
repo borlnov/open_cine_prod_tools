@@ -1217,6 +1217,8 @@ out of reach.
   session before `ocptDefaultHistoryRetryDelay`, doubled each time up to an hour. A refusal, a
   project that cannot be packaged, or a relay that keeps another copy, is not tried again for the
   same people before the next session.
+  A changeset whose blanking raises is left as it is: the others are blanked and the copy is
+  published, but no mark is written, and the cleaning waits as after an unreachable relay.
 - **Blanking as it reads**: `pullAndApply` replaces on the relay every changeset just read, applied
   or parked, that holds data of an erased person, so that what an offline device pushes after the
   cleaning does not stay. It forgets the mark before the first replacement, so that one that does

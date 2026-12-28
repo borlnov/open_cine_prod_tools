@@ -91,11 +91,7 @@ class OcptHistoryErasureService extends AbsOcptService {
     } catch (error, stackTrace) {
       // A relay out of reach is a status, never raised: what is caught here is unexpected, and
       // may well happen again.
-      _postpone();
-      if (!_isWarned) {
-        _isWarned = true;
-        logger.w('The history could not be cleaned: ${error.runtimeType}', null, stackTrace);
-      }
+      _settleRaised(error, stackTrace);
     }
   }
 
@@ -142,7 +138,11 @@ class OcptHistoryErasureService extends AbsOcptService {
       return;
     }
 
-    if (isCancelled() || !await _blankLog(database, storage, erasedIds, mark, isCancelled)) {
+    if (isCancelled()) {
+      return;
+    }
+    final isWholeLog = await _blankLog(database, storage, erasedIds, mark, isCancelled);
+    if (isWholeLog == null) {
       return;
     }
 
@@ -154,7 +154,8 @@ class OcptHistoryErasureService extends AbsOcptService {
       relayId: relayId,
     );
     final isCopied = await _replaceCopy(storage, publishCopy, sequenceUpTo, mark, isCancelled);
-    if (!isCopied || isCancelled()) {
+    // A log with a changeset left as it was is not clean: no mark says it is.
+    if (!isCopied || isCancelled() || !isWholeLog) {
       return;
     }
 
@@ -168,8 +169,9 @@ class OcptHistoryErasureService extends AbsOcptService {
   }
 
   /// Blank every changeset of the log that holds data of [erasedIds], and tell whether all of them
-  /// were.
-  Future<bool> _blankLog(
+  /// were: false when some raised and were left as they are, the others blanked, and null when
+  /// the cleaning ends there.
+  Future<bool?> _blankLog(
     OcptProjectDatabase database,
     OcptRemoteStorage storage,
     Set<String> erasedIds,
@@ -180,35 +182,52 @@ class OcptHistoryErasureService extends AbsOcptService {
     final entries = log.value;
     if (!log.status.isSuccess || entries == null) {
       _settleFailure(log.status, mark);
-      return false;
+      return null;
     }
 
+    (Object, StackTrace)? raised;
     final slice = Stopwatch()..start();
     for (final entry in entries) {
       await OcptHistoryErasureOps.breathe(slice);
-      final next = await OcptHistoryErasureOps.blanked(
-        database: database,
-        entry: entry,
-        erasedIds: erasedIds,
-      );
-      if (next == null) {
-        continue;
+      OcptRemoteStorageStatus? status;
+      try {
+        final next = await OcptHistoryErasureOps.blanked(
+          database: database,
+          entry: entry,
+          erasedIds: erasedIds,
+        );
+        if (next != null && !isCancelled()) {
+          status = (await storage.replaceChangeset(
+            next,
+            replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
+          )).status;
+        }
+      } catch (error, stackTrace) {
+        raised ??= (error, stackTrace);
+      }
+      if (status != null && !status.isSuccess) {
+        _settleFailure(status, mark);
+        return null;
       }
       if (isCancelled()) {
-        return false;
-      }
-
-      final replaced = await storage.replaceChangeset(
-        next,
-        replacedDigest: OcptChangesetReplacement.digestOf(entry.envelope),
-      );
-      if (!replaced.status.isSuccess) {
-        _settleFailure(replaced.status, mark);
-        return false;
+        return null;
       }
     }
+    if (raised != null) {
+      _settleRaised(raised.$1, raised.$2);
+    }
 
-    return true;
+    return raised == null;
+  }
+
+  /// Hold the next read of the log back after an unexpected [error], and warn of it once, by type
+  /// and stack alone.
+  void _settleRaised(Object error, StackTrace stackTrace) {
+    _postpone();
+    if (!_isWarned) {
+      _isWarned = true;
+      logger.w('The history could not be cleaned: ${error.runtimeType}', null, stackTrace);
+    }
   }
 
   /// Publish a copy through [publishCopy] and tell whether it is the one [storage] now holds: a
