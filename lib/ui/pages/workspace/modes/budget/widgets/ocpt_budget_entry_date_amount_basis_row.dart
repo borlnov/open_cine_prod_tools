@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_tax_basis_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 
@@ -43,52 +44,59 @@ class OcptBudgetEntryDateAmountBasisRow extends StatelessWidget {
     required this.onTaxBasisChanged,
   });
 
-  /// Build the budget entry date amount basis row as a [Row].
+  /// Build the budget entry date amount basis row as a [Row]; on a phone, where the three do not
+  /// fit side by side, one above the other.
   @override
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final theme = Theme.of(context);
+    final isPhone = ocptIsPhoneWidth(MediaQuery.sizeOf(context).width);
+    final date = OcptPersonSheetDateField(
+      label: tr.budgetEntryDialogDateFieldLabel,
+      value: this.date,
+      onChanged: onDateChanged,
+    );
+    // `Amount`'s own label sits above the field, dense, exactly as `Date` and `Base` carry
+    // theirs — a `labelText` inside the decoration would float the label into the box and drop
+    // the field lower than its `CrossAxisAlignment.start` siblings.
+    final amount = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          tr.budgetEntryDialogAmountFieldLabel.toUpperCase(),
+          style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+        const SizedBox(height: 4),
+        TextFormField(
+          key: const Key("ocptBudgetEntryWizardAmountField"),
+          controller: amountController,
+          decoration: InputDecoration(isDense: true, suffixText: currencySymbol),
+          validator: (value) =>
+              ocptCostCentsOf(value ?? "") == null ? tr.budgetEntryDialogAmountInvalidError : null,
+          onChanged: (_) => onAmountChanged(),
+        ),
+      ],
+    );
+    final basis = OcptBudgetEntryTaxBasisField(
+      isTaxInclusive: isTaxInclusive,
+      onChanged: onTaxBasisChanged,
+    );
+    if (isPhone) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 12,
+        children: [date, amount, basis],
+      );
+    }
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Expanded(
-          child: OcptPersonSheetDateField(
-            label: tr.budgetEntryDialogDateFieldLabel,
-            value: date,
-            onChanged: onDateChanged,
-          ),
-        ),
+        Expanded(child: date),
         const SizedBox(width: 12),
-        Expanded(
-          // `Amount`'s own label sits above the field, dense, exactly as `Date` and `Base` carry
-          // theirs — a `labelText` inside the decoration would float the label into the box and
-          // drop the field lower than its two `CrossAxisAlignment.start` siblings, which is what
-          // left the three misaligned.
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                tr.budgetEntryDialogAmountFieldLabel.toUpperCase(),
-                style: theme.textTheme.labelSmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 4),
-              TextFormField(
-                key: const Key("ocptBudgetEntryWizardAmountField"),
-                controller: amountController,
-                decoration: InputDecoration(isDense: true, suffixText: currencySymbol),
-                validator: (value) => ocptCostCentsOf(value ?? "") == null
-                    ? tr.budgetEntryDialogAmountInvalidError
-                    : null,
-                onChanged: (_) => onAmountChanged(),
-              ),
-            ],
-          ),
-        ),
+        Expanded(child: amount),
         const SizedBox(width: 12),
-        OcptBudgetEntryTaxBasisField(isTaxInclusive: isTaxInclusive, onChanged: onTaxBasisChanged),
+        basis,
       ],
     );
   }
