@@ -30,12 +30,16 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Acceptance test for restore convergence: a project-version **restore** on one replica converges,
 /// through the changeset engine, against a replica that was offline throughout — with the rows the
@@ -100,6 +104,7 @@ void main() {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final locationsService = OcptLocationsService(
       logger: const SilentLogger(),
@@ -108,8 +113,10 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: thisDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final roleIndexService = OcptRoleIndexService(
       logger: const SilentLogger(),
@@ -133,11 +140,13 @@ void main() {
           logger: const SilentLogger(),
           assetsService: assetsService,
           deviceId: thisDeviceId,
+          joinedProjects: _noneJoined,
         ),
         floorPlanService: OcptFloorPlanService(
           logger: const SilentLogger(),
           assetsService: assetsService,
           deviceId: thisDeviceId,
+          joinedProjects: _noneJoined,
         ),
         deviceId: thisDeviceId,
       ),

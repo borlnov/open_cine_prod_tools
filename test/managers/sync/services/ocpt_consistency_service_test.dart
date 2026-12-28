@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
@@ -23,6 +24,9 @@ import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the scenarios of the alerts of consistency two replicas see.
 void main() {
@@ -58,6 +62,7 @@ void main() {
           logger: const SilentLogger(),
           assetsService: assets,
           deviceId: id,
+          joinedProjects: _noneJoined,
         ),
         roleCandidatesService: OcptRoleCandidatesService(
           logger: const SilentLogger(),

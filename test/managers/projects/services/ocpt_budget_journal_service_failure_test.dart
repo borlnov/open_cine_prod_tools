@@ -13,11 +13,15 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The rows the calls of this file work on.
 typedef _Fixture = ({
@@ -36,6 +40,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: OcptAssetsService(logger: const SilentLogger(), deviceId: testDeviceId),
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final quoteService = OcptBudgetQuoteService(logger: const SilentLogger(), deviceId: testDeviceId);

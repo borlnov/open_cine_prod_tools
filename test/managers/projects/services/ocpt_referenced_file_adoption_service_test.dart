@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_document_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
@@ -27,6 +28,9 @@ import '../../../file_access_test_doubles.dart';
 import '../../../on_set_photo_test_doubles.dart';
 import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
 import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The device every write of these tests is stamped as.
 const _deviceId = 'device-a';
@@ -106,6 +110,7 @@ void main() {
     logger: logger ?? const SilentLogger(),
     deviceId: () async => _deviceId,
     encoder: other ?? encoder,
+    joinedProjects: _noneJoined,
   );
 
   /// Write a picture the user owns, and answer its absolute path.
@@ -345,6 +350,7 @@ void main() {
         return _deviceId;
       },
       encoder: encoder,
+      joinedProjects: _noneJoined,
     );
 
     expect(await adopt(service), isEmpty);
@@ -407,6 +413,7 @@ void main() {
           isOpen = false;
         },
       ),
+      joinedProjects: _noneJoined,
     );
 
     expect(await adopt(service, isStillOpen: () => isOpen), isEmpty);
@@ -430,6 +437,7 @@ void main() {
           await database.close();
         },
       ),
+      joinedProjects: _noneJoined,
     );
 
     final run = await service.adopt(database: database, projectFilePath: projectFilePath);
@@ -461,6 +469,7 @@ void main() {
       store: _HookedStore(
         afterWrite: (path) => replica.setColumns('assets', 'a-panel', {'path': path}),
       ),
+      joinedProjects: _noneJoined,
     );
 
     expect(await adopt(service), isEmpty);

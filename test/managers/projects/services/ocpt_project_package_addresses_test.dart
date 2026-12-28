@@ -10,6 +10,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:path/path.dart' as p;
@@ -108,6 +109,7 @@ void main() {
       exportedAt: DateTime.utc(2026),
       deviceId: _deviceId,
       restrictsAddresses: restrictsAddresses,
+      joinedProjects: const OcptJoinedProjects([]),
     );
 
     return ZipDecoder()
@@ -146,7 +148,11 @@ void main() {
 
     late List<String> missing;
     final asked = await recordFileAccess(() async {
-      final preflight = service.scanAssets(projectFilePath: projectPath, deviceId: _deviceId)!;
+      final preflight = service.scanAssets(
+        projectFilePath: projectPath,
+        deviceId: _deviceId,
+        joinedProjects: const OcptJoinedProjects([]),
+      )!;
       missing = [for (final asset in preflight.missingAssets) asset.assetId];
     });
 

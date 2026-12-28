@@ -109,6 +109,15 @@ abstract final class OcptProjectMoveOps {
     final createdDirectories = <String>[];
     var ownedFolders = <String>[];
     var movedFiles = <String>[];
+    // A joined project stays one where it goes (ADR 0046), so it is marked there before anything
+    // opens the copy.
+    if (!await propertiesManager.carryJoinedProjectPath(
+      oldPath: project.path,
+      newPath: newFilePath,
+    )) {
+      return const ResultWithStatus(status: OcptProjectMoveStatus.ioError);
+    }
+
     try {
       await createMissingDirectories(File(newFilePath).parent.path, created: createdDirectories);
 
@@ -202,6 +211,7 @@ abstract final class OcptProjectMoveOps {
 
     await propertiesManager.updateRecentProjectPath(oldPath: oldPath, newPath: newFilePath);
     await propertiesManager.updateRecentProjectName(path: newFilePath, name: movedName);
+    await propertiesManager.updateJoinedProjectPath(oldPath: oldPath, newPath: newFilePath);
     await rememberProjectsDirectory(p.dirname(newFilePath));
 
     logger.i("A project was moved: ${project.primaryScreenplayId}");

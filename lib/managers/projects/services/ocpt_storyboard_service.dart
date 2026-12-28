@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_rows.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_annotation.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
@@ -46,6 +47,9 @@ class OcptStoryboardService extends AbsOcptService {
   /// transaction, and takes that caller's own [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What writes the two files of a panel's image.
   final OcptOwnedImageStore store;
 
@@ -54,6 +58,7 @@ class OcptStoryboardService extends AbsOcptService {
     required super.logger,
     required this.assetsService,
     required this.deviceId,
+    required this.joinedProjects,
     this.store = const OcptOwnedImageStore(),
   });
 
@@ -116,6 +121,7 @@ class OcptStoryboardService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
 
     final panelsByShotId = <String, List<OcptStoryboardPanel>>{};

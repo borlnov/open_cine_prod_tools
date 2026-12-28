@@ -1008,13 +1008,24 @@ the persistence, the project versions, the sync-ready data model and the read-on
   loaded once per read and asked before the disk is touched, since on Windows merely testing
   `\\server\share` sends the user's credentials: a file the app owns always; an absolute address in
   a project never shared, or when the `path` stamp of `row_field_versions` is this device's own or
-  absent; otherwise only a file that lies inside the project's folder, as written and once both are
+  absent, **and never so in a project this device joined**; otherwise
+  only a file that lies inside the project's folder, as written and once both are
   resolved (`ocptForeignAddressWithin`: on Windows the forms that may open a server, a device or a
   root without its drive are refused, and the form compared is the one read). Anything else is the
   empty path, a missing file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy
   goes through it; a new installation is a new device id. **A project is shared once and for all**:
   it holds a `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the
   cursor, which `forgetRelay` zeroes and never deletes.
+  **A joined project is told by the device's own settings**
+  (`MixinOcptJoinedProjects` of `OcptPropertiesManager`, `OcptJoinedProjects`: `JOINED_PROJECTS`,
+  each entry a path and a relay-side project id, either matching; no cap, and removing a recent
+  project leaves it), since nothing in a received file is evidence of who wrote it. The join writes
+  the entry before anything can open the project and fails, deleting its folder, when it cannot;
+  `pairExistingProject` and `alreadyHere` write none. A move carries the entry to the new path
+  before anything opens the copy; `openProject` records the new path of a project matched by its id
+  alone; `createProject`, a package import and a join at a path take it from whatever stood there,
+  the id staying. An unreadable list counts every project as joined. The services are handed
+  `loadJoinedProjects` as they are handed the device id (ADR 0046).
   **No other replica writes an address under this device's name.** A changeset states the author of
   each stamp itself, so the merge empties an incoming `assets.path` that is an address and claims
   this device (`OcptMergeService`), unless the row already holds that very address as this

@@ -14,12 +14,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_ver
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
 import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The path a version captured for the file of the asset.
 const _address = '/home/ana/permit.pdf';
@@ -197,6 +201,7 @@ void main() {
       database: previewed,
       projectFilePath: '/projects/movie.ocpt',
       deviceId: 'device-a',
+      joinedProjects: _noneJoined,
     );
     expect(access.localPathOf(await asset(previewed)), '');
   });
@@ -218,6 +223,7 @@ void main() {
       database: previewed,
       projectFilePath: '/projects/movie.ocpt',
       deviceId: 'device-a',
+      joinedProjects: _noneJoined,
     );
     expect(access.localPathOf(await asset(previewed)), '');
   });
@@ -248,6 +254,7 @@ void main() {
       final adopted = await OcptReferencedFileAdoptionService(
         logger: const SilentLogger(),
         deviceId: () async => 'device-a',
+        joinedProjects: _noneJoined,
       ).adopt(database: database, projectFilePath: p.join(folder.path, 'movie.ocpt')).valueOrFail;
 
       expect(adopted, isEmpty);

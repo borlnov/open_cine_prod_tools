@@ -1273,7 +1273,10 @@ Sync is invisible when it works; the visible surface is deliberately small.
   both resolve to one `OcptRelayInvite`
   (`ocpt://join?r=…&p=…&t=…`); `joinFromRelay` fetches the snapshot into a fresh `.ocpt` (a native
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
-  project; an empty relay (`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
+  project. The new project is marked as joined in the device's settings before it can be opened, so
+that no address outside its folder is ever followed in it (ADR 0046, `foundations.md`); a join that
+cannot write the mark fails (`snapshotFailed`) and leaves nothing. An empty relay
+(`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
   snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an
   unreadable package, no pairing row) each end in an `OcptJoinFailure` the status overlay words.
   The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and

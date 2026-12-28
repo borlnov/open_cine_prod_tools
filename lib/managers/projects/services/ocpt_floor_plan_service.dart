@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_cascade_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_read_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_rows.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_scope_rules.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
@@ -20,6 +21,7 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_scope_decision.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -50,10 +52,10 @@ import 'package:uuid/uuid.dart';
 /// hold the absolute path of a file the app does not own, which is only ever read.
 ///
 /// **The scope invariant.** A symbol's scope ([OcptFloorPlanScope], derived from its own
-/// `sceneId`/`shotId` by `ocptFloorPlanScopeOf`) must be one [_allowedScopesOf] lists for its own
-/// [OcptFloorPlanLayer] — this service is what enforces it, at [placeSymbol], the only write that
-/// can set `sceneId`, `shotId`, `layer` or `overridesSymbolId`: an update never touches any of the
-/// four, so nothing else can put the invariant out of step once a symbol exists.
+/// `sceneId`/`shotId` by `ocptFloorPlanScopeOf`) must be one [OcptFloorPlanScopeRules] lists for
+/// its own [OcptFloorPlanLayer] — this service is what enforces it, at [placeSymbol], the only
+/// write that can set `sceneId`, `shotId`, `layer` or `overridesSymbolId`: an update never touches
+/// any of the four, so nothing else can put the invariant out of step once a symbol exists.
 ///
 /// {@macro open_cine_prod_tools.tombstones}
 ///
@@ -69,6 +71,9 @@ class OcptFloorPlanService extends AbsOcptService {
   /// [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What writes the two files of an underlay.
   final OcptOwnedImageStore store;
 
@@ -77,6 +82,7 @@ class OcptFloorPlanService extends AbsOcptService {
     required super.logger,
     required this.assetsService,
     required this.deviceId,
+    required this.joinedProjects,
     this.store = const OcptOwnedImageStore(),
   });
 
@@ -102,6 +108,7 @@ class OcptFloorPlanService extends AbsOcptService {
       screenplayId: screenplayId,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     ),
   );
 
@@ -326,11 +333,11 @@ class OcptFloorPlanService extends AbsOcptService {
   /// exist yet ([OcptFloorPlanRows.ensurePlan]) — appended after the set's current last symbol of
   /// that layer, and return its freshly generated id.
   ///
-  /// **Enforces the scope invariant**: the scope [sceneId]/[shotId] derive
-  /// (`ocptFloorPlanScopeOf`) must be one [_allowedScopesOf] allows for [layer], or this throws an
-  /// [ArgumentError] rather than writing a row the rest of this service could never make sense of
-  /// again. [overridesSymbolId] is how a `set`/`props`-layer symbol is written as an **override**
-  /// two levels deep:
+  /// **Enforces the scope invariant**: the scope [sceneId]/[shotId] derive (`ocptFloorPlanScopeOf`)
+  /// must be one [OcptFloorPlanScopeRules] allows for [layer], or this throws an [ArgumentError]
+  /// rather than writing a row the rest of this service could never make sense of again.
+  /// [overridesSymbolId] is how a `set`/`props`-layer symbol is written as an **override** two
+  /// levels deep:
   /// - A **scene-scope** override (`sceneId` set, `shotId` null) must name a live **set-scope**
   ///   symbol of this very [setId] and [layer] — the "every sequence / only this one" move.
   /// - A **shot-scope** override (`shotId` set, `sceneId` null — the only way a `set`/`props`
@@ -381,7 +388,7 @@ class OcptFloorPlanService extends AbsOcptService {
       return null;
     }
 
-    _checkScopeInvariant(
+    OcptFloorPlanScopeRules.check(
       sceneId: sceneId,
       shotId: shotId,
       layer: layer,
@@ -929,60 +936,6 @@ class OcptFloorPlanService extends AbsOcptService {
       return true;
     }),
   );
-
-  /// Throw an [ArgumentError] unless the scope [sceneId]/[shotId] derive is one [_allowedScopesOf]
-  /// allows for [layer] — and, for a `set`/`props` symbol at shot scope specifically, unless
-  /// [hasOverride] is true: that layer is never natively shot-scope, only ever a shot override of
-  /// a scene-scope symbol. See this class's own doc comment for why this is the one place the
-  /// scope invariant is checked.
-  void _checkScopeInvariant({
-    required String? sceneId,
-    required String? shotId,
-    required OcptFloorPlanLayer layer,
-    required bool hasOverride,
-  }) {
-    final scope = ocptFloorPlanScopeOf(sceneId: sceneId, shotId: shotId);
-    final allowed = _allowedScopesOf(layer);
-    if (!allowed.contains(scope)) {
-      throw ArgumentError(
-        "A floor plan symbol's scope must be one of $allowed for layer $layer, but got $scope "
-        "(sceneId: $sceneId, shotId: $shotId)",
-      );
-    }
-
-    final isShotScopedSetOrProps =
-        scope == OcptFloorPlanScope.shot &&
-        (layer == OcptFloorPlanLayer.set || layer == OcptFloorPlanLayer.props);
-    if (isShotScopedSetOrProps && !hasOverride) {
-      throw ArgumentError(
-        "A shot-scope symbol of layer $layer must be a shot override (overridesSymbolId) of a "
-        "scene-scope symbol — it is never natively shot-scope",
-      );
-    }
-  }
-
-  /// Get the scopes [layer] may land in — the scope matrix `OcptFloorPlanSymbolsTable`'s own doc
-  /// comment describes. A `switch` with no `default`: a sixth layer must be placed on one side or
-  /// another here rather than silently landing in whichever branch happens to be listed last.
-  ///
-  /// **Shot scope for `set`/`props` is allowed here only as an override** —
-  /// [_checkScopeInvariant] is what turns that back into "a
-  /// *non*-override shot-scope `set`/`props` symbol still throws", since this set alone cannot
-  /// express "allowed, but only conditionally".
-  static Set<OcptFloorPlanScope> _allowedScopesOf(OcptFloorPlanLayer layer) => switch (layer) {
-    OcptFloorPlanLayer.set => const {
-      OcptFloorPlanScope.set,
-      OcptFloorPlanScope.scene,
-      OcptFloorPlanScope.shot,
-    },
-    OcptFloorPlanLayer.cameras ||
-    OcptFloorPlanLayer.characters ||
-    OcptFloorPlanLayer.lights => const {OcptFloorPlanScope.shot},
-    // A breakdown prop is placed for one sequence's own coverage and may be re-dressed for one
-    // shot alone through a shot-scope override —
-    // set scope stays out of reach, a prop is never shared by the whole Resources set.
-    OcptFloorPlanLayer.props => const {OcptFloorPlanScope.scene, OcptFloorPlanScope.shot},
-  };
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   ///

@@ -53,6 +53,7 @@ class _FailingLocationsService extends OcptLocationsService {
         assetsService: source.assetsService,
         floorPlanService: source.floorPlanService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail as a refused set creation does.
@@ -99,6 +100,7 @@ class _HoldingElementsService extends OcptElementsService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Lets every held read answer.

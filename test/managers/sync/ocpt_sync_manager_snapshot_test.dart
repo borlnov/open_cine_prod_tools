@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_config_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
@@ -32,6 +33,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+import 'package:shared_preferences_platform_interface/types.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
@@ -250,6 +252,7 @@ void main() {
   });
 
   setUp(() async {
+    await properties.deleteAll();
     workspace = Directory.systemTemp.createTempSync('ocpt_sync_manager_snapshot_test_');
     projectPath = p.join(workspace.path, 'project.ocpt');
     secureStore.clear();
@@ -298,6 +301,7 @@ void main() {
   group('publishSnapshot', () {
     test('uploads a snapshot built from the project file', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -325,6 +329,7 @@ void main() {
   group('joinFromRelay', () {
     test('answers the empty-relay status when the relay holds no snapshot yet', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -348,6 +353,7 @@ void main() {
 
     test('answers the secure storage failure before downloading anything', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -378,6 +384,7 @@ void main() {
 
     test('answers the transport failure when the relay cannot be asked', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -401,6 +408,7 @@ void main() {
 
     test('answers the snapshot failure when the snapshot carries no pairing row', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -437,6 +445,7 @@ void main() {
 
     test('answers the snapshot failure when the snapshot does not match its digest', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -635,8 +644,49 @@ void main() {
       expect(parentDirectory.listSync(), isEmpty);
     });
 
+    test('fails, leaving nothing, when the project cannot be remembered as joined', () async {
+      await SharedPreferencesAsyncPlatform.instance!.setInt(
+        'JOINED_PROJECTS',
+        1,
+        const SharedPreferencesOptions(),
+      );
+
+      final (joined, parentDirectory) = await joinAfter(const []);
+
+      expect(joined.status, OcptSyncFlowStatus.snapshotFailed);
+      expect(joined.value, isNull);
+      expect(parentDirectory.listSync(), isEmpty);
+    });
+
+    test('follows no address written into it after the join, nobody signing it', () async {
+      // What an action of a received schema does: the address comes back with no stamp.
+      final outside = File(p.join(workspace.path, 'passport.pdf'))..writeAsStringSync('mine');
+      final (joined, _) = await joinAfter([
+        'INSERT INTO assets (id, kind, path, added_at) '
+            "VALUES ('y', 'document', 'assets/y/aa.pdf', '2026-01-01T00:00:00.000Z')",
+      ]);
+      expect(joined.status, OcptSyncFlowStatus.ok);
+      final database = OcptProjectDatabase(File(joined.value!));
+      addTearDown(database.close);
+      await database.customStatement("UPDATE assets SET path = '${outside.path}'");
+      final row = await database.select(database.ocptAssetsTable).getSingle();
+
+      Future<String> read() async => (await OcptReferencedFileAccess.load(
+        database: database,
+        projectFilePath: joined.value!,
+        deviceId: await properties.loadOrCreateDeviceId(),
+        joinedProjects: properties.loadJoinedProjects,
+      )).localPathOf(row);
+
+      expect(await read(), '');
+      // Stopping the share removes the pairing, not what says the project was joined.
+      await database.delete(database.ocptSyncPairingsTable).go();
+      expect(await read(), '');
+    });
+
     test('materialises the shared project and saves its pairing, with no network', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -665,6 +715,8 @@ void main() {
       );
       expect(joined.status, OcptSyncFlowStatus.ok);
       final joinedProjectPath = joined.value!;
+      expect(await properties.isJoinedProject(path: joinedProjectPath), isTrue);
+      expect(await properties.isJoinedProject(path: '/x', projectId: 'project-abc'), isTrue);
 
       expect(File(joinedProjectPath).existsSync(), isTrue);
       expect(joinedProjectPath, isNot(projectPath));
@@ -692,6 +744,7 @@ void main() {
       'answers the project already here, dropping the fresh copy, for the same project',
       () async {
         final manager = OcptSyncManager(
+          propertiesManager: properties,
           changesetService: const OcptChangesetService(
             logger: SilentLogger(),
             mergeService: OcptMergeService(logger: SilentLogger()),
@@ -726,6 +779,7 @@ void main() {
         );
 
         expect(second.status, OcptSyncFlowStatus.alreadyHere);
+        expect(await properties.isJoinedProject(path: second.value!), isTrue);
         expect(second.value, first.value);
         expect(parentDirectory.listSync().map((entry) => p.basename(entry.path)).toList(), [
           'Les Vagues',
@@ -737,6 +791,7 @@ void main() {
 
     test('lands in a numbered folder when another project holds the name', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -771,6 +826,7 @@ void main() {
 
     test('pairs a project already on the device with the invite it is joined from', () async {
       final manager = OcptSyncManager(
+        propertiesManager: properties,
         changesetService: const OcptChangesetService(
           logger: SilentLogger(),
           mergeService: OcptMergeService(logger: SilentLogger()),
@@ -786,6 +842,7 @@ void main() {
       );
 
       expect(paired.status, OcptSyncFlowStatus.ok);
+      expect((await properties.loadJoinedProjects()).entries, isEmpty);
       final database = OcptProjectDatabase(File(projectPath));
       addTearDown(database.close);
       final pairing = await pairingService.loadPairing(

@@ -19,12 +19,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_block.dart';
 import 'package:open_cine_prod_tools/models/ocpt_script_word_layout.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_coverage_range.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 import '../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Builds an [OcptShotCoverageRange] test double with sensible defaults for the fields a given
 /// test doesn't care about.
@@ -483,6 +487,7 @@ void main() {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: testDeviceId,
+      joinedProjects: _noneJoined,
     );
     final locationsService = OcptLocationsService(
       logger: const SilentLogger(),
@@ -491,8 +496,10 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: testDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: testDeviceId,
+      joinedProjects: _noneJoined,
     );
     final roleIndexService = OcptRoleIndexService(
       logger: const SilentLogger(),
@@ -510,11 +517,13 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: testDeviceId,
+        joinedProjects: _noneJoined,
       ),
       floorPlanService: OcptFloorPlanService(
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: testDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: testDeviceId,
     );

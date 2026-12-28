@@ -22,8 +22,12 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The app language every projects manager built here is given, so a created project's own
 /// screenplay language never depends on the machine the tests run on.
@@ -48,6 +52,7 @@ class FailingScreenplayService extends OcptScreenplayService {
               logger: SilentLogger(),
               assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
               deviceId: testDeviceId,
+              joinedProjects: _noneJoined,
             ),
             roleCandidatesService: OcptRoleCandidatesService(
               logger: SilentLogger(),
@@ -59,11 +64,13 @@ class FailingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
             deviceId: testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           floorPlanService: OcptFloorPlanService(
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
             deviceId: testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           deviceId: testDeviceId,
         ),
@@ -77,6 +84,7 @@ class FailingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
             deviceId: testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           roleCandidatesService: OcptRoleCandidatesService(
             logger: SilentLogger(),
@@ -90,6 +98,7 @@ class FailingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
             deviceId: testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           locationsService: OcptLocationsService(
             logger: SilentLogger(),
@@ -98,8 +107,10 @@ class FailingScreenplayService extends OcptScreenplayService {
               logger: SilentLogger(),
               assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: testDeviceId),
               deviceId: testDeviceId,
+              joinedProjects: _noneJoined,
             ),
             deviceId: testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           deviceId: testDeviceId,
         ),

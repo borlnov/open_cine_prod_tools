@@ -37,6 +37,7 @@ mixin MixinOcptProjectPackages {
   }) async => projectPackageService.scanAssets(
     projectFilePath: projectFilePath,
     deviceId: await recentProjectsStore.loadOrCreateDeviceId(),
+    joinedProjects: await recentProjectsStore.loadJoinedProjects(),
   );
 
   /// Write the project stored at [projectFilePath] out as a portable package at [packageFilePath],
@@ -61,6 +62,7 @@ mixin MixinOcptProjectPackages {
     appVersion: appVersion,
     exportedAt: DateTime.now(),
     deviceId: await recentProjectsStore.loadOrCreateDeviceId(),
+    joinedProjects: await recentProjectsStore.loadJoinedProjects(),
   );
 
   /// Unpack the package at [packageFilePath] into a new folder inside [parentDirectoryPath], and
@@ -82,9 +84,18 @@ mixin MixinOcptProjectPackages {
     required String packageFilePath,
     required String parentDirectoryPath,
     bool numberIfTaken = false,
-  }) => projectPackageService.readPackage(
-    packageFilePath: packageFilePath,
-    parentDirectoryPath: parentDirectoryPath,
-    numberIfTaken: numberIfTaken,
-  );
+  }) async {
+    final read = await projectPackageService.readPackage(
+      packageFilePath: packageFilePath,
+      parentDirectoryPath: parentDirectoryPath,
+      numberIfTaken: numberIfTaken,
+    );
+    // A project unpacked where a joined one stood is not that one.
+    final imported = read.value;
+    if (imported != null) {
+      await recentProjectsStore.forgetJoinedProjectPath(imported.projectFilePath);
+    }
+
+    return read;
+  }
 }

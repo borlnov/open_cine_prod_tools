@@ -16,10 +16,14 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_asset_transfer_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the test of the files of a picture reaching a device through real changesets.
 void main() {
@@ -76,6 +80,7 @@ void main() {
                 deviceId: () async => a.deviceId,
               ),
               deviceId: () async => a.deviceId,
+              joinedProjects: _noneJoined,
             )
             .addPanelWithImage(
               database: a.database,

@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erased_file
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_manifest.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -22,6 +23,9 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the test of what the package, and so the snapshot a joiner gets, keeps of an erasure.
 void main() {
@@ -107,6 +111,7 @@ void main() {
       projectName: 'Movie',
       appVersion: '0.1.0',
       exportedAt: DateTime.utc(2026),
+      joinedProjects: const OcptJoinedProjects([]),
     );
     final entry = ZipDecoder()
         .decodeStream(InputFileStream(packagePath))
@@ -172,6 +177,7 @@ void main() {
         appVersion: '0.1.0',
         exportedAt: DateTime.utc(2026),
         leavesOutDigestedFiles: leavesOutDigestedFiles,
+        joinedProjects: const OcptJoinedProjects([]),
       );
       final names = [
         for (final file in ZipDecoder().decodeStream(InputFileStream(packagePath)).files) file.name,
@@ -216,6 +222,7 @@ void main() {
       projectName: 'Movie',
       appVersion: '0.1.0',
       exportedAt: DateTime.utc(2026),
+      joinedProjects: const OcptJoinedProjects([]),
     );
     final destination = Directory(p.join(directory.path, 'imported'))..createSync();
     final imported = await packages.readPackage(
@@ -237,6 +244,7 @@ void main() {
     await OcptReferencedFileAdoptionService(
       logger: const SilentLogger(),
       deviceId: () async => 'test-device',
+      joinedProjects: _noneJoined,
     ).adopt(database: database, projectFilePath: importedPath).valueOrFail;
     expect(filesUnder('release'), hasLength(2), reason: 'the unpacked file and the owned copy');
     expect(filesUnder('photo'), ['Ana.heic']);

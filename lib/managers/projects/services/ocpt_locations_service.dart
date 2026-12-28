@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location_availability.dart';
 import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
@@ -68,6 +69,9 @@ class OcptLocationsService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What writes the files of a location's photos and permit document beside the project.
   final OcptOwnedImageStore store;
 
@@ -77,6 +81,7 @@ class OcptLocationsService extends AbsOcptService {
     required this.assetsService,
     required this.floorPlanService,
     required this.deviceId,
+    required this.joinedProjects,
     this.store = const OcptOwnedImageStore(),
   });
 
@@ -156,6 +161,7 @@ class OcptLocationsService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
     for (final row in assetRows) {
       final asset = OcptAssetRef.fromRow(row, localPath: access.localPathOf(row));

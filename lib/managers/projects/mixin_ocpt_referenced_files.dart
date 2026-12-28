@@ -16,6 +16,7 @@ mixin MixinOcptReferencedFiles {
       OcptReferencedFileAdoptionService(
         logger: settingsLogger.createSubLogger(subCategory: 'referenced_files'),
         deviceId: recentProjectsStore.loadOrCreateDeviceId,
+        joinedProjects: recentProjectsStore.loadJoinedProjects,
       );
 
   /// Get the project whose files are concerned, null when none is open.
@@ -24,7 +25,7 @@ mixin MixinOcptReferencedFiles {
   /// Get the logger the failures of a copy are written to, through a sub-logger.
   LogsHelper get settingsLogger;
 
-  /// Get the preferences holding this device's id.
+  /// Get the preferences holding this device's id and the projects it joined.
   OcptPropertiesManager get recentProjectsStore;
 
   /// Copy the files the [currentProject] still references into files the app owns, and answer

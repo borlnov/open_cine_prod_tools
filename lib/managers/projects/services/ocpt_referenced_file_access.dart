@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:drift/drift.dart';
 
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_foreign_address.dart';
 import 'package:path/path.dart' as p;
@@ -28,6 +29,11 @@ import 'package:path/path.dart' as p;
 /// written, before it is asked of the disk, and once both are resolved, so that neither a link nor
 /// `..` passes for the folder; the resolved file is the one to read.
 ///
+/// A project **this device joined** was made by somebody else from its first byte, stamps included,
+/// so there an address is followed only inside the folder of the project, whoever it says wrote it,
+/// and whether the project is still shared or not. Which projects were joined is told by the
+/// settings of this device (`OcptJoinedProjects`), never by the project file.
+///
 /// An address of another system names nothing here.
 class OcptReferencedFileAccess {
   /// The path of the project file.
@@ -38,6 +44,9 @@ class OcptReferencedFileAccess {
 
   /// Whether an address another device wrote is followed only inside the folder of the project.
   final bool isRestricted;
+
+  /// Whether this device joined the project, where no address is followed outside its folder.
+  final bool isJoined;
 
   /// The device that wrote the path of each asset, by asset id, when a stamp says.
   final Map<String, String> pathAuthors;
@@ -53,6 +62,7 @@ class OcptReferencedFileAccess {
     required this.projectFilePath,
     required this.deviceId,
     required this.isRestricted,
+    required this.isJoined,
     required this.pathAuthors,
   });
 
@@ -70,7 +80,7 @@ class OcptReferencedFileAccess {
     }
 
     final author = pathAuthors[assetId];
-    if (!isRestricted || author == null || author == deviceId) {
+    if (!isJoined && (!isRestricted || author == null || author == deviceId)) {
       return path;
     }
 
@@ -96,17 +106,27 @@ class OcptReferencedFileAccess {
   }
 
   /// Read what decides the access of [database], the project whose file is [projectFilePath], for
-  /// the device [deviceId]: whether it is or was shared, and who wrote each path.
+  /// the device [deviceId]: whether it is or was shared, whether this device joined it, as
+  /// [joinedProjects] tells, and who wrote each path.
   static Future<OcptReferencedFileAccess> load({
     required OcptProjectDatabase database,
     required String projectFilePath,
     required String deviceId,
+    required OcptJoinedProjectsGetter joinedProjects,
   }) async {
+    final pairings = await database.select(database.ocptSyncPairingsTable).get();
     final isShared =
-        (await database.select(database.ocptSyncPairingsTable).get()).isNotEmpty ||
+        pairings.isNotEmpty ||
         (await database.select(database.ocptSyncRelayCursorsTable).get()).isNotEmpty;
+    final joined = await joinedProjects();
+    final isJoined =
+        joined.contains(projectFilePath: projectFilePath) ||
+        pairings.any(
+          (pairing) =>
+              joined.contains(projectFilePath: projectFilePath, projectId: pairing.projectId),
+        );
     final assets = database.ocptAssetsTable;
-    final stamps = isShared
+    final stamps = isShared && !isJoined
         ? await (database.select(database.ocptRowFieldVersionsTable)..where(
                 (table) =>
                     table.targetTableName.equals(assets.actualTableName) &
@@ -119,6 +139,7 @@ class OcptReferencedFileAccess {
       projectFilePath: projectFilePath,
       deviceId: deviceId,
       isRestricted: isShared,
+      isJoined: isJoined,
       pathAuthors: {for (final stamp in stamps) stamp.rowId: stamp.deviceId},
     );
   }

@@ -31,6 +31,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -47,6 +48,9 @@ import 'package:super_editor/super_editor.dart';
 import 'package:super_editor/super_editor_test.dart';
 
 import 'ocpt_styled_screenplay_editor_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The fixed device id every stamping service built in this file uses.
 Future<String> _testDeviceId() async => "test-device";
@@ -71,6 +75,7 @@ class _RecordingScreenplayService extends OcptScreenplayService {
               logger: SilentLogger(),
               assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
               deviceId: _testDeviceId,
+              joinedProjects: _noneJoined,
             ),
             roleCandidatesService: OcptRoleCandidatesService(
               logger: SilentLogger(),
@@ -82,11 +87,13 @@ class _RecordingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           floorPlanService: OcptFloorPlanService(
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           deviceId: _testDeviceId,
         ),
@@ -100,6 +107,7 @@ class _RecordingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           roleCandidatesService: OcptRoleCandidatesService(
             logger: SilentLogger(),
@@ -113,6 +121,7 @@ class _RecordingScreenplayService extends OcptScreenplayService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           locationsService: OcptLocationsService(
             logger: SilentLogger(),
@@ -121,8 +130,10 @@ class _RecordingScreenplayService extends OcptScreenplayService {
               logger: SilentLogger(),
               assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
               deviceId: _testDeviceId,
+              joinedProjects: _noneJoined,
             ),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           deviceId: _testDeviceId,
         ),

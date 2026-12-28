@@ -31,6 +31,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scenario_coverage_labels.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
@@ -62,6 +63,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../../../../ocpt_result_expectations.dart';
 
 import '../../../../../on_set_photo_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The navigator [ShotListScenarioHarness.wrap] mounts, so [ScenarioRouterManager.pop] closes a
 /// dialog opened through `showDialog` exactly as the real router would.
@@ -258,6 +262,7 @@ class _ScenarioShotListService extends OcptShotListService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
             deviceId: _scenarioDeviceId,
+            joinedProjects: _noneJoined,
           ),
           roleCandidatesService: OcptRoleCandidatesService(
             logger: SilentLogger(),
@@ -269,11 +274,13 @@ class _ScenarioShotListService extends OcptShotListService {
           logger: SilentLogger(),
           assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
           deviceId: _scenarioDeviceId,
+          joinedProjects: _noneJoined,
         ),
         floorPlanService: const OcptFloorPlanService(
           logger: SilentLogger(),
           assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
           deviceId: _scenarioDeviceId,
+          joinedProjects: _noneJoined,
         ),
         deviceId: _scenarioDeviceId,
       );
@@ -314,6 +321,7 @@ class _ScenarioStoryboardService extends OcptStoryboardService {
         logger: const SilentLogger(),
         assetsService: const OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
         deviceId: _scenarioDeviceId,
+        joinedProjects: _noneJoined,
       );
 
   /// Fail while the scenario asks for panel creations to fail, otherwise add the panel and its
@@ -354,6 +362,7 @@ class _ScenarioFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: const OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
         deviceId: _scenarioDeviceId,
+        joinedProjects: _noneJoined,
       );
 
   /// Fail while the scenario asks for symbol placements to fail, otherwise place the symbol as the

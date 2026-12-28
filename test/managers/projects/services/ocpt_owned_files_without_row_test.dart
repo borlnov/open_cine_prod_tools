@@ -18,12 +18,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 
 import '../../../owned_file_test_doubles.dart';
 import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// A store deleting, once it wrote, what the row that follows needs.
 class _VanishingStore extends OcptOwnedImageStore {
@@ -75,6 +79,7 @@ void main() {
       assetsService: assetsService,
       roleCandidatesService: OcptRoleCandidatesService(logger: logger, deviceId: deviceId),
       store: store,
+      joinedProjects: _noneJoined,
     );
     await database
         .into(database.ocptPeopleTable)
@@ -140,7 +145,9 @@ void main() {
                 logger: logger,
                 assetsService: assetsService,
                 deviceId: deviceId,
+                joinedProjects: _noneJoined,
               ),
+              joinedProjects: _noneJoined,
             ).addLocationPhoto(
               database: database,
               locationId: 'house',
@@ -158,7 +165,9 @@ void main() {
                 logger: logger,
                 assetsService: assetsService,
                 deviceId: deviceId,
+                joinedProjects: _noneJoined,
               ),
+              joinedProjects: _noneJoined,
             ).setPermitDocument(
               database: database,
               locationId: 'house',
@@ -171,6 +180,7 @@ void main() {
               logger: logger,
               assetsService: assetsService,
               deviceId: deviceId,
+              joinedProjects: _noneJoined,
             ).setElementPhoto(
               database: database,
               elementId: 'lamp',
@@ -183,6 +193,7 @@ void main() {
               logger: logger,
               assetsService: assetsService,
               deviceId: deviceId,
+              joinedProjects: _noneJoined,
             ).setSetUnderlay(
               database: database,
               setId: 'kitchen',
@@ -200,6 +211,7 @@ void main() {
               logger: logger,
               assetsService: assetsService,
               deviceId: deviceId,
+              joinedProjects: _noneJoined,
             ).addPanelWithImage(
               database: database,
               shotId: 'shot',

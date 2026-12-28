@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 /// The reads of the floor plans: every plan of a screenplay with its symbols and arrows, the
 /// symbols of a set at a given scope and the sets which hold a plan.
@@ -31,6 +32,7 @@ abstract final class OcptFloorPlanReadOps {
     required String screenplayId,
     required String projectFilePath,
     required String deviceId,
+    required OcptJoinedProjectsGetter joinedProjects,
   }) async {
     final sceneIds = await _liveSceneIdsOfScreenplay(
       database: database,
@@ -92,6 +94,7 @@ abstract final class OcptFloorPlanReadOps {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: deviceId,
+      joinedProjects: joinedProjects,
     );
 
     final floorPlanSetById = <String, OcptFloorPlanSet>{

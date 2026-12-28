@@ -9,9 +9,11 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:archive/archive_io.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_access_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_destination_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_schema_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_packaged_asset.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.dart';
@@ -98,16 +100,23 @@ class OcptProjectPackageService extends AbsOcptService {
   /// failure with a status of its own.
   ///
   /// [deviceId] is this device's: in a project that is or was shared, a file another device named
-  /// is reported as missing without being asked of the disk (see [OcptReferencedFileAccess]).
+  /// is reported as missing without being asked of the disk (see [OcptReferencedFileAccess]), and
+  /// so is every address outside the project's folder in one of [joinedProjects].
   OcptProjectPackagePreflight? scanAssets({
     required String projectFilePath,
     required String deviceId,
+    required OcptJoinedProjects joinedProjects,
   }) {
     OcptProjectPackagePreflight? preflight;
     try {
       preflight = _withReadOnlyDatabase(projectFilePath, (database) {
         final rows = _liveAssetRows(database);
-        final access = _accessOf(database, projectFilePath: projectFilePath, deviceId: deviceId);
+        final access = OcptProjectPackageAccessOps.accessOf(
+          database,
+          projectFilePath: projectFilePath,
+          deviceId: deviceId,
+          joinedProjects: joinedProjects,
+        );
 
         return OcptProjectPackagePreflight(
           referencedAssetCount: rows.length,
@@ -140,7 +149,8 @@ class OcptProjectPackageService extends AbsOcptService {
   /// [deviceId] is this device's. A file named by an absolute address is packaged only when this
   /// device may follow it (see [OcptReferencedFileAccess]) in a project that is or was shared, or
   /// with [restrictsAddresses] whatever the project: what a copy sent to other devices asks, since
-  /// a project being shared for the first time may not say so yet.
+  /// a project being shared for the first time may not say so yet. In one of [joinedProjects], an
+  /// address is packaged only from inside the project's folder.
   ///
   /// With [leavesOutDigestedFiles], the files of the owned assets whose row carries a
   /// `content_digest` are not packaged and not reported as missing: what a snapshot does, since a
@@ -156,6 +166,7 @@ class OcptProjectPackageService extends AbsOcptService {
     required String appVersion,
     required DateTime exportedAt,
     required String deviceId,
+    required OcptJoinedProjects joinedProjects,
     bool leavesOutDigestedFiles = false,
     bool restrictsAddresses = false,
   }) async {
@@ -188,10 +199,11 @@ class OcptProjectPackageService extends AbsOcptService {
         _planAndRewriteAssets(
           staged,
           projectFilePath: projectFilePath,
-          access: _accessOf(
+          access: OcptProjectPackageAccessOps.accessOf(
             staged,
             projectFilePath: projectFilePath,
             deviceId: deviceId,
+            joinedProjects: joinedProjects,
             restrictsAddresses: restrictsAddresses,
           ),
           packaged: packaged,
@@ -882,38 +894,6 @@ class OcptProjectPackageService extends AbsOcptService {
           label: (row["label"] as String?) ?? "",
         ),
     ];
-  }
-
-  /// Get which files this device may read for the rows of [database], the project file at
-  /// [projectFilePath]: restricted when it is or was shared, or with [restrictsAddresses].
-  OcptReferencedFileAccess _accessOf(
-    Database database, {
-    required String projectFilePath,
-    required String deviceId,
-    bool restrictsAddresses = false,
-  }) {
-    final isRestricted =
-        restrictsAddresses ||
-        ["sync_pairings", "sync_relay_cursors"].any(
-          (table) =>
-              _hasTable(database, table) &&
-              database.select("SELECT 1 FROM $table LIMIT 1").isNotEmpty,
-        );
-    final stamps = isRestricted && _hasTable(database, "row_field_versions")
-        ? database.select(
-            "SELECT row_id, device_id FROM row_field_versions "
-            "WHERE table_name = 'assets' AND column_name = 'path'",
-          )
-        : const <Row>[];
-
-    return OcptReferencedFileAccess(
-      projectFilePath: projectFilePath,
-      deviceId: deviceId,
-      isRestricted: isRestricted,
-      pathAuthors: {
-        for (final stamp in stamps) stamp["row_id"] as String: stamp["device_id"] as String,
-      },
-    );
   }
 
   /// Tell whether the file the `assets` row [assetId] of path [path] names is there, as [access]

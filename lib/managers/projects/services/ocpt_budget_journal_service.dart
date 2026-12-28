@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_staged_receipt.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
@@ -62,6 +63,9 @@ class OcptBudgetJournalService extends AbsOcptService {
   /// transaction, and takes that caller's own [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// The service used to mint and tombstone the `assets` rows of a voucher file.
   final OcptAssetsService _assetsService;
 
@@ -73,6 +77,7 @@ class OcptBudgetJournalService extends AbsOcptService {
     required super.logger,
     required this._assetsService,
     required this.deviceId,
+    required this.joinedProjects,
     this._store = const OcptOwnedImageStore(),
   });
 
@@ -153,6 +158,7 @@ class OcptBudgetJournalService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
 
     return {

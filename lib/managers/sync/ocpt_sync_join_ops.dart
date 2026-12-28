@@ -7,6 +7,7 @@ import 'dart:io';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_unavailable_exception.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
@@ -28,8 +29,11 @@ abstract final class OcptSyncJoinOps {
   /// [parentDirectoryPath], pairing it with the relay [relayBaseUri] before handing back the
   /// `.ocpt` path it landed at, or the path of the same project already on this device.
   ///
+  /// The new project is marked as joined in [propertiesManager] before anything can open it
+  /// (ADR 0046); when the mark cannot be written, the join fails and leaves nothing behind. A
+  /// project already here is not marked: it is this device's.
   /// The addresses the snapshot says this device wrote are forgotten first
-  /// ([_forgetClaimedAddresses]), with [loadDeviceId] asked only when it holds one.
+  /// ([_forgetClaimedAddresses]), with the device id asked only when it holds one.
   static Future<ResultWithStatus<OcptSyncFlowStatus, String>> joinFromRelay({
     required OcptRemoteStorage storage,
     required OcptSnapshotService snapshotService,
@@ -37,7 +41,7 @@ abstract final class OcptSyncJoinOps {
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
-    required Future<String> Function() loadDeviceId,
+    required OcptPropertiesManager propertiesManager,
     required LogsHelper logger,
   }) async {
     if (!pairingService.secretsManager.isAvailable) {
@@ -87,8 +91,21 @@ abstract final class OcptSyncJoinOps {
         logger.i("A joined project was already on this device: $projectId");
         status = OcptSyncFlowStatus.alreadyHere;
         resultPath = takenProjectFilePath;
+      } else if (!await propertiesManager.addJoinedProject(
+        path: projectFilePath,
+        projectId: projectId,
+      )) {
+        await database.close();
+        await _deleteQuietly(Directory(p.dirname(projectFilePath)), logger);
+        logger.e("A joined project couldn't be remembered as joined: $projectId");
+        status = OcptSyncFlowStatus.snapshotFailed;
+        resultPath = null;
       } else {
-        await _forgetClaimedAddresses(database, projectFilePath, loadDeviceId);
+        await _forgetClaimedAddresses(
+          database,
+          projectFilePath,
+          propertiesManager.loadOrCreateDeviceId,
+        );
         await pairingService.savePairing(
           database: database,
           projectId: projectId,

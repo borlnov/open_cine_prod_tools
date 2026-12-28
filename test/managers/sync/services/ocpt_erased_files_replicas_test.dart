@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candid
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:shelf/shelf_io.dart' as shelf_io;
 
 import '../../../ocpt_result_expectations.dart';
@@ -22,6 +23,9 @@ import '../../../owned_file_test_doubles.dart';
 import 'ocpt_asset_transfer_test_doubles.dart' show eventually;
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// One device of the scenarios: its replica in its own folder, and its transfers over the relay.
 class _Device {
@@ -52,6 +56,7 @@ class _Device {
         logger: const SilentLogger(),
         deviceId: deviceId,
       ),
+      joinedProjects: _noneJoined,
     );
   }
 

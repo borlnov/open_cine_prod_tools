@@ -189,8 +189,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     logger: _logger.createSubLogger(subCategory: 'conflicts'),
     screenplayService:
         (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).screenplayService,
-    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .loadOrCreateDeviceId,
+    deviceId: _properties.loadOrCreateDeviceId,
   );
 
   /// Get the service reading the consistency alerts of the open project and acting on them, built
@@ -199,8 +198,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     logger: _logger.createSubLogger(subCategory: 'consistency'),
     roleIndexService:
         (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).roleIndexService,
-    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .loadOrCreateDeviceId,
+    deviceId: _properties.loadOrCreateDeviceId,
   );
 
   /// Get the service writing this device's name into a project and reading everyone's, built on
@@ -265,6 +263,10 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// [syncStatusChanges], and what the workspace's own presence indicator listens to for the same
   /// reason. Seed a fresh subscriber with [presenceRoster].
   Stream<OcptPresenceRoster?> get presenceRosterChanges => _presenceRoster.valueStream;
+
+  /// Get the properties manager: the one handed in, else the registered one.
+  OcptPropertiesManager get _properties =>
+      _propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>();
 
   /// Class constructor
   ///
@@ -601,6 +603,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
       deviceId: deviceId,
+      joinedProjects: await _properties.loadJoinedProjects(),
     );
     final snapshot = built.value;
     if (!built.status.isSuccess || snapshot == null) {
@@ -658,8 +661,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     pairingService: pairingService,
     relayBaseUri: relayBaseUri,
     token: token,
-    loadDeviceId: () => (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .loadOrCreateDeviceId(),
+    propertiesManager: _properties,
     logger: _logger,
   );
 
@@ -794,8 +796,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// Store [name] as the name of this device, once per app, and write it into the project the
   /// running session keeps in sync, when there is one. A blank [name] forgets the name.
   Future<void> setDeviceName(String name) async {
-    await (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .storeDeviceName(name);
+    await _properties.storeDeviceName(name);
     await _syncSession?.prepareDevice();
   }
 
@@ -949,8 +950,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   }
 
   /// Get the name this person gave this device, or null when they gave none.
-  Future<String?> _loadDeviceName() =>
-      (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>()).loadDeviceName();
+  Future<String?> _loadDeviceName() => _properties.loadDeviceName();
 
   /// Build the lazily created [pairingService] and initialise it.
   ///

@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
 import 'package:open_cine_prod_tools/types/ocpt_permit_status.dart';
@@ -19,6 +20,9 @@ import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
 import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of the locations service crud and sets.
 void main() {
@@ -34,6 +38,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final locationsService = OcptLocationsService(
@@ -41,6 +46,7 @@ void main() {
     assetsService: assetsService,
     floorPlanService: floorPlanService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   late OcptProjectDatabase database;

@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_working_copy_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -51,6 +52,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../../../../ocpt_result_expectations.dart';
 import 'shot_list_bloc_test_doubles.dart';
 
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
+
 /// The fixed device id every stamping test double in this file uses.
 Future<String> _testDeviceId() async => "test-device";
 
@@ -66,6 +70,7 @@ class _FailingShotListService extends OcptShotListService {
             logger: SilentLogger(),
             assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
             deviceId: _testDeviceId,
+            joinedProjects: _noneJoined,
           ),
           roleCandidatesService: OcptRoleCandidatesService(
             logger: SilentLogger(),
@@ -77,11 +82,13 @@ class _FailingShotListService extends OcptShotListService {
           logger: SilentLogger(),
           assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
           deviceId: _testDeviceId,
+          joinedProjects: _noneJoined,
         ),
         floorPlanService: const OcptFloorPlanService(
           logger: SilentLogger(),
           assetsService: OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
           deviceId: _testDeviceId,
+          joinedProjects: _noneJoined,
         ),
         deviceId: _testDeviceId,
       );
@@ -117,6 +124,7 @@ class _HoldingFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Lets the held read answer.

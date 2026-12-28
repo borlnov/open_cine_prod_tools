@@ -12,10 +12,14 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quot
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account_seed.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of [OcptBudgetQuoteService].
 void main() {
@@ -29,6 +33,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: OcptAssetsService(logger: const SilentLogger(), deviceId: testDeviceId),
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
   final financingService = OcptBudgetFinancingService(
     logger: const SilentLogger(),

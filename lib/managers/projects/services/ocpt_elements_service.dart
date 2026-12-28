@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_element.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_role_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_element_link.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_prop_summary.dart';
@@ -58,6 +59,9 @@ class OcptElementsService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What writes the files of an element's photo beside the project.
   final OcptOwnedImageStore store;
 
@@ -66,6 +70,7 @@ class OcptElementsService extends AbsOcptService {
     required super.logger,
     required this.assetsService,
     required this.deviceId,
+    required this.joinedProjects,
     this.store = const OcptOwnedImageStore(),
   });
 
@@ -116,6 +121,7 @@ class OcptElementsService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
 
     final assetsById = {

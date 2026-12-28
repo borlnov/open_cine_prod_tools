@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:path/path.dart' as p;
@@ -22,6 +23,9 @@ import '../../../ocpt_result_expectations.dart';
 import '../../../on_set_photo_test_doubles.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of the copy of referenced pictures met by another device's writes.
 void main() {
@@ -139,6 +143,7 @@ void main() {
       logger: const SilentLogger(),
       deviceId: () async => replica.deviceId,
       encoder: FakeOwnedImageEncoder(),
+      joinedProjects: _noneJoined,
     );
 
     return (await service
@@ -251,6 +256,7 @@ void main() {
                     deviceId: () async => b.deviceId,
                   ),
                   deviceId: () async => b.deviceId,
+                  joinedProjects: _noneJoined,
                 )
                 .replacePanelImage(
                   database: b.database,
@@ -280,6 +286,7 @@ void main() {
                     deviceId: () async => b.deviceId,
                   ),
                   deviceId: () async => b.deviceId,
+                  joinedProjects: _noneJoined,
                 )
                 .setSetUnderlay(
                   database: b.database,

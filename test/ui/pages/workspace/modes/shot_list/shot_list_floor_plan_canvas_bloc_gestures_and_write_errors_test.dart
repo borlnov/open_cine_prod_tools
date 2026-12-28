@@ -48,6 +48,7 @@ class _FailingFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail as a refused symbol placement does.

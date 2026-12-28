@@ -12,6 +12,7 @@ import 'package:act_themes_manager/act_themes_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
 import 'package:open_cine_prod_tools/managers/legacy_app_data/ocpt_legacy_app_data_manager.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
+import 'package:open_cine_prod_tools/managers/mixin_ocpt_joined_projects_properties.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_page_zoom.dart';
@@ -52,9 +53,10 @@ class OcptPropertiesManagerBuilder extends AbstractPropertiesBuilder<OcptPropert
 /// dock tab, the schedule mode's own dock fractions and last right dock tab, the budget mode's own
 /// right dock fraction and last right dock tab, whether a mode's help opens by itself and which
 /// modes showed it already, the id identifying this replica of the app ([loadOrCreateDeviceId]),
-/// and each project's own "host on launch" flag ([loadHostOnLaunch]).
+/// each project's own "host on launch" flag ([loadHostOnLaunch]), and the projects this device
+/// joined ([MixinOcptJoinedProjects]).
 class OcptPropertiesManager extends AbstractPropertiesManager
-    with MixinLocaleProperties, MixinThemesProperties {
+    with MixinLocaleProperties, MixinThemesProperties, MixinOcptJoinedProjects {
   /// The logger category linked to this manager.
   static const _loggerCategory = "properties";
 

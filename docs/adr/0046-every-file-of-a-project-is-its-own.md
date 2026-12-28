@@ -65,6 +65,19 @@ receiving device is applied empty, unless the row already holds that address as 
 a row group that carries a primary key value other than its row's is dropped, as it would leave
 the row it writes with no author; and deciding a conflict never writes an address nor a key.
 
+**In a project this device joined, an address is followed only inside the project's folder**,
+whoever it says wrote it, unsigned and signed by this device included, and whether the project is
+still shared or not. Such a file was made by somebody else from its first byte, so none of its
+stamps is evidence, and a project just joined has nothing of this device's to copy: what is added
+to it since is copied as it is added. Which projects were joined is kept in the settings of the
+device (`JOINED_PROJECTS`: the path of each and its relay-side id, either one enough), never in the
+project file, and written by the join before the project can be opened; a join that cannot write it
+fails and leaves nothing. A move takes the mark along, a project found elsewhere while still shared
+is remembered there, and a project created, imported or joined where another stood does not inherit
+its path. A list that cannot be read counts every project as joined. A project already on the device
+when an invite is opened, a project created on it, and one joined before this rule keep the rule
+above.
+
 A snapshot, or a package, is somebody else's database, so unpacking one drops every trigger and
 view it holds (the app declares neither) before anything writes to it. A join then empties the
 addresses outside the project's folder that no stamp gives to another device. The versions such a
@@ -72,12 +85,13 @@ file carries are not rewritten: one naming an asset the project does not hold, w
 a project's own does since no row is ever deleted, is previewed and restored without its address.
 Two things are not covered: the rest of a received file's schema, the actions of its foreign keys
 among it, is taken as it is; and a `.ocpt` file handed over and opened as it stands is not
-stripped.
+stripped. In a joined project, neither gets an address outside its folder followed; both remain for
+a `.ocpt` file handed over and for an imported package.
 
-An address of this device's may therefore come back emptied, and reads as a missing file, in two
+An address of this device's may therefore come back emptied, or read as a missing file, in two
 cases: after a restored backup, with no row left holding it; and on joining again, on the same
 device, a project whose local copy was removed, for a file the snapshot could not carry. The file
-itself is not touched.
+itself is not touched, and it can be added again.
 
 **Erasing a person deletes that person's files** (their photo and documents), on every device that
 hears of it and on the relay, with a `DELETE` route and a record of the deletions that two relays
@@ -118,6 +132,11 @@ What it costs:
 - A relay keeps the history of the project's changes and its older snapshots: they may still hold
   an erased person's details and file names, and the files packed into a snapshot before the
   erasure.
+- A project joined, removed from the device and joined again may show as missing a file this
+  device had only pointed at. So may the project created on the device and removed from it, joined
+  from an invite.
+- The mark is the device's: it is lost with the settings, and a joined project renamed outside the
+  app, then no longer shared before it was opened again, is no longer recognised.
 - Some rows stay addresses: the file is on no device that may follow it, is over 20 MiB, is of a
   type not admitted or cannot be read. They are replaced by hand.
 

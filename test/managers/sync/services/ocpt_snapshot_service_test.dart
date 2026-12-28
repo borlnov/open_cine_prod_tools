@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_status.dart';
@@ -71,6 +72,7 @@ void main() {
       appVersion: '0.1.0',
       sequenceUpTo: const OcptSequenceNumber(4),
       exportedAt: DateTime.utc(2026, 8, 19, 14),
+      joinedProjects: const OcptJoinedProjects([]),
     );
     expect(built.status, OcptSnapshotStatus.ok);
 
@@ -101,6 +103,7 @@ void main() {
         projectName: 'Les Vagues',
         appVersion: '0.1.0',
         sequenceUpTo: const OcptSequenceNumber(4),
+        joinedProjects: const OcptJoinedProjects([]),
       );
 
       expect(built.status, OcptSnapshotStatus.packageFailed);
@@ -239,6 +242,7 @@ void main() {
           projectName: 'Les Vagues',
           appVersion: '0.1.0',
           exportedAt: DateTime.utc(2026),
+          joinedProjects: const OcptJoinedProjects([]),
         );
         final lean = await packages.writePackage(
           deviceId: 'test-device',
@@ -248,6 +252,7 @@ void main() {
           appVersion: '0.1.0',
           exportedAt: DateTime.utc(2026),
           leavesOutDigestedFiles: true,
+          joinedProjects: const OcptJoinedProjects([]),
         );
 
         expect(whole.value!.packagedAssetCount, 2);

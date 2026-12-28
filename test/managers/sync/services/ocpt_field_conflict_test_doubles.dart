@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_raw_row_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
@@ -28,6 +29,9 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// What a replica of the field conflict tests does to rows of any table, as a user's write would:
 /// stamped as its own device's.
@@ -208,6 +212,7 @@ extension OcptFieldConflictReplica on OcptSyncReplica {
         logger: const SilentLogger(),
         deviceId: thisDevice,
       ),
+      joinedProjects: _noneJoined,
     ).deletePerson(database: database, personId: personId).okOrFail;
   }
 

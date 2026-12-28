@@ -14,10 +14,14 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../file_access_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The device reading.
 const _deviceId = 'device-a';
@@ -48,13 +52,17 @@ void main() {
     return file.path;
   }
 
-  OcptReferencedFileAccess access({bool isRestricted = true, String? author}) =>
-      OcptReferencedFileAccess(
-        projectFilePath: projectFilePath,
-        deviceId: _deviceId,
-        isRestricted: isRestricted,
-        pathAuthors: {'one': ?author},
-      );
+  OcptReferencedFileAccess access({
+    bool isRestricted = true,
+    String? author,
+    bool isJoined = false,
+  }) => OcptReferencedFileAccess(
+    projectFilePath: projectFilePath,
+    deviceId: _deviceId,
+    isRestricted: isRestricted,
+    pathAuthors: {'one': ?author},
+    isJoined: isJoined,
+  );
 
   String followed(OcptReferencedFileAccess access, String path) =>
       access.localPathFor(assetId: 'one', path: path);
@@ -82,6 +90,28 @@ void main() {
     final path = fileAt('project/inside/photo.jpg');
 
     expect(followed(access(author: 'device-b'), path), File(path).resolveSymbolicLinksSync());
+  });
+
+  test('a joined project follows no address outside its folder, whoever wrote it', () {
+    final path = fileAt('outside/photo.jpg');
+
+    for (final author in [null, _deviceId, 'device-b']) {
+      for (final isRestricted in [true, false]) {
+        final joined = access(isRestricted: isRestricted, author: author, isJoined: true);
+        expect(followed(joined, path), '');
+      }
+    }
+  });
+
+  test('a joined project follows what lies in its folder, and its own files', () {
+    final joined = access(author: _deviceId, isJoined: true);
+    final inside = fileAt('project/inside/photo.jpg');
+
+    expect(followed(joined, inside), File(inside).resolveSymbolicLinksSync());
+    expect(
+      followed(joined, 'assets/one/abc.jpg'),
+      p.join(tempDir.path, 'project', 'assets', 'one', 'abc.jpg'),
+    );
   });
 
   test('a link or a parent step does not pass for the project folder', () {
@@ -116,6 +146,51 @@ void main() {
     expect(asked.where((path) => path.contains('photo.jpg')), isEmpty);
   });
 
+  group('what says a project was joined', () {
+    late OcptProjectDatabase database;
+    late String outside;
+
+    setUp(() {
+      database = OcptProjectDatabase.memory();
+      outside = fileAt('outside/photo.jpg');
+    });
+
+    tearDown(() => database.close());
+
+    Future<String> read(List<OcptJoinedProjectModel> entries) async =>
+        (await OcptReferencedFileAccess.load(
+          database: database,
+          projectFilePath: projectFilePath,
+          deviceId: _deviceId,
+          joinedProjects: () async => OcptJoinedProjects(entries),
+        )).localPathFor(assetId: 'one', path: outside);
+
+    Future<void> pair() => database
+        .into(database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(projectId: 'p', relayBaseUrl: 'https://r.example/'),
+        );
+
+    test('its path, once it is no longer shared', () async {
+      expect(await read([OcptJoinedProjectModel(path: projectFilePath, projectId: 'p')]), '');
+    });
+
+    test('its id, once it sits elsewhere', () async {
+      await pair();
+
+      expect(await read(const [OcptJoinedProjectModel(path: '/elsewhere', projectId: 'p')]), '');
+    });
+
+    test('nothing, for a project created here', () async {
+      await pair();
+
+      expect(
+        await read(const [OcptJoinedProjectModel(path: '/elsewhere', projectId: 'q')]),
+        outside,
+      );
+    });
+  });
+
   test('a person photo another device named is read as a missing file', () async {
     final database = OcptProjectDatabase.memory();
     addTearDown(database.close);
@@ -128,6 +203,7 @@ void main() {
         logger: const SilentLogger(),
         deviceId: device,
       ),
+      joinedProjects: _noneJoined,
     );
     final outside = fileAt('outside/photo.jpg');
     final personId = (await people.createPerson(database: database)).value!;

@@ -11,6 +11,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
@@ -80,6 +81,7 @@ void main() {
     projectName: "Les Vagues",
     appVersion: "0.1.0",
     exportedAt: DateTime.utc(2026, 8, 19),
+    joinedProjects: const OcptJoinedProjects([]),
   )).status;
 
   /// Get every entry name the package holds.
@@ -99,6 +101,7 @@ void main() {
       projectName: "Les Vagues",
       appVersion: "0.1.0",
       exportedAt: DateTime.utc(2026, 8, 19),
+      joinedProjects: const OcptJoinedProjects([]),
     );
 
     expect(exported.status, OcptProjectPackageStatus.ok);

@@ -26,10 +26,14 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_conflict_group.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The screenplay every [OcptSyncReplica] of these tests holds.
 const ocptSyncReplicaScreenplayId = 'screenplay-1';
@@ -68,17 +72,20 @@ class OcptSyncReplica {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     OcptFloorPlanService floorPlanService() => OcptFloorPlanService(
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final locationsService = OcptLocationsService(
       logger: const SilentLogger(),
       assetsService: assetsService,
       floorPlanService: floorPlanService(),
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final roleIndexService = OcptRoleIndexService(
       logger: const SilentLogger(),
@@ -99,6 +106,7 @@ class OcptSyncReplica {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: thisDeviceId,
+        joinedProjects: _noneJoined,
       ),
       floorPlanService: floorPlanService(),
       deviceId: thisDeviceId,

@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candid
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
@@ -55,6 +56,9 @@ class OcptPeopleService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What writes the files of a person's photo and documents beside the project.
   final OcptOwnedImageStore store;
 
@@ -62,6 +66,7 @@ class OcptPeopleService extends AbsOcptService {
   const OcptPeopleService({
     required super.logger,
     required this.deviceId,
+    required this.joinedProjects,
     required this.assetsService,
     required this.roleCandidatesService,
     this.store = const OcptOwnedImageStore(),
@@ -107,6 +112,7 @@ class OcptPeopleService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
 
     final assetsById = {

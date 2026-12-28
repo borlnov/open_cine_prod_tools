@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_fil
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_adoption_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -21,6 +22,9 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:path/path.dart' as p;
 
 import '../../on_set_photo_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// An open project: its file, and the database on screen, which is another one in a preview.
 // ignore: avoid_implementing_value_types, only what the mixin reads is answered
@@ -101,6 +105,7 @@ class _Manager with MixinOcptReferencedFiles {
         logger: const SilentLogger(),
         deviceId: () async => 'device-a',
         encoder: encoder,
+        joinedProjects: _noneJoined,
       );
 }
 

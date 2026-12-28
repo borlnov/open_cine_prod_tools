@@ -236,6 +236,8 @@ abstract final class OcptProjectOpenOps {
       OcptRecentProjectModel(path: filePath, name: name, lastOpenedAt: now, episodeCount: 1),
     );
     await rememberProjectsDirectory(p.dirname(filePath));
+    // A project created where a joined one stood is not that one.
+    await propertiesManager.forgetJoinedProjectPath(filePath);
 
     // Only a fully created project becomes the current one: a step failing above closes the
     // database, and nothing may be left pointing at it.
@@ -244,6 +246,26 @@ abstract final class OcptProjectOpenOps {
     logger.i("A project was created: $screenplayId");
 
     return ResultWithStatus(status: OcptProjectStatus.ok, value: project);
+  }
+
+  /// Remember [filePath] as a place of the project of [database] when this device joined it
+  /// elsewhere: a file moved by hand is then still known as joined once it is no longer shared,
+  /// and no longer holds the id that told so (ADR 0046).
+  static Future<void> _recordJoinedPath(
+    OcptProjectDatabase database,
+    String filePath,
+    OcptPropertiesManager propertiesManager,
+  ) async {
+    final entries = (await propertiesManager.loadJoinedProjects()).entries;
+    if (entries.any((entry) => entry.isAt(filePath))) {
+      return;
+    }
+
+    for (final pairing in await database.select(database.ocptSyncPairingsTable).get()) {
+      if (entries.any((entry) => entry.projectId == pairing.projectId)) {
+        await propertiesManager.addJoinedProject(path: filePath, projectId: pairing.projectId);
+      }
+    }
   }
 
   /// Run the body of [openProject], whose exceptions it turns into a status: everything that can
@@ -321,6 +343,8 @@ abstract final class OcptProjectOpenOps {
     if (nameRead.isError || nameRead.value == null) {
       return _failedOpening(database: database, failure: nameRead);
     }
+
+    await _recordJoinedPath(database, filePath, propertiesManager);
 
     final projectName = nameRead.value!;
     final project = OcptOpenProjectModel(

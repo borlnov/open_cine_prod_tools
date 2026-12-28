@@ -10,6 +10,7 @@ import 'package:crypto/crypto.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_status.dart';
 import 'package:path/path.dart' as p;
@@ -85,6 +86,7 @@ class OcptSnapshotService extends AbsOcptService {
     required String appVersion,
     required OcptSequenceNumber sequenceUpTo,
     required String deviceId,
+    required OcptJoinedProjects joinedProjects,
     DateTime? exportedAt,
   }) async {
     final workingDirectory = await _temporaryDirectory().createTemp('ocpt_snapshot_build_');
@@ -98,6 +100,7 @@ class OcptSnapshotService extends AbsOcptService {
         appVersion: appVersion,
         exportedAt: exportedAt ?? DateTime.now(),
         deviceId: deviceId,
+        joinedProjects: joinedProjects,
         leavesOutDigestedFiles: true,
         restrictsAddresses: true,
       );

@@ -14,12 +14,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_ver
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_erased_person_scrub.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import '../../sync/services/ocpt_field_conflict_test_doubles.dart';
 import '../../sync/services/ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of what the erasure of a person leaves of their `assets` rows, whichever way it
 /// reaches a project.
@@ -56,6 +60,7 @@ void main() {
         logger: const SilentLogger(),
         deviceId: deviceId,
       ),
+      joinedProjects: _noneJoined,
     );
     await replica.insertRow(
       database.ocptPeopleTable,

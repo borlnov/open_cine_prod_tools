@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -34,6 +35,9 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
 /// `ocpt_sync_manager_snapshot_test.dart`'s own mock, which this file's [OcptPairingService] needs
@@ -210,6 +214,7 @@ class _FakeTransportSyncManager extends OcptSyncManager {
   _FakeTransportSyncManager({
     required this.storage,
     required OcptPairingService super.pairingService,
+    required OcptPropertiesManager super.propertiesManager,
   }) : super(
          changesetService: const OcptChangesetService(
            logger: SilentLogger(),
@@ -240,6 +245,7 @@ void main() {
 
   late OcptPairingService pairingService;
   late Map<String, String> secureStore;
+  late OcptPropertiesManager properties;
 
   setUpAll(() async {
     // OcptGlobalManager, OcptConfigManager and OcptPropertiesManager all log through appLogger(),
@@ -250,6 +256,7 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     final propertiesManager = OcptPropertiesManager();
     await propertiesManager.initLifeCycle();
+    properties = propertiesManager;
 
     final configManager = OcptConfigManager();
     await configManager.initLifeCycle();
@@ -323,7 +330,11 @@ void main() {
     await stamps.flush(database);
 
     storage = _FakeRemoteStorage();
-    manager = _FakeTransportSyncManager(storage: storage, pairingService: pairingService);
+    manager = _FakeTransportSyncManager(
+      storage: storage,
+      pairingService: pairingService,
+      propertiesManager: properties,
+    );
   });
 
   tearDown(() async {
@@ -468,6 +479,7 @@ void main() {
         database: database,
         projectFilePath: projectPath,
         deviceId: deviceId,
+        joinedProjects: _noneJoined,
       );
 
       expect(await database.select(database.ocptSyncPairingsTable).get(), isEmpty);

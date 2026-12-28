@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_sequence.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_arrow_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_floor_plan_layer.dart';
@@ -36,6 +37,9 @@ import '../../../ocpt_result_expectations.dart';
 import '../../../referenced_image_test_doubles.dart';
 import 'ocpt_shot_list_service_test_doubles.dart';
 
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
+
 /// Run the tests of the shot list service crud and characters.
 void main() {
   // Refusing a write on a previewed version logs through appLogger(), which requires a global
@@ -50,12 +54,14 @@ void main() {
     logger: SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   const floorPlanService = OcptFloorPlanService(
     logger: SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   const locationsService = OcptLocationsService(
@@ -63,6 +69,7 @@ void main() {
     assetsService: assetsService,
     floorPlanService: floorPlanService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   const roleIndexService = OcptRoleIndexService(
@@ -79,6 +86,7 @@ void main() {
     logger: SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   const shotListService = OcptShotListService(

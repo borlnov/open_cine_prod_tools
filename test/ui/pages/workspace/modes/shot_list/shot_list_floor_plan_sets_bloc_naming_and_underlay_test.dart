@@ -50,6 +50,7 @@ class _ReadFailingFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail while told to, otherwise load the floor plans as the real service does.

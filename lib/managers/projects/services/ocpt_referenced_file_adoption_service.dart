@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_owned_document_reading.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
@@ -75,6 +76,9 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
   /// Resolves the device id the writes of this service are stamped with.
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
   /// What reduces the file of the user's to the two files of an owned image.
   final OcptOwnedImageEncoder encoder;
 
@@ -91,6 +95,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
   OcptReferencedFileAdoptionService({
     required super.logger,
     required this.deviceId,
+    required this.joinedProjects,
     this.encoder = const OcptOwnedImageEncoder(),
     this.store = const OcptOwnedImageStore(),
     this.reader = const OcptOwnedDocumentReader(),
@@ -156,6 +161,7 @@ class OcptReferencedFileAdoptionService extends AbsOcptService {
       database: database,
       projectFilePath: projectFilePath,
       deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
     );
 
     for (final row in rows) {
