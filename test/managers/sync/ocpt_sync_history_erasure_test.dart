@@ -559,6 +559,50 @@ void main() {
     expect(server.mark, isNull);
   });
 
+  test('a relay out of reach is left longer each time before the log is read again', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    final probe = OcptHistoryProbeStorage(server.open())..failing.add('readAll');
+    const delay = Duration(milliseconds: 600);
+    Future<void> wait() => Future<void>.delayed(delay + const Duration(milliseconds: 100));
+
+    await a.start(server, storage: probe, historyRetryDelay: delay);
+    await a.again();
+    expect(probe.count('readAll'), 1, reason: 'too soon');
+
+    await wait();
+    await a.again();
+    expect(probe.count('readAll'), 2);
+
+    await wait();
+    await a.again();
+    expect(probe.count('readAll'), 2, reason: 'the wait has doubled');
+
+    probe.failing.clear();
+    await wait();
+    await a.again();
+    expect(probe.count('readAll'), 3);
+    expect(server.found(), isEmpty);
+  });
+
+  test('a project that cannot be packaged is tried once per session', () async {
+    final server = await relay();
+    final (a, _) = await shared(server);
+    await a.deletePerson();
+    final probe = OcptHistoryProbeStorage(server.open());
+
+    await a.start(
+      server,
+      storage: probe,
+      projectFilePath: p.join(environment.directory.path, 'nowhere.ocpt'),
+    );
+    await a.again();
+
+    expect(probe.count('readAll'), 1);
+    expect(server.mark, isNull);
+  });
+
   test('a relay of an earlier release is left alone', () async {
     final asked = <String>[];
     final server = await environment.relay(

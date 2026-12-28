@@ -284,16 +284,22 @@ class OcptHistoryDevice {
   /// Start a session against [relay] over [storage], and wait for its first run and the cleaning
   /// that follows it. The session is left running. The default transport announces nothing, so
   /// that no events socket is opened.
-  Future<void> start(OcptHistoryRelay relay, {OcptRemoteStorage? storage}) async {
+  Future<void> start(
+    OcptHistoryRelay relay, {
+    OcptRemoteStorage? storage,
+    Duration historyRetryDelay = Duration.zero,
+    String? projectFilePath,
+  }) async {
     await manager.startSyncSession(
       projectId: ocptHistoryProjectId,
       database: database,
       deviceId: replica.deviceId,
       relayId: relay.baseUri.toString(),
       storage: storage ?? OcptHistoryProbeStorage(relay.open()),
-      projectFilePath: path,
+      projectFilePath: projectFilePath ?? path,
       pushInterval: const Duration(hours: 1),
     );
+    manager.syncSession!.historyRetryDelay = historyRetryDelay;
     await manager.syncSession!.historyPassSettled;
   }
 

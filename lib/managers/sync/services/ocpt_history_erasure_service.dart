@@ -12,6 +12,13 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/types/ocpt_remote_storage_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 
+/// How long a cleaning that could not reach the relay waits before it reads the whole log again,
+/// doubled after each further failure.
+const ocptDefaultHistoryRetryDelay = Duration(minutes: 1);
+
+/// The longest a cleaning waits before trying again.
+const _maxHistoryRetryDelay = Duration(hours: 1);
+
 /// Publish a full copy of the project that claims the log up to `sequenceUpTo`, answering with its
 /// [OcptSnapshotDescriptor] as `extraInfo` when it went through. `isCancelled` is asked before
 /// anything is sent.
@@ -28,6 +35,15 @@ typedef OcptHistoryCopyPublisher = Future<StatusWithExtraInfo<OcptSyncFlowStatus
 /// publishes a new full copy over the held one, and writes the mark last: whatever step does not go
 /// through leaves no mark, and the next call starts again from the log.
 class OcptHistoryErasureService extends AbsOcptService {
+  /// How long the first wait after an unreachable relay lasts.
+  Duration retryDelay;
+
+  /// How many times in a row the relay was out of reach once the log had been asked for.
+  int _outOfReach;
+
+  /// When the last of those times was, or null when there is none.
+  DateTime? _outOfReachAt;
+
   /// Whether the transport was found to have no history calls, so that it is not asked again.
   bool _isUnsupported;
 
@@ -36,13 +52,17 @@ class OcptHistoryErasureService extends AbsOcptService {
   String? _givenUpMark;
 
   /// Class constructor
-  OcptHistoryErasureService({required super.logger}) : _isUnsupported = false, _givenUpMark = null;
+  OcptHistoryErasureService({required super.logger, this.retryDelay = ocptDefaultHistoryRetryDelay})
+    : _outOfReach = 0,
+      _isUnsupported = false,
+      _givenUpMark = null;
 
   /// Clean the history of [storage], whose log [database] has read and applied as [relayId].
   ///
   /// It waits, writing no mark, while [database] holds a changeset parked, since its copy would not
   /// hold it. [isCancelled] is asked between two steps: a session that stops ends the cleaning
-  /// there. Nothing is raised, and a failure is left for a later call.
+  /// there. Nothing is raised, and a failure is left for a later call. After a relay out of reach,
+  /// the log is not read again before a wait that grows with each failure.
   Future<void> clean({
     required OcptProjectDatabase database,
     required OcptRemoteStorage storage,
@@ -106,6 +126,7 @@ class OcptHistoryErasureService extends AbsOcptService {
     if (erasedIds.isEmpty ||
         OcptHistoryErasureOps.covers(held.value, erasedIds) ||
         _givenUpMark == mark ||
+        _isHeldBack() ||
         await _isWaiting(changesetService, database)) {
       return;
     }
@@ -128,6 +149,7 @@ class OcptHistoryErasureService extends AbsOcptService {
 
     final written = await storage.writeHistoryMark(mark);
     if (written.status.isSuccess) {
+      _outOfReach = 0;
       logger.i('The history kept for the project was cleaned');
     } else {
       _settleFailure(written.status, mark);
@@ -185,8 +207,11 @@ class OcptHistoryErasureService extends AbsOcptService {
     final published = await publishCopy(sequenceUpTo, isCancelled);
     final descriptor = published.extraInfo;
     if (!published.status.isSuccess || descriptor is! OcptSnapshotDescriptor) {
-      if (published.status == OcptSyncFlowStatus.rejected) {
+      if (published.status == OcptSyncFlowStatus.rejected ||
+          published.status == OcptSyncFlowStatus.snapshotFailed) {
         _givenUpMark = mark;
+      } else if (published.status == OcptSyncFlowStatus.unreachable) {
+        _postpone();
       }
       return false;
     }
@@ -212,13 +237,36 @@ class OcptHistoryErasureService extends AbsOcptService {
   ) async => (await changesetService.parkedSummary(database: database)).count > 0;
 
   /// Remember what a call that answered [status] says of the next one: a transport with no such
-  /// call is not asked again, a refusal of [mark] is not tried again, anything else is.
+  /// call is not asked again, a refusal of [mark] is not tried again, anything else is, later when
+  /// the relay was out of reach once the log had been asked for.
   void _settleFailure(OcptRemoteStorageStatus status, String? mark) {
     if (status == OcptRemoteStorageStatus.unsupported) {
       _isUnsupported = true;
     } else if (status == OcptRemoteStorageStatus.rejected && mark != null) {
       _givenUpMark = mark;
+    } else if (status == OcptRemoteStorageStatus.unreachable && mark != null) {
+      _postpone();
     }
     logger.d('The history could not be cleaned this time: ${status.name}');
+  }
+
+  /// Hold the next read of the log back, longer each time.
+  void _postpone() {
+    _outOfReach++;
+    _outOfReachAt = DateTime.now();
+  }
+
+  /// Tell whether the log is not to be read again yet.
+  bool _isHeldBack() {
+    final since = _outOfReachAt;
+    if (since == null || _outOfReach == 0) {
+      return false;
+    }
+    // Six doublings pass the longest wait from the default one.
+    final wait = retryDelay * (1 << (_outOfReach - 1).clamp(0, 6));
+
+    return DateTime.now().isBefore(
+      since.add(wait > _maxHistoryRetryDelay ? _maxHistoryRetryDelay : wait),
+    );
   }
 }

@@ -1196,14 +1196,18 @@ the changeset keeps its place, identity and format. The transport has three call
 of an earlier release, which is then left alone.
 
 - **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
-  detached from it: nothing waits for it, closing a project included, and it never changes the sync
-  status, and a session that stops sends nothing more. With `person_erasures` or `local_erasures` naming people, it compares the relay's mark
-  with `v1:<SHA-256 of their sorted ids>`. When they differ it waits while any changeset is parked,
-  brings the local erasure up to date, reads the log from zero, replaces the changesets the rule
-  changes, publishes a new full copy at `appliedSequence`, reads back that the relay holds that very
-  copy, and writes the mark **last**. A step that fails leaves no mark, and the next successful run
-  starts again. A refusal, or a relay that keeps another copy, is not tried again for the same
-  people before the next session.
+  detached from it: nothing waits for it, closing a project included, it never changes the sync
+  status, and a session that stops sends nothing more. When the replica records deleted people, it
+  compares the relay's mark with `v1:<SHA-256 of their sorted ids>`; a mark of a later rule for the
+  same people is left alone. When they differ it brings the erasure facts up to date
+  (`syncErasureFacts`, and nothing is cleaned if that fails), and acts on `person_erasures` alone: a
+  `local_erasures` row with no fact may be stale. It waits while any changeset is parked, reads the
+  log from zero, replaces the changesets the rule changes, publishes a new full copy at
+  `appliedSequence`, reads back that the relay holds that very copy, and writes the mark **last**. A
+  step that fails leaves no mark. After a relay out of reach the log is not read again in the same
+  session before `ocptDefaultHistoryRetryDelay`, doubled each time up to an hour. A refusal, a
+  project that cannot be packaged, or a relay that keeps another copy, is not tried again for the
+  same people before the next session.
 - **Blanking as it reads**: `pullAndApply` replaces on the relay every changeset just read, applied
   or parked, that holds data of an erased person, so that what an offline device pushes after the
   cleaning does not stay. It forgets the mark before the first replacement, so that one that does

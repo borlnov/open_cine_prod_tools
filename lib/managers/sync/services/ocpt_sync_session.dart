@@ -207,6 +207,15 @@ class OcptSyncSession extends AbsOcptService {
   @visibleForTesting
   Future<void> get historyPassSettled => _historyPass ?? Future<void>.value();
 
+  /// Get how long the cleaning of the history first waits after a relay out of reach; a test
+  /// hands in a much shorter one.
+  @visibleForTesting
+  Duration get historyRetryDelay => _historyErasure.retryDelay;
+
+  /// Set [historyRetryDelay].
+  @visibleForTesting
+  set historyRetryDelay(Duration value) => _historyErasure.retryDelay = value;
+
   /// Class constructor
   ///
   /// [pushInterval] defaults to [ocptDefaultSyncPushInterval]; a test hands in a much shorter one
