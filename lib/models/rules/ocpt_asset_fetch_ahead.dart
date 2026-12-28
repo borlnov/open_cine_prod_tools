@@ -4,6 +4,12 @@
 
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 
+/// Tell whether [kind] is a file read rather than looked at, a signed release, a permit or a
+/// receipt: its author sends it, and another device fetches it only when asked to, one at a time,
+/// since each may weigh what twenty photos do.
+bool ocptIsDocumentAssetKind(OcptAssetKind kind) =>
+    kind == OcptAssetKind.document || kind == OcptAssetKind.receipt;
+
 /// Tell whether every device fetches in full the pictures of [kind] as soon as it can, without
 /// anyone asking for them: the storyboard images and the floor plan underlays. The continuity
 /// photos of the on-set mode are fetched for the day worked on, or when one is opened.

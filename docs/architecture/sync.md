@@ -1047,6 +1047,15 @@ service when it is given the project file path, and stops it with them.
   next catch-up. A listing that fails runs the catch-up again after 2, 5, 15, 30 s then every
   minute.
 
+**Documents and receipts** (`ocptIsDocumentAssetKind`) travel apart. Their author sends them
+without being asked, and no other device fetches one unless its user asks (`requestAssetImage`):
+neither a catch-up nor a prefetch takes them. They have a fetch queue of their own, and are sent
+and fetched **one at a time** on a single lane, so that they never take the four places of the
+pictures and that several files of 20 MiB never share a slow line, each then running into the
+client's 5 minute limit. A catch-up sends them after the pictures and does not hold the next run
+back while it does. A blob the relay refused as too large (`413`, as an older relay does past
+2 MiB) is not sent again by the same service instance, so it costs one upload per session.
+
 A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
 row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),

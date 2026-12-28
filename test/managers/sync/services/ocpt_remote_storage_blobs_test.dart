@@ -119,6 +119,14 @@ void main() {
       expect(put.status, OcptBlobStatus.payloadTooLarge);
     });
 
+    test('answers payloadTooLarge for a body far over the cap, cut before it is read', () async {
+      final bytes = Uint8List(8 * 1024 * 1024);
+
+      final put = await storage.putBlob(_idOf(bytes), bytes);
+
+      expect(put.status, OcptBlobStatus.payloadTooLarge);
+    });
+
     test('answers quotaExceeded once the project holds as much as the quota allows', () async {
       for (final text in ['aaaaaaaaaaaaaaa', 'bbbbbbbbbbbbbbb']) {
         final bytes = _bytes(text);
