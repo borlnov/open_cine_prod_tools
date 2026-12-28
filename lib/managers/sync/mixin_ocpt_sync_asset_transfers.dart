@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_document_file_state.dart';
 
 /// What `OcptSyncManager` offers the modes about the files of owned assets, forwarded to an
 /// [OcptAssetTransferHub] that runs beside the sync session.
@@ -62,4 +63,11 @@ mixin MixinOcptSyncAssetTransfers {
     required OcptProjectDatabase database,
     required String projectFilePath,
   }) => assetTransfers.describe(database: database, projectFilePath: projectFilePath);
+
+  /// Describe what a device shows of the file of each document and receipt of [database], by asset
+  /// id, the file of the project being at [projectFilePath].
+  Future<Map<String, OcptDocumentFileState>> describeDocumentFiles({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+  }) => assetTransfers.describeDocuments(database: database, projectFilePath: projectFilePath);
 }

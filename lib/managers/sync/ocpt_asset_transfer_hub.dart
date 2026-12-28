@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart'
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_document_file_state.dart';
 
 /// The part of the sync manager that runs the transfer of the files of owned assets (the
 /// continuity photos, the storyboard images, the floor plan underlays) beside a sync session: it
@@ -162,11 +163,8 @@ class OcptAssetTransferHub {
     required String projectFilePath,
   }) {
     final transfers = _transfers;
-    final reader = _reader ??= OcptAssetTransferReader(
-      logger: _logger.createSubLogger(subCategory: 'asset_reader'),
-    );
 
-    return reader.describe(
+    return _readerOf().describe(
       database: database,
       projectFilePath: projectFilePath,
       isShared: transfers != null,
@@ -175,6 +173,29 @@ class OcptAssetTransferHub {
       ownDeviceId: _deviceId,
     );
   }
+
+  /// Describe the file of every document and receipt of [database], by asset id, the file of the
+  /// project being at [projectFilePath]. A project with no running transfer is described as not
+  /// shared.
+  Future<Map<String, OcptDocumentFileState>> describeDocuments({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+  }) {
+    final transfers = _transfers;
+
+    return _readerOf().describeDocuments(
+      database: database,
+      projectFilePath: projectFilePath,
+      isShared: transfers != null,
+      isRelaySupported: transfers?.isRelaySupported ?? true,
+      downloading: transfers?.downloadingImages ?? const {},
+    );
+  }
+
+  /// Get the reader, built on first use.
+  OcptAssetTransferReader _readerOf() => _reader ??= OcptAssetTransferReader(
+    logger: _logger.createSubLogger(subCategory: 'asset_reader'),
+  );
 
   /// Tell [changes] that the state of the files moved.
   void _announce() {

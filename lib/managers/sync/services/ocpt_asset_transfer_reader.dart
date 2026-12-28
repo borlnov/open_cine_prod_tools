@@ -8,14 +8,17 @@ import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_fetch_ahead.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_transfer_state_of.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
+import 'package:open_cine_prod_tools/types/ocpt_document_file_state.dart';
 
-/// Tell what a device shows of the files of the continuity photos of a project: which are on it,
-/// which the relay is known to hold, and which the relay was asked for and does not hold.
+/// Tell what a device shows of the files of the continuity photos of a project, and of its
+/// documents and receipts ([describeDocuments]): which are on it, which the relay is known to
+/// hold, and which the relay was asked for and does not hold.
 ///
 /// It reads and never writes, and holds nothing: whether the project is shared and what the running
 /// transfers are doing is handed in by the caller, so that a project with no session at all is
@@ -80,6 +83,73 @@ class OcptAssetTransferReader extends AbsOcptService {
       isRelayWithoutBlobs: isShared && !isRelaySupported,
       entries: entries,
     );
+  }
+
+  /// Describe the file of every document and receipt of [database] the project owns, by asset id,
+  /// with the same arguments as [describe]; [downloading] holds the digests of the files being
+  /// downloaded.
+  ///
+  /// A file on this device is [OcptDocumentFileState.onDevice], or
+  /// [OcptDocumentFileState.tooLargeForRelay] while the relay is known to have refused it. A file
+  /// that is not is what the last try met, or [OcptDocumentFileState.missing] when the project is
+  /// not shared, nothing being able to bring it.
+  Future<Map<String, OcptDocumentFileState>> describeDocuments({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+    required bool isShared,
+    required bool isRelaySupported,
+    required Set<String> downloading,
+  }) async {
+    final records = await OcptAssetTransferOps.loadRecords(database);
+
+    return {
+      for (final asset in await OcptAssetTransferOps.loadOwnedFiles(database))
+        if (ocptIsDocumentAssetKind(asset.kind))
+          asset.assetId: _documentStateOf(
+            isShared: isShared,
+            isRelaySupported: isRelaySupported,
+            isOnDevice: _exists(projectFilePath, asset.imagePath),
+            isDownloading: downloading.contains(asset.imageDigest),
+            record: records[asset.imageDigest],
+          ),
+    };
+  }
+
+  /// Decide what is shown of a document whose transfers stand as [record] says.
+  OcptDocumentFileState _documentStateOf({
+    required bool isShared,
+    required bool isRelaySupported,
+    required bool isOnDevice,
+    required bool isDownloading,
+    required OcptAssetBlobTransferRow? record,
+  }) {
+    final failure = record?.failure;
+    if (isOnDevice) {
+      final isRefused =
+          isShared &&
+          record?.uploadedAt == null &&
+          failure == OcptAssetTransferFailure.payloadTooLarge.name;
+
+      return isRefused ? OcptDocumentFileState.tooLargeForRelay : OcptDocumentFileState.onDevice;
+    }
+    if (!isShared) {
+      return OcptDocumentFileState.missing;
+    }
+    if (!isRelaySupported) {
+      return OcptDocumentFileState.relayWithoutFiles;
+    }
+    if (isDownloading) {
+      return OcptDocumentFileState.downloading;
+    }
+    if (failure == OcptAssetTransferFailure.unknownBlob.name) {
+      return OcptDocumentFileState.notOnRelay;
+    }
+    final hasFailed =
+        failure == OcptAssetTransferFailure.unreachable.name ||
+        failure == OcptAssetTransferFailure.rejected.name ||
+        failure == OcptAssetTransferFailure.digestMismatch.name;
+
+    return hasFailed ? OcptDocumentFileState.unreachable : OcptDocumentFileState.elsewhere;
   }
 
   /// Tell whether [record] says the relay was asked for the blob enough times and does not hold it.

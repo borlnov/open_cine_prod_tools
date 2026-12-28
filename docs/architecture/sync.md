@@ -1056,6 +1056,12 @@ client's 5 minute limit. A catch-up sends them after the pictures and does not h
 back while it does. A blob the relay refused as too large (`413`, as an older relay does past
 2 MiB) is not sent again by the same service instance, so it costs one upload per session.
 
+What a device shows of one is an `OcptDocumentFileState`, read by
+`OcptAssetTransferReader.describeDocuments` from the file, the row of `asset_blob_transfers` and
+the running transfers (`OcptSyncManager.describeDocumentFiles`): on the device (with, on the device
+that added it, "refused as too large"), elsewhere, downloading, not on the relay yet, unreachable,
+on a relay without files, or missing when nothing can bring it.
+
 A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
 row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
