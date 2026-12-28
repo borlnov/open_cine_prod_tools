@@ -14,7 +14,7 @@ const ocptReadableFileNameMaxBytes = 180;
 /// What a name may not hold: the separators, what Windows refuses, the control characters and the
 /// marks that reorder how a name reads.
 final _forbidden = RegExp(
-  r'[<>:"/\\|?*\x00-\x1F\x7F-\x9F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u2069'
+  r'[<>:"/\\|?*\x00-\x1F\x7F-\x9F\u00AD\u061C\u200B-\u200F\u2028-\u202E\u2060-\u2064\u2066-\u206F'
   r'\uFEFF\u{E0000}-\u{E007F}]',
   unicode: true,
 );
