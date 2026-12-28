@@ -27,6 +27,33 @@ OcptChangesetEnvelope _envelope(String changesetId, {int lamport = 1}) => OcptCh
   payload: Uint8List.fromList([1, 2, 3]),
 );
 
+/// An upstream client during whose first push a changeset reaches the local store.
+class _AppendingWhilePushing extends OcptRelayUpstreamClient {
+  /// What happens during the first push.
+  final void Function() meanwhile;
+
+  /// Whether [meanwhile] has run.
+  bool _hasRun = false;
+
+  /// Class constructor
+  _AppendingWhilePushing({required super.baseUri, required super.token, required this.meanwhile});
+
+  /// Push the envelope, running [meanwhile] the first time.
+  @override
+  Future<OcptSequenceNumber> appendChangeset(
+    String projectId,
+    OcptChangesetEnvelope envelope, {
+    String? enrolmentSecret,
+  }) async {
+    if (!_hasRun) {
+      _hasRun = true;
+      meanwhile();
+    }
+
+    return super.appendChangeset(projectId, envelope, enrolmentSecret: enrolmentSecret);
+  }
+}
+
 /// Run the tests of [OcptRelayReconciler].
 void main() {
   group('OcptRelayReconciler', () {
@@ -183,6 +210,38 @@ void main() {
       ];
       expect(lamports(setRelayStore), [2]);
       expect(lamports(upstreamStore), [1]);
+    }, timeout: _timeout);
+
+    test('a changeset appended here while the run is pushing is pushed by the next one', () async {
+      setRelayStore.append('project-1', _envelope('set-1'));
+      upstreamStore
+        ..createProject(
+          projectId: 'project-1',
+          tokenHash: sha256.convert(utf8.encode('token-1')).toString(),
+        )
+        ..append('project-1', _envelope('up-1'));
+      final client = _AppendingWhilePushing(
+        baseUri: upstreamBaseUri,
+        token: 'token-1',
+        meanwhile: () => setRelayStore.append('project-1', _envelope('set-2')),
+      );
+      addTearDown(client.close);
+      await OcptRelayReconciler(
+        store: setRelayStore,
+        upstream: client,
+      ).reconcileProject(projectId: 'project-1');
+
+      await reconciler.reconcileProject(projectId: 'project-1');
+
+      expect(
+        {
+          for (final entry in upstreamStore.readSince('project-1', OcptSequenceNumber.zero))
+            entry.envelope.changesetId,
+        },
+        {'up-1', 'set-1', 'set-2'},
+      );
+      final settled = await reconciler.reconcileProject(projectId: 'project-1');
+      expect((settled.pushed, settled.pulled), (0, 0));
     }, timeout: _timeout);
   });
 }

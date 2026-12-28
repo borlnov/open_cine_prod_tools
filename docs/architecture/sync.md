@@ -995,8 +995,10 @@ reconciliation.
   dedup on both ends is the real safety net when a cursor is stale or absent, so reconciling twice,
   or against a cursor reset to zero, converges to the same state as reconciling once. It returns how
   many changesets were genuinely new on each side this run, careful not to double-count a changeset
-  this same run both pushed and then read back as an echo of its own push. A changeset replaced on
-  one side keeps its `changesetId`, so neither version of it travels: each relay is cleaned by the
+  this same run both pushed and then read back as an echo of its own push. The push cursor never
+  passes a changeset the upstream does not have: one a device appends here while the run is pushing
+  is pushed by the next run, along with what this one pulled after it. A changeset replaced on one
+  side keeps its `changesetId`, so neither version of it travels: each relay is cleaned by the
   devices that connect to it. After the changesets it
   reconciles **blob deletions**, before any blob moves, as a union by `deletionId`: each side
   applies the ones it did not know, and one it knows is never applied again, so a blob put back

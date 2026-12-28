@@ -131,13 +131,13 @@ class OcptRelayReconciler {
   ///   [upstream] hands back again the moment they land in its own log, are recognised by their
   ///   `changesetId` and not counted as newly pulled, even though [OcptRelayStore.append] still
   ///   runs on them (a no-op, since they are already there).
-  /// - The push cursor also absorbs whatever local sequence number the pull step assigns to a
-  ///   changeset that turns out to be genuinely new: once a changeset from [upstream] lands in
-  ///   [store] at some local position, that position is by definition already known to [upstream]
-  ///   (it came from there), so a later run's push must not read it back off [store] and send it
-  ///   upstream again. Skipping this step is harmless in principle
-  ///   ([OcptRelayUpstreamClient.appendChangeset] is itself idempotent on `changesetId`) but would
-  ///   otherwise report a nonzero `pushed` forever on an otherwise fully reconciled project.
+  /// - The push cursor ends on the last position up to which everything [store] holds is known to
+  ///   [upstream], pushed by this run or read back from it. So it also passes what the pull step
+  ///   added, which a later run has no need to send back. It stops short of a changeset appended to
+  ///   [store] while this run was pushing, which the next run pushes, together with what was pulled
+  ///   after it: sending those again changes nothing
+  ///   ([OcptRelayUpstreamClient.appendChangeset] is idempotent on `changesetId`), though that run
+  ///   counts them in `pushed`.
   Future<OcptRelayReconcileResult> reconcileProject({
     required String projectId,
     String? enrolmentSecret,
@@ -157,33 +157,39 @@ class OcptRelayReconciler {
         .map((changeset) => changeset.envelope.changesetId)
         .toSet();
 
-    var pushCursor = cursors.push;
-    final toPush = store.readSince(projectId, pushCursor);
+    final toPush = store.readSince(projectId, cursors.push);
     for (final changeset in toPush) {
       await upstream.appendChangeset(
         projectId,
         changeset.envelope,
         enrolmentSecret: enrolmentSecret,
       );
-      if (changeset.sequenceNumber > pushCursor) {
-        pushCursor = changeset.sequenceNumber;
-      }
     }
 
     var pullCursor = cursors.pull;
     var pulled = 0;
     final toPull = await upstream.readChangesetsSince(projectId, pullCursor);
     for (final changeset in toPull) {
-      final localSequence = store.append(projectId, changeset.envelope);
+      store.append(projectId, changeset.envelope);
       if (!alreadyKnownIds.contains(changeset.envelope.changesetId)) {
         pulled += 1;
-      }
-      if (localSequence > pushCursor) {
-        pushCursor = localSequence;
       }
       if (changeset.sequenceNumber > pullCursor) {
         pullCursor = changeset.sequenceNumber;
       }
+    }
+
+    // Never past a changeset the upstream does not have: one may have been appended here since the
+    // ones to push were read.
+    final knownUpstream = {
+      for (final changeset in [...toPush, ...toPull]) changeset.envelope.changesetId,
+    };
+    var pushCursor = cursors.push;
+    for (final changeset in store.readSince(projectId, cursors.push)) {
+      if (!knownUpstream.contains(changeset.envelope.changesetId)) {
+        break;
+      }
+      pushCursor = changeset.sequenceNumber;
     }
 
     store.saveReconcileCursors(
