@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_continuity.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_panel.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_pick_status.dart';
@@ -108,6 +109,7 @@ class OcptOnSetPhotosBloc
     on<OcptOnSetPhotoRemovedEvent>(_onRemoved);
     on<OcptOnSetPhotoRejectionDismissedEvent>(_onRejectionDismissed);
     on<OcptOnSetPhotosWriteErrorDismissedEvent>(_onWriteErrorDismissed);
+    on<OcptOnSetPhotoImageAnsweredEvent>(_onImageAnswered);
     on<OcptOnSetPhotoTransfersChangedEvent>(_onTransfersChanged);
 
     _transfersSubscription = _gesturePush.resolve()?.assetTransferChanges.listen((_) {
@@ -344,10 +346,26 @@ class OcptOnSetPhotosBloc
 
   /// Ask for the image of the photo [photoId], then read again where the files stand.
   Future<void> _requestImage(String photoId) async {
-    await _gesturePush.resolve()?.requestAssetImage(photoId);
-    if (!isClosing) {
-      add(const OcptOnSetPhotoTransfersChangedEvent());
+    final status = await _gesturePush.resolve()?.requestAssetImage(photoId);
+    if (isClosing) {
+      return;
     }
+    if (status != null) {
+      add(OcptOnSetPhotoImageAnsweredEvent(photoId: photoId, status: status));
+    }
+    add(const OcptOnSetPhotoTransfersChangedEvent());
+  }
+
+  /// Keep why the image of the photo shown did not come.
+  void _onImageAnswered(
+    OcptOnSetPhotoImageAnsweredEvent event,
+    Emitter<OcptOnSetPhotosState> emitter,
+  ) {
+    if (state.viewedPhotoId != event.photoId || event.status == OcptBlobStatus.ok) {
+      return;
+    }
+
+    emitter(state.copyWith(viewedFailure: event.status));
   }
 
   /// Read again where the files of the photos stand, and ask for the images of the photos of the

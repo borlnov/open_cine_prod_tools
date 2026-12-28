@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_rejection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 
@@ -35,6 +36,10 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
   /// The id of the photo the viewer shows, or null when it is closed.
   final String? viewedPhotoId;
 
+  /// How asking for the image of the photo the viewer shows came out when it did not bring it, or
+  /// null.
+  final OcptBlobStatus? viewedFailure;
+
   /// Whether the viewer was opened from the continuity sheet, which closing it goes back to;
   /// otherwise it goes back to the role's body.
   final bool isViewerFromContinuity;
@@ -61,6 +66,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     required this.viewedPhotoId,
     required this.rejection,
     this.isViewerFromContinuity = false,
+    this.viewedFailure,
     required this.hasWriteError,
     this.transfers = OcptAssetTransferOverview.none,
   });
@@ -76,6 +82,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
       caption = "",
       viewedPhotoId = null,
       isViewerFromContinuity = false,
+      viewedFailure = null,
       rejection = OcptOnSetPhotoRejection.none,
       hasWriteError = false,
       transfers = OcptAssetTransferOverview.none;
@@ -96,6 +103,8 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     String? viewedPhotoId,
     bool forceViewedPhotoIdValue = false,
     bool? isViewerFromContinuity,
+    OcptBlobStatus? viewedFailure,
+    bool forceViewedFailureValue = false,
     OcptOnSetPhotoRejection? rejection,
     bool? hasWriteError,
     OcptAssetTransferOverview? transfers,
@@ -109,6 +118,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     caption: caption ?? this.caption,
     viewedPhotoId: forceViewedPhotoIdValue ? viewedPhotoId : (viewedPhotoId ?? this.viewedPhotoId),
     isViewerFromContinuity: isViewerFromContinuity ?? this.isViewerFromContinuity,
+    viewedFailure: forceViewedFailureValue ? viewedFailure : (viewedFailure ?? this.viewedFailure),
     rejection: rejection ?? this.rejection,
     hasWriteError: hasWriteError ?? this.hasWriteError,
     transfers: transfers ?? this.transfers,
@@ -155,6 +165,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
       copyWith(
         viewedPhotoId: photoId,
         forceViewedPhotoIdValue: true,
+        forceViewedFailureValue: true,
         isViewerFromContinuity: isFromContinuity,
       );
 
@@ -188,6 +199,7 @@ class OcptOnSetPhotosState extends BlocStateForMixin<OcptOnSetPhotosState> {
     caption,
     viewedPhotoId,
     isViewerFromContinuity,
+    viewedFailure,
     rejection,
     hasWriteError,
     transfers,

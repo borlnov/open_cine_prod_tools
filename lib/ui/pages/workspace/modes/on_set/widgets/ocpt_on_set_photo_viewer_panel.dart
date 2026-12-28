@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_state.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_photos_state.dart';
@@ -19,11 +20,13 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_sheet_scope.dart';
 /// Get what the viewer shows while only the thumbnail of a continuity photo is on this device, as
 /// [transfer] says, or null when the image is to be drawn: the thumbnail at [thumbnailPath],
 /// blurred, under a ring while the image is downloaded, or under the sentence saying the relay does
-/// not hold it.
+/// not hold it. [failure], how asking for the image came out when it did not bring it, is said in
+/// the place of the ring while nothing downloads it.
 OcptPhotoViewerWaiting? ocptOnSetPhotoWaitingOf(
   Tr tr,
   OcptAssetTransferEntry transfer, {
   required String thumbnailPath,
+  OcptBlobStatus? failure,
 }) {
   if (transfer.isImageElsewhere) {
     return (
@@ -35,6 +38,15 @@ OcptPhotoViewerWaiting? ocptOnSetPhotoWaitingOf(
   }
   if (transfer.state != OcptAssetTransferState.thumbnailOnly) {
     return null;
+  }
+
+  final said = switch (transfer.isImageDownloading ? null : failure) {
+    OcptBlobStatus.unreachable || OcptBlobStatus.rejected => tr.photoViewerUnreachable,
+    OcptBlobStatus.notWritten => tr.fileNotWrittenOnDevice,
+    _ => null,
+  };
+  if (said != null && !transfer.isImageNotOnRelay) {
+    return (thumbnailPath: thumbnailPath, message: said, isInProgress: false, isBlurred: false);
   }
 
   return (
@@ -80,6 +92,7 @@ class OcptOnSetPhotoViewerPanel extends StatelessWidget {
           Tr.of(context),
           photosState.transfers.entryOf(photo.id),
           thumbnailPath: ocptAssetLocalPathOf(state.projectFilePath, photo.thumbnailPath),
+          failure: photosState.viewedFailure,
         ),
         onClosed: close,
         onDeleteRequested: state.isReadOnly
