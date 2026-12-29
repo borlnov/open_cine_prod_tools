@@ -39,8 +39,11 @@ travail :
 6. **Plateau** (suivre le tournage jour après jour) ;
 7. **Budget** (qui lit les chiffres de tous les autres, donc en dernier).
 
-Cliquez sur une entrée pour changer de mode ; toutes sont toujours accessibles. L'application
-**retient le dernier mode utilisé** et y revient à la réouverture du projet.
+Cliquez sur une entrée pour changer de mode ; toutes sont toujours accessibles. Un projet s'ouvre
+toujours sur **Scénario**.
+
+Sur un téléphone, la bande montre quatre modes et **Plus**, dans un ordre que vous choisissez : voir
+[Travailler sur tablette ou téléphone](../collaboration/tablet-and-phone.md#les-modes-sur-un-téléphone).
 
 ## Le sélecteur d'épisode
 

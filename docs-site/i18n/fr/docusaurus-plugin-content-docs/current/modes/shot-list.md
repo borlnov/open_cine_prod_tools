@@ -305,7 +305,7 @@ la valeur de plan et le mouvement de caméra. Touchez un en-tête pour ouvrir le
 l'inspecteur. Les panneaux d'un plan sont côte à côte en dessous, avec leurs flèches et leurs
 étiquettes.
 
-![Le storyboard sur un téléphone, l'en-tête de chaque plan au-dessus de ses panneaux](/img/screenshots/phone-board.png)
+![Le storyboard sur un téléphone, l'en-tête de chaque plan au-dessus de ses panneaux](/img/screenshots/phone-storyboard.png)
 
 Touchez une image pour la voir en plein écran. Un balayage, ou les flèches **Image précédente** et
 **Image suivante**, parcourt toutes les images de la séquence, le plan et le rang de l'image se
@@ -323,7 +323,7 @@ pas par-dessus le plan au sol. Déplacez le plan au sol avec un doigt, zoomez av
 opacité, le champ de vision et le fond. Une séquence sans décor lié le dit ; liez-en un dans le
 [dépouillement](breakdown.md), ou ici sur une fenêtre large.
 
-![Un plan au sol sur un téléphone, avec les puces des plans](/img/screenshots/phone-floor-plan.png)
+![Un plan au sol sur un téléphone, avec les puces des plans](/img/screenshots/phone-floor-plan-shots.png)
 
 ## Ce que ce mode exporte
 

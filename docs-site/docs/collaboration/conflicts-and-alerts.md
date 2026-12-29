@@ -37,7 +37,8 @@ the top, **All modes**, shows every mode's.
 You are told in four places that a conflict exists, and never by a dialog that interrupts you:
 
 - the count on the Conflicts tab;
-- a small dot on the icon of every mode that has a conflict, in the bar at the bottom;
+- a small dot on the icon of every mode that has a conflict, in the bar at the bottom (on a phone,
+  the modes the bar does not show put theirs on **More**);
 - a count in the sync indicator's panel, with a **View** action that opens the tab;
 - a brief notice when a conflict arrives that involves something **you** edited, naming who changed
   or deleted it at the same time as you.

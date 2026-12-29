@@ -63,16 +63,32 @@ A panel that covers the screen also gets out of your way:
   button of the toolbar always leaves the project.
 
 Some windows rise from the bottom as sheets too: tagging a passage, picking a set, a shot, a crew
-position, a camera or a lens, a note, a conflict, what a floor plan shows (**View**), and choosing
-what to export or import. Drag one down, tap above it or use the back button to close it. The
-others, an export's options included, stay in the middle of the screen.
+position, a camera or a lens, a note, a conflict, what a floor plan shows (**View**), the other modes
+and their order, and choosing what to export or import. Drag one down, tap above it or use the back
+button to close it. The others, an export's options included, stay in the middle of the screen.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
 raw Fountain mode), and the shot list's **Board** and **Floor plans** views are [read
 only](../modes/shot-list.md#reading-on-a-narrow-window), as on a tablet in the compact layout:
 drawing and editing them take a wide window.
 
-![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-sheet.png)
+![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-half.png)
+
+### The modes on a phone
+
+The band at the bottom shows **four modes and More**, each with its name. **More** opens a sheet
+holding the other modes; pick one, and the band shows its icon and its name in place of **More**
+until you leave it. Tap it again to reach the others.
+
+![The bar, the sheet of the other modes, and the choice of their order](/img/screenshots/phone-mode-order.png)
+
+To choose which modes stay in the band, tap **More**, then **Choose the mode order**. Drag a mode by
+its handle: the first four are in the band, the others in **More**. Each move is kept at once.
+**Classic order** puts everything back; it only shows once you have changed something.
+
+This order belongs to the device you set it on: it is not shared with the project or with your other
+devices. It only counts while the window is as narrow as an upright phone; anything wider shows every
+mode, in the usual order.
 
 ## Exporting from a phone
 

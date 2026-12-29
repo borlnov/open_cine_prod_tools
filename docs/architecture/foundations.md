@@ -366,8 +366,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   primitives every mode's shell reuses; `OcptWorkspaceModeSwitcher` is the bottom band that selects
   the mode (all entries always selectable, unimplemented ones only discreetly marked). See
   `docs/adr/` for why this is a slot widget plus a mode-only bloc rather than a mode-aware god-bloc.
-  Its own compact-width reductions — the side docks as edge drawers, the mode switcher's icon-only
-  band, the toolbar's phone overflow fold — are described below, beside the width-breakpoint seam
+  Its own compact-width reductions — the side docks as edge drawers, the mode switcher's phone
+  bar, the toolbar's phone overflow fold — are described below, beside the width-breakpoint seam
   that drives them.
 
 - One project, several episodes (ADR 0019): a series, a mini-series and a feature shot in two parts
@@ -689,10 +689,19 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `isLeftPanelFirst` the list is the last level, so back returns to it from the centre and leaves
   from it. Above the breakpoint it leaves at once. The toolbar's back button is a plain pop and
   always leaves.
-- The other reductions of a narrow shell: `OcptWorkspaceModeSwitcher` drops its seven labelled
-  entries for an icon-only band, each keeping its label as its tooltip, once the row is narrower
-  than its own labelled band
-  (`OcptWorkspaceMode.values.length * _entryWidth`). On a phone (`ocptIsPhoneWidth`) the toolbar
+- On a phone (`ocptIsPhoneWidth`) `OcptWorkspaceModeSwitcher` shows the first four modes of the
+  device's own order (`ocptPhoneBarModeCount`) and `More`, sharing the width and always labelled: a
+  label shrinks rather than being cut. `More` opens the other modes
+  (`OcptWorkspaceMoreModesSheet`), takes the icon and the name of the active mode when that one is
+  among them, and carries the dot of their open conflicts. The order is chosen in
+  `OcptWorkspaceModeOrderSheet`, kept in `OcptPropertiesManager.phoneModeOrder` and carried by
+  `OcptWorkspaceState`: **it belongs to the device**, is never written in the project and never
+  synchronised. `ocptPhoneModeOrderOf` (`lib/models/rules/ocpt_phone_mode_order.dart`) completes
+  what is stored, so a mode the stored order does not know lands at its end and none can be lost.
+- Wider than a phone, the bar shows every mode in the enum's order, whatever the phone order says.
+  It drops its labels for icons alone, each keeping its label as its tooltip, once the row is
+  narrower than its own labelled band (`OcptWorkspaceMode.values.length * _entryWidth`).
+- The other reductions of a narrow shell. On a phone (`ocptIsPhoneWidth`) the toolbar
   folds its `Export`, project-settings and `Help` controls out of their own slots into the `⋮`
   overflow, above the mode's own entries and separated from them by a divider, each folding only
   when the mode wired the callback it mirrors; the episode selector and the `Add an episode…`
