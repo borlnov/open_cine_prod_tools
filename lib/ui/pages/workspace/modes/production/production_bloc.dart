@@ -272,26 +272,19 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     final filter = state.filter;
     final isFilterStale = filter is OcptProductionAssigneeFilter && !plan.tasks.any(filter.matches);
 
-    return state.copyWith(
+    return state.copyWithDataRead(
       plan: read.plan,
       people: read.people,
       shootingDays: read.shootingDays,
       today: ocptDayOf(_now()),
-      filter: isFilterStale ? const OcptProductionEveryoneFilter() : null,
-      forceSelectionValue: isSelectionGone,
-      selectionCause: isSelectionGone ? OcptProductionSelectionCause.reconciled : null,
-      selectionEpoch: isSelectionGone ? state.selectionEpoch + 1 : null,
+      isFilterStale: isFilterStale,
+      isSelectionGone: isSelectionGone,
     );
   }
 
   /// Get the state with nothing selected.
-  OcptProductionState _stateWithSelectionCleared() => state.selection == null
-      ? state
-      : state.copyWith(
-          forceSelectionValue: true,
-          selectionCause: OcptProductionSelectionCause.reconciled,
-          selectionEpoch: state.selectionEpoch + 1,
-        );
+  OcptProductionState _stateWithSelectionCleared() =>
+      state.selection == null ? state : state.copyWithSelectionCleared();
 
   /// Load the whole mode: the persisted chrome, then the project's data.
   ///
@@ -311,8 +304,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     final project = _projectsManager.currentProject;
     if (project == null) {
       emitter(
-        state.copyWith(
-          isLoading: false,
+        state.copyWithChromeLoaded(
           rightDockFraction: rightDockFraction,
           lastRightDockTab: lastRightDockTab,
           view: view,
@@ -332,11 +324,9 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
       }
 
       emitter(
-        _stateWithRead(read).copyWith(
-          isLoading: false,
+        _stateWithRead(read).copyWithProjectLoaded(
           title: project.name,
           previewedVersionId: previewedVersion?.id,
-          forcePreviewedVersionIdValue: previewedVersion == null,
           rightDockFraction: rightDockFraction,
           lastRightDockTab: lastRightDockTab,
           view: view,
@@ -364,17 +354,17 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
 
   /// Raise the write error a view reported.
   void _onWriteFailed(OcptProductionWriteFailedEvent event, Emitter<OcptProductionState> emitter) =>
-      emitter(state.copyWith(hasWriteError: true));
+      emitter(state.copyWithWriteError());
 
   /// Forget the write error, once the person was told.
   void _onWriteErrorDismissed(
     OcptProductionWriteErrorDismissedEvent event,
     Emitter<OcptProductionState> emitter,
-  ) => emitter(state.copyWith(hasWriteError: false));
+  ) => emitter(state.copyWithWriteErrorDismissed());
 
   /// Read today again, and arm the timer for the midnight after.
   void _onDayChanged(OcptProductionDayChangedEvent event, Emitter<OcptProductionState> emitter) {
-    emitter(state.copyWith(today: ocptDayOf(_now())));
+    emitter(state.copyWithDayChanged(today: ocptDayOf(_now())));
     _armMidnightTimer();
   }
 
@@ -403,7 +393,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
 
     final isAlreadyActive = state.rightDockTab == event.tab;
     await _persistLastRightDockTab(event.tab);
-    emitter(state.copyWith(rightDockTab: event.tab, lastRightDockTab: event.tab));
+    emitter(state.copyWithRightDockTab(tab: event.tab));
 
     if (!isAlreadyActive && event.tab == OcptProductionRightDockTab.versions) {
       add(const OcptProjectWorkingCopyRefreshRequestedEvent());
@@ -416,11 +406,11 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     Emitter<OcptProductionState> emitter,
   ) async {
     if (state.rightDockTab != null) {
-      emitter(state.copyWith(forceRightDockTabValue: true));
+      emitter(state.copyWithRightDockClosed());
       return;
     }
 
-    emitter(state.copyWith(rightDockTab: state.lastRightDockTab));
+    emitter(state.copyWithRightDockReopened());
     if (state.lastRightDockTab == OcptProductionRightDockTab.versions) {
       add(const OcptProjectWorkingCopyRefreshRequestedEvent());
     }
@@ -430,7 +420,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
   void _onRightDockClosed(
     OcptProductionRightDockClosedEvent event,
     Emitter<OcptProductionState> emitter,
-  ) => emitter(state.copyWith(forceRightDockTabValue: true));
+  ) => emitter(state.copyWithRightDockClosed());
 
   /// Apply and persist the right dock's new width fraction.
   Future<void> _onRightDockFractionChanged(
@@ -438,7 +428,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     Emitter<OcptProductionState> emitter,
   ) async {
     await _propertiesManager.productionRightDockFraction.store(event.fraction);
-    emitter(state.copyWith(rightDockFraction: event.fraction));
+    emitter(state.copyWithRightDockFraction(fraction: event.fraction));
   }
 
   /// Persist [tab] as the mode's last right dock tab, unless it already is.
@@ -460,7 +450,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     }
 
     await _propertiesManager.productionLastView.store(event.view);
-    emitter(state.copyWith(view: event.view));
+    emitter(state.copyWithView(view: event.view));
   }
 
   /// Zoom the timeline, and remember it.
@@ -469,22 +459,20 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     Emitter<OcptProductionState> emitter,
   ) async {
     await _propertiesManager.productionZoom.store(event.zoom);
-    emitter(state.copyWith(zoom: event.zoom));
+    emitter(state.copyWithZoom(zoom: event.zoom));
   }
 
   /// Show the tasks of another person.
   void _onFilterSelected(
     OcptProductionFilterSelectedEvent event,
     Emitter<OcptProductionState> emitter,
-  ) => emitter(state.copyWith(filter: event.filter));
+  ) => emitter(state.copyWithFilter(filter: event.filter));
 
   /// Count one more request to bring the timeline back to today, reading today again.
   void _onTodayRequested(
     OcptProductionTodayRequestedEvent event,
     Emitter<OcptProductionState> emitter,
-  ) => emitter(
-    state.copyWith(today: ocptDayOf(_now()), todayRequestEpoch: state.todayRequestEpoch + 1),
-  );
+  ) => emitter(state.copyWithTodayRequested(today: ocptDayOf(_now())));
 
   /// Select a task, once what is pending is written. An id naming no task is ignored.
   Future<void> _onTaskSelected(
@@ -541,14 +529,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
         selection is OcptProductionTaskSelection &&
         state.plan.tasks.any((task) => task.id == selection.id && !state.filter.matches(task));
     emitter(
-      state.copyWith(
-        selection: selection,
-        selectionCause: cause,
-        selectionEpoch: state.selectionEpoch + 1,
-        filter: isHidden ? const OcptProductionEveryoneFilter() : null,
-        rightDockTab: OcptProductionRightDockTab.inspector,
-        lastRightDockTab: OcptProductionRightDockTab.inspector,
-      ),
+      state.copyWithInspected(selection: selection, cause: cause, isHiddenByFilter: isHidden),
     );
   }
 

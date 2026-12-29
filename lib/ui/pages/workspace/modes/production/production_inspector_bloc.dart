@@ -93,7 +93,7 @@ class OcptProductionInspectorBloc
     };
     final kept = Map.of(state.pendingFieldEdits)..removeWhere((key, _) => !rowIds.contains(key.$1));
     if (kept.length != state.pendingFieldEdits.length) {
-      emitter(state.copyWith(pendingFieldEdits: kept));
+      emitter(state.copyWithFieldEditsKept(pendingFieldEdits: kept));
     }
   }
 
@@ -112,7 +112,7 @@ class OcptProductionInspectorBloc
 
     final project = _projectsManager.currentProject;
     if (project == null) {
-      emitter(state.copyWith(pendingFieldEdits: const {}));
+      emitter(state.copyWithFieldEditsDropped());
       return OcptPendingWritesStatus.ok;
     }
 
@@ -127,7 +127,7 @@ class OcptProductionInspectorBloc
     }
 
     emitter(
-      state.copyWith(
+      state.copyWithFieldEditsWritten(
         pendingFieldEdits: ocptPendingEditsAfterWrite(
           current: state.pendingFieldEdits,
           written: pending,
@@ -201,7 +201,7 @@ class OcptProductionInspectorBloc
       column: event.field.column,
       stored: () => _storedText(event.rowId, event.field),
     );
-    emitter(state.copyWith(pendingFieldEdits: {...state.pendingFieldEdits, key: event.rawValue}));
+    emitter(state.copyWithFieldEditTyped(key: key, value: event.rawValue));
     restartDebounce(_fieldEditDebounce, const OcptProductionTextFlushRequestedEvent());
   }
 
@@ -232,7 +232,7 @@ class OcptProductionInspectorBloc
   Future<void> _onNameFocused(
     OcptProductionNameFocusedEvent event,
     Emitter<OcptProductionInspectorState> emitter,
-  ) async => emitter(state.copyWith(focusedSelectionEpoch: event.selectionEpoch));
+  ) async => emitter(state.copyWithNameFocused(selectionEpoch: event.selectionEpoch));
 
   /// Create a task titled `event.title`, running from today, then select it.
   Future<void> _onTaskCreationRequested(

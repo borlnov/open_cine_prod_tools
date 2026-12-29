@@ -164,14 +164,14 @@ class _ProductionViewState extends State<_ProductionView> {
   /// Ask whether to delete [task], and delete it when the person confirms.
   Future<void> _confirmTaskDeletion(BuildContext context, OcptTask task) async {
     final tr = Tr.of(context);
-    final bloc = context.read<OcptProductionInspectorBloc>();
+    final inspectorBloc = context.read<OcptProductionInspectorBloc>();
     final isConfirmed = await _confirmDeletion(
       context,
       title: tr.productionDeleteTaskConfirmTitle,
       message: tr.productionDeleteTaskConfirmMessage(ocptTaskTitleLabel(tr, task)),
     );
     if (isConfirmed) {
-      bloc.add(OcptProductionTaskDeletionConfirmedEvent(taskId: task.id));
+      inspectorBloc.add(OcptProductionTaskDeletionConfirmedEvent(taskId: task.id));
     }
   }
 
@@ -183,7 +183,7 @@ class _ProductionViewState extends State<_ProductionView> {
     OcptMilestone milestone,
   ) async {
     final tr = Tr.of(context);
-    final bloc = context.read<OcptProductionInspectorBloc>();
+    final inspectorBloc = context.read<OcptProductionInspectorBloc>();
     final keptCount = state.plan.tasks.where((task) => task.milestoneId == milestone.id).length;
     final message = tr.productionDeleteMilestoneConfirmMessage(
       ocptMilestoneNameLabel(tr, milestone),
@@ -196,7 +196,7 @@ class _ProductionViewState extends State<_ProductionView> {
           : "$message ${tr.productionDeleteMilestoneKeptTasksMessage(keptCount)}",
     );
     if (isConfirmed) {
-      bloc.add(OcptProductionMilestoneDeletionConfirmedEvent(milestoneId: milestone.id));
+      inspectorBloc.add(OcptProductionMilestoneDeletionConfirmedEvent(milestoneId: milestone.id));
     }
   }
 

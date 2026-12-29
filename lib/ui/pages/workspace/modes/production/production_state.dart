@@ -320,6 +320,120 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
             : this.projectPackagePendingExportTarget),
   );
 
+  /// Copy this state with what was just read, a null part being one that was not: [today] read
+  /// again, the filter back to everyone when [isFilterStale], and the selection dropped, as a move
+  /// of the data and not of the person, when [isSelectionGone].
+  OcptProductionState copyWithDataRead({
+    required OcptProductionPlan? plan,
+    required List<OcptPerson>? people,
+    required List<OcptShootingDay>? shootingDays,
+    required DateTime today,
+    required bool isFilterStale,
+    required bool isSelectionGone,
+  }) => copyWith(
+    plan: plan,
+    people: people,
+    shootingDays: shootingDays,
+    today: today,
+    filter: isFilterStale ? const OcptProductionEveryoneFilter() : null,
+    forceSelectionValue: isSelectionGone,
+    selectionCause: isSelectionGone ? OcptProductionSelectionCause.reconciled : null,
+    selectionEpoch: isSelectionGone ? selectionEpoch + 1 : null,
+  );
+
+  /// Copy this state with the persisted chrome read, the first read over.
+  OcptProductionState copyWithChromeLoaded({
+    required double rightDockFraction,
+    required OcptProductionRightDockTab lastRightDockTab,
+    required OcptProductionView view,
+    required OcptProductionZoom zoom,
+  }) => copyWith(
+    isLoading: false,
+    rightDockFraction: rightDockFraction,
+    lastRightDockTab: lastRightDockTab,
+    view: view,
+    zoom: zoom,
+  );
+
+  /// Copy this state with the chrome and what names the project read, [previewedVersionId] being
+  /// null outside a preview.
+  OcptProductionState copyWithProjectLoaded({
+    required String title,
+    required String? previewedVersionId,
+    required double rightDockFraction,
+    required OcptProductionRightDockTab lastRightDockTab,
+    required OcptProductionView view,
+    required OcptProductionZoom zoom,
+  }) => copyWith(
+    isLoading: false,
+    title: title,
+    previewedVersionId: previewedVersionId,
+    forcePreviewedVersionIdValue: previewedVersionId == null,
+    rightDockFraction: rightDockFraction,
+    lastRightDockTab: lastRightDockTab,
+    view: view,
+    zoom: zoom,
+  );
+
+  /// Copy this state with nothing selected.
+  OcptProductionState copyWithSelectionCleared() => copyWith(
+    forceSelectionValue: true,
+    selectionCause: OcptProductionSelectionCause.reconciled,
+    selectionEpoch: selectionEpoch + 1,
+  );
+
+  /// Copy this state with [selection] selected because of [cause], the dock open on its sheet, and
+  /// the filter back to everyone when it [isHiddenByFilter].
+  OcptProductionState copyWithInspected({
+    required OcptProductionSelection selection,
+    required OcptProductionSelectionCause cause,
+    required bool isHiddenByFilter,
+  }) => copyWith(
+    selection: selection,
+    selectionCause: cause,
+    selectionEpoch: selectionEpoch + 1,
+    filter: isHiddenByFilter ? const OcptProductionEveryoneFilter() : null,
+    rightDockTab: OcptProductionRightDockTab.inspector,
+    lastRightDockTab: OcptProductionRightDockTab.inspector,
+  );
+
+  /// Copy this state with a write error to tell.
+  OcptProductionState copyWithWriteError() => copyWith(hasWriteError: true);
+
+  /// Copy this state with the write error told.
+  OcptProductionState copyWithWriteErrorDismissed() => copyWith(hasWriteError: false);
+
+  /// Copy this state on the day [today].
+  OcptProductionState copyWithDayChanged({required DateTime today}) => copyWith(today: today);
+
+  /// Copy this state with one more request to bring the timeline back to [today].
+  OcptProductionState copyWithTodayRequested({required DateTime today}) =>
+      copyWith(today: today, todayRequestEpoch: todayRequestEpoch + 1);
+
+  /// Copy this state with the dock open on [tab], which it will reopen on.
+  OcptProductionState copyWithRightDockTab({required OcptProductionRightDockTab tab}) =>
+      copyWith(rightDockTab: tab, lastRightDockTab: tab);
+
+  /// Copy this state with the dock closed.
+  OcptProductionState copyWithRightDockClosed() => copyWith(forceRightDockTabValue: true);
+
+  /// Copy this state with the dock open again on its last tab.
+  OcptProductionState copyWithRightDockReopened() => copyWith(rightDockTab: lastRightDockTab);
+
+  /// Copy this state with the dock [fraction] wide.
+  OcptProductionState copyWithRightDockFraction({required double fraction}) =>
+      copyWith(rightDockFraction: fraction);
+
+  /// Copy this state with [view] as the central view.
+  OcptProductionState copyWithView({required OcptProductionView view}) => copyWith(view: view);
+
+  /// Copy this state with the timeline at [zoom].
+  OcptProductionState copyWithZoom({required OcptProductionZoom zoom}) => copyWith(zoom: zoom);
+
+  /// Copy this state showing the tasks [filter] keeps.
+  OcptProductionState copyWithFilter({required OcptProductionPersonFilter filter}) =>
+      copyWith(filter: filter);
+
   /// Copy this state with [title] as the name of the project, and everything else untouched.
   @override
   OcptProductionState copyWithTitle({required String title}) => copyWith(title: title);
