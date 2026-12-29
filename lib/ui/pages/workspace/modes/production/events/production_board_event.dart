@@ -26,21 +26,31 @@ class OcptProductionCardTakenEvent extends OcptProductionBoardEvent {
 
 /// Let go of the card held, over a column or outside them all.
 class OcptProductionCardDroppedEvent extends OcptProductionBoardEvent {
+  /// The id of the task let go of, ignored unless it is the one held.
+  final String taskId;
+
   /// The status of the column under the card, or null outside them all.
   final OcptTaskStatus? status;
 
   /// Class constructor
-  const OcptProductionCardDroppedEvent({required this.status});
+  const OcptProductionCardDroppedEvent({required this.taskId, required this.status});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, status];
+  List<Object?> get props => [...super.props, taskId, status];
 }
 
 /// Give up the drag of a card, writing nothing.
 class OcptProductionCardDragCancelledEvent extends OcptProductionBoardEvent {
+  /// The id of the task given up, ignored unless it is the one held.
+  final String taskId;
+
   /// Class constructor
-  const OcptProductionCardDragCancelledEvent();
+  const OcptProductionCardDragCancelledEvent({required this.taskId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, taskId];
 }
 
 /// Move a task to another status from the menu of its card.

@@ -49,27 +49,44 @@ class OcptProductionDragStartedEvent extends OcptProductionTimelineEvent {
 
 /// Move what is held to `days` days from where it was taken.
 class OcptProductionDragMovedEvent extends OcptProductionTimelineEvent {
+  /// The id of the task or of the milestone moved, ignored unless it is the one held.
+  final String rowId;
+
   /// The number of days from the start of the gesture.
   final int days;
 
   /// Class constructor
-  const OcptProductionDragMovedEvent({required this.days});
+  const OcptProductionDragMovedEvent({required this.rowId, required this.days});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, days];
+  List<Object?> get props => [...super.props, rowId, days];
 }
 
 /// Let go of what is held, writing where it was dropped.
 class OcptProductionDragDroppedEvent extends OcptProductionTimelineEvent {
+  /// The id of the task or of the milestone let go of, ignored unless it is the one held.
+  final String rowId;
+
   /// Class constructor
-  const OcptProductionDragDroppedEvent();
+  const OcptProductionDragDroppedEvent({required this.rowId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, rowId];
 }
 
 /// Give up the gesture in progress, writing nothing.
 class OcptProductionDragCancelledEvent extends OcptProductionTimelineEvent {
+  /// The id of the task or of the milestone given up, ignored unless it is the one held.
+  final String rowId;
+
   /// Class constructor
-  const OcptProductionDragCancelledEvent();
+  const OcptProductionDragCancelledEvent({required this.rowId});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, rowId];
 }
 
 /// Move a bar, or a milestone, by the keyboard: written at once.

@@ -98,8 +98,9 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// Give up a gesture when the view leaves the tree.
   @override
   void deactivate() {
-    if (_timelineBloc.state.drag != null && !_timelineBloc.isClosed) {
-      _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    final drag = _timelineBloc.state.drag;
+    if (drag != null && !_timelineBloc.isClosed) {
+      _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: drag.rowId));
     }
     super.deactivate();
   }
@@ -383,13 +384,12 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
 
   /// Give up the gesture in progress on Escape.
   bool _onKey(KeyEvent event) {
-    if (event is! KeyDownEvent ||
-        event.logicalKey != LogicalKeyboardKey.escape ||
-        _timelineBloc.state.drag == null) {
+    final drag = _timelineBloc.state.drag;
+    if (event is! KeyDownEvent || event.logicalKey != LogicalKeyboardKey.escape || drag == null) {
       return false;
     }
 
-    _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: drag.rowId));
     return true;
   }
 

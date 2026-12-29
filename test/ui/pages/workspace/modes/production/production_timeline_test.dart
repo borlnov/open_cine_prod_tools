@@ -3,11 +3,13 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_label.dart';
@@ -610,5 +612,69 @@ void main() {
         });
       }
     }
+  }
+
+  modeTest("a second finger on another bar writes nothing on it", (tester) async {
+    final scout = await seedScout();
+    final far = await harness.seedTask("Far", DateTime(2026, 4, 13), DateTime(2026, 4, 17));
+    await harness.mount(tester);
+
+    final from = tester.getCenter(zoneOf(scout));
+    final first = await tester.startGesture(from);
+    await tester.pump(const Duration(seconds: 1));
+    await first.moveTo(from + const Offset(66, 0));
+    await tester.pump();
+    final second = await tester.startGesture(tester.getCenter(zoneOf(far)));
+    await tester.pump(const Duration(seconds: 1));
+    await second.moveBy(const Offset(-44, 0));
+    await tester.pump();
+    await second.up();
+    await tester.pump();
+    await first.moveTo(from + const Offset(88, 0));
+    await tester.pump();
+    await first.up();
+    await settle(tester);
+
+    final plan = await tester.runAsync(harness.readPlan);
+    final dates = {for (final task in plan!.tasks) task.id: (task.startDate, task.deadline)};
+    expect(dates[scout], (DateTime(2026, 4, 17), DateTime(2026, 4, 21)));
+    expect(dates[far], (DateTime(2026, 4, 13), DateTime(2026, 4, 17)));
+  });
+
+  for (final dayCount in [1, 2]) {
+    modeTest("in Months a bar of $dayCount days is moved by its middle", (tester) async {
+      await harness.propertiesManager.productionZoom.store(OcptProductionZoom.months);
+      final taskId = await harness.seedTask(
+        "Short",
+        DateTime(2026, 4, 13),
+        DateTime(2026, 4, 12 + dayCount),
+      );
+      await harness.mount(tester);
+      final body = tester.getRect(bodyOf(taskId));
+      expect(body.width, closeTo(7.0 * dayCount, 0.01));
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse, pointer: 1);
+      await mouse.addPointer(location: body.center);
+      addTearDown(mouse.removePointer);
+      MouseCursor? cursor() => RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+      for (final x in [body.left + 0.5, body.center.dx, body.right - 0.5]) {
+        await mouse.moveTo(Offset(x, body.center.dy));
+        await tester.pump();
+        expect(cursor(), SystemMouseCursors.grab, reason: "at ${x - body.left}");
+      }
+      for (final x in [body.left - 3, body.right + 3]) {
+        await mouse.moveTo(Offset(x, body.center.dy));
+        await tester.pump();
+        expect(cursor(), SystemMouseCursors.resizeLeftRight, reason: "at ${x - body.left}");
+      }
+      await mouse.removePointer();
+
+      await mouseDrag(tester, body.center, 21);
+      expect(await readDates(tester), (DateTime(2026, 4, 16), DateTime(2026, 4, 15 + dayCount)));
+
+      final moved = tester.getRect(bodyOf(taskId));
+      await mouseDrag(tester, Offset(moved.right + 3, moved.center.dy), 14);
+      expect(await readDates(tester), (DateTime(2026, 4, 16), DateTime(2026, 4, 17 + dayCount)));
+    });
   }
 }

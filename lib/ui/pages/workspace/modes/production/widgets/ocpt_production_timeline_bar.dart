@@ -17,6 +17,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/product
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar_style.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_shapes.dart';
 
+/// What holds a bar: the gesture on its body, or one of its touch handles.
+enum _BarGesture { bar, startHandle, deadlineHandle }
+
 /// The bar of one task, or the diamond of one milestone, on the production's timeline, with the
 /// gestures and keys that move it. It fills its row.
 ///
@@ -104,14 +107,23 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
   /// The width of the zone of an edge a mouse drags, outside the bar.
   static const double _mouseEdgeOutside = 3;
 
+  /// The width of the zone of an edge a mouse drags, inside the bar.
+  static const double _mouseEdgeInside = 6;
+
+  /// The width of the zone of an edge of a narrow bar, all of it outside.
+  static const double _narrowEdge = 6;
+
+  /// The width under which a bar is too narrow to hold both edges and a middle that moves it.
+  static const double _narrowBarWidth = 3 * _mouseEdgeInside;
+
   /// The focus of the bar, for the keyboard.
   final FocusNode _focusNode = FocusNode(debugLabel: "production timeline bar");
 
   /// The bloc the gestures are reported to.
   late final OcptProductionTimelineBloc _timelineBloc;
 
-  /// Whether a gesture holds the bar.
-  bool _isDragging = false;
+  /// The gesture holding the bar, or null.
+  _BarGesture? _gesture;
 
   /// The day the gesture is measured from, whose place follows the axis.
   DateTime _anchorDay = DateTime(0);
@@ -127,7 +139,7 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
 
   /// Keep the bar alive while it is held or focused, so that scrolling it away loses neither.
   @override
-  bool get wantKeepAlive => _isDragging || _focusNode.hasFocus;
+  bool get wantKeepAlive => _gesture != null || _focusNode.hasFocus;
 
   /// Get the width of the bar.
   double get _barWidth => widget.isMilestone
@@ -153,9 +165,11 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
     super.build(context);
     final left = _barLeft;
     final width = _barWidth;
-    final outside = widget.isMilestone ? 10.0 : _mouseEdgeOutside;
+    final isNarrowBar = !widget.isMilestone && width < _narrowBarWidth;
+    final outside = widget.isMilestone ? 10.0 : (isNarrowBar ? _narrowEdge : _mouseEdgeOutside);
     final boxWidth = width + 2 * outside;
-    final edge = outside + math.min(6, width / 3);
+    // The whole body of a narrow bar moves it.
+    final edge = isNarrowBar ? outside : outside + _mouseEdgeInside;
     final barHeight = widget.rowHeight * 0.6;
     final hasHandles = widget.isSelected && widget.isEditable && !widget.isMilestone;
     final dragLabel = widget.dragLabel;
@@ -182,14 +196,16 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
               onTap: widget.onSelected,
               excludeSemantics: true,
               child: Listener(
-                onPointerCancel: (_) => _cancel(),
+                onPointerCancel: (_) => _cancel(_BarGesture.bar),
                 child: RawGestureDetector(
                   behavior: HitTestBehavior.opaque,
                   gestures: _barGestures(boxWidth, edge),
                   child: MouseRegion(
                     cursor: !widget.isEditable
                         ? SystemMouseCursors.click
-                        : (_isDragging ? SystemMouseCursors.grabbing : SystemMouseCursors.grab),
+                        : (_gesture == null
+                              ? SystemMouseCursors.grab
+                              : SystemMouseCursors.grabbing),
                     child: Stack(
                       children: [
                         Positioned(
@@ -237,10 +253,11 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
             bottom: 0,
             child: _TouchHandle(
               alignment: Alignment.centerRight,
-              onStarted: (position) => _begin(position, OcptProductionDragHandle.start),
-              onMoved: _move,
-              onDropped: _drop,
-              onCancelled: _cancel,
+              onStarted: (position) =>
+                  _begin(_BarGesture.startHandle, position, OcptProductionDragHandle.start),
+              onMoved: (position) => _move(_BarGesture.startHandle, position),
+              onDropped: () => _drop(_BarGesture.startHandle),
+              onCancelled: () => _cancel(_BarGesture.startHandle),
             ),
           ),
           Positioned(
@@ -251,10 +268,11 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
             bottom: 0,
             child: _TouchHandle(
               alignment: Alignment.centerLeft,
-              onStarted: (position) => _begin(position, OcptProductionDragHandle.deadline),
-              onMoved: _move,
-              onDropped: _drop,
-              onCancelled: _cancel,
+              onStarted: (position) =>
+                  _begin(_BarGesture.deadlineHandle, position, OcptProductionDragHandle.deadline),
+              onMoved: (position) => _move(_BarGesture.deadlineHandle, position),
+              onDropped: () => _drop(_BarGesture.deadlineHandle),
+              onCancelled: () => _cancel(_BarGesture.deadlineHandle),
             ),
           ),
         ],
@@ -285,6 +303,7 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
               ..onStart = (details) {
                 final x = details.localPosition.dx;
                 _begin(
+                  _BarGesture.bar,
                   details.globalPosition,
                   widget.isMilestone || (x >= edge && x <= boxWidth - edge)
                       ? OcptProductionDragHandle.move
@@ -293,20 +312,20 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
                             : OcptProductionDragHandle.deadline),
                 );
               }
-              ..onUpdate = ((details) => _move(details.globalPosition))
-              ..onEnd = ((_) => _drop())
-              ..onCancel = _cancel,
+              ..onUpdate = ((details) => _move(_BarGesture.bar, details.globalPosition))
+              ..onEnd = ((_) => _drop(_BarGesture.bar))
+              ..onCancel = () => _cancel(_BarGesture.bar),
           ),
       LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
         () => LongPressGestureRecognizer(supportedDevices: OcptProductionTimelineBar._touchDevices),
         (recognizer) => recognizer
           ..onLongPressStart = (details) {
             unawaited(HapticFeedback.selectionClick());
-            _begin(details.globalPosition, OcptProductionDragHandle.move);
+            _begin(_BarGesture.bar, details.globalPosition, OcptProductionDragHandle.move);
           }
-          ..onLongPressMoveUpdate = ((details) => _move(details.globalPosition))
-          ..onLongPressEnd = ((_) => _drop())
-          ..onLongPressCancel = _cancel,
+          ..onLongPressMoveUpdate = ((details) => _move(_BarGesture.bar, details.globalPosition))
+          ..onLongPressEnd = ((_) => _drop(_BarGesture.bar))
+          ..onLongPressCancel = () => _cancel(_BarGesture.bar),
       ),
     },
   };
@@ -317,9 +336,14 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
     widget.onSelected();
   }
 
-  /// Take hold of the bar by [handle], the pointer being at [global].
-  void _begin(Offset global, OcptProductionDragHandle handle) {
-    _isDragging = true;
+  /// Take hold of the bar by [handle] with [gesture], the pointer being at [global], unless a
+  /// row is held already.
+  void _begin(_BarGesture gesture, Offset global, OcptProductionDragHandle handle) {
+    if (_gesture != null || _timelineBloc.state.drag != null) {
+      return;
+    }
+
+    _gesture = gesture;
     _anchorDay = widget.dates.start;
     _anchorX = _contentX(global);
     _days = 0;
@@ -339,9 +363,9 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
   double _contentX(Offset global) =>
       global.dx + widget.horizontal.offset - widget.scale.xOf(_anchorDay);
 
-  /// Follow the pointer to [global].
-  void _move(Offset global) {
-    if (!_isDragging) {
+  /// Follow the pointer of [gesture] to [global].
+  void _move(_BarGesture gesture, Offset global) {
+    if (_gesture != gesture) {
       return;
     }
 
@@ -350,33 +374,33 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
     final days = (distance / widget.scale.dayWidth).round();
     if (days != _days) {
       _days = days;
-      _timelineBloc.add(OcptProductionDragMovedEvent(days: days));
+      _timelineBloc.add(OcptProductionDragMovedEvent(rowId: widget.rowId, days: days));
     }
   }
 
-  /// Let go of the bar. A click whose pointer shook is still a click.
-  void _drop() {
-    if (!_isDragging) {
+  /// Let go of the bar held by [gesture]. A click whose pointer shook is still a click.
+  void _drop(_BarGesture gesture) {
+    if (_gesture != gesture) {
       return;
     }
 
-    _isDragging = false;
+    _gesture = null;
     updateKeepAlive();
-    _timelineBloc.add(const OcptProductionDragDroppedEvent());
+    _timelineBloc.add(OcptProductionDragDroppedEvent(rowId: widget.rowId));
     if (_days == 0 && _travel < 4) {
       _select();
     }
   }
 
-  /// Give up the gesture, if one holds the bar.
-  void _cancel() {
-    if (!_isDragging) {
+  /// Give up [gesture], if it holds the bar.
+  void _cancel(_BarGesture gesture) {
+    if (_gesture != gesture) {
       return;
     }
 
-    _isDragging = false;
+    _gesture = null;
     updateKeepAlive();
-    _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: widget.rowId));
   }
 
   /// Show the focus, and keep the bar alive with it.
@@ -427,8 +451,8 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
   /// Cancel a gesture the bar still holds when it goes away, and release the focus.
   @override
   void dispose() {
-    if (_isDragging && !_timelineBloc.isClosed) {
-      _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    if (_gesture != null && !_timelineBloc.isClosed) {
+      _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: widget.rowId));
     }
     _focusNode
       ..removeListener(_onFocusChanged)

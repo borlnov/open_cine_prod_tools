@@ -76,12 +76,14 @@ class OcptProductionBoardBloc
     );
   }
 
-  /// Take hold of a card, unless a version is previewed or the task is gone.
+  /// Take hold of a card, unless one is held already, a version is previewed or the task is gone.
   Future<void> _onCardTaken(
     OcptProductionCardTakenEvent event,
     Emitter<OcptProductionBoardState> emitter,
   ) async {
-    if (modeBloc.state.isPreviewingVersion || _taskOf(event.taskId) == null) {
+    if (state.draggedTaskId != null ||
+        modeBloc.state.isPreviewingVersion ||
+        _taskOf(event.taskId) == null) {
       return;
     }
 
@@ -94,7 +96,7 @@ class OcptProductionBoardBloc
     Emitter<OcptProductionBoardState> emitter,
   ) async {
     final taskId = state.draggedTaskId;
-    if (taskId == null) {
+    if (taskId == null || taskId != event.taskId) {
       return;
     }
 
@@ -113,7 +115,11 @@ class OcptProductionBoardBloc
   Future<void> _onDragCancelled(
     OcptProductionCardDragCancelledEvent event,
     Emitter<OcptProductionBoardState> emitter,
-  ) async => emitter(state.copyWithoutDrag());
+  ) async {
+    if (state.draggedTaskId == event.taskId) {
+      emitter(state.copyWithoutDrag());
+    }
+  }
 
   /// Move a task to the status picked from its menu.
   Future<void> _onMoveRequested(

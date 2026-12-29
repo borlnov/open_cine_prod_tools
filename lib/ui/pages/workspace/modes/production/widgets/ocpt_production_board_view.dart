@@ -88,7 +88,10 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
   /// The distance from one column to the next, from the last layout.
   double _columnExtent = 0;
 
-  /// The pointer of the last card pressed, and where and by what it was.
+  /// The pointer put down on each card, by the id of its task: where and by what it was pressed.
+  final Map<String, PointerDownEvent> _presses = {};
+
+  /// The pointer holding the dragged card, or null.
   PointerDownEvent? _pressed;
 
   /// The id of the task whose card is held, or null.
@@ -128,9 +131,10 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
   /// outside the view can be rebuilt from here.
   @override
   void deactivate() {
-    if (_draggedTaskId != null) {
+    final taskId = _draggedTaskId;
+    if (taskId != null) {
       if (!_boardBloc.isClosed) {
-        _boardBloc.add(const OcptProductionCardDragCancelledEvent());
+        _boardBloc.add(OcptProductionCardDragCancelledEvent(taskId: taskId));
       }
       _forgetDrag();
     }
@@ -198,7 +202,9 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
                               width: width - 16,
                               isDragShown: _isDragShown,
                               onTap: () => widget.onTaskSelected(task.id),
-                              onPressed: _onCardPressed,
+                              isDraggable:
+                                  board.draggedTaskId == null || board.draggedTaskId == task.id,
+                              onPressed: (event) => _onCardPressed(task.id, event),
                               onDragStarted: () => _onDragStarted(task),
                               onStatusPicked: state.isPreviewingVersion
                                   ? null
@@ -260,15 +266,20 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
     }
   }
 
-  /// Note where a card was pressed, unless another one is held.
-  void _onCardPressed(PointerDownEvent event) {
-    if (_draggedTaskId == null) {
-      _pressed = event;
+  /// Note where the card of the task [taskId] was pressed.
+  void _onCardPressed(String taskId, PointerDownEvent event) {
+    if (_draggedTaskId != taskId) {
+      _presses[taskId] = event;
     }
   }
 
-  /// Take hold of the card of [task].
+  /// Take hold of the card of [task], unless another one is held.
   void _onDragStarted(OcptTask task) {
+    if (_draggedTaskId != null) {
+      return;
+    }
+
+    _pressed = _presses[task.id];
     _draggedTaskId = task.id;
     _draggedFrom = task.status;
     _pointer = _pressed?.position ?? Offset.zero;
@@ -302,7 +313,7 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
         pressed!.kind == PointerDeviceKind.mouse &&
         status == _draggedFrom &&
         (event.position - pressed.position).distance < _clickSlop;
-    _boardBloc.add(OcptProductionCardDroppedEvent(status: status));
+    _boardBloc.add(OcptProductionCardDroppedEvent(taskId: taskId, status: status));
     _endDrag();
     if (isClick) {
       widget.onTaskSelected(taskId);
@@ -318,8 +329,9 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
 
   /// Give up the drag in progress.
   void _cancelDrag() {
-    if (!_boardBloc.isClosed) {
-      _boardBloc.add(const OcptProductionCardDragCancelledEvent());
+    final taskId = _draggedTaskId;
+    if (taskId != null && !_boardBloc.isClosed) {
+      _boardBloc.add(OcptProductionCardDragCancelledEvent(taskId: taskId));
     }
     _endDrag();
   }
@@ -467,6 +479,9 @@ class _OcptProductionBoardEntry extends StatelessWidget {
   /// Called when the card is tapped.
   final VoidCallback onTap;
 
+  /// Whether a drag of the card may start: false while another one is held.
+  final bool isDraggable;
+
   /// Called with the pointer put down on the card.
   final ValueChanged<PointerDownEvent> onPressed;
 
@@ -486,6 +501,7 @@ class _OcptProductionBoardEntry extends StatelessWidget {
     required this.width,
     required this.isDragShown,
     required this.onTap,
+    required this.isDraggable,
     required this.onPressed,
     required this.onDragStarted,
     required this.onStatusPicked,
@@ -521,6 +537,7 @@ class _OcptProductionBoardEntry extends StatelessWidget {
           onPointerDown: onPressed,
           child: OcptHoldDraggable<String>(
             data: task.id,
+            maxSimultaneousDrags: isDraggable ? null : 0,
             dragAnchorStrategy: pointerDragAnchorStrategy,
             onDragStarted: onDragStarted,
             feedback: ValueListenableBuilder<bool>(

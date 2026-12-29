@@ -102,9 +102,9 @@ void main() {
 
     blocs.timeline
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 2))
-      ..add(const OcptProductionDragMovedEvent(days: 3))
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 2))
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 3))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
     await until(
       () =>
           isIdle(blocs.timeline.state) &&
@@ -125,13 +125,13 @@ void main() {
 
     blocs.timeline
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 2))
-      ..add(const OcptProductionDragMovedEvent(days: 0))
-      ..add(const OcptProductionDragDroppedEvent())
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 2))
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 0))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId))
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 5))
-      ..add(const OcptProductionDragCancelledEvent())
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 5))
+      ..add(OcptProductionDragCancelledEvent(rowId: taskId))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
     await until(() => isIdle(blocs.timeline.state));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -144,8 +144,8 @@ void main() {
 
     blocs.timeline
       ..add(take(taskId, OcptProductionDragHandle.start))
-      ..add(const OcptProductionDragMovedEvent(days: 30))
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 30))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
     await until(() => blocs.mode.state.plan.tasks.single.startDate == DateTime(2026, 4, 11));
     expect(blocs.mode.state.plan.tasks.single.deadline, DateTime(2026, 4, 11));
   });
@@ -168,8 +168,8 @@ void main() {
           handle: OcptProductionDragHandle.move,
         ),
       )
-      ..add(const OcptProductionDragMovedEvent(days: -3))
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: milestoneId, days: -3))
+      ..add(OcptProductionDragDroppedEvent(rowId: milestoneId));
     await until(() => blocs.mode.state.plan.milestones.single.date == DateTime(2026, 4, 28));
 
     expect((await harness.readPlan()).tasks.single.deadline, DateTime(2026, 4, 11));
@@ -184,8 +184,8 @@ void main() {
 
     blocs.timeline
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 3))
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 3))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
     await until(() => blocs.mode.state.hasWriteError && isIdle(blocs.timeline.state));
 
     expect(blocs.mode.state.plan.tasks.single.startDate, DateTime(2026, 4));
@@ -215,7 +215,7 @@ void main() {
     final blocs = await load();
     blocs.timeline
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 3));
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 3));
     await until(() => blocs.timeline.state.drag?.dates.start == DateTime(2026, 4, 4));
 
     await harness.seedMilestone("Elsewhere", DateTime(2026, 6));
@@ -229,7 +229,7 @@ void main() {
         .okOrFail;
     blocs.mode.applied.add(const OcptAppliedChanges(tableNames: {"tasks"}, screenplayIds: {}));
     await until(() => blocs.timeline.state.drag == null);
-    blocs.timeline.add(const OcptProductionDragDroppedEvent());
+    blocs.timeline.add(OcptProductionDragDroppedEvent(rowId: taskId));
     await Future<void>.delayed(const Duration(milliseconds: 50));
     expect((await harness.readPlan()).tasks, isEmpty);
   });
@@ -276,8 +276,8 @@ void main() {
 
     blocs.timeline
       ..add(take(taskId))
-      ..add(const OcptProductionDragMovedEvent(days: 1))
-      ..add(const OcptProductionDragDroppedEvent());
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 1))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
     await until(() => blocs.mode.state.plan.tasks.single.startDate == DateTime(2026, 4, 2));
 
     expect(inspector.state.pendingFieldEdits.values, ["Typed"]);
@@ -297,5 +297,40 @@ void main() {
     inspector.add(OcptProductionTaskCreationRequestedEvent(title: "New", milestoneId: milestoneId));
     await until(() => blocs.timeline.state.collapsedMilestoneIds.isEmpty);
     expect(blocs.mode.state.selectedTask?.title, "New");
+  });
+
+  test("a second row is not taken while one is held", () async {
+    final scout = await seedScout();
+    final far = await harness.seedTask("Far", DateTime(2026, 4, 2), DateTime(2026, 4, 3));
+    final blocs = await load();
+
+    blocs.timeline
+      ..add(take(scout))
+      ..add(take(far))
+      ..add(const OcptProductionFoldToggledEvent(milestoneId: null));
+    await until(() => blocs.timeline.state.collapsedMilestoneIds.isNotEmpty);
+
+    expect(blocs.timeline.state.drag?.rowId, scout);
+  });
+
+  test("a bar taken again before its write is read back starts from the dates dropped", () async {
+    final taskId = await seedScout();
+    final blocs = await load();
+
+    blocs.timeline
+      ..add(take(taskId))
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 3))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId))
+      ..add(take(taskId))
+      ..add(OcptProductionDragMovedEvent(rowId: taskId, days: 1))
+      ..add(OcptProductionDragDroppedEvent(rowId: taskId));
+    await until(
+      () =>
+          isIdle(blocs.timeline.state) &&
+          blocs.mode.state.plan.tasks.single.startDate != DateTime(2026, 4),
+    );
+
+    final task = (await harness.readPlan()).tasks.single;
+    expect((task.startDate, task.deadline), (DateTime(2026, 4, 5), DateTime(2026, 4, 15)));
   });
 }

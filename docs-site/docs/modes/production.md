@@ -86,7 +86,8 @@ does the scrollbar.
 With a mouse:
 
 - drag a bar to move the task, keeping its length;
-- drag one of its ends to change its start or its deadline, never below one day;
+- drag one of its ends to change its start or its deadline, never below one day (on a very short
+  bar, take it just beyond the end: the whole bar moves it);
 - drag a diamond to move a milestone, alone.
 
 The dates show beside what you drag. Nothing is saved until you let go, and **Esc** gives up. The

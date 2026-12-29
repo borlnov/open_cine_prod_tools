@@ -101,13 +101,13 @@ class OcptProductionTimelineBloc
     Emitter<OcptProductionTimelineState> emitter,
   ) async => emitter(state.copyWithFoldToggled(milestoneId: event.milestoneId));
 
-  /// Take hold of a row, unless a version is previewed or the row is gone.
+  /// Take hold of a row, unless one is held already, a version is previewed or the row is gone.
   Future<void> _onDragStarted(
     OcptProductionDragStartedEvent event,
     Emitter<OcptProductionTimelineState> emitter,
   ) async {
-    final stored = _datesOf(event.rowId, isMilestone: event.isMilestone);
-    if (modeBloc.state.isPreviewingVersion || stored == null) {
+    final stored = _storedDatesOf(event.rowId, isMilestone: event.isMilestone);
+    if (state.drag != null || modeBloc.state.isPreviewingVersion || stored == null) {
       return;
     }
 
@@ -132,7 +132,7 @@ class OcptProductionTimelineBloc
     Emitter<OcptProductionTimelineState> emitter,
   ) async {
     final drag = state.drag;
-    if (drag != null) {
+    if (drag != null && drag.rowId == event.rowId) {
       emitter(
         state.copyWithDrag(
           drag: drag.copyWithDates(ocptDraggedDates(drag.origin, drag.handle, event.days)),
@@ -147,7 +147,7 @@ class OcptProductionTimelineBloc
     Emitter<OcptProductionTimelineState> emitter,
   ) async {
     final drag = state.drag;
-    if (drag == null) {
+    if (drag == null || drag.rowId != event.rowId) {
       return;
     }
 
@@ -163,15 +163,18 @@ class OcptProductionTimelineBloc
   Future<void> _onDragCancelled(
     OcptProductionDragCancelledEvent event,
     Emitter<OcptProductionTimelineState> emitter,
-  ) async => emitter(state.copyWithoutDrag());
+  ) async {
+    if (state.drag?.rowId == event.rowId) {
+      emitter(state.copyWithoutDrag());
+    }
+  }
 
   /// Move a row by the keyboard, from where it shows, and write it.
   Future<void> _onNudged(
     OcptProductionNudgedEvent event,
     Emitter<OcptProductionTimelineState> emitter,
   ) async {
-    final stored =
-        state.heldDates[event.rowId] ?? _datesOf(event.rowId, isMilestone: event.isMilestone);
+    final stored = _storedDatesOf(event.rowId, isMilestone: event.isMilestone);
     if (modeBloc.state.isPreviewingVersion || state.drag != null || stored == null) {
       return;
     }
@@ -228,6 +231,11 @@ class OcptProductionTimelineBloc
       );
     }
   }
+
+  /// Get the dates the row [rowId] stands on, or null when it is gone: those dropped and not read
+  /// back yet, which the file already holds or is about to, otherwise the plan's.
+  OcptTaskDates? _storedDatesOf(String rowId, {required bool isMilestone}) =>
+      state.heldDates[rowId] ?? _datesOf(rowId, isMilestone: isMilestone);
 
   /// Get the dates the plan holds for the row [rowId], or null when it is gone.
   OcptTaskDates? _datesOf(String rowId, {required bool isMilestone}) {

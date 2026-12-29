@@ -432,4 +432,33 @@ void main() {
       }
     }
   }
+
+  for (final isSecondEarly in [true, false]) {
+    final when = isSecondEarly ? "before the first card is taken" : "while a card is held";
+    modeTest("a second finger put down $when moves nothing", (tester) async {
+      final scout = await seed("Scout");
+      final far = await seed("Far", 25);
+      await harness.mount(tester);
+      final done = tester.getCenter(columnOf(OcptTaskStatus.done));
+      final progress = tester.getCenter(columnOf(OcptTaskStatus.inProgress));
+
+      final first = await tester.startGesture(tester.getCenter(cardOf("Scout")));
+      await tester.pump(Duration(milliseconds: isSecondEarly ? 100 : 1000));
+      final second = await tester.startGesture(tester.getCenter(cardOf("Far")));
+      await tester.pump(const Duration(seconds: 1));
+      await first.moveTo(done);
+      await tester.pump();
+      await second.moveTo(progress);
+      await tester.pump();
+      await second.up();
+      await tester.pump();
+      await first.up();
+      await settle(tester);
+
+      final plan = await tester.runAsync(harness.readPlan);
+      final statuses = {for (final task in plan!.tasks) task.id: task.status};
+      expect(statuses[scout], OcptTaskStatus.done);
+      expect(statuses[far], OcptTaskStatus.toDo);
+    });
+  }
 }

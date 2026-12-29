@@ -26,6 +26,9 @@ class OcptHoldDraggable<T extends Object> extends StatelessWidget {
   /// Called when a drag starts, or null.
   final VoidCallback? onDragStarted;
 
+  /// How many drags of the widget may run at once, 0 to start none, null for any number.
+  final int? maxSimultaneousDrags;
+
   /// Class constructor
   const OcptHoldDraggable({
     super.key,
@@ -35,6 +38,7 @@ class OcptHoldDraggable<T extends Object> extends StatelessWidget {
     required this.child,
     this.dragAnchorStrategy,
     this.onDragStarted,
+    this.maxSimultaneousDrags,
   });
 
   /// Build the two draggables, each listening to its own pointers.
@@ -45,12 +49,14 @@ class OcptHoldDraggable<T extends Object> extends StatelessWidget {
     childWhenDragging: childWhenDragging,
     dragAnchorStrategy: dragAnchorStrategy ?? childDragAnchorStrategy,
     onDragStarted: onDragStarted,
+    maxSimultaneousDrags: maxSimultaneousDrags,
     child: _OcptTouchDraggable<T>(
       data: data,
       feedback: feedback,
       childWhenDragging: childWhenDragging,
       dragAnchorStrategy: dragAnchorStrategy ?? childDragAnchorStrategy,
       onDragStarted: onDragStarted,
+      maxSimultaneousDrags: maxSimultaneousDrags,
       child: child,
     ),
   );
@@ -66,6 +72,7 @@ class _OcptMouseDraggable<T extends Object> extends Draggable<T> {
     required super.child,
     required super.dragAnchorStrategy,
     required super.onDragStarted,
+    required super.maxSimultaneousDrags,
   });
 
   /// Create the recognizer of the drag, deaf to everything but a mouse.
@@ -84,6 +91,7 @@ class _OcptTouchDraggable<T extends Object> extends LongPressDraggable<T> {
     required super.child,
     required super.dragAnchorStrategy,
     required super.onDragStarted,
+    required super.maxSimultaneousDrags,
   });
 
   /// Create the recognizer of the drag, deaf to a mouse.

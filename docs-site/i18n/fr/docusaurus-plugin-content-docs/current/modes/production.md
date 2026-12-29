@@ -93,7 +93,7 @@ défile sur les côtés, comme la barre de défilement.
 
 - faites glisser une barre pour déplacer la tâche, sans changer sa durée ;
 - faites glisser l'un de ses bords pour changer son début ou son échéance, jamais en dessous d'un
-  jour ;
+  jour (sur une barre très courte, prenez-le juste au-delà du bord : toute la barre la déplace) ;
 - faites glisser un losange pour déplacer un jalon, seul.
 
 Les dates s'affichent à côté de ce que vous faites glisser. Rien n'est enregistré avant que vous

@@ -95,6 +95,9 @@ The mode is split as ADR 0034 describes:
   is read again, so nothing jumps back; a failed write lets go at once. A drag is given up with no
   write when its row goes away, a version is previewed, or (timeline) Escape is pressed or the view
   leaves the tree. A keyboard step is written at once.
+- **One row is held at a time.** A second finger on another bar or card starts nothing, and every
+  step of a gesture names its row, so that another pointer can neither move nor drop what is held.
+  A row taken again before its write is read back starts from the dates dropped.
 
 ## The timeline and the board
 
@@ -106,8 +109,9 @@ The mode is split as ADR 0034 describes:
   width, keeps the day at the centre through a change of zoom and the days on screen through a longer
   axis, and does not scroll by itself at the edge while something is dragged.
 - **Mouse and keys**: a bar is dragged to move it, its edges to resize it, a diamond to move a
-  milestone, alone. A selected bar, focused, moves a day with the arrows and its deadline with
-  Shift; Enter or Space selects. A diamond has no resize.
+  milestone, alone. A bar too narrow for two edges and a middle (under 18 px, a day or two in
+  `Months`) is moved by the whole of it, and resized just outside it. A selected bar, focused, moves
+  a day with the arrows and its deadline with Shift; Enter or Space selects. A diamond has no resize.
 - **Touch**: a swipe scrolls; a long press, with a haptic tap, takes a bar; the handles that resize
   are drawn only on the selected, editable task bar, with targets of their own.
 - **The narrow layout** (the centre under 600 px) narrows the names column, raises the rows, drops

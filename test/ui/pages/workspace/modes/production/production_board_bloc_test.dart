@@ -96,7 +96,7 @@ void main() {
 
     blocs.board
       ..add(OcptProductionCardTakenEvent(taskId: taskId))
-      ..add(const OcptProductionCardDroppedEvent(status: OcptTaskStatus.done));
+      ..add(OcptProductionCardDroppedEvent(taskId: taskId, status: OcptTaskStatus.done));
     await until(
       () =>
           isIdle(blocs.board.state) &&
@@ -115,12 +115,12 @@ void main() {
 
     blocs.board
       ..add(OcptProductionCardTakenEvent(taskId: taskId))
-      ..add(const OcptProductionCardDroppedEvent(status: OcptTaskStatus.toDo))
+      ..add(OcptProductionCardDroppedEvent(taskId: taskId, status: OcptTaskStatus.toDo))
       ..add(OcptProductionCardTakenEvent(taskId: taskId))
-      ..add(const OcptProductionCardDroppedEvent(status: null))
+      ..add(OcptProductionCardDroppedEvent(taskId: taskId, status: null))
       ..add(OcptProductionCardTakenEvent(taskId: taskId))
-      ..add(const OcptProductionCardDragCancelledEvent())
-      ..add(const OcptProductionCardDroppedEvent(status: OcptTaskStatus.done));
+      ..add(OcptProductionCardDragCancelledEvent(taskId: taskId))
+      ..add(OcptProductionCardDroppedEvent(taskId: taskId, status: OcptTaskStatus.done));
     await until(() => isIdle(blocs.board.state));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
@@ -164,7 +164,7 @@ void main() {
     final written = await updates();
     blocs.mode.applied.add(const OcptAppliedChanges(tableNames: {"tasks"}, screenplayIds: {}));
     await until(() => blocs.board.state.draggedTaskId == null);
-    blocs.board.add(const OcptProductionCardDroppedEvent(status: OcptTaskStatus.done));
+    blocs.board.add(OcptProductionCardDroppedEvent(taskId: taskId, status: OcptTaskStatus.done));
     await Future<void>.delayed(const Duration(milliseconds: 50));
 
     expect(await updates(), written);
@@ -211,5 +211,27 @@ void main() {
     await blocs.mode.flushPendingFieldEdits();
     final task = (await harness.readPlan()).tasks.single;
     expect((task.title, task.status), ("Typed", OcptTaskStatus.inProgress));
+  });
+
+  test("a second card is not taken while one is held", () async {
+    final scout = await seedScout();
+    final far = await harness.seedTask("Far", DateTime(2026, 4, 2), DateTime(2026, 4, 3));
+    final blocs = await load();
+
+    blocs.board
+      ..add(OcptProductionCardTakenEvent(taskId: scout))
+      ..add(OcptProductionCardTakenEvent(taskId: far))
+      ..add(OcptProductionCardDroppedEvent(taskId: far, status: OcptTaskStatus.inProgress))
+      ..add(OcptProductionCardDragCancelledEvent(taskId: far))
+      ..add(OcptProductionCardDroppedEvent(taskId: scout, status: OcptTaskStatus.done));
+    await until(
+      () =>
+          isIdle(blocs.board.state) &&
+          blocs.mode.state.plan.tasks.any((task) => task.status != OcptTaskStatus.toDo),
+    );
+
+    final plan = await harness.readPlan();
+    final statuses = {for (final task in plan.tasks) task.id: task.status};
+    expect(statuses, {scout: OcptTaskStatus.done, far: OcptTaskStatus.toDo});
   });
 }
