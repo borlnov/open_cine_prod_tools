@@ -58,6 +58,18 @@ class OcptProductionTimelineLegend extends StatelessWidget {
             ),
           ),
           _LegendEntry(
+            label: tr.productionTimelineAfterMilestonePill,
+            swatch: OcptProductionTimelineBarShape(
+              style: OcptProductionTimelineBarStyle.of(
+                context,
+                status: OcptTaskStatus.toDo,
+                isLate: false,
+                isAfterMilestone: true,
+              ),
+              isHighlighted: false,
+            ),
+          ),
+          _LegendEntry(
             label: tr.productionTimelineLegendShooting,
             swatch: DecoratedBox(
               decoration: BoxDecoration(

@@ -81,7 +81,8 @@ de ses tâches.
 semaines. Un trait pointillé sur la ligne d'une tâche marque le jour de son jalon, et un trait
 vertical **aujourd'hui**. Les jours de tournage sont colorés en fond : ils sont lus dans le
 [Planning](schedule.md), jours annulés exclus, et ne se modifient pas ici. Une légende sous la
-chronologie explique les couleurs.
+chronologie explique les couleurs, ainsi que le bout orange d'une barre dont l'échéance suit son
+jalon. Une date d'une autre année que celle d'aujourd'hui porte son année.
 
 **Semaines** et **Mois** changent la largeur d'un jour, et **Aujourd’hui** ramène le présent à
 l'écran. Le défilement se fait dans les deux sens ; sur un ordinateur, **Maj** avec la molette

@@ -62,6 +62,9 @@ the tasks left to do before them.
   A timer does not count the time a device sleeps, so the app resumed (`AppLifeCycleManager`) reads
   today and arms it again.
 
+- A date is written without its year when it is that of today (`ocptProductionDayLabel`), in the
+  labels, the drag, the milestone picker and the notes.
+
 ## Rows, columns and the person filter
 
 - The timeline lists the milestones by date, each with its tasks, then a `No milestone` group only
@@ -128,10 +131,12 @@ The mode is split as ADR 0034 describes:
 ## The inspector
 
 - A task sheet holds the title, what is late or after the milestone, the status, the two dates, the
-  milestone, the people (picked from the Resources, searched by name or position), the description
+  milestone, the people (picked from the Resources, searched by name or position, the picker saying
+  apart that the Resources hold nobody and that everyone is on the task already), the description
   and `Delete`. A milestone sheet holds the name, the date, how long to go or since, its progress,
   the description, `Task for this milestone` and `Delete`. Both deletions are confirmed by
-  `OcptConfirmDialog`, asked by the mode.
+  `OcptConfirmDialog`, asked by the mode. Both sheets hold the conflicts their row marks, a
+  milestone's those of its tasks too.
 - The other right dock tabs are `Alerts` (only on a shared project, below), `Versions`, `Help` and
   `Conflicts`.
 

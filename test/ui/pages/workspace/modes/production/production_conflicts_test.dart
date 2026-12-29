@@ -387,4 +387,19 @@ void main() {
       findsOneWidget,
     );
   });
+
+  modeTest("the sheet of a milestone says the conflicts its row marks", (tester) async {
+    conflicts.seed(cards());
+    final tr = await mount(tester);
+
+    await send(tester, OcptProductionMilestoneSelectedEvent(milestoneId: milestoneId));
+
+    expect(
+      find.descendant(
+        of: find.byType(OcptConflictInspectorGroup),
+        matching: find.text(tr.conflictInspectorGroupContainedTitle(1)),
+      ),
+      findsOneWidget,
+    );
+  });
 }

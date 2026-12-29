@@ -175,7 +175,12 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
     final dragLabel = widget.dragLabel;
     // Before the bar when it would leave the screen after it.
     final offset = widget.horizontal.hasClients ? widget.horizontal.offset : 0.0;
-    final isLabelBefore = left + width + 170 > offset + widget.viewport;
+    // The room the dates take, which a year or a larger text makes longer.
+    final labelRoom = math.max(
+      170,
+      MediaQuery.textScalerOf(context).scale((dragLabel?.length ?? 0) * 7) + 28,
+    );
+    final isLabelBefore = left + width + labelRoom > offset + widget.viewport;
 
     return Stack(
       clipBehavior: Clip.none,

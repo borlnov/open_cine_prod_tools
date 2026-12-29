@@ -85,13 +85,10 @@ class OcptProductionTimelineRow extends StatelessWidget {
       if (timeline.drag?.rowId != id) {
         return null;
       }
-      final format = DateFormat.MMMd(locale);
+      String day(DateTime date) => ocptProductionDayLabel(locale, date, today: state.today);
       return isMilestone
-          ? format.format(dates.deadline)
-          : tr.productionTimelineDateRange(
-              format.format(dates.start),
-              format.format(dates.deadline),
-            );
+          ? day(dates.deadline)
+          : tr.productionTimelineDateRange(day(dates.start), day(dates.deadline));
     }
 
     switch (row) {

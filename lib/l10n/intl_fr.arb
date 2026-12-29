@@ -3790,6 +3790,8 @@
   "productionPersonPickerTitle": "Attribuer à une personne des Ressources",
   "productionPersonPickerSearchHint": "Rechercher un nom ou un poste",
   "productionPersonPickerNoResult": "Personne à ce nom dans les Ressources.",
+  "productionPersonPickerNobody": "Les Ressources ne contiennent encore personne.",
+  "productionPersonPickerEveryoneAssigned": "Toutes les personnes des Ressources sont déjà sur cette tâche.",
   "productionPersonPickerCloseAction": "Fermer",
   "productionMilestoneCountdown": "{days, plural, =0{Aujourd'hui} one{Dans {days} jour} other{Dans {days} jours}}",
   "productionMilestoneElapsed": "{days, plural, one{Il y a {days} jour} other{Il y a {days} jours}}",

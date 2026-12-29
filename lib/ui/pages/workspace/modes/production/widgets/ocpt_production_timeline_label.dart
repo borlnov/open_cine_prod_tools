@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
@@ -79,7 +78,7 @@ class OcptProductionTimelineLabel extends StatelessWidget {
         final locale = Localizations.localeOf(context).toString();
         final detail = milestone == null
             ? count
-            : "${DateFormat.MMMd(locale).format(milestone.date)} · $count";
+            : "${ocptProductionDayLabel(locale, milestone.date, today: state.today)} · $count";
         content = Row(
           children: [
             const SizedBox(width: 2),
@@ -115,7 +114,8 @@ class OcptProductionTimelineLabel extends StatelessWidget {
             if (!isNarrow) ...[
               const SizedBox(width: 6),
               ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 110),
+                // Wide enough for a date with its year and the count.
+                constraints: const BoxConstraints(maxWidth: 150),
                 child: Text(
                   detail,
                   maxLines: 1,

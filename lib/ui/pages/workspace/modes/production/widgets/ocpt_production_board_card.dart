@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -67,9 +66,7 @@ class OcptProductionBoardCard extends StatelessWidget {
     final mark = isLate
         ? tr.productionTimelineLatePill
         : (isAfter ? tr.productionTimelineAfterMilestonePill : null);
-    final deadline = task.deadline.year == today.year
-        ? DateFormat.MMMd(locale).format(task.deadline)
-        : DateFormat.yMMMd(locale).format(task.deadline);
+    final deadline = ocptProductionDayLabel(locale, task.deadline, today: today);
     final names = switch (people.length) {
       0 => tr.productionTimelineUnassignedTooltip,
       1 => ocptProductionPersonLabel(tr, people.single),

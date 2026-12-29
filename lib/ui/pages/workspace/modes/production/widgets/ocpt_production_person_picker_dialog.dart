@@ -22,19 +22,30 @@ class OcptProductionPersonPickerDialog extends StatefulWidget {
   /// The people offered, in the order they are listed.
   final List<OcptPerson> people;
 
+  /// Whether the Resources hold nobody, rather than nobody left to take the task on.
+  final bool isResourcesEmpty;
+
   /// Class constructor
-  const OcptProductionPersonPickerDialog({super.key, required this.people});
+  const OcptProductionPersonPickerDialog({
+    super.key,
+    required this.people,
+    required this.isResourcesEmpty,
+  });
 
   /// Create the state holding the search.
   @override
   State<OcptProductionPersonPickerDialog> createState() => _OcptProductionPersonPickerDialogState();
 
   /// Show the dialog over [people] and return the id picked, or null.
-  static Future<String?> show(BuildContext context, {required List<OcptPerson> people}) =>
-      ocptShowPopupDialog<String>(
-        context,
-        builder: (context) => OcptProductionPersonPickerDialog(people: people),
-      );
+  static Future<String?> show(
+    BuildContext context, {
+    required List<OcptPerson> people,
+    required bool isResourcesEmpty,
+  }) => ocptShowPopupDialog<String>(
+    context,
+    builder: (context) =>
+        OcptProductionPersonPickerDialog(people: people, isResourcesEmpty: isResourcesEmpty),
+  );
 }
 
 /// The state of [OcptProductionPersonPickerDialog]: owns the search.
@@ -75,7 +86,7 @@ class _OcptProductionPersonPickerDialogState extends State<OcptProductionPersonP
                 constraints: const BoxConstraints(maxHeight: _ocptPersonPickerMaxListHeight),
                 child: matches.isEmpty
                     ? Text(
-                        tr.productionPersonPickerNoResult,
+                        _emptyMessage(tr),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
@@ -97,6 +108,18 @@ class _OcptProductionPersonPickerDialogState extends State<OcptProductionPersonP
         ),
       ],
     );
+  }
+
+  /// Get what the empty list says: that the Resources hold nobody, that everybody is taking the
+  /// task on already, or that the search matches nobody.
+  String _emptyMessage(Tr tr) {
+    if (widget.isResourcesEmpty) {
+      return tr.productionPersonPickerNobody;
+    }
+
+    return widget.people.isEmpty
+        ? tr.productionPersonPickerEveryoneAssigned
+        : tr.productionPersonPickerNoResult;
   }
 
   /// Tell whether the name or a position of [person] matches the search.

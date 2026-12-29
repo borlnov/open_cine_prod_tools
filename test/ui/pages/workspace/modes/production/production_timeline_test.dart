@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_label.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_legend.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_shapes.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_initials_avatar.dart';
 
@@ -746,4 +747,62 @@ void main() {
     expect((days.offset + viewport / 2) / 7, greaterThan(centre - 2));
     expect((days.offset + viewport / 2) / 7, lessThan(centre + 150));
   });
+
+  modeTest("the drag label carries the year of a day of another year", (tester) async {
+    final taskId = await harness.seedTask("Scout", DateTime(2025, 12, 29), DateTime(2025, 12, 30));
+    final tr = await harness.mount(tester);
+    daysOf(tester).jumpTo(0);
+    await tester.pumpAndSettle();
+
+    final gesture = await tester.startGesture(
+      tester.getCenter(zoneOf(taskId)),
+      kind: PointerDeviceKind.mouse,
+    );
+    await gesture.moveBy(const Offset(22, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text(tr.productionTimelineDateRange("30 Dec 2025", "31 Dec 2025")), findsOneWidget);
+    await gesture.cancel();
+    await settle(tester);
+  });
+
+  modeTest("the legend says what the orange end of a bar means", (tester) async {
+    await seedScout();
+    final tr = await harness.mount(tester);
+
+    expect(
+      find.descendant(
+        of: find.byType(OcptProductionTimelineLegend),
+        matching: find.text(tr.productionTimelineAfterMilestonePill),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  for (final locale in const [Locale("en", "GB"), Locale("fr")]) {
+    for (final size in const [Size(390, 844), Size(700, 900), Size(1400, 900)]) {
+      modeTest("dates with a year fit at ${size.width} in $locale", (tester) async {
+        final milestoneId = await harness.seedMilestone("Shoot", DateTime(2025, 9, 28));
+        final taskId = await harness.seedTask(
+          "Scout",
+          DateTime(2025, 9, 20),
+          DateTime(2025, 12, 28),
+          milestoneId: milestoneId,
+        );
+        await harness.mount(tester, size: size, textScale: 1.6, locale: locale);
+        daysOf(tester).jumpTo(0);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+
+        final at = tester.getRect(zoneOf(taskId));
+        final gesture = await tester.startGesture(Offset(size.width - 40, at.center.dy));
+        await tester.pump(const Duration(seconds: 1));
+        await gesture.moveBy(const Offset(-22, 0));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await gesture.cancel();
+        await settle(tester);
+      });
+    }
+  }
 }

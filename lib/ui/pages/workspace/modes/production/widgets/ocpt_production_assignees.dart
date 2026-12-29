@@ -74,7 +74,11 @@ class OcptProductionAssignees extends StatelessWidget {
     ValueChanged<String> onAssigned,
     List<OcptPerson> offered,
   ) async {
-    final personId = await OcptProductionPersonPickerDialog.show(context, people: offered);
+    final personId = await OcptProductionPersonPickerDialog.show(
+      context,
+      people: offered,
+      isResourcesEmpty: people.isEmpty,
+    );
     if (personId != null) {
       onAssigned(personId);
     }

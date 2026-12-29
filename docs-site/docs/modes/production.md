@@ -75,7 +75,8 @@ its tasks.
 On the right, each **bar** is a task and each **diamond** a milestone, over the months and weeks. A
 dashed line on a task's row marks the day of its milestone, and a vertical line marks **today**.
 The days of shooting are shaded behind: they are read from the [Schedule](schedule.md), cancelled
-days left out, and cannot be changed here. A legend under the timeline explains the colours.
+days left out, and cannot be changed here. A legend under the timeline explains the colours, and the
+orange end of a bar due after its milestone. A date of another year than today's carries its year.
 
 **Weeks** and **Months** change the width of a day, and **Today** brings the present back into
 view. Scroll in both directions; on a computer, **Shift** and the mouse wheel scroll sideways, as

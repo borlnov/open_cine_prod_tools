@@ -283,4 +283,45 @@ void main() {
       });
     }
   }
+
+  sheetTest("the person picker says when the Resources hold nobody", (tester) async {
+    await harness.seedTask("Scout", DateTime(2026, 4, 13), DateTime(2026, 4, 17));
+    final tr = await harness.mount(tester);
+    await tap(tester, find.text("Scout"));
+
+    await tap(tester, find.text(tr.productionAddPersonAction));
+
+    expect(find.text(tr.productionPersonPickerNobody), findsOneWidget);
+    expect(find.text(tr.productionPersonPickerNoResult), findsNothing);
+    await tap(tester, find.text(tr.productionPersonPickerCloseAction));
+  });
+
+  sheetTest("the person picker says when everyone is on the task already", (tester) async {
+    await seed();
+    final tr = await harness.mount(tester);
+    await tap(tester, find.text("Scout"));
+
+    await tap(tester, find.text(tr.productionAddPersonAction));
+
+    expect(find.text(tr.productionPersonPickerEveryoneAssigned), findsOneWidget);
+    expect(find.text(tr.productionPersonPickerNoResult), findsNothing);
+    await tap(tester, find.text(tr.productionPersonPickerCloseAction));
+  });
+
+  sheetTest("the dates of another year carry it", (tester) async {
+    final milestoneId = await harness.seedMilestone("Shoot", DateTime(2025, 12, 8));
+    await harness.seedTask(
+      "Scout",
+      DateTime(2025, 12),
+      DateTime(2025, 12, 11),
+      milestoneId: milestoneId,
+    );
+    final tr = await harness.mount(tester);
+    expect(find.text("8 Dec 2025 · 0/1"), findsOneWidget);
+
+    await tap(tester, find.text("Scout"));
+
+    expect(find.text(tr.productionTaskAfterMilestoneNote(3, "8 Dec 2025")), findsOneWidget);
+    expect(find.text(tr.productionMilestoneChoice("Shoot", "8 Dec 2025")), findsOneWidget);
+  });
 }

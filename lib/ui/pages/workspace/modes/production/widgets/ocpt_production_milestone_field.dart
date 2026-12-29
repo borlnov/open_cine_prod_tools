@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
@@ -21,6 +20,9 @@ class OcptProductionMilestoneField extends StatelessWidget {
   /// The id of the milestone of the task, or null for none.
   final String? milestoneId;
 
+  /// The calendar day it is, a day of another year being written with its year.
+  final DateTime today;
+
   /// The id of the task, which a conflict about its milestone names.
   final String taskId;
 
@@ -32,6 +34,7 @@ class OcptProductionMilestoneField extends StatelessWidget {
     super.key,
     required this.milestones,
     required this.milestoneId,
+    required this.today,
     required this.taskId,
     required this.onChanged,
   });
@@ -42,13 +45,13 @@ class OcptProductionMilestoneField extends StatelessWidget {
     final theme = Theme.of(context);
     final tr = Tr.of(context);
     final onChanged = this.onChanged;
-    final dates = DateFormat.MMMd(Localizations.localeOf(context).toString());
+    final locale = Localizations.localeOf(context).toString();
     final entries = <String, String>{
       _ocptNoMilestone: tr.productionNoMilestoneGroup,
       for (final milestone in milestones)
         milestone.id: tr.productionMilestoneChoice(
           ocptMilestoneNameLabel(tr, milestone),
-          dates.format(milestone.date),
+          ocptProductionDayLabel(locale, milestone.date, today: today),
         ),
     };
     final value = entries.containsKey(milestoneId) ? milestoneId! : _ocptNoMilestone;

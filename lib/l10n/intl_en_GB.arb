@@ -26926,6 +26926,16 @@
     "description": "Shown when the search of the person dialog matches nobody",
     "context": "Displayed in the sheet of the production mode"
   },
+  "productionPersonPickerNobody": "There is nobody in Resources yet.",
+  "@productionPersonPickerNobody": {
+    "description": "Shown by the person dialog when the Resources hold nobody",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerEveryoneAssigned": "Everyone in Resources is already on this task.",
+  "@productionPersonPickerEveryoneAssigned": {
+    "description": "Shown by the person dialog when every person takes the task on already",
+    "context": "Displayed in the sheet of the production mode"
+  },
   "productionPersonPickerCloseAction": "Close",
   "@productionPersonPickerCloseAction": {
     "description": "Button closing the person dialog",

@@ -2,7 +2,6 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
@@ -169,7 +168,11 @@ class OcptProductionTaskSheet extends StatelessWidget {
           OcptProductionSheetNote(
             message: tr.productionTaskAfterMilestoneNote(
               ocptDaysBetween(milestone.date, task.deadline),
-              DateFormat.MMMd(Localizations.localeOf(context).toString()).format(milestone.date),
+              ocptProductionDayLabel(
+                Localizations.localeOf(context).toString(),
+                milestone.date,
+                today: today,
+              ),
             ),
             isError: false,
           ),
@@ -209,6 +212,7 @@ class OcptProductionTaskSheet extends StatelessWidget {
         OcptProductionMilestoneField(
           milestones: milestones,
           milestoneId: task.milestoneId,
+          today: today,
           taskId: task.id,
           onChanged: onMilestoneChanged,
         ),
