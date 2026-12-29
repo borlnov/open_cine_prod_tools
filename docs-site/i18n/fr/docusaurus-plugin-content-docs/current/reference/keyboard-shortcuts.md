@@ -29,6 +29,17 @@ et le texte brut repart d'un historique neuf. Terminez une modification avant de
 
 :::
 
+## Chronologie de production
+
+Sur une barre ou un losange de la [chronologie](../modes/production.md#la-chronologie) que vous
+avez cliqué :
+
+| Raccourci | Effet |
+| --- | --- |
+| **←** / **→** | Déplacer la tâche ou le jalon d'un jour |
+| **Maj+←** / **Maj+→** | Déplacer l'échéance d'une tâche d'un jour |
+| **Échap** | Annuler le glissement en cours |
+
 ## Ailleurs dans l'application
 
 La plupart des actions des autres modes passent par la barre d'outils, les menus et le clic

@@ -60,6 +60,11 @@ The application exports three formats today: **PDF** (documents to print or circ
 - **Cash journal** — every entry, with its voucher number. *(XLSX)*
 - **Financial report** — the quote against what is paid and committed. *(PDF)*
 
+### Production
+
+- **Production timeline** — the milestones, tasks and days of shooting on landscape pages. *(PDF)*
+- **Tasks workbook** — one row per task: milestone, dates, status and people. *(XLSX)*
+
 ## Options and scope
 
 - Some documents open an **options dialog** before saving — for example, the scenario coverage

@@ -29,6 +29,16 @@ text starts a fresh history. Finish an edit before you switch.
 
 :::
 
+## Production timeline
+
+On a bar or diamond of the [timeline](../modes/production.md#the-timeline) that you have clicked:
+
+| Shortcut | Effect |
+| --- | --- |
+| **←** / **→** | Move the task or the milestone by a day |
+| **Shift+←** / **Shift+→** | Move a task's deadline by a day |
+| **Esc** | Give up the drag in progress |
+
 ## Elsewhere in the application
 
 Most actions in the other modes go through the toolbar, the menus and the right-click rather than

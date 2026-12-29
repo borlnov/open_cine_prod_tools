@@ -44,6 +44,7 @@ const sidebars: SidebarsConfig = {
         'modes/schedule',
         'modes/on-set',
         'modes/budget',
+        'modes/production',
       ],
     },
     {

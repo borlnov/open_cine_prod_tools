@@ -27,6 +27,8 @@ en bas de la fenêtre :
   verdict, les caméras et les enregistreurs, les raccords.
 - **Budget** — chiffrer le film, suivre la caisse, le plan de financement et le partage des
   recettes.
+- **Production** — tenir les jalons auxquels le projet est accroché et les tâches qu'il reste à
+  faire avant, sur une chronologie ou un tableau.
 
 ## Quelques principes
 

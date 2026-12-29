@@ -16,7 +16,7 @@ alone.
 the source of truth](../concepts/fountain-source-of-truth.md).
 
 **`.ocpt`** — a project's file. It holds everything: screenplay, breakdown, shot list, resources,
-schedule, budget.
+schedule, budget, milestones and tasks.
 
 **`.ocptz`** — a project exported as a **portable package**, to pass to someone.
 
@@ -79,3 +79,9 @@ effect.
 eyelines…). On set, each note or photo about it has a topic.
 
 **Script supervisor's report** — the PDF of every take of the shoot, day by day.
+
+**Milestone** — a date the project hangs on, such as the first day of shooting. See
+[Production](../modes/production.md).
+
+**Task** — something left to do, with a start, a deadline, a status and the people it is assigned
+to, under a milestone or none.

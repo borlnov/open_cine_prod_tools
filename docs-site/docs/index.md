@@ -26,6 +26,8 @@ bottom of the window:
 - **On set** — follow the shoot from the set: the shot being shot, each take and its verdict,
   the cameras and recorders, the continuity.
 - **Budget** — cost the film, follow the cash, the financing plan and the revenue sharing.
+- **Production** — hold the milestones the project hangs on and the tasks left to do before them,
+  on a timeline or a board.
 
 ## A few principles
 

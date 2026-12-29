@@ -63,6 +63,12 @@ L'application exporte aujourd'hui trois formats : **PDF** (documents à imprimer
 - **Journal de caisse** — chaque écriture, avec son numéro de pièce. *(XLSX)*
 - **Rapport financier** — le devis contre le payé et l'engagé. *(PDF)*
 
+### Production
+
+- **Chronologie de production** — les jalons, les tâches et les jours de tournage sur des pages en
+  paysage. *(PDF)*
+- **Classeur des tâches** — une ligne par tâche : jalon, dates, statut et personnes. *(XLSX)*
+
 ## Options et portée
 
 - Certains documents ouvrent une **fenêtre d'options** avant l'enregistrement — par exemple la

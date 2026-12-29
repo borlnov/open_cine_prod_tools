@@ -19,7 +19,7 @@ regarde le même tournage depuis son métier. Tout se touche avec de grandes zon
 chaque geste est transmis aux autres appareils de l'équipe en une seconde environ quand le projet
 est [partagé](../collaboration/sharing-a-project.md).
 
-![L'écran de prise de la scripte sur un téléphone](/img/screenshots/on-set-take-phone.png)
+![L'écran de prise de la scripte sur un téléphone](/img/screenshots/on-set-phone-take.png)
 
 Comme le plan de travail, le mode lit **tous les épisodes à la fois** : une journée de tournage
 n'appartient à aucun épisode, il n'y a donc pas de sélecteur d'épisode ici.
@@ -291,7 +291,7 @@ les flèches **Image précédente** et **Image suivante**, et pincez pour zoomer
 déplace sous le doigt au lieu de changer de page). La ligne du haut donne le plan et le rang du
 panneau parmi ceux du plan. Touchez le plan au sol pour l'ouvrir en plein écran.
 
-![L'écran de la réalisation sur un téléphone, avec les vignettes et le plan au sol du plan](/img/screenshots/on-set-director-phone.png)
+![L'écran de la réalisation sur un téléphone, avec les vignettes et le plan au sol du plan](/img/screenshots/on-set-phone-director.png)
 
 ## Trois dispositions, selon la largeur
 

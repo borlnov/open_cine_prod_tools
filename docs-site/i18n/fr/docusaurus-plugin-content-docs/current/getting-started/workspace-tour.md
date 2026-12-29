@@ -28,7 +28,7 @@ chaque outil de production. Il se compose de quatre zones.
 
 ## Le sélecteur de mode
 
-Une bande en bas de la fenêtre choisit le mode. Les sept modes sont rangés dans l'ordre du
+Une bande en bas de la fenêtre choisit le mode. Les huit modes sont rangés dans l'ordre du
 travail :
 
 1. **Scénario** (écrire) ;
@@ -37,7 +37,8 @@ travail :
 4. **Ressources** ;
 5. **Plan de travail** ;
 6. **Plateau** (suivre le tournage jour après jour) ;
-7. **Budget** (qui lit les chiffres de tous les autres, donc en dernier).
+7. **Budget** (qui lit les chiffres des modes qui le précèdent) ;
+8. **Production** (les jalons et les tâches de la production dans son ensemble).
 
 Cliquez sur une entrée pour changer de mode ; toutes sont toujours accessibles. Un projet s'ouvre
 toujours sur **Scénario**.
@@ -50,7 +51,8 @@ Sur un téléphone, la bande montre quatre modes et **Plus**, dans un ordre que 
 Quand un projet compte plusieurs épisodes, le sélecteur placé juste après le titre choisit
 l'épisode que le mode courant affiche. Il n'apparaît que lorsqu'il est utile : il est masqué
 pour un projet à épisode unique, ainsi qu'en **Plan de travail** et **Plateau** (qui lisent
-tous les épisodes à la fois) et en **Budget** (qui n'est pas découpé par épisode).
+tous les épisodes à la fois), et en **Budget** et **Production** (qui ne sont pas découpés par
+épisode).
 
 Changer d'épisode **recharge le mode à neuf** : la sélection en cours (un plan mis en évidence,
 la position de défilement…) est perdue à chaque changement. À l'ouverture, un projet commence
