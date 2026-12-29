@@ -12,8 +12,8 @@ import 'package:open_cine_prod_tools/models/ocpt_on_set_photo_pick.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_pick_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_sheet.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_photo_viewer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_sheet_frame.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_photo_viewer.dart';
 import 'package:path/path.dart' as p;
 
 import '../../../../../on_set_photo_test_doubles.dart';
@@ -176,25 +176,25 @@ void main() {
 
     await harness.tap(tester, find.byType(Image).first);
 
-    expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
+    expect(find.byType(OcptPhotoViewer), findsOneWidget);
     expect(tester.widget<InteractiveViewer>(find.byType(InteractiveViewer)).maxScale, 4);
 
     // Opened from the continuity view, the viewer goes back to it when closed.
     await harness.tap(tester, find.byTooltip(tr.onSetSheetCloseTooltip).last);
-    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.byType(OcptPhotoViewer), findsNothing);
     expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
     await harness.tap(tester, find.byType(Image).first);
-    expect(find.byType(OcptOnSetPhotoViewer), findsOneWidget);
+    expect(find.byType(OcptPhotoViewer), findsOneWidget);
 
     // So it does by the system back and by Escape, neither of which leaves the continuity view.
     await tester.binding.handlePopRoute();
     await tester.pumpAndSettle();
-    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.byType(OcptPhotoViewer), findsNothing);
     expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
     await harness.tap(tester, find.byType(Image).first);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
-    expect(find.byType(OcptOnSetPhotoViewer), findsNothing);
+    expect(find.byType(OcptPhotoViewer), findsNothing);
     expect(find.text(tr.onSetContinuityPhoto), findsWidgets);
     await harness.tap(tester, find.byType(Image).first);
 
@@ -205,7 +205,7 @@ void main() {
 
     await harness.tap(tester, find.byTooltip(tr.onSetPhotoDeleteTooltip));
     await harness.tap(tester, find.text(tr.onSetDeleteNoteAction));
-    await harness.pumpUntil(tester, () => find.byType(OcptOnSetPhotoViewer).evaluate().isEmpty);
+    await harness.pumpUntil(tester, () => find.byType(OcptPhotoViewer).evaluate().isEmpty);
 
     final row = (await photoRows()).single;
     expect(row.isDeleted, isTrue);

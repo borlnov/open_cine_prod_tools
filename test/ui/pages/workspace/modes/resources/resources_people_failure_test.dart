@@ -25,6 +25,8 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
+import '../../../../../owned_file_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter.
 class _RecordingRouterManager extends OcptRouterManager {
@@ -36,8 +38,11 @@ class _RecordingRouterManager extends OcptRouterManager {
 /// A file selector manager answering the picker with a file of its own, so a test never opens a
 /// native dialog.
 class _StubFileSelectorManager extends FileSelectorManager {
+  /// The path every pick answers with.
+  final String pickedPath;
+
   /// Class constructor
-  _StubFileSelectorManager();
+  _StubFileSelectorManager(this.pickedPath);
 
   /// Answer with a file of the stub's own instead of opening the platform's dialog.
   @override
@@ -45,8 +50,7 @@ class _StubFileSelectorManager extends FileSelectorManager {
     required List<String> allowedExtensions,
     required String label,
     bool strictOnExtensions = true,
-  }) async =>
-      ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile("/files/pick.jpg"));
+  }) async => ResultWithBoolStatus(status: BoolResultStatus.success, value: XFile(pickedPath));
 }
 
 /// The ids of what the handlers work on.
@@ -78,8 +82,15 @@ void main() {
     await propertiesManager.initLifeCycle();
   });
 
-  /// Give the blocs time to handle whatever was dispatched.
-  Future<void> settle() => pumpEventQueue(times: 200);
+  /// Give the blocs time to handle whatever was dispatched, a picked file being read included.
+  Future<void> settle() async {
+    await pumpEventQueue(times: 200);
+    while (peopleBloc.state.importingPhotoPersonIds.isNotEmpty ||
+        peopleBloc.state.importingDocumentPersonIds.isNotEmpty) {
+      await peopleBloc.stream.first.timeout(const Duration(seconds: 5));
+      await pumpEventQueue(times: 200);
+    }
+  }
 
   setUp(() async {
     tempDir = await Directory.systemTemp.createTemp("ocpt_resources_people_failure_test_");
@@ -115,10 +126,21 @@ void main() {
         )
         .valueOrFail;
     await people
-        .setPersonPhoto(database: database, personId: personId, path: "/photos/a.jpg")
+        .setPersonPhoto(
+          database: database,
+          personId: personId,
+          projectFilePath: p.join(tempDir.path, "movie.ocpt"),
+          image: testOwnedImage("a.jpg"),
+          label: "a.jpg",
+        )
         .valueOrFail;
     await people
-        .setImageRightsDocument(database: database, personId: personId, path: "/docs/release.pdf")
+        .setImageRightsDocument(
+          database: database,
+          personId: personId,
+          projectFilePath: p.join(tempDir.path, "movie.ocpt"),
+          document: testOwnedDocument("release.pdf"),
+        )
         .valueOrFail;
     final mileageRateId = await projectsManager.budgetFinancingService
         .createMileageRate(database: database, label: "Car")
@@ -133,7 +155,9 @@ void main() {
     peopleBloc = OcptResourcesPeopleBloc(
       modeBloc: modeBloc,
       projectsManager: projectsManager,
-      fileSelectorManager: _StubFileSelectorManager(),
+      fileSelectorManager: _StubFileSelectorManager(
+        (File(p.join(tempDir.path, "pick.jpg"))..writeAsBytesSync(testJpegBytes())).path,
+      ),
       fieldEditDebounce: const Duration(days: 1),
     );
     await modeBloc.stream

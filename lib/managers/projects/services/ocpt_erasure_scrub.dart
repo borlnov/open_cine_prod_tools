@@ -254,8 +254,12 @@ class OcptErasureScrub {
               variables: [for (final id in ids) Variable<String>(id)],
             )
             .get();
+        // A row may name no person: the document of a location, say, is nobody's.
         for (final row in rows) {
-          owners[(tableName, row.read<String>('id'))] = row.read<String>('owner');
+          final owner = row.readNullable<String>('owner');
+          if (owner != null) {
+            owners[(tableName, row.read<String>('id'))] = owner;
+          }
         }
       }
 

@@ -147,8 +147,30 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Answer that the transport carries no blobs.
   @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
       const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 
   /// Drop the payload.
   @override

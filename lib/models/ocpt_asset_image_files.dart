@@ -46,9 +46,13 @@ class OcptAssetImageFiles extends Equatable {
   });
 
   /// Build the files of the picture the `assets` row of path [path] names, for the project file
-  /// [projectFilePath], asking the disk which of them are there.
-  factory OcptAssetImageFiles.read({required String projectFilePath, required String path}) {
-    final imagePath = ocptAssetLocalPathOf(projectFilePath, path);
+  /// [projectFilePath], asking the disk which of them are there. [imagePath] is what the access to
+  /// the files of the project answers for that row; when it is empty, nothing is asked.
+  factory OcptAssetImageFiles.read({
+    required String projectFilePath,
+    required String path,
+    required String imagePath,
+  }) {
     final thumbnailPath = ocptIsOwnedAssetPath(path)
         ? ocptAssetLocalPathOf(projectFilePath, ocptOwnedImageThumbnailPathOf(path))
         : null;
@@ -56,7 +60,7 @@ class OcptAssetImageFiles extends Equatable {
     return OcptAssetImageFiles(
       imagePath: imagePath,
       thumbnailPath: thumbnailPath,
-      isImageOnDevice: File(imagePath).existsSync(),
+      isImageOnDevice: imagePath.isNotEmpty && File(imagePath).existsSync(),
       isThumbnailOnDevice: thumbnailPath != null && File(thumbnailPath).existsSync(),
     );
   }

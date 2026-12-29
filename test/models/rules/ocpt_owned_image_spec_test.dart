@@ -20,5 +20,6 @@ void main() {
     expect(valuesOf(OcptOwnedImageSpec.onSetPhoto), [2048, 60, 320, 50, 2 * 1024 * 1024]);
     expect(valuesOf(OcptOwnedImageSpec.storyboardPanelImage), [2048, 85, 640, 75, 2 * 1024 * 1024]);
     expect(valuesOf(OcptOwnedImageSpec.floorPlanUnderlay), [3072, 85, 640, 75, 2 * 1024 * 1024]);
+    expect(valuesOf(OcptOwnedImageSpec.resourcePhoto), [2048, 80, 640, 75, 2 * 1024 * 1024]);
   });
 }

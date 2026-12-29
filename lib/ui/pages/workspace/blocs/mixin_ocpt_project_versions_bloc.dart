@@ -18,7 +18,7 @@ import 'package:open_cine_prod_tools/types/ocpt_project_preview_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mixin_ocpt_project_versions_state.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_images.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_adopt_referenced_files.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 
 /// Everything a production mode's bloc needs to host the `Versions` dock tab: listing the
@@ -267,7 +267,7 @@ mixin MixinOcptProjectVersionsBloc<S extends MixinOcptProjectVersionsState<S>>
   /// gains the safety version taken on the way (when the working copy actually differed from its
   /// base) and moves its `Base` badge. So unlike the preview handlers, this one ends on
   /// [_emitVersions] too. The restored rows may also name pictures by the path of a file of the
-  /// user's, which [ocptAdoptReferencedImages] copies again.
+  /// user's, which [ocptAdoptReferencedFiles] copies again.
   ///
   /// The pending write is flushed first for the same reason a preview flushes it: what the mode
   /// still holds in a debounce belongs to the state being replaced, and a restore is precisely the
@@ -296,7 +296,7 @@ mixin MixinOcptProjectVersionsBloc<S extends MixinOcptProjectVersionsState<S>>
 
     // A version may name pictures by the path of a file of the user's: they are copied again,
     // without holding the restore back.
-    unawaited(ocptAdoptReferencedImages(projectsManager: projectsManager));
+    unawaited(ocptAdoptReferencedFiles(projectsManager: projectsManager));
 
     if (!await reloadFromProjectDatabase(emitter)) {
       return;

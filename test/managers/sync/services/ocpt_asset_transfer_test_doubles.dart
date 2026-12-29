@@ -9,7 +9,7 @@ import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:crypto/crypto.dart';
-import 'package:drift/drift.dart' show Value;
+import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
@@ -69,8 +69,13 @@ class TestDevice {
   Future<void> addPhoto(
     TestPhoto photo, {
     bool withFiles = true,
+    bool withThumbnail = true,
     OcptAssetKind kind = OcptAssetKind.onSetPhoto,
+    String? personId,
   }) async {
+    if (personId != null) {
+      await addPerson(personId);
+    }
     await database
         .into(database.ocptAssetsTable)
         .insert(
@@ -79,8 +84,9 @@ class TestDevice {
             kind: kind,
             path: photo.imagePath,
             addedAt: DateTime(2026),
+            personId: Value(personId),
             contentDigest: Value(photo.imageDigest),
-            thumbnailDigest: Value(photo.thumbnailDigest),
+            thumbnailDigest: Value(withThumbnail ? photo.thumbnailDigest : null),
             byteLength: Value(photo.image.length),
           ),
         );
@@ -89,6 +95,33 @@ class TestDevice {
       await writeFile(photo.thumbnailPath, photo.thumbnail);
     }
   }
+
+  /// Write the person [personId] when there is none.
+  Future<void> addPerson(String personId) => database
+      .into(database.ocptPeopleTable)
+      .insert(OcptPeopleTableCompanion.insert(id: personId), mode: InsertMode.insertOrIgnore);
+
+  /// Delete the person [personId] as the erasure leaves a project: the person's row and their
+  /// assets deleted, their paths emptied, and the fact of the erasure written.
+  Future<void> erase(String personId, {List<String> assetIds = const []}) =>
+      database.transaction(() async {
+        await addPerson(personId);
+        await (database.update(
+          database.ocptAssetsTable,
+        )..where((table) => table.id.isIn(assetIds))).write(
+          OcptAssetsTableCompanion(
+            isDeleted: const Value(true),
+            path: const Value(''),
+            label: const Value(''),
+            personId: Value(personId),
+          ),
+        );
+        await database
+            .into(database.ocptPersonErasuresTable)
+            .insert(
+              OcptPersonErasuresTableCompanion.insert(personId: personId, erasedAt: DateTime(2026)),
+            );
+      });
 
   /// Write [bytes] at [relativePath] beside the project file.
   Future<void> writeFile(String relativePath, List<int> bytes) async {
@@ -136,6 +169,9 @@ class BlobMemoryStorage implements OcptRemoteStorage {
 
   /// Whether the relay cannot be reached.
   bool isOffline = false;
+
+  /// Whether the relay carries blobs but deletes none, as one older than the deletion does.
+  bool cannotDelete = false;
 
   /// Whether the relay answers an error, as a proxy or a busy relay does.
   bool isRefusing = false;
@@ -213,6 +249,23 @@ class BlobMemoryStorage implements OcptRemoteStorage {
   Future<ResultWithStatus<OcptRemoteStorageStatus, (OcptSnapshotDescriptor, Uint8List)>>
   fetchLatestSnapshot() async => const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
 
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
   /// Drop the payload.
   @override
   void sendPresence(String opaquePayload) {}
@@ -271,6 +324,22 @@ class BlobMemoryStorage implements OcptRemoteStorage {
     return StatusWithExtraInfo(
       status: blobs.containsKey(blobId) ? OcptBlobStatus.ok : OcptBlobStatus.unknownBlob,
     );
+  }
+
+  /// Drop the blob, as a relay does.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async {
+    log.add('delete:$blobId');
+    if (cannotDelete) {
+      return const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+    }
+    final refusal = _refusal();
+    if (refusal != null) {
+      return StatusWithExtraInfo(status: refusal);
+    }
+    blobs.remove(blobId);
+
+    return const StatusWithExtraInfo(status: OcptBlobStatus.ok);
   }
 
   /// List the ids held.

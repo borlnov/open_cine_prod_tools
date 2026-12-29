@@ -21,6 +21,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_co
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_rows.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -30,6 +31,9 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the scenarios of a link row two replicas create apart.
 void main() {
@@ -193,8 +197,10 @@ void main() {
             logger: const SilentLogger(),
             assetsService: OcptAssetsService(logger: const SilentLogger(), deviceId: id),
             deviceId: id,
+            joinedProjects: _noneJoined,
           ),
           deviceId: id,
+          joinedProjects: _noneJoined,
         );
         await OcptBreakdownService(
               logger: const SilentLogger(),
@@ -202,6 +208,7 @@ void main() {
                 logger: const SilentLogger(),
                 assetsService: OcptAssetsService(logger: const SilentLogger(), deviceId: id),
                 deviceId: id,
+                joinedProjects: _noneJoined,
               ),
               locationsService: locations,
               deviceId: id,

@@ -3,12 +3,14 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_arrow.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_set.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_floor_plan_symbol.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 /// The reads of the floor plans: every plan of a screenplay with its symbols and arrows, the
 /// symbols of a set at a given scope and the sets which hold a plan.
@@ -29,6 +31,8 @@ abstract final class OcptFloorPlanReadOps {
     required OcptProjectDatabase database,
     required String screenplayId,
     required String projectFilePath,
+    required String deviceId,
+    required OcptJoinedProjectsGetter joinedProjects,
   }) async {
     final sceneIds = await _liveSceneIdsOfScreenplay(
       database: database,
@@ -85,15 +89,25 @@ abstract final class OcptFloorPlanReadOps {
       for (final row in planRows)
         if (row.underlayAssetId != null) row.underlayAssetId!,
     };
-    final pathByAssetId = await _liveAssetPathsById(database: database, assetIds: underlayAssetIds);
+    final assetById = await _liveAssetsById(database: database, assetIds: underlayAssetIds);
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: deviceId,
+      joinedProjects: joinedProjects,
+    );
 
     final floorPlanSetById = <String, OcptFloorPlanSet>{
       for (final resourceRow in resourceSetRows)
         resourceRow.id: OcptFloorPlanSet.fromRows(
           setRow: resourceRow,
           planRow: planRowById[resourceRow.id],
-          underlayFiles: switch (pathByAssetId[planRowById[resourceRow.id]?.underlayAssetId]) {
-            final path? => OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
+          underlayFiles: switch (assetById[planRowById[resourceRow.id]?.underlayAssetId]) {
+            final asset? => OcptAssetImageFiles.read(
+              projectFilePath: projectFilePath,
+              path: asset.path,
+              imagePath: access.localPathOf(asset),
+            ),
             null => null,
           },
           symbols: symbolsBySetId[resourceRow.id] ?? const [],
@@ -187,10 +201,10 @@ abstract final class OcptFloorPlanReadOps {
     return rows.map((row) => row.id).toList(growable: false);
   }
 
-  /// Get the stored path of every live `assets` row of [assetIds], keyed by id. See
-  /// `OcptStoryboardService._liveAssetPathsById`'s own doc comment for why a missing entry is a
+  /// Get every live `assets` row of [assetIds], keyed by id. See
+  /// `OcptStoryboardService._liveAssetsById`'s own doc comment for why a missing entry is a
   /// normal state.
-  static Future<Map<String, String>> _liveAssetPathsById({
+  static Future<Map<String, OcptAssetRow>> _liveAssetsById({
     required OcptProjectDatabase database,
     required Set<String> assetIds,
   }) async {
@@ -201,6 +215,6 @@ abstract final class OcptFloorPlanReadOps {
     final rows = await (database.select(
       database.ocptAssetsTable,
     )..where((table) => table.id.isIn(assetIds) & table.isDeleted.not())).get();
-    return {for (final row in rows) row.id: row.path};
+    return {for (final row in rows) row.id: row};
   }
 }

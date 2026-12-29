@@ -354,6 +354,23 @@ void main() {
     expect(find.text(tr.hostingReconcileResult(3, 0)), findsOneWidget);
   });
 
+  testWidgets("a reconcile whose upstream cannot delete says so under the counts", (tester) async {
+    await pumpPanel(
+      tester,
+      onlineState.copyWith(
+        reconcileOutcome: const OcptReconcileSucceeded(
+          pushed: 3,
+          pulled: 0,
+          deletionsSkipped: true,
+        ),
+      ),
+    );
+
+    final tr = Tr.of(tester.element(find.byType(OcptHostingPanel)));
+    expect(find.text(tr.hostingReconcileResult(3, 0)), findsOneWidget);
+    expect(find.text(tr.hostingReconcileDeletionsSkipped), findsOneWidget);
+  });
+
   testWidgets("a failed reconcile outcome shows the generic failure line", (tester) async {
     await pumpPanel(
       tester,

@@ -23,6 +23,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../owned_file_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter.
 class _RecordingRouterManager extends OcptRouterManager {
@@ -78,10 +79,20 @@ void main() {
         .createLocation(database: database, name: "Hangar")
         .valueOrFail);
     photoId = (await projectsManager.locationsService
-        .addLocationPhoto(database: database, locationId: locationId, path: "/photos/hangar.jpg")
+        .addLocationPhoto(
+          database: database,
+          locationId: locationId,
+          projectFilePath: projectsManager.currentProject!.path,
+          image: testOwnedImage("hangar.jpg"),
+        )
         .valueOrFail);
     permitId = (await projectsManager.locationsService
-        .setPermitDocument(database: database, locationId: locationId, path: "/permits/hangar.pdf")
+        .setPermitDocument(
+          database: database,
+          locationId: locationId,
+          projectFilePath: projectsManager.currentProject!.path,
+          document: testOwnedDocument("hangar.pdf"),
+        )
         .valueOrFail);
 
     modeBloc = OcptResourcesBloc(

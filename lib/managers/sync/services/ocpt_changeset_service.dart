@@ -9,6 +9,7 @@ import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_history_erasure_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_knowledge_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
@@ -350,10 +351,19 @@ class OcptChangesetService extends AbsOcptService {
     // What a changeset of this batch was waiting for may have come with the rest of it.
     changes = changes.merge(await _replayParked(database: database, beforeApply: hook));
 
+    // Before the cursor moves, so that a run cut here reads these again, as one does that could
+    // not reach the transport to blank them.
+    final heldBack = await OcptHistoryErasureOps.blankRead(
+      database: database,
+      storage: storage,
+      entries: stored,
+      logger: logger,
+    );
+
     await _advanceLastAppliedSequence(
       database: database,
       relayId: relayId,
-      sequence: highestSequence,
+      sequence: heldBack == null ? highestSequence : OcptSequenceNumber(heldBack.value - 1),
     );
 
     return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: changes);
@@ -518,16 +528,16 @@ class OcptChangesetService extends AbsOcptService {
   /// has pulled nothing from [relayId] yet.
   ///
   /// What a snapshot published in the same breath as a push declares as its own
-  /// [OcptSnapshotDescriptor.sequenceUpTo]: the relay drops every changeset at or below that
-  /// number once it holds the snapshot, so it has to be a position **in the relay's log** that the
-  /// snapshot really covers. A changeset parked for [relayId] is not in the file, so the position
-  /// stops short of the lowest one. `outboxHighWaterMark` is not one — it is a Lamport version of
-  /// this device's own stamps, a number of another nature — and a relay already holding another
-  /// replica's changesets would lose those this file never applied. A changeset this replica has
-  /// just pushed sits above that position and stays on the relay, where a joiner applies it again,
-  /// harmlessly, since applying one is idempotent. Behaviourally inert on its own, exactly like
-  /// [countUnpushedEdits]: nothing about calling this changes [relayId]'s cursor or anything else
-  /// in [database].
+  /// [OcptSnapshotDescriptor.sequenceUpTo]: the relay keeps the copy reaching the furthest (and a
+  /// relay of an earlier release drops every changeset at or below that number), so it has to be a
+  /// position **in the relay's log** that the snapshot really covers. A changeset parked for
+  /// [relayId] is not in the file, so the position stops short of the lowest one.
+  /// `outboxHighWaterMark` is not one — it is a Lamport version of this device's own stamps, a
+  /// number of another nature — and a relay already holding another replica's changesets would
+  /// lose those this file never applied. A changeset this replica has just pushed sits above that
+  /// position, where a joiner applies it again, harmlessly, since applying one is idempotent.
+  /// Behaviourally inert on its own, exactly like [countUnpushedEdits]: nothing about calling this
+  /// changes [relayId]'s cursor or anything else in [database].
   Future<OcptSequenceNumber> appliedSequence({
     required OcptProjectDatabase database,
     required String relayId,
@@ -540,14 +550,16 @@ class OcptChangesetService extends AbsOcptService {
               ..limit(1))
             .getSingleOrNull();
 
-    // A changeset this replica holds parked is not in its file: it must stay on the relay.
+    // A changeset this replica holds parked is not in its file: the copy must not claim it.
     return lowestParked == null || lowestParked.sequence > applied.value
         ? applied
         : OcptSequenceNumber(lowestParked.sequence - 1);
   }
 
-  /// Forget what this replica has exchanged with [relayId]: its delivery cursors and the changesets
-  /// parked from its log.
+  /// Forget what this replica has exchanged with [relayId]: its delivery cursors are brought back
+  /// to zero and the changesets parked from its log are dropped. The cursor row itself is kept,
+  /// never created: it is the trace that the project was shared, which decides which files may be
+  /// read.
   ///
   /// A project freshly paired under a new project id starts an empty log, even on a relay this
   /// replica already talked to under another id (a project unshared, then hosted again on the same
@@ -555,9 +567,14 @@ class OcptChangesetService extends AbsOcptService {
   /// first changesets of the new one, and the relay only creates a project on its first append.
   Future<void> forgetRelay({required OcptProjectDatabase database, required String relayId}) =>
       database.transaction(() async {
-        await (database.delete(
+        await (database.update(
           database.ocptSyncRelayCursorsTable,
-        )..where((table) => table.relayId.equals(relayId))).go();
+        )..where((table) => table.relayId.equals(relayId))).write(
+          const OcptSyncRelayCursorsTableCompanion(
+            lastAppliedSequence: Value(0),
+            outboxHighWaterMark: Value(0),
+          ),
+        );
         await (database.delete(
           database.ocptSyncParkedChangesetsTable,
         )..where((table) => table.relayId.equals(relayId))).go();

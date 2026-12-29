@@ -4,40 +4,50 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
+import 'package:uuid/uuid.dart';
 
-/// The files a person references: their photo and their image-rights document, each minted or
+/// The files of a person: their photo and their image-rights document, each copied beside the
+/// project (`docs/adr/0045-storyboard-images-and-underlays-are-owned.md`), then minted or
 /// tombstoned as an `assets` row through `OcptAssetsService` in the transaction that points the
 /// person at it.
 ///
 /// What `OcptPeopleService` forwards to; that service documents the address book whole.
 abstract final class OcptPeopleAssetOps {
-  /// Reference the file at [path] as person [personId]'s photo, replacing whichever file they
-  /// referenced before, and return the freshly generated id of the `assets` row.
+  /// Copy [image] into the project whose file is [projectFilePath] as person [personId]'s photo,
+  /// labelled [label], replacing whichever file they had, and return the freshly generated id of
+  /// the `assets` row, or null when nothing was written, which is the case of a person who is gone.
   ///
   /// The replaced photo's row is tombstoned in the same transaction: a person has one photo, so a
   /// row nothing points at any more is not history worth keeping — it is an orphan. That is
   /// `OcptLocationsService.setPermitDocument`'s rule, and this is the same shape for the same
-  /// reason. **No byte of the file is read, copied or written** — see
-  /// `docs/adr/0013-binary-assets-referenced-by-path.md`.
+  /// reason.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   static Future<String?> setPersonPhoto({
     required OcptDeviceIdGetter deviceId,
     required OcptAssetsService assetsService,
+    required OcptOwnedImageStore store,
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
-    String label = "",
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) => _setPersonAsset(
     deviceId: deviceId,
     assetsService: assetsService,
+    store: store,
     database: database,
     logContext: "setPersonPhoto",
     personId: personId,
-    path: path,
+    projectFilePath: projectFilePath,
+    content: OcptOwnedPictureContent(image),
     label: label,
     kind: OcptAssetKind.personPhoto,
     currentAssetIdOf: (row) => row.photoAssetId,
@@ -65,9 +75,10 @@ abstract final class OcptPeopleAssetOps {
     companionOf: (assetId) => OcptPeopleTableCompanion(photoAssetId: Value(assetId)),
   );
 
-  /// Reference the file at [path] as person [personId]'s signed image rights release, replacing
-  /// whichever document they referenced before, and return the freshly generated id of the
-  /// `assets` row.
+  /// Copy [document] into the project whose file is [projectFilePath] as person [personId]'s signed
+  /// image rights release, replacing whichever document they had, and return the freshly generated
+  /// id of the `assets` row, or null when nothing was written. The row is labelled [label], or with
+  /// the document's own name when it is empty.
   ///
   /// **This writes the reference alone and never `imageRightsStatus`.** Attaching a scan is not the
   /// same claim as saying the release is signed — a production routinely files a draft before it
@@ -78,18 +89,22 @@ abstract final class OcptPeopleAssetOps {
   static Future<String?> setImageRightsDocument({
     required OcptDeviceIdGetter deviceId,
     required OcptAssetsService assetsService,
+    required OcptOwnedImageStore store,
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
     String label = "",
   }) => _setPersonAsset(
     deviceId: deviceId,
     assetsService: assetsService,
+    store: store,
     database: database,
     logContext: "setImageRightsDocument",
     personId: personId,
-    path: path,
-    label: label,
+    projectFilePath: projectFilePath,
+    content: OcptOwnedDocumentContent(document),
+    label: label.isEmpty ? document.originalName : label,
     kind: OcptAssetKind.document,
     currentAssetIdOf: (row) => row.imageRightsAssetId,
     companionOf: (assetId) => OcptPeopleTableCompanion(imageRightsAssetId: Value(assetId)),
@@ -117,8 +132,12 @@ abstract final class OcptPeopleAssetOps {
     companionOf: (assetId) => OcptPeopleTableCompanion(imageRightsAssetId: Value(assetId)),
   );
 
-  /// Run the body [setPersonPhoto] and [setImageRightsDocument] share: tombstone whichever row the
-  /// column named, mint a new one of [kind], and point the column at it, all in one transaction.
+  /// Run the body [setPersonPhoto] and [setImageRightsDocument] share: write the files of
+  /// [content], then, in one transaction, tombstone whichever row the column named, mint a new one
+  /// of [kind], and point the column at it.
+  ///
+  /// The files are written first, so a failure never leaves a row without its file; a person who is
+  /// gone gets neither.
   ///
   /// [currentAssetIdOf] reads the column out of the person's row and [companionOf] writes it back;
   /// the pair is what makes the two columns one method rather than two copies that could drift on
@@ -126,59 +145,86 @@ abstract final class OcptPeopleAssetOps {
   static Future<String?> _setPersonAsset({
     required OcptDeviceIdGetter deviceId,
     required OcptAssetsService assetsService,
+    required OcptOwnedImageStore store,
     required OcptProjectDatabase database,
     required String logContext,
     required String personId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedFileContent content,
     required String label,
     required OcptAssetKind kind,
     required String? Function(OcptPersonRow row) currentAssetIdOf,
     required OcptPeopleTableCompanion Function(String? assetId) companionOf,
   }) async {
-    if (database.refusesUserWrite(logContext)) {
+    if (database.refusesUserWrite(logContext) ||
+        await _livePersonRowOrNull(database: database, personId: personId) == null) {
       return null;
     }
 
-    return database.transaction(() async {
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+    final assetId = const Uuid().v4();
+    return store.keepIfNamed(
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(assetId),
+      write: () => content.write(
+        store: store,
+        projectFilePath: projectFilePath,
+        relativePath: content.relativePathOf(assetId),
+      ),
+      name: () async {
+        String? writtenId;
+        await database.transaction(() async {
+          final current = await _livePersonRowOrNull(database: database, personId: personId);
+          if (current == null) {
+            return;
+          }
 
-      await _tombstonePersonAsset(
-        assetsService: assetsService,
-        database: database,
-        personId: personId,
-        currentAssetIdOf: currentAssetIdOf,
-        stamps: stamps,
-      );
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
 
-      final id = await assetsService.insertAsset(
-        database: database,
-        kind: kind,
-        personId: personId,
-        path: path,
-        label: label,
-        stamps: stamps,
-      );
+          await _tombstonePersonAsset(
+            assetsService: assetsService,
+            database: database,
+            personId: personId,
+            currentAssetIdOf: currentAssetIdOf,
+            stamps: stamps,
+          );
 
-      final current = await (database.select(
-        database.ocptPeopleTable,
-      )..where((table) => table.id.equals(personId))).getSingleOrNull();
+          writtenId = await assetsService.insertOwnedAsset(
+            database: database,
+            assetId: assetId,
+            kind: kind,
+            content: content,
+            label: label,
+            personId: personId,
+            stamps: stamps,
+          );
 
-      if (current != null) {
-        await OcptRowStampService.writeAndStamp(
-          database: database,
-          table: database.ocptPeopleTable,
-          rowId: personId,
-          current: current,
-          next: current.copyWithCompanion(companionOf(id)),
-          stamps: stamps,
-        );
-      }
+          await OcptRowStampService.writeAndStamp(
+            database: database,
+            table: database.ocptPeopleTable,
+            rowId: personId,
+            current: current,
+            next: current.copyWithCompanion(companionOf(writtenId)),
+            stamps: stamps,
+          );
 
-      await stamps.flush(database);
+          await stamps.flush(database);
+        });
 
-      return id;
-    });
+        return writtenId;
+      },
+    );
   }
+
+  /// Get the row of person [personId], or null when there is none or it is deleted.
+  static Future<OcptPersonRow?> _livePersonRowOrNull({
+    required OcptProjectDatabase database,
+    required String personId,
+  }) => (database.select(
+    database.ocptPeopleTable,
+  )..where((table) => table.id.equals(personId) & table.isDeleted.not())).getSingleOrNull();
 
   /// Run the body [clearPersonPhoto] and [clearImageRightsDocument] share. See [_setPersonAsset]
   /// for

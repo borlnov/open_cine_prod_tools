@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -13,6 +15,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resource
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_file_removal_confirm.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 
@@ -49,12 +52,15 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
     }
 
     final peopleBloc = context.read<OcptResourcesPeopleBloc>();
+    final isProjectShared = peopleBloc.isProjectShared;
 
     return BlocBuilder<OcptResourcesPeopleBloc, OcptResourcesPeopleState>(
       builder: (context, peopleState) => OcptPersonSheet(
         key: ValueKey(selectedPerson.id),
         person: selectedPerson,
         isReadOnly: state.isPreviewingVersion,
+        isImportingPhoto: peopleState.importingPhotoPersonIds.contains(selectedPerson.id),
+        isImportingDocument: peopleState.importingDocumentPersonIds.contains(selectedPerson.id),
         fieldValueOf: (field) => _fieldValueOf(peopleState, selectedPerson, field),
         onFieldChanged: (field, rawValue) => peopleBloc.add(
           OcptResourcesPersonFieldChangedEvent(
@@ -72,16 +78,30 @@ class OcptResourcesPersonSheetView extends StatelessWidget {
             fileTypeLabel: tr.resourcesImageFileTypeLabel,
           ),
         ),
-        onPhotoCleared: () =>
-            peopleBloc.add(OcptResourcesPersonPhotoClearedEvent(personId: selectedPerson.id)),
+        onPhotoCleared: () => unawaited(
+          ocptConfirmFileRemoval(
+            context,
+            isDocument: false,
+            isProjectShared: isProjectShared,
+            onConfirmed: () =>
+                peopleBloc.add(OcptResourcesPersonPhotoClearedEvent(personId: selectedPerson.id)),
+          ),
+        ),
         onImageRightsDocumentPickRequested: () => peopleBloc.add(
           OcptResourcesImageRightsDocumentPickRequestedEvent(
             personId: selectedPerson.id,
             fileTypeLabel: tr.resourcesDocumentFileTypeLabel,
           ),
         ),
-        onImageRightsDocumentCleared: () => peopleBloc.add(
-          OcptResourcesImageRightsDocumentClearedEvent(personId: selectedPerson.id),
+        onImageRightsDocumentCleared: () => unawaited(
+          ocptConfirmFileRemoval(
+            context,
+            isDocument: true,
+            isProjectShared: isProjectShared,
+            onConfirmed: () => peopleBloc.add(
+              OcptResourcesImageRightsDocumentClearedEvent(personId: selectedPerson.id),
+            ),
+          ),
         ),
         onBirthDateChanged: (date) => peopleBloc.add(
           OcptResourcesPersonBirthDateChangedEvent(personId: selectedPerson.id, date: date),

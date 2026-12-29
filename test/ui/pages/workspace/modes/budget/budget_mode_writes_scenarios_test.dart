@@ -39,6 +39,14 @@ void main() {
   OcptBudgetStatusBar statusBar(WidgetTester tester) =>
       tester.widget<OcptBudgetStatusBar>(find.byType(OcptBudgetStatusBar));
 
+  /// Makes the database refuse any new entry of the cash journal.
+  Future<void> refuseEntries(WidgetTester tester) => tester.runAsync(
+    () => harness.database.customStatement(
+      "CREATE TRIGGER refuse_entries BEFORE INSERT ON budget_entries "
+      "BEGIN SELECT RAISE(ABORT, 'refused'); END",
+    ),
+  );
+
   /// Opens the expenses table, then the twisty of its first account.
   Future<void> openExpensesExpanded(WidgetTester tester) async {
     await harness.tapHeader(tester, harness.trOf(tester).budgetHeaderExpensesSegmentLabel);
@@ -105,6 +113,43 @@ void main() {
     expect(find.text("Camera deposit"), findsOneWidget);
     // Nothing is left to come: the settled commitment is not listed as upcoming.
     expect(find.text(tr.budgetCashUpcomingSectionTitle), findsNothing);
+  });
+
+  testWidgets("a direct payment that cannot be written keeps the dialog open and says so", (
+    tester,
+  ) async {
+    final accountId = await harness.seedAccount("Camera");
+    await harness.seedLine(accountId, "Camera deposit");
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+    await openExpensesExpanded(tester);
+    await harness.tap(tester, inTracking(find.text("Camera deposit")));
+    await refuseEntries(tester);
+
+    await harness.tap(tester, inDetail(find.text(tr.budgetDetailPayAction(r"$100.00"))));
+    await harness.tap(tester, inWizard(find.text(tr.budgetEntryDialogConfirmAction)));
+
+    expect(find.text(tr.budgetDialogSaveFailed), findsOneWidget);
+    expect(await harness.readCommitments(), isEmpty);
+  });
+
+  testWidgets("a settlement that cannot be written keeps the dialog open and says so", (
+    tester,
+  ) async {
+    final accountId = await harness.seedAccount("Camera");
+    final lineId = await harness.seedLine(accountId, "Camera deposit");
+    await harness.seedCommitment(accountId, "Camera deposit", amountCents: 10000, lineId: lineId);
+    await harness.mount(tester);
+    final tr = harness.trOf(tester);
+    await openExpensesExpanded(tester);
+    await harness.tap(tester, inTracking(find.text("Camera deposit")));
+    await refuseEntries(tester);
+
+    await harness.tap(tester, inDetail(find.text(tr.budgetDetailPayAction(r"$100.00"))));
+    await harness.tap(tester, inWizard(find.text(tr.budgetEntryDialogConfirmAction)));
+
+    expect(find.text(tr.budgetDialogSaveFailed), findsOneWidget);
+    expect(await harness.readEntries(), isEmpty);
   });
 
   testWidgets("committing a quote line, then paying it, then undoing that settlement moves the "

@@ -31,12 +31,23 @@ beside the original) before migrating. No backup, no migration.
 
 ## A photo or a document does not appear
 
-Photos and documents are **referenced by their path, not embedded** in the project. If the file
-was moved or deleted, the record flags it: this is a normal situation. Put the file back in
-place, or reference it again from the record.
+The project keeps its own copy of every file, in the `assets` folder beside the `.ocpt`.
 
-Storyboard images and floor plan underlays are different: the project keeps [its own
-copy](../modes/shot-list.md#the-images-of-the-project). One marked as not on this device has not
+- A document shows **Download**: it is not on this device yet. Press it while connected to the
+  relay. The message under it says why when the download brings nothing.
+- **Not on the relay yet**: the device that added it has not sent it. Open the project there while
+  connected.
+- **This relay does not carry files.** The relay is from an older version and carries no file, no
+  photo either. Update it: see [If you run your own relay
+  server](../collaboration/sharing-a-project.md#if-you-run-your-own-relay-server).
+- **The relay does not accept a file this large**: the relay is older or has a lower limit. See [If
+  you run your own relay
+  server](../collaboration/sharing-a-project.md#if-you-run-your-own-relay-server).
+- **File not found**: the project was copied without its `assets` folder, or an old file was never
+  copied into the project. Add it again from the record.
+
+For [storyboard images and floor plan
+underlays](../modes/shot-list.md#the-images-of-the-project), one marked as not on this device has not
 arrived yet, or was copied without its `assets` folder. An old image of a shared project may also
 never have been copied: replace it.
 
@@ -48,6 +59,6 @@ dictionary](../concepts/spell-check-and-dictionary.md).
 
 ## Sending a project reports missing files
 
-Before writing an `.ocptz` package, the application checks the referenced files and warns you if
-some are missing. You can go ahead anyway: the package then carries the references, without the
-absent files.
+Before writing an `.ocptz` package, the application checks the project's files and warns you if
+some are missing from this device, documents never downloaded among them. You can go ahead anyway:
+the package then carries their names, without the absent files.

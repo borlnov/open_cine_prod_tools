@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:io';
+import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:act_dart_result/act_dart_result.dart';
@@ -10,6 +11,7 @@ import 'package:crypto/crypto.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_status.dart';
 import 'package:path/path.dart' as p;
@@ -66,6 +68,9 @@ class OcptSnapshotService extends AbsOcptService {
   /// concern too: the relay-assigned position this snapshot already reflects, normally the pushing
   /// replica's own delivery cursor at the moment it decides to publish.
   ///
+  /// A snapshot is read by every device, so of the files named by an address only those [deviceId],
+  /// this device's, may follow are in it, whether or not the project is paired yet.
+  ///
   /// The descriptor's [OcptSnapshotDescriptor.snapshotId] is a fresh UUID (this is a new, distinct
   /// snapshot even when its content happens to match a previous one byte for byte), its
   /// [OcptSnapshotDescriptor.byteLength] is the returned bytes' own length, and its
@@ -81,6 +86,8 @@ class OcptSnapshotService extends AbsOcptService {
     required String projectName,
     required String appVersion,
     required OcptSequenceNumber sequenceUpTo,
+    required String deviceId,
+    required OcptJoinedProjects joinedProjects,
     DateTime? exportedAt,
   }) async {
     final workingDirectory = await _temporaryDirectory().createTemp('ocpt_snapshot_build_');
@@ -93,7 +100,10 @@ class OcptSnapshotService extends AbsOcptService {
         projectName: projectName,
         appVersion: appVersion,
         exportedAt: exportedAt ?? DateTime.now(),
+        deviceId: deviceId,
+        joinedProjects: joinedProjects,
         leavesOutDigestedFiles: true,
+        restrictsAddresses: true,
       );
       if (written.status != OcptProjectPackageStatus.ok) {
         logger.e("A project could not be packaged into a snapshot: ${written.status.name}");
@@ -105,7 +115,7 @@ class OcptSnapshotService extends AbsOcptService {
         snapshotId: const Uuid().v4(),
         sequenceUpTo: sequenceUpTo,
         byteLength: bytes.length,
-        contentDigest: sha256.convert(bytes).toString(),
+        contentDigest: await _digestOf(bytes),
       );
 
       return ResultWithStatus(status: OcptSnapshotStatus.ok, value: (descriptor, bytes));
@@ -136,11 +146,17 @@ class OcptSnapshotService extends AbsOcptService {
   /// the snapshot lands in a numbered folder beside it, and the result's `extraInfo` is then the
   /// project file path the taken folder would have held (see
   /// [OcptProjectPackageService.readPackage]).
+  ///
+  /// [onDestination] is handed the project file path before anything is written there, and can
+  /// give the call up, and [writtenPaths] is filled with every path written (see
+  /// [OcptProjectPackageService.readPackage]).
   Future<ResultWithStatus<OcptSnapshotStatus, String>> applySnapshot({
     required Uint8List bytes,
     required String parentDirectoryPath,
     OcptSnapshotDescriptor? descriptor,
     bool numberIfTaken = false,
+    Future<bool> Function(String projectFilePath)? onDestination,
+    List<String>? writtenPaths,
   }) async {
     if (descriptor != null) {
       final actualDigest = sha256.convert(bytes).toString();
@@ -159,6 +175,8 @@ class OcptSnapshotService extends AbsOcptService {
         packageFilePath: packageFilePath,
         parentDirectoryPath: parentDirectoryPath,
         numberIfTaken: numberIfTaken,
+        onDestination: onDestination,
+        writtenPaths: writtenPaths,
       );
       if (read.status != OcptProjectPackageStatus.ok) {
         logger.e("A snapshot could not be materialised: ${read.status.name}");
@@ -199,4 +217,9 @@ class OcptSnapshotService extends AbsOcptService {
 
   /// Get the system temporary directory, used when no other is given.
   static Directory _systemTempDirectory() => Directory.systemTemp;
+
+  /// Get the SHA-256 of [bytes], computed in an isolate: a copy of some tens of megabytes would
+  /// hold the interface. A static method, so that the closure sent there holds [bytes] alone.
+  static Future<String> _digestOf(Uint8List bytes) =>
+      Isolate.run(() => sha256.convert(bytes).toString());
 }

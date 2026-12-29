@@ -1071,15 +1071,18 @@ tables and the version codec pin on purpose.
   entry can retype it, since a user may need it to match a paper trail the minted reference doesn't;
   creating one cannot, the number belonging to the service that mints it.
   The voucher **file** is a different thing entirely from the voucher **number**: a till receipt, an
-  invoice PDF, a bank slip, referenced by path rather than embedded (ADR 0013), through
+  invoice PDF, a bank slip, copied beside the project and never embedded (ADR 0013, 0046), through
   `assets.budgetEntryId` and the new `OcptAssetKind.receipt` — there is no `receiptAssetId` column
   on `budget_entries` itself to keep in step, for the very reason an account keeps no `quotedAmount`
   column: a second copy of the same fact is a second place for it to drift from the first.
-  `OcptBudgetJournalService.setEntryReceipt` tombstones whichever voucher an entry already
-  referenced before recording the new one, since an entry has at most one and a row nothing points
-  at any more is an orphan, not history worth keeping — and the file itself is never touched by
-  either a replace or a `clearEntryReceipt`, ADR 0013's own reading of a missing path as a normal
-  state applying to a voucher exactly as it does to a permit or a photo.
+  `OcptBudgetJournalService.setEntryReceipt` tombstones whichever voucher an entry already had
+  before recording the new one, since an entry has at most one and a row nothing points at any more
+  is an orphan, not history worth keeping. Neither a replace nor a `clearEntryReceipt` deletes a
+  file, and a missing one is a normal state, as for a permit or a photo.
+
+  The voucher is a document of the project like a release or a permit: elsewhere until somebody
+  downloads it, from the entry dialog's own line (`resources.md`, "The files of documents"), and the
+  journal's marker tells whether it is here, elsewhere or missing.
 
 ## The one deliberate divergence: picking a receipt
 
@@ -1091,12 +1094,12 @@ tables and the version codec pin on purpose.
   every other field they collect — the label, the amount, the tax basis, the VAT override — is
   gathered locally and written once, on confirm, and a receipt pick is no different in kind, only in
   the fact
-  that it happens to involve a file. Calling the manager here is a plain read of a path the OS
-  dialog already reports, with nothing to decode and no `assets` row to mint on the spot: the
-  actual write — minting or tombstoning that row — happens in the very same bloc handler that
-  creates or updates the entry, once `Save` is pressed, exactly where every other field's write
-  already lands. Routing the pick itself through an event first would buy nothing but an extra
-  round trip before the dialog even knows whether the user will keep the entry at all.
+  that it happens to involve a file. The dialog reads the picked file at once
+  (`MixinOcptBudgetReceiptPick`), shows a refusal inside itself, and holds Save while it reads; it
+  writes nothing: the actual write — minting or tombstoning that row — happens in the very same bloc
+  handler that creates or updates the entry, once `Save` is pressed, exactly where every other
+  field's write already lands. Routing the pick itself through an event first would buy nothing but
+  an extra round trip before the dialog even knows whether the user will keep the entry at all.
 
 ## A resource is received by being named, and a rate is nobody's to seed
 

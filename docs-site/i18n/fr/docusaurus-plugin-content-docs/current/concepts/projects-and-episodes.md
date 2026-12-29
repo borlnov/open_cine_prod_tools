@@ -10,7 +10,8 @@ SPDX-License-Identifier: CC-BY-4.0
 
 Un projet Open Cine Prod Tools tient dans un **seul fichier `.ocpt`** sur votre disque. Il
 contient tout : le scénario, le dépouillement, le découpage, les ressources, le plan de travail
-et le budget. Les photos, les images de storyboard et les documents restent hors de ce fichier :
+et le budget. Les photos, les images de storyboard et les documents sont copiés dans un dossier
+`assets` à côté de ce fichier :
 pour sauvegarder ou envoyer un projet avec eux, exportez-le en paquet portable (voir [Exporter, en
 bref](exporting-overview.md)).
 

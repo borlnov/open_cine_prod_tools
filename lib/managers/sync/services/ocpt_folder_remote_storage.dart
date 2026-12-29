@@ -18,13 +18,16 @@ import 'package:path/path.dart' as p;
 /// An [OcptRemoteStorage] over a plain directory, usable with no network at all and, on desktop,
 /// over any file-sync client.
 ///
-/// [directory] holds three subdirectories this transport creates as needed:
+/// [directory] holds, beside the `history-mark` file, three subdirectories this transport creates
+/// as needed:
 ///
 /// - `changesets/`, one file per appended [OcptChangesetEnvelope], named by its own sequence
 ///   number zero-padded to [_sequenceNumberWidth] digits (`0000000001.json`, …) — a directory
 ///   listing already sorts by name in sequence order, which is exactly what [readSince] walks.
-/// - `snapshots/`, one `<snapshotId>.json`/`<snapshotId>.bin` pair per uploaded snapshot, plus a
-///   `LATEST` marker file holding the id of the one [fetchLatestSnapshot] returns.
+///   [replaceChangeset] writes one under a temporary name and renames it over the held one, unless
+///   the held one is no longer the content it was made from.
+/// - `snapshots/`, the `<snapshotId>.json`/`<snapshotId>.bin` pair of the last uploaded snapshot
+///   alone, plus a `LATEST` marker file holding its id, the one [fetchLatestSnapshot] returns.
 /// - `blobs/`, one file per blob, named by its id (the lowercase hex SHA-256 of its bytes), written
 ///   under a temporary name and renamed so that a reader never meets half of one. A folder has no
 ///   cap and no quota of its own.
@@ -58,8 +61,11 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
   /// The name of the subdirectory holding the blob files.
   static const _blobsDirName = 'blobs';
 
-  /// The suffix of a blob file still being written.
-  static const _blobPartialSuffix = '.part';
+  /// The suffix of a file still being written.
+  static const _partialSuffix = '.part';
+
+  /// The name of the file holding the history mark.
+  static const _historyMarkFileName = 'history-mark';
 
   /// The directory this transport reads and writes `changesets/`, `snapshots/` and `blobs/` under.
   final Directory directory;
@@ -149,9 +155,90 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
         .writeAsBytes(bytes, flush: true);
     await File(p.join(snapshotsDir.path, _latestSnapshotMarkerFileName))
         .writeAsString(descriptor.snapshotId, flush: true);
+    await _deleteOtherSnapshots(snapshotsDir, keptId: descriptor.snapshotId);
 
     return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
   });
+
+  /// Rewrite the file of the changeset at `changeset.sequenceNumber`, keeping the date it was
+  /// first written at.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) => _guarded<Object>(() async {
+    final file = File(p.join(_changesetsDir.path, _changesetFileName(changeset.sequenceNumber)));
+    if (!file.existsSync()) {
+      return const ResultWithStatus(
+        status: OcptRemoteStorageStatus.rejected,
+        extraInfo: OcptSyncError(
+          code: OcptSyncErrorCode.unknownChangeset,
+          message: 'no changeset at that sequence number',
+        ),
+      );
+    }
+
+    final held = OcptChangesetEnvelope.fromJson(
+      jsonDecode(await file.readAsString()) as Map<String, dynamic>,
+    );
+    final envelope = changeset.envelope;
+    if (held.changesetId != envelope.changesetId ||
+        held.originDeviceId != envelope.originDeviceId) {
+      return const ResultWithStatus(
+        status: OcptRemoteStorageStatus.rejected,
+        extraInfo: OcptSyncError(
+          code: OcptSyncErrorCode.changesetMismatch,
+          message: 'another changeset is at that sequence number',
+        ),
+      );
+    }
+
+    if (OcptChangesetReplacement.digestOf(held) != replacedDigest) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.outdated);
+    }
+
+    await _writeThenRename(
+      file,
+      jsonEncode(
+        OcptChangesetEnvelope(
+          changesetId: held.changesetId,
+          originDeviceId: held.originDeviceId,
+          lamport: envelope.lamport,
+          createdAt: held.createdAt,
+          payload: envelope.payload,
+          protocolFormat: envelope.protocolFormat,
+        ).toJson(),
+      ),
+    );
+
+    return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+  });
+
+  /// Read the history mark file, or answer without value when there is none.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() => _guarded(() async {
+    final file = File(p.join(directory.path, _historyMarkFileName));
+
+    return ResultWithStatus(
+      status: OcptRemoteStorageStatus.ok,
+      value: file.existsSync() ? await file.readAsString() : null,
+    );
+  });
+
+  /// Write the history mark file, or delete it when [mark] is null.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) =>
+      _guarded<Object>(() async {
+        final file = File(p.join(directory.path, _historyMarkFileName));
+        if (mark != null) {
+          await directory.create(recursive: true);
+          await _writeThenRename(file, mark);
+        } else if (file.existsSync()) {
+          await file.delete();
+        }
+
+        return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+      });
 
   /// Read the snapshot the latest marker names, or answer without value when there is none.
   @override
@@ -198,7 +285,7 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
         final file = File(p.join(_blobsDir.path, blobId));
         if (!file.existsSync()) {
           await _blobsDir.create(recursive: true);
-          final partial = File('${file.path}$_blobPartialSuffix');
+          final partial = File('${file.path}$_partialSuffix');
           await partial.writeAsBytes(bytes, flush: true);
           await partial.rename(file.path);
         }
@@ -248,6 +335,26 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
     return ResultWithStatus(status: OcptBlobStatus.ok, value: ids);
   });
 
+  /// Delete the file of the blob [blobId], when there is one.
+  ///
+  /// A malformed id is refused as a `malformed` sync error, as a relay refuses it.
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final file = _blobFile(blobId);
+        if (file == null) {
+          return const ResultWithStatus(
+            status: OcptBlobStatus.rejected,
+            extraInfo: OcptSyncError(code: OcptSyncErrorCode.malformed, message: 'bad blob id'),
+          );
+        }
+        if (file.existsSync()) {
+          await file.delete();
+        }
+
+        return const ResultWithStatus(status: OcptBlobStatus.ok);
+      });
+
   // A plain directory has no live peer to reach — sharing it is always through a file-sync client
   // that only converges between launches, never a socket a presence heartbeat could ride. The call
   // is accepted and dropped rather than refused: a caller of the shared `OcptRemoteStorage` seam
@@ -273,6 +380,28 @@ class OcptFolderRemoteStorage implements OcptRemoteStorage {
     }
 
     return result;
+  }
+
+  /// Write [content] to [file] under a temporary name and rename it over, so that a reader never
+  /// meets half of it.
+  Future<void> _writeThenRename(File file, String content) async {
+    final partial = File('${file.path}$_partialSuffix');
+    await partial.writeAsString(content, flush: true);
+    await partial.rename(file.path);
+  }
+
+  /// Delete every snapshot file of [snapshotsDir] but the marker and the pair of [keptId].
+  Future<void> _deleteOtherSnapshots(Directory snapshotsDir, {required String keptId}) async {
+    final kept = {
+      _latestSnapshotMarkerFileName,
+      '$keptId$_snapshotDescriptorExtension',
+      '$keptId$_snapshotBytesExtension',
+    };
+    for (final entry in await snapshotsDir.list().toList()) {
+      if (entry is File && !kept.contains(p.basename(entry.path))) {
+        await entry.delete();
+      }
+    }
   }
 
   /// Get the file of the blob [blobId], or null when [blobId] is no blob id, so that a path never

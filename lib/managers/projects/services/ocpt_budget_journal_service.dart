@@ -7,11 +7,17 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_database_result_abort.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
+import 'package:open_cine_prod_tools/models/ocpt_staged_receipt.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
@@ -57,14 +63,22 @@ class OcptBudgetJournalService extends AbsOcptService {
   /// transaction, and takes that caller's own [OcptRowStampService] instead.
   final OcptDeviceIdGetter deviceId;
 
-  /// The service used to mint and tombstone the `assets` rows referencing a voucher file.
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
+  /// The service used to mint and tombstone the `assets` rows of a voucher file.
   final OcptAssetsService _assetsService;
+
+  /// What writes a voucher file beside the project.
+  final OcptOwnedImageStore _store;
 
   /// Class constructor
   const OcptBudgetJournalService({
     required super.logger,
     required this._assetsService,
     required this.deviceId,
+    required this.joinedProjects,
+    this._store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -132,6 +146,7 @@ class OcptBudgetJournalService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<Map<String, OcptAssetRef>>> loadReceipts({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadReceipts", () async {
     final rows =
         await (database.select(database.ocptAssetsTable)..where(
@@ -139,9 +154,17 @@ class OcptBudgetJournalService extends AbsOcptService {
             ))
             .get();
 
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
+    );
+
     return {
       for (final row in rows)
-        if (row.budgetEntryId case final entryId?) entryId: OcptAssetRef.fromRow(row),
+        if (row.budgetEntryId case final entryId?)
+          entryId: OcptAssetRef.fromRow(row, localPath: access.localPathOf(row)),
     };
   });
 
@@ -369,12 +392,15 @@ class OcptBudgetJournalService extends AbsOcptService {
     });
   });
 
-  /// Reference the file at [path] as journal entry [entryId]'s own voucher, replacing whichever
-  /// receipt it referenced before — tombstoned in the same transaction, since an entry has at most
-  /// one voucher and a row nothing points at any more is not history worth keeping, it is an
-  /// orphan. Mirrors `OcptLocationsService.setPermitDocument`; see that method's own doc comment
-  /// (and `docs/adr/0013-binary-assets-referenced-by-path.md`) for why no byte of the file is ever
-  /// touched.
+  /// Copy [document] into the project whose file is [projectFilePath] as journal entry
+  /// [entryId]'s own voucher, replacing whichever receipt it had — tombstoned in the same
+  /// transaction, since an entry has at most one voucher and a row nothing points at any more is
+  /// not history worth keeping, it is an orphan. Return the freshly generated id of the `assets`
+  /// row, or null when nothing was written, which is the case of an entry that is gone. The row is
+  /// labelled with the document's own name.
+  ///
+  /// The files are written first, so a failure never leaves a row without its file (see
+  /// `docs/adr/0045-storyboard-images-and-underlays-are-owned.md`).
   ///
   /// **No `receiptAssetId` column exists on `budget_entries` to write back**: `assets
   /// .budgetEntryId` is the only place this link is recorded — a second, redundant column on the
@@ -387,31 +413,69 @@ class OcptBudgetJournalService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setEntryReceipt({
     required OcptProjectDatabase database,
     required String entryId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
   }) => guardResult("setEntryReceipt", () async {
-    if (database.refusesUserWrite("setEntryReceipt")) {
+    if (database.refusesUserWrite("setEntryReceipt") ||
+        await _liveEntryRowOrNull(database: database, entryId: entryId) == null) {
       return null;
     }
 
-    return database.transaction(() async {
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+    final staged = await _writeReceiptFile(projectFilePath: projectFilePath, document: document);
+    String? writtenId;
+    try {
+      writtenId = await _writeReceiptRow(database: database, entryId: entryId, staged: staged);
+    } finally {
+      if (writtenId == null) {
+        await discardStagedReceipt(projectFilePath: projectFilePath, staged: staged);
+      }
+    }
 
-      await _tombstoneEntryReceipt(database: database, entryId: entryId, stamps: stamps);
-
-      final id = await _assetsService.insertAsset(
-        database: database,
-        kind: OcptAssetKind.receipt,
-        budgetEntryId: entryId,
-        path: path,
-        stamps: stamps,
-      );
-
-      await stamps.flush(database);
-      return id;
-    });
+    return writtenId;
   });
 
-  /// Drop journal entry [entryId]'s own reference to its voucher: the `assets` row is tombstoned.
+  /// Write the file of [document] into the project whose file is [projectFilePath], ahead of the
+  /// row [attachEntryReceipt] writes, so that the database is not held while the file is written.
+  /// Answer null when the database refuses writes. A caller whose write then fails takes the file
+  /// back with [discardStagedReceipt].
+  @useResult
+  Future<OcptDatabaseResult<OcptStagedReceipt>> stageEntryReceipt({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
+  }) => guardResult("stageEntryReceipt", () async {
+    if (database.refusesUserWrite("stageEntryReceipt")) {
+      return null;
+    }
+
+    return _writeReceiptFile(projectFilePath: projectFilePath, document: document);
+  });
+
+  /// Write the `assets` row of [staged] as journal entry [entryId]'s voucher, replacing the one it
+  /// had. Return its id, or null when the entry is gone.
+  @useResult
+  Future<OcptDatabaseResult<String>> attachEntryReceipt({
+    required OcptProjectDatabase database,
+    required String entryId,
+    required OcptStagedReceipt staged,
+  }) => guardResult("attachEntryReceipt", () async {
+    if (database.refusesUserWrite("attachEntryReceipt")) {
+      return null;
+    }
+
+    return _writeReceiptRow(database: database, entryId: entryId, staged: staged);
+  });
+
+  /// Take back the file of [staged], which no row ended up naming.
+  Future<void> discardStagedReceipt({
+    required String projectFilePath,
+    required OcptStagedReceipt staged,
+  }) => _store.takeBack(
+    projectFilePath: projectFilePath,
+    relativePaths: [OcptOwnedDocumentContent(staged.document).relativePathOf(staged.assetId)],
+  );
+
+  /// Drop journal entry [entryId]'s own voucher: the `assets` row is tombstoned.
   /// The file itself is never touched.
   ///
   /// {@macro open_cine_prod_tools.tombstones}
@@ -489,7 +553,8 @@ class OcptBudgetJournalService extends AbsOcptService {
   /// Pay quote line [lineId] directly, in one transaction: create the commitment of the line's full
   /// quoted total ([commitmentAmountCents], in the line's own tax basis and rate, naming the line
   /// and filed under [commitmentAccountId]), then the journal entry that settles it, then — when
-  /// [receiptPath] is given — the entry's receipt. Return the entry's id.
+  /// [receipt] is given — the entry's receipt, copied into the project
+  /// whose file is [projectFilePath]. Return the entry's id and its receipt's, null without one.
   ///
   /// Either all of it is written or none of it: a failure on the entry or on the receipt rolls the
   /// commitment back too, so a second attempt never finds a commitment already standing on the
@@ -497,7 +562,7 @@ class OcptBudgetJournalService extends AbsOcptService {
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
-  Future<OcptDatabaseResult<String>> payLineDirectly({
+  Future<OcptDatabaseResult<({String entryId, String? receiptAssetId})>> payLineDirectly({
     required OcptProjectDatabase database,
     required String lineId,
     required String commitmentAccountId,
@@ -515,54 +580,70 @@ class OcptBudgetJournalService extends AbsOcptService {
     int creditCents = 0,
     bool isTaxInclusive = true,
     int? vatRateBasisPoints,
-    String? receiptPath,
+    required String projectFilePath,
+    OcptOwnedDocument? receipt,
   }) => guardResult("payLineDirectly", () async {
     if (database.refusesUserWrite("payLineDirectly")) {
       return null;
     }
 
-    return database.transaction(() async {
-      final commitmentId = await createCommitment(
-        database: database,
-        accountId: commitmentAccountId,
-        label: commitmentLabel,
-        amountCents: commitmentAmountCents,
-        isTaxInclusive: commitmentIsTaxInclusive,
-        vatRateBasisPoints: commitmentVatRateBasisPoints,
-        lineId: lineId,
-      ).valueOrAbort();
-      if (commitmentId == null) {
-        return null;
-      }
+    // The voucher's file is written before the transaction, and taken back unless it is kept.
+    final staged = receipt == null
+        ? null
+        : await _writeReceiptFile(projectFilePath: projectFilePath, document: receipt);
 
-      final entryId = await createEntry(
-        database: database,
-        date: date,
-        label: label,
-        accountId: accountId,
-        resourceId: resourceId,
-        revenueId: revenueId,
-        shareId: shareId,
-        commitmentId: commitmentId,
-        debitCents: debitCents,
-        creditCents: creditCents,
-        isTaxInclusive: isTaxInclusive,
-        vatRateBasisPoints: vatRateBasisPoints,
-      ).valueOrAbort();
-      if (entryId == null) {
-        return null;
-      }
-
-      if (receiptPath != null) {
-        await setEntryReceipt(
+    ({String entryId, String? receiptAssetId})? paid;
+    try {
+      paid = await database.transaction(() async {
+        final commitmentId = await createCommitment(
           database: database,
-          entryId: entryId,
-          path: receiptPath,
+          accountId: commitmentAccountId,
+          label: commitmentLabel,
+          amountCents: commitmentAmountCents,
+          isTaxInclusive: commitmentIsTaxInclusive,
+          vatRateBasisPoints: commitmentVatRateBasisPoints,
+          lineId: lineId,
         ).valueOrAbort();
-      }
+        if (commitmentId == null) {
+          return null;
+        }
 
-      return entryId;
-    });
+        final entryId = await createEntry(
+          database: database,
+          date: date,
+          label: label,
+          accountId: accountId,
+          resourceId: resourceId,
+          revenueId: revenueId,
+          shareId: shareId,
+          commitmentId: commitmentId,
+          debitCents: debitCents,
+          creditCents: creditCents,
+          isTaxInclusive: isTaxInclusive,
+          vatRateBasisPoints: vatRateBasisPoints,
+        ).valueOrAbort();
+        if (entryId == null) {
+          return null;
+        }
+
+        String? receiptAssetId;
+        if (staged != null) {
+          receiptAssetId = await _writeReceiptRow(
+            database: database,
+            entryId: entryId,
+            staged: staged,
+          );
+        }
+
+        return (entryId: entryId, receiptAssetId: receiptAssetId);
+      });
+    } finally {
+      if (staged != null && paid?.receiptAssetId == null) {
+        await discardStagedReceipt(projectFilePath: projectFilePath, staged: staged);
+      }
+    }
+
+    return paid;
   });
 
   /// Update the fields of commitment [commitmentId] in [database] that are passed as something
@@ -718,6 +799,55 @@ class OcptBudgetJournalService extends AbsOcptService {
       await stamps.flush(database);
     });
   });
+
+  /// Write the file of [document] under a new asset id.
+  Future<OcptStagedReceipt> _writeReceiptFile({
+    required String projectFilePath,
+    required OcptOwnedDocument document,
+  }) async {
+    final staged = OcptStagedReceipt(assetId: const Uuid().v4(), document: document);
+    final content = OcptOwnedDocumentContent(document);
+    await content.write(
+      store: _store,
+      projectFilePath: projectFilePath,
+      relativePath: content.relativePathOf(staged.assetId),
+    );
+
+    return staged;
+  }
+
+  /// Write the row of [staged] as entry [entryId]'s voucher, in one transaction, and return its id,
+  /// or null when the entry is gone.
+  Future<String?> _writeReceiptRow({
+    required OcptProjectDatabase database,
+    required String entryId,
+    required OcptStagedReceipt staged,
+  }) async {
+    String? writtenId;
+    await database.transaction(() async {
+      if (await _liveEntryRowOrNull(database: database, entryId: entryId) == null) {
+        return;
+      }
+
+      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
+
+      await _tombstoneEntryReceipt(database: database, entryId: entryId, stamps: stamps);
+
+      writtenId = await _assetsService.insertOwnedAsset(
+        database: database,
+        assetId: staged.assetId,
+        kind: OcptAssetKind.receipt,
+        content: OcptOwnedDocumentContent(staged.document),
+        label: staged.document.originalName,
+        budgetEntryId: entryId,
+        stamps: stamps,
+      );
+
+      await stamps.flush(database);
+    });
+
+    return writtenId;
+  }
 
   /// Tombstone every live `assets` row naming [entryId] as its `OcptAssetKind.receipt` voucher —
   /// shared by [deleteEntry]'s own cascade, [setEntryReceipt] (replacing one) and

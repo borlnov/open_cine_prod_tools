@@ -7,10 +7,12 @@ import 'dart:async';
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_dart_value_keeper/act_dart_value_keeper.dart';
 import 'package:drift/drift.dart' show TableUpdate, TableUpdateQuery;
+import 'package:flutter/foundation.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_diagnostics_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_history_erasure_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_device_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -122,6 +124,16 @@ class OcptSyncSession extends AbsOcptService {
   /// yet, or null when nothing needs it.
   final Future<void> Function()? beforeApply;
 
+  /// Publishes the full copy of the project that replaces the one held while the history is
+  /// cleaned, or null for a session that cannot, which then never cleans it.
+  final OcptHistoryCopyPublisher? publishHistoryCopy;
+
+  /// What cleans the history the transport keeps of the data of the deleted people.
+  final OcptHistoryErasureService _historyErasure;
+
+  /// The cleaning of the history in flight, or null when none is.
+  Future<void>? _historyPass;
+
   /// The current status, exposed through [status] and [statusStream].
   ///
   /// It emits every value it is given, even one equal to the previous: a run reporting the same
@@ -191,6 +203,19 @@ class OcptSyncSession extends AbsOcptService {
   /// Tell whether [start] has run and [stop] has not been called since.
   bool get isRunning => _isRunning;
 
+  /// Get the future of the cleaning of the history in flight, completed when none is.
+  @visibleForTesting
+  Future<void> get historyPassSettled => _historyPass ?? Future<void>.value();
+
+  /// Get how long the cleaning of the history first waits after a relay out of reach; a test
+  /// hands in a much shorter one.
+  @visibleForTesting
+  Duration get historyRetryDelay => _historyErasure.retryDelay;
+
+  /// Set [historyRetryDelay].
+  @visibleForTesting
+  set historyRetryDelay(Duration value) => _historyErasure.retryDelay = value;
+
   /// Class constructor
   ///
   /// [pushInterval] defaults to [ocptDefaultSyncPushInterval]; a test hands in a much shorter one
@@ -209,7 +234,9 @@ class OcptSyncSession extends AbsOcptService {
     this.deviceService,
     this.deviceName,
     this.beforeApply,
-  }) : _status = ValueKeeperWithStream<OcptSyncStatus>(
+    this.publishHistoryCopy,
+  }) : _historyErasure = OcptHistoryErasureService(logger: logger),
+       _status = ValueKeeperWithStream<OcptSyncStatus>(
          value: const OcptSyncStatusInSync(),
          emitUnchangedValue: true,
        ),
@@ -506,10 +533,35 @@ class OcptSyncSession extends AbsOcptService {
         beforeApply: beforeApply,
       );
       await _settle(result, failureLabel: 'Sync failed');
+      if (result.status.isSuccess) {
+        _startHistoryPass();
+      }
     } catch (error, stackTrace) {
       // Only [database] still throws: the transport answers a status.
       await _goOffline(error, stackTrace, failureLabel: 'Sync failed');
     }
+  }
+
+  /// Clean the history the transport keeps, unless a cleaning is already running or nothing can
+  /// publish a copy. Nothing waits for it: neither the run it follows nor [stop], which it notices
+  /// between two of its steps.
+  void _startHistoryPass() {
+    final publishCopy = publishHistoryCopy;
+    if (publishCopy == null || !_isRunning || _historyPass != null) {
+      return;
+    }
+
+    _historyPass = _historyErasure
+        .clean(
+          database: database,
+          storage: storage,
+          changesetService: changesetService,
+          relayId: relayId,
+          deviceId: deviceId,
+          publishCopy: publishCopy,
+          isCancelled: () => !_isRunning,
+        )
+        .whenComplete(() => _historyPass = null);
   }
 
   /// Announce [changes] on [appliedChangesStream] unless they are empty or the session stopped.

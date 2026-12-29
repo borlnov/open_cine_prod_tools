@@ -12,6 +12,7 @@ import 'package:ocpt_sync_relay/src/ocpt_relay_store.dart';
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf_router/shelf_router.dart' as shelf_router;
 import 'package:shelf_web_socket/shelf_web_socket.dart' as shelf_web_socket;
+import 'package:uuid/uuid.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 /// The relay's HTTP surface over an [OcptRelayStore]: the routes a replica's
@@ -35,9 +36,25 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// - `GET /projects/<projectId>/changesets?since=<seq>` — `since` is required and must be a
 ///   non-negative integer; answers `200` with the JSON list of [OcptStoredChangeset.toJson],
 ///   oldest first, exactly as [OcptRelayStore.readSince] returns them.
+/// - `PUT /projects/<projectId>/changesets/<sequence>` — body is one
+///   [OcptChangesetReplacement.toJson], whose envelope replaces the content held under that
+///   sequence number ([OcptRelayStore.replaceChangeset]). Answers `204` with an empty body, `404`
+///   [OcptSyncErrorCode.unknownChangeset] when the log holds nothing there, `409`
+///   [OcptSyncErrorCode.changesetMismatch] when the held changeset has another `changesetId` or
+///   `originDeviceId`, `409` [OcptSyncErrorCode.changesetContentMismatch] when it no longer holds
+///   the content the envelope was made from, and `400` for a body or a sequence number that cannot
+///   be read. It creates no project and notifies nobody: there is nothing for anyone to read
+///   again.
+/// - `GET /projects/<projectId>/history-mark` — `200` with [OcptHistoryMark.toJson], the
+///   project's opaque mark, which is null until one is kept.
+/// - `PUT /projects/<projectId>/history-mark` — body is one [OcptHistoryMark.toJson]; keeps it
+///   over the held one and answers `204`, or `400` [OcptSyncErrorCode.malformed] for a mark longer
+///   than [OcptHistoryMark.maxLength]. It notifies nobody.
 /// - `POST /projects/<projectId>/snapshot` — body is
-///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`. Stores it, notifies
-///   that project's `events` subscribers, and answers `204` with an empty body.
+///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}`. Keeps it in the
+///   place of the held one unless it stops short of it ([OcptRelayStore.uploadSnapshot]),
+///   notifies that project's `events` subscribers when it is kept, and answers `204` with an empty
+///   body either way.
 /// - `GET /projects/<projectId>/snapshot` — answers `200` with
 ///   `{"descriptor": <OcptSnapshotDescriptor.toJson()>, "bytes": "<base64>"}` for the project's
 ///   latest snapshot, or `404` when it has none yet.
@@ -66,8 +83,26 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 /// - `HEAD /projects/<projectId>/blobs/<blobId>` — `200` with no body when the project holds the
 ///   blob, `404` with no body and an `X-Ocpt-Error: unknownBlob` header when it does not, which is
 ///   what tells a relay that does not hold the blob from an older one that has no such route.
+/// - `DELETE /projects/<projectId>/blobs/<blobId>` — deletes the blob, gives its room back to the
+///   quota and records the deletion ([OcptRelayStore.deleteBlob]). Answers `204` whether the
+///   project held the blob or not, and `400` [OcptSyncErrorCode.malformed] for a malformed id. It
+///   notifies nobody, and the same blob may be put again.
+///
+///   A `PUT` may carry `X-Ocpt-Unless-Deleted-After: <mark>`, a mark these deletion routes gave:
+///   it is then `409` [OcptSyncErrorCode.deletedMeanwhile] when a delete of the blob was asked
+///   since and the blob is not held.
 /// - `GET /projects/<projectId>/blobs` — answers `200` with the JSON list of the blob ids the
 ///   project holds, as plain strings in ascending order, for reconciliation.
+/// - `GET /projects/<projectId>/blob-deletions` — answers `200` with the keys `mark`, the
+///   project's [OcptRelayStore.deletionMark], and `deletions`, what it has recorded, oldest first,
+///   each an [OcptBlobDeletion.toJson]; for reconciliation.
+/// - `POST /projects/<projectId>/blob-deletions` — body has the keys `since`, a mark this route or
+///   the `GET` gave, and `deletions`, recorded by another relay. Applies them
+///   ([OcptRelayStore.applyBlobDeletion]), which does nothing for an id already known, and answers
+///   `200` with `mark`, the mark after them, and `deletedSince`, the ids of the blobs a delete was
+///   asked for after `since` and before them. `400` [OcptSyncErrorCode.malformed] for a body that
+///   is not that, deletion ids being UUIDs, and `413` [OcptSyncErrorCode.payloadTooLarge] past
+///   [maxBlobDeletionsPerRequest] deletions or [maxBlobDeletionsBodyBytes] bytes.
 ///
 /// The blob routes never look inside a blob: it is bytes under an id, whatever the app keeps in it.
 ///
@@ -121,6 +156,21 @@ class OcptRelayServer {
   /// The JSON key of `bytes`.
   static const _bytesKey = 'bytes';
 
+  /// The HTTP header making an upload conditional on no delete asked since a mark.
+  static const _unlessDeletedAfterHeader = 'X-Ocpt-Unless-Deleted-After';
+
+  /// The JSON key of `mark`.
+  static const _markKey = 'mark';
+
+  /// The JSON key of `since`.
+  static const _sinceMarkKey = 'since';
+
+  /// The JSON key of `deletions`.
+  static const _deletionsKey = 'deletions';
+
+  /// The JSON key of `deletedSince`.
+  static const _deletedSinceKey = 'deletedSince';
+
   /// The `X-Ocpt-Error` HTTP header, naming the [OcptSyncErrorCode] of an answer that has no body.
   static const _errorHeader = 'X-Ocpt-Error';
 
@@ -167,13 +217,19 @@ class OcptRelayServer {
     final router = shelf_router.Router()
       ..post('/projects/<projectId>/changesets', _postChangesets)
       ..get('/projects/<projectId>/changesets', _getChangesets)
+      ..put('/projects/<projectId>/changesets/<sequence>', _putChangeset)
+      ..get('/projects/<projectId>/history-mark', _getHistoryMark)
+      ..put('/projects/<projectId>/history-mark', _putHistoryMark)
       ..post('/projects/<projectId>/snapshot', _postSnapshot)
       ..get('/projects/<projectId>/snapshot', _getSnapshot)
       ..get('/projects/<projectId>/events', _getEvents)
       ..put('/projects/<projectId>/blobs/<blobId>', _putBlob)
       ..head('/projects/<projectId>/blobs/<blobId>', _headBlob)
       ..get('/projects/<projectId>/blobs/<blobId>', _getBlob)
-      ..get('/projects/<projectId>/blobs', _getBlobs);
+      ..delete('/projects/<projectId>/blobs/<blobId>', _deleteBlob)
+      ..get('/projects/<projectId>/blobs', _getBlobs)
+      ..get('/projects/<projectId>/blob-deletions', _getBlobDeletions)
+      ..post('/projects/<projectId>/blob-deletions', _postBlobDeletion);
 
     return router.call;
   }
@@ -255,6 +311,109 @@ class OcptRelayServer {
     return _jsonResponse(200, [for (final changeset in stored) changeset.toJson()]);
   }
 
+  /// Handle `PUT /projects/<projectId>/changesets/<sequence>`: authenticate and replace the
+  /// content of that changeset by the envelope of the replacement sent as body.
+  Future<shelf.Response> _putChangeset(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    final sequence = int.tryParse(request.params['sequence']!);
+    if (sequence == null || sequence <= 0) {
+      return _errorResponse(400, OcptSyncErrorCode.malformed, 'bad sequence number');
+    }
+
+    // Assigned by the read below whenever no refusal was recorded. What the decoding says of the
+    // body is not quoted back: this body is content somebody may be erasing.
+    late final OcptChangesetReplacement replacement;
+    shelf.Response? refusal;
+    try {
+      replacement = OcptChangesetReplacement.fromJson(
+        _decodeJsonObject(await request.readAsString()),
+      );
+    } on FormatException {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad changeset replacement');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    } on OcptSyncUnsupportedFormatError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.unsupportedFormat, error.toString());
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    switch (store.replaceChangeset(
+      projectId,
+      OcptSequenceNumber(sequence),
+      replacement.envelope,
+      replacedDigest: replacement.replacedDigest,
+    )) {
+      case OcptRelayChangesetReplaceOutcome.replaced:
+        onEvent?.call('changeset replaced: project=$projectId sequence=$sequence');
+
+        return shelf.Response(204);
+      case OcptRelayChangesetReplaceOutcome.unknownSequence:
+        return _errorResponse(
+          404,
+          OcptSyncErrorCode.unknownChangeset,
+          'project $projectId holds no changeset $sequence',
+        );
+      case OcptRelayChangesetReplaceOutcome.identityMismatch:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.changesetMismatch,
+          'changeset $sequence of project $projectId is another one',
+        );
+      case OcptRelayChangesetReplaceOutcome.contentMismatch:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.changesetContentMismatch,
+          'changeset $sequence of project $projectId was replaced since it was read',
+        );
+    }
+  }
+
+  /// Handle `GET /projects/<projectId>/history-mark`: authenticate and answer with the project's
+  /// mark.
+  Future<shelf.Response> _getHistoryMark(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    return _jsonResponse(200, OcptHistoryMark(store.historyMark(projectId)).toJson());
+  }
+
+  /// Handle `PUT /projects/<projectId>/history-mark`: authenticate and keep the mark sent as body.
+  Future<shelf.Response> _putHistoryMark(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    // Assigned by the read below whenever no refusal was recorded.
+    late final OcptHistoryMark mark;
+    shelf.Response? refusal;
+    try {
+      mark = OcptHistoryMark.fromJson(_decodeJsonObject(await request.readAsString()));
+    } on FormatException {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad history mark');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    store.saveHistoryMark(projectId, mark.mark);
+
+    return shelf.Response(204);
+  }
+
   /// Handle `POST /projects/<projectId>/snapshot`: authenticate, decode the descriptor and the
   /// bytes sent
   /// as body, store them and tell the subscribers there is new work.
@@ -284,9 +443,12 @@ class OcptRelayServer {
       return refusal;
     }
 
-    store.uploadSnapshot(projectId, descriptor, bytes);
-    _notifyNewWork(projectId);
-    onEvent?.call('snapshot uploaded: project=$projectId bytes=${bytes.length}');
+    if (store.uploadSnapshot(projectId, descriptor, bytes)) {
+      _notifyNewWork(projectId);
+      onEvent?.call('snapshot uploaded: project=$projectId bytes=${bytes.length}');
+    } else {
+      onEvent?.call('snapshot older than the one held, dropped: project=$projectId');
+    }
 
     return shelf.Response(204);
   }
@@ -349,7 +511,8 @@ class OcptRelayServer {
       );
     }
 
-    switch (store.putBlob(projectId, blobId, bytes)) {
+    final unlessDeletedAfter = int.tryParse(request.headers[_unlessDeletedAfterHeader] ?? '');
+    switch (store.putBlob(projectId, blobId, bytes, unlessDeletedAfter: unlessDeletedAfter)) {
       case OcptRelayBlobPutOutcome.stored:
         _notifyNewWork(projectId);
         onEvent?.call('blob stored: project=$projectId bytes=${bytes.length}');
@@ -368,6 +531,12 @@ class OcptRelayServer {
           507,
           OcptSyncErrorCode.quotaExceeded,
           'project $projectId has no room left for blobs',
+        );
+      case OcptRelayBlobPutOutcome.deletedMeanwhile:
+        return _errorResponse(
+          409,
+          OcptSyncErrorCode.deletedMeanwhile,
+          'the blob was deleted while it was on its way',
         );
     }
 
@@ -420,6 +589,26 @@ class OcptRelayServer {
     return shelf.Response(404, headers: {_errorHeader: OcptSyncErrorCode.unknownBlob.name});
   }
 
+  /// Handle `DELETE /projects/<projectId>/blobs/<blobId>`: authenticate and delete the blob,
+  /// answering `204` whether the project held it or not.
+  Future<shelf.Response> _deleteBlob(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final blobId = request.params['blobId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+    if (!OcptBlobId.isValid(blobId)) {
+      return _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob id');
+    }
+
+    if (store.deleteBlob(projectId, blobId)) {
+      onEvent?.call('blob deleted: project=$projectId');
+    }
+
+    return shelf.Response(204);
+  }
+
   /// Handle `GET /projects/<projectId>/blobs`: authenticate and answer with the ids of the blobs
   /// the project holds.
   Future<shelf.Response> _getBlobs(shelf.Request request) async {
@@ -430,6 +619,85 @@ class OcptRelayServer {
     }
 
     return _jsonResponse(200, store.listBlobIds(projectId));
+  }
+
+  /// Handle `GET /projects/<projectId>/blob-deletions`: authenticate and answer with the
+  /// deletions the project has recorded.
+  Future<shelf.Response> _getBlobDeletions(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    return _jsonResponse(200, {
+      _markKey: store.deletionMark(projectId),
+      _deletionsKey: [for (final deletion in store.listBlobDeletions(projectId)) deletion.toJson()],
+    });
+  }
+
+  /// Handle `POST /projects/<projectId>/blob-deletions`: authenticate, apply the deletions sent as
+  /// body and tell what was deleted here since the sender looked.
+  Future<shelf.Response> _postBlobDeletion(shelf.Request request) async {
+    final projectId = request.params['projectId']!;
+    final rejection = _authenticate(request, projectId: projectId, allowCreate: false);
+    if (rejection != null) {
+      return rejection;
+    }
+
+    final tooLarge = _errorResponse(
+      413,
+      OcptSyncErrorCode.payloadTooLarge,
+      'at most $maxBlobDeletionsPerRequest deletions in $maxBlobDeletionsBodyBytes bytes',
+    );
+    final body = await _readBodyUpTo(request, maxBlobDeletionsBodyBytes);
+    if (body == null) {
+      return tooLarge;
+    }
+
+    var since = 0;
+    var deletions = <OcptBlobDeletion>[];
+    shelf.Response? refusal;
+    try {
+      final json = _decodeJsonObject(utf8.decode(body));
+      final sent = json[_deletionsKey];
+      final sentSince = json[_sinceMarkKey];
+      if (sent is! List<dynamic> || sentSince is! int) {
+        refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletions');
+      } else if (sent.length > maxBlobDeletionsPerRequest) {
+        refusal = tooLarge;
+      } else {
+        since = sentSince;
+        deletions = [
+          for (final entry in sent)
+            if (entry is Map<String, dynamic>) OcptBlobDeletion.fromJson(entry),
+        ];
+        if (deletions.length != sent.length ||
+            deletions.any((d) => !Uuid.isValidUUID(fromString: d.deletionId))) {
+          refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletion');
+        }
+      }
+    } on FormatException catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, 'bad blob deletions: $error');
+    } on OcptSyncMalformedDataError catch (error) {
+      refusal = _errorResponse(400, OcptSyncErrorCode.malformed, error.reason);
+    }
+    if (refusal != null) {
+      return refusal;
+    }
+
+    // No await from here: nothing else is asked between what is read and what is applied.
+    final deletedSince = store.blobIdsDeletedAfter(projectId, since).toList();
+    for (final deletion in deletions) {
+      if (store.applyBlobDeletion(projectId, deletion)) {
+        onEvent?.call('blob deletion applied: project=$projectId');
+      }
+    }
+
+    return _jsonResponse(200, {
+      _markKey: store.deletionMark(projectId),
+      _deletedSinceKey: deletedSince,
+    });
   }
 
   /// Read [request]'s body, stopping as soon as it passes [limit] bytes, and return null in that

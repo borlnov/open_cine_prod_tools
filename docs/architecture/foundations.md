@@ -940,7 +940,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`lib/models/rules/ocpt_row_stamp_key.dart`), the app's single encoding of one.
   `OcptPropertiesManager.loadOrCreateDeviceId()` mints and keeps this replica's UUID.
 
-- Binary assets (ADR 0013): a photo or a signed document is **never embedded**. The
+- Binary assets (ADR 0013, 0046): a photo or a signed document is **never embedded**. The
   `assets` table holds a path, a kind and its subject's id; no bytes ever enter the `.ocpt`, so
   megabytes never reach a changeset sync designed around small per-column edits. Two kinds,
   `storyboardPanelImage` and `floorPlanUnderlay` (`shot-list.md`), set **none** of the table's
@@ -950,7 +950,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   new owner column would have added a fifth for no reader to use. A missing file is
   a normal state rather than an error — the UI says the file is not there —
   and it is the honest cost of the choice: a bare `.ocpt` sent to a colleague arrives without its
-  pictures, and a restored version restores a path that may now dangle. **`OcptAssetsService`
+  pictures, and a restored version may name a file this device does not have. **`OcptAssetsService`
   is the one place a row of that table is minted or tombstoned** (`insertAsset`/`tombstoneAsset`,
   unguarded because their callers already refused the write and are already inside their own
   transaction; `removeAsset` and `updateAssetValidity`, guarded, are the user's own gestures). A row
@@ -958,55 +958,118 @@ the persistence, the project versions, the sync-ready data model and the read-on
   runs from a date to a date — never anything read off the file, which the app never opens; **null
   means "nobody has recorded dates", never "valid forever"**, which is why
   `OcptSchedulePermitNotValidAlert` stays silent rather than advancing a claim nobody entered. The
-  pair is typed on the location sheet's own permit card, under the referenced document and **only
-  once one is referenced** — there being nothing to date otherwise. The services that add
+  pair is typed on the location sheet's own permit card, under the document and **only
+  once one is added** — there being nothing to date otherwise. The services that add
   a file hold it rather than each writing the table their own way, so a photo, a scouting photo, a
   permit, a signed release, a storyboard frame and a floor plan underlay are all created and dropped
   alike. What a picture or a document **looks like** is
-  decided once too, by `OcptReferencedImage` (the image draws, or the caller's fallback does, a
-  missing file being a state) and by `OcptAssetFileLine` (a document, read by its name, saying so
+  decided once too, by `OcptReferencedImage` (the first of two files this device has draws, the
+  thumbnail before the image, or the caller's fallback does, a missing file being a state) and by
+  `OcptAssetFileLine` (a document, read by its name, saying so
   out loud) — a photo silently falling back to initials and a list silently one item short are not
   the same failure.
-  **Three kinds are files the app owns** (ADR 0039 and 0045): `onSetPhoto`, a continuity photo of
-  the on-set mode (`on-set.md`), `storyboardPanelImage` and `floorPlanUnderlay`. Every other kind is
-  a **reference**. The app writes the two JPEG files of an owned asset once beside the `.ocpt`,
-  `assets/<assetId>/<short digest>.jpg` and the sibling `….thumb.jpg`, and the row's `path` holds
-  that **relative** path. `ocptAssetLocalPathOf(projectFilePath, path)`
+  **Every file added to the project is one the app owns** (ADR 0039, 0045 and 0046), whatever its
+  kind: it is copied once beside the `.ocpt`, under `assets/<assetId>/`, and the row's `path` holds
+  that **relative** path, `assets/<assetId>/<short digest>.<extension>`. A picture (`onSetPhoto`,
+  `storyboardPanelImage`, `floorPlanUnderlay`, `personPhoto`, `locationPhoto`, `elementPhoto`) is
+  written as two JPEG files, the image and its sibling `….thumb.jpg`. A document or a receipt is
+  copied byte for byte, with no thumbnail, at most `ocptOwnedDocumentMaxBytes` (20 MiB) and only
+  under an extension of `ocptDocumentFileExtensions`.
+  `ocptAssetLocalPathOf(projectFilePath, path)`
   (`lib/models/rules/ocpt_asset_local_path.dart`) is the one rule that resolves a path: an absolute
   one comes back as it is, a relative one is resolved against the folder of the project file.
   A row comes from another device, so **a relative path is a file only as exactly
-  `assets/<folder>/<name>.jpg`** (`ocptIsOwnedAssetPath`, either separator, no `.`, `..`, `:`,
-  control character or name Windows reads otherwise); any other resolves to the empty path, a
+  `assets/<folder>/<name>.<extension>`** (`ocptIsOwnedAssetPath`: an admitted extension in
+  lowercase, either separator, no `.`, `..`, `:`, control character or name Windows reads
+  otherwise); any other resolves to the empty path, a
   missing file. `OcptOwnedImageStore` refuses to read or write such a path, and a folder of owned
-  files is deleted only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
-  anything else.
+  files is deleted whole only through `OcptProjectMoveOps.deleteOwnedAssetFolders`, which refuses
+  anything else (a move deletes file by file, see below).
+  **A link at `assets` itself is followed**, as is one at the project folder: files are written and
+  read through it, and an erasure and the clean-up after a move delete files in the folder it leads
+  to. A link at `assets/<assetId>`, or inside that folder, is neither followed
+  nor removed by an erasure or by a move's clean-up.
   `OcptOwnedImageEncoder` makes the two files, sized per kind by `OcptOwnedImageSpec`
   (`ocpt_owned_image_spec.dart`), in an isolate: the picture is turned upright, laid on white where
-  it is transparent, resized and encoded. An image heavier than 2 MiB, what a relay accepts for one
-  file by default, loses quality, then pixels, until it fits. The same source gives the same bytes,
-  hence the same digest. The files are **never modified or deleted**: removing an asset, or what it
-  belongs to, tombstones the row and leaves them, and a file that is not on this device is a normal
-  state. The eight columns the table gained (`sceneId`, `shotId`, `takeId`, `roleId`, `topic`,
-  `contentDigest`, `thumbnailDigest`, `byteLength`) are in the version payload, its digest,
-  `applyPayload` and `hydratePreview` like the others, the subject and the digests are `ignored` by
-  the conflict policy, and a folded sequence or a merged role re-points them. Only the rows travel
-  in a version, never the files.
-  **A storyboard image or an underlay may still be a reference**, on a row made before the app kept
-  its own copy. `OcptReferencedImageAdoptionService` turns such rows into owned ones, on any device
-  that may: from the files already in `assets/<assetId>/` (only an image whose bytes are the ones
-  its name stands for, with its thumbnail), else from the original when this device has it, else the
-  row is left alone. In a project paired to a relay (a `sync_pairings` row), the original is read
-  only when the `path` stamp of `row_field_versions` is this device's own, when the path has no
-  stamp, or when the file lies inside the project's folder, both resolved: what is read is sent to
-  everyone, and a row may name any file of this device. A new installation is a new device id. The
-  same row is updated in place (`path`, the two digests, `byteLength`, and
-  `label` with the original's name when empty); `id`, `kind`, `addedAt` and `sortKey` do not move,
-  and the user's file is only read. `ocptAdoptReferencedImages` runs it, never awaited, when the
-  workspace opens a project (after its sync session started) and after a version restore, since a
-  restored row may name a path again: on a device without the original, the picture comes back from
-  `assets/<assetId>/`. Runs go one at a time (a second one waits, then finds what the first left).
-  Each picture is checked against the open project before and after it is reduced, and the row is
-  read again in the writing transaction, so that one removed or replaced meanwhile is not written.
+  it is transparent, resized and encoded. An image heavier than 2 MiB, which every relay accepts
+  for one file by default, an older one included, loses quality, then pixels, until it fits.
+  The same source gives the same bytes, hence the same digest. The files are **never modified**,
+  and removing an asset, or what it belongs to, tombstones the row and leaves them; only the files
+  of an erased person are deleted (`sync.md`), and files just written that no row came to name are
+  taken back (`OcptOwnedImageStore.keepIfNamed`, which every import goes through). A file that is
+  not on this device is a normal state. The eight columns the table gained (`sceneId`,
+  `shotId`, `takeId`, `roleId`, `topic`, `contentDigest`, `thumbnailDigest`, `byteLength`) are in
+  the version payload, its digest, `applyPayload` and `hydratePreview` like the others, the subject
+  and the digests are `ignored` by the conflict policy, and a folded sequence or a merged role
+  re-points them. Only the rows travel in a version, never the files.
+  **A row may still be a reference**, one made before the app kept its own copy and not copied
+  since. **Which address a
+  device may follow is one rule**, `OcptReferencedFileAccess` (`lib/managers/projects/services/`),
+  loaded once per read and asked before the disk is touched, since on Windows merely testing
+  `\\server\share` sends the user's credentials: a file the app owns always; an absolute address in
+  a project never shared, whoever signed it, or when the `path` stamp of `row_field_versions` is
+  this device's own or absent, **and never so in a project this device joined**; otherwise only a
+  file that lies inside its own asset's folder, `assets/<assetId>/` beside the project file, as
+  written and once both are resolved (`ocptForeignAddressWithin`: on Windows the forms that may open
+  a server, a device or a root without its drive are refused, and the form compared is the one
+  read), which is where a join and an import unpack. Anything else is the empty path, a missing
+  file. Every `OcptAssetRef`, `OcptAssetImageFiles`, export, package and copy goes through it; a new
+  installation is a new device id. **A project is shared once and for all**: it holds a
+  `sync_pairings` row or a `sync_relay_cursors` row, and stopping a share leaves the cursor, which
+  `forgetRelay` zeroes and never deletes.
+  **A joined project is told by the device's own settings**
+  (`MixinOcptJoinedProjects` of `OcptPropertiesManager`, `OcptJoinedProjects`: `JOINED_PROJECTS`,
+  each entry a path, a relay-side project id and the ids of the project's screenplays, any one
+  matching; no cap, and removing a recent project leaves it), since nothing in a received file is
+  evidence of who wrote it. The screenplay ids are the key that outlives the share and a rename made
+  outside the app: no change received removes a screenplay or alters an id. The join writes
+  the entry before the project's file is unpacked and fails, leaving nothing, when it cannot; a
+  join that fails later takes it back;
+  `pairExistingProject` and `alreadyHere` write none. A move carries the entry to the new path
+  before anything opens the copy; `openProject` records where a project stands, and its screenplays,
+  when its path, its relay id or a screenplay id matches; `createProject`, a package import and a
+  join at a path take it from whatever stood there, the ids staying. A damaged stored list counts
+  every project as joined, and stays so once written again; a storage that fails to read is asked
+  again, and nothing is written while it fails. `unpairProject` records the screenplay ids once
+  more. The services are handed `loadJoinedProjects` as they are handed the device id (ADR 0046).
+  **No other replica writes an address under this device's name.** A changeset states the author of
+  each stamp itself, so the merge empties an incoming `assets.path` that is an address and claims
+  this device (`OcptMergeService`), unless the row already holds that very address as this
+  device's own; a join empties the addresses outside their asset's folder that the snapshot gives
+  to this device or to nobody (`OcptSyncJoinOps`); and a decision about a conflict never writes an
+  address (`OcptFieldConflictOps`).
+  **Opening a document** (`OcptDocumentOpeningService`, `OcptProjectsManager`'s): the default
+  application on a desktop, the share sheet on a phone or a tablet, and only a file whose path on
+  this device ends with an admitted extension. An owned file is named after its digest, so what is
+  handed over is a copy under its label cleaned by `ocptReadableFileName` (no separator, control or
+  reordering character, leading dot, Windows device name or trailing dot, 180 bytes at most, the
+  extension always the file's and never the label's; the name on the disk when the label gives
+  none). The project's own file is never handed over: when the copy cannot be made, the opening
+  fails. Those copies hold personal data: they sit in folders of their own in the temporary
+  directory, which on Linux and macOS are made readable by this user alone (mode 700) before the
+  file is copied in, the opening failing when that cannot be done. A folder whose file was not
+  opened goes at once, the others when the project closes and when the app starts. On Linux the
+  launcher answers success even when no application handles the file, so `canLaunchUrl`, which asks
+  for the file's default handler, is asked first.
+  `OcptReferencedFileAdoptionService` turns such rows into owned ones, on any device that may:
+  photos of people, locations and elements, boards and underlays reduced with a thumbnail,
+  documents and receipts copied as they are. It takes the files already in `assets/<assetId>/`
+  (only those whose bytes are the ones their name stands for), else the file the address names
+  when this device may follow it and has it, else the row is left alone and tried again at the
+  next opening, as is one too big, of a type the project takes none of or unreadable. The same row
+  is updated in place (`path`, the digests, `byteLength`, and `label` with the original's name
+  when empty); `id`, `kind`, `addedAt` and `sortKey` do not move, and the user's file is only
+  read. The files are written first and the row after, in a transaction that checks it is not a
+  tombstone and still holds the same address; otherwise the files this run wrote are taken back.
+  `ocptAdoptReferencedFiles` runs it, never awaited, when the workspace opens a project (after its
+  sync session started) and after a version restore. Runs go one at a time (a second one waits,
+  then finds what the first left).
+  Each file is checked against the open project before and after it is read, and the row is read
+  again in the writing transaction, so that one removed or replaced meanwhile is not written.
+  **A version keeps the copies**: where it names a row by an absolute address and the row exists,
+  restoring or previewing it keeps the path, the digests and the size the row has
+  (`OcptProjectVersionsOwnedFilesOps`). A preview is also given the working copy's pairing, its
+  relay cursors and the stamps of the asset paths, so that it follows the same addresses.
   The copies are announced to the other devices in groups, one group after another, and the open
   modes read again: at the end of the run and at most once every five seconds along it, so that a
   run over many pictures does not push them one by one. A preview does not stop it: it writes the
@@ -1053,6 +1116,12 @@ the persistence, the project versions, the sync-ready data model and the read-on
   only they own and the roles cast with them, and empties and tombstones the conflicts and decisions
   about them or holding their id in a kept value. A person row tombstoned by a version restore is
   not erased. Every replica records the facts in `local_erasures`.
+  **Their files go too** (`sync.md`, "The files of erased people"): the rows keep their digests,
+  which say which blobs held the files, and `OcptErasedFilesService` sweeps the folders. A package,
+  and so the copy a joiner gets, carries none of them.
+  **The bytes go too**: every connection that writes a project file runs with `secure_delete`, so
+  that blanking a row leaves no copy of it in the free space of the file. A deletion made before
+  this leaves its bytes there until the space is used again.
   That list is a table for the same reason `project_versions` is one: parked in
   `project_info.settingsJson` it would be captured, hashed and written back by any restore, which
   would forget the erasure and resurrect the person in one transaction. `local_erasures` is
@@ -1060,7 +1129,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   restored.
 
 - The portable project package (ADR 0021): a `.ocpt` holds no bytes of any asset (ADR
-  0013), so a project *sent* to somebody as that file alone arrives with no picture or document.
+  0013, 0046), so a project *sent* to somebody as that file alone arrives with no picture or document.
   A **package** is what travels instead: one zip, extension **`.ocptz`**, holding `manifest.json`, `project.ocpt`
   (fixed name, the display name living in the manifest) and `assets/<assetId>/<file name>`, written
   and read by `OcptProjectPackageService` (`lib/managers/projects/services/`) through
@@ -1070,38 +1139,50 @@ the persistence, the project versions, the sync-ready data model and the read-on
   refused (`OcptProjectPackageStatus.unsupportedPackageFormat`) — the same seam
   `OcptProjectVersionCodec`'s `payloadFormat` keeps, though the codec's own upgrade ladder was
   squashed away with the schema (ADR 0029).
-  **Everything on this path works from a file path and never from an open database**, and nothing in
-  the service imports drift: one code path therefore serves a project open in a mode and a project
-  card on the home page, and a package built from an older file does not migrate it on the way out.
+  **Everything on this path works from a file path and never from an open database**, and nothing
+  in the service opens the project through drift: one code path therefore serves a project open in
+  a mode and a project card on the home page, and a package built from an older file does not
+  migrate it on the way out.
   The `.ocpt` inside is produced by **`VACUUM INTO`** from a **read-only** connection — one
   consistent file out of an open database, the WAL folded in, `user_version` preserved — so an
   export never writes the user's own file, not even to checkpoint it.
-  A referenced file that is **gone** never blocks anything: `scanAssets` stats every live `assets`
-  row first, the caller asks through `OcptConfirmDialog` with the count and the labels, and
-  continuing records those rows in the manifest's `skippedAssets`, which the **import reports
-  again** as the project lands. A packaged row is rewritten to its entry inside the archive and back
-  to an absolute path on import; a skipped one keeps the path it always had, so either end can name
-  what is missing. **A file the app owns travels at its relative path**: the image and its
-  thumbnail of an owned asset are added to the archive under the very path the row holds, the
-  manifest entry says `owned`, and the import leaves the row alone instead of rewiring it onto an
-  absolute path, since the files land beside the unpacked `.ocpt` exactly where the row points.
-  An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name made safe
-  for a file name, unless the parent the person picked is itself an empty folder of that name: it
-  is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That folder
-  is theirs, so a failed import empties it of what it wrote and never deletes it; a folder the
-  import created is deleted whole. The home page names the folder the project file landed in
-  through a notice, carried over to the workspace by the app's root messenger.
-  Moving a project (`OcptProjectMoveOps`) copies the asset folders its rows name to beside the new
-  file before anything is swapped, and removes the old ones once the move has succeeded.
-  `project_versions` travel **scrubbed**: on the staged copy alone, every stored
-  payload is rewritten with the erased people taken back out
+  A file that is **gone** never blocks anything: `scanAssets` stats every live `assets`
+  row first (one this device may not follow counts as gone and is not asked of the disk; the copy
+  sent when sharing applies that rule even to a project not yet shared), the caller asks
+  through `OcptConfirmDialog` with the count and the labels, and continuing records those rows in
+  the manifest's `skippedAssets`, which the **import reports again** as the project lands. A
+  packaged row that still holds an address is rewritten to its entry inside the archive and back to
+  an absolute path on import; a skipped one keeps the path it always had, so either end can name
+  what is missing. **A file the app owns travels at its relative path**: the image and its thumbnail
+  of an owned asset are added to the archive under the very path the row holds, the manifest entry
+  says `owned`, and the import leaves the row alone instead of rewiring it onto an absolute path,
+  since the files land beside the unpacked `.ocpt` exactly where the row points. A photo whose image
+  is not on the exporting device still sends the thumbnail that is there: it is listed as left out
+  all the same, and counted among neither the packaged nor the imported assets. Unpacking first
+  drops every trigger and view of the database (`OcptProjectSchemaOps`, ADR 0046), a join's snapshot
+  included. An import unpacks into `<parent>/<name>/<name>.ocpt`, `<name>` being the project name
+  made safe for a file name, unless the parent the person picked is itself an empty folder of that
+  name: it is then filled directly (`<parent>/<name>.ocpt`) rather than given a twin inside it. That
+  folder is theirs, so a failed import empties it of what it wrote and never deletes it; a folder
+  the import created is deleted whole. The home page names the folder the project file landed in
+  through a notice, carried
+  over to the workspace by the app's root messenger. Moving a project (`OcptProjectMoveOps`) copies
+  the asset folders its rows name to beside the new file before anything is swapped. Once the move
+  has succeeded, each old file the destination now holds a file of its own for is deleted, then the
+  folders left empty, never recursively: a link, a folder reached through one and a file both sides
+  reach (a linked directory, a disk that ignores the case) are left as they are. What already sits
+  at the destination is not the move's: an owned file there with the same bytes is the same file
+  (they are named after their content and written once) and is left as it is, a different one under
+  the same name makes the move fail, and a failed move takes back only the files and folders it
+  created, a folder only while it is empty. `project_versions` travel **scrubbed**: on the staged
+  copy alone, every stored payload is rewritten with the erased people taken back out
   (`ocptScrubErasedPeopleFromPayload`, `lib/models/rules/`, the third implementation of the erasure
-  rule after `OcptPeopleService.deletePerson` and
-  `OcptProjectVersionsPayloadOps.scrubErasedPeople`, and the only untyped one — a package may be
-  built from a file at any schema version, so it reads the payload's own keys; a test walks every
-  key the codec writes for a person and fails unless this one classifies it), `content_digest`
-  nulled on the rows actually touched, and `local_erasures` emptied. Everything the mode side needs
-  is `MixinOcptProjectPackageBloc`/`MixinOcptProjectPackageState` (`lib/ui/pages/workspace/blocs/`),
+  rule after `OcptPeopleService.deletePerson` and `OcptProjectVersionsPayloadOps.scrubErasedPeople`,
+  and the only untyped one — a package may be built from a file at any schema version, so it reads
+  the payload's own keys; a test walks every key the codec writes for a person and fails unless this
+  one classifies it), `content_digest` nulled on the rows actually touched, and `local_erasures`
+  emptied. Everything the mode side needs is
+  `MixinOcptProjectPackageBloc`/`MixinOcptProjectPackageState` (`lib/ui/pages/workspace/blocs/`),
   mixed in beside `MixinOcptProjectVersionsBloc` and declaring the **same
   `flushPendingProjectWrites` hook**, for the same reason: the package is built from the file on
   disk, so a debounced field edit has to reach it first. `OcptHomeBloc` mixes it in too, for a
@@ -1208,7 +1289,10 @@ the persistence, the project versions, the sync-ready data model and the read-on
   leaves the original untouched, and a failure deleting the old file afterwards is logged, not
   reported, the move itself having already succeeded. A `<name>.relay.sqlite` sidecar an in-app-hosted
   relay left beside the project (`sync.md`) travels along the same way, renamed first and
-  copied-then-deleted as a fallback across filesystems. **The manager itself never checks whether
+  copied-then-deleted as a fallback across filesystems. A move that would put it where a sidecar or
+  one of its `-wal`/`-shm` already sits is refused (`fileAlreadyExists`) before anything is written:
+  either may hold what a relay alone received, and a companion must never meet another database.
+  **The manager itself never checks whether
   in-app hosting is currently online for the project being moved, nor touches a running sync
   session** — it is a dependency of both `OcptSyncManager` and, through it, `OcptRelayHostManager`,
   and may never import either (`AGENTS.md`, "Dependencies never reference their dependents"); those

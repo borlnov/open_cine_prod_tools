@@ -12,9 +12,13 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_consistency_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Measure the alerts on a project of the size of a feature film's: 2,000 shots, 500 people, 300
 /// scenes.
@@ -80,6 +84,7 @@ void main() {
           logger: const SilentLogger(),
           assetsService: OcptAssetsService(logger: const SilentLogger(), deviceId: id),
           deviceId: id,
+          joinedProjects: _noneJoined,
         ),
         roleCandidatesService: OcptRoleCandidatesService(
           logger: const SilentLogger(),

@@ -32,6 +32,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.d
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_sync_session.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
@@ -39,6 +40,9 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_sync_merge_failure.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
 import 'package:sqlite3/sqlite3.dart' show SqliteException;
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// A folder transport a test can ping, as the relay does when another replica pushed.
 class _PingableStorage extends OcptFolderRemoteStorage {
@@ -78,6 +82,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
   final locationsService = OcptLocationsService(
     logger: const SilentLogger(),
@@ -86,8 +91,10 @@ void main() {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: testDeviceId,
+      joinedProjects: _noneJoined,
     ),
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
   final roleIndexService = OcptRoleIndexService(
     logger: const SilentLogger(),
@@ -110,11 +117,13 @@ void main() {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: testDeviceId,
+      joinedProjects: _noneJoined,
     ),
     floorPlanService: OcptFloorPlanService(
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: testDeviceId,
+      joinedProjects: _noneJoined,
     ),
     deviceId: testDeviceId,
   );

@@ -11,7 +11,6 @@ import 'package:drift/drift.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
@@ -32,6 +31,7 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart'
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_asset_added.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_announce_picture_rows.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_picked_owned_file.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_bloc.dart';
@@ -479,19 +479,11 @@ class OcptShotListStoryboardBloc
 
   /// Show the native "open" dialog filtered to [ocptStoryboardPanelImageFileExtensions] and return
   /// the file picked, or null when the user cancelled it or when it failed.
-  ///
-  /// It goes to [FileSelectorManager] directly rather than through `OcptExportManager`, since
-  /// there is nothing to decode as a document.
-  Future<XFile?> _pickPanelImage({required String fileTypeLabel}) async {
-    final fileSelectorManager = _fileSelectorManager ?? globalGetIt().get<FileSelectorManager>();
-
-    final selection = await fileSelectorManager.openSelectorIgnoringCase(
-      allowedExtensions: ocptStoryboardPanelImageFileExtensions,
-      label: fileTypeLabel,
-    );
-
-    return selection.status.isSuccess ? selection.value : null;
-  }
+  Future<XFile?> _pickPanelImage({required String fileTypeLabel}) => ocptPickFile(
+    fileSelectorManager: _fileSelectorManager,
+    allowedExtensions: ocptStoryboardPanelImageFileExtensions,
+    label: fileTypeLabel,
+  );
 
   /// Move panel `event.panelId` of shot `event.shotId` to `event.newPosition`, writing exactly one
   /// row (`OcptStoryboardService.reorderPanel`), dispatched by the strip's own drag-to-reorder

@@ -53,6 +53,7 @@ class _FailingLocationsService extends OcptLocationsService {
         assetsService: source.assetsService,
         floorPlanService: source.floorPlanService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail as a refused set creation does.
@@ -99,6 +100,7 @@ class _HoldingElementsService extends OcptElementsService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Lets every held read answer.
@@ -668,7 +670,7 @@ void main() {
 
         final project = projectsManager.currentProject!;
         final locations = await projectsManager.locationsService
-            .loadLocations(database: project.database)
+            .loadLocations(database: project.database, projectFilePath: '/projects/test.ocpt')
             .valueOrFail;
         expect(
           locations.expand((location) => location.sets).firstWhere((set) => set.id == setId).name,

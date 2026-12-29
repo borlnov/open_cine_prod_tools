@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/sync/ocpt_asset_transfer_entry.dart'
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_document_file_state.dart';
 
 /// The part of the sync manager that runs the transfer of the files of owned assets (the
 /// continuity photos, the storyboard images, the floor plan underlays) beside a sync session: it
@@ -63,18 +64,23 @@ class OcptAssetTransferHub {
   /// arrival of a burst always told. Sends and failures emit nothing.
   Stream<Set<OcptAssetKind>> get arrivals => _arrivals.stream;
 
+  /// Tell whether transfers run.
+  bool get isRunning => _transfers != null;
+
   /// Class constructor
   OcptAssetTransferHub({required this._logger});
 
   /// Start the transfer of the files of the owned assets of the project behind [session], kept in
   /// the file [projectFilePath], over [storage], and make it catch up now when the session is in
-  /// sync and each time it comes back to it.
+  /// sync and each time it comes back to it. [onFilesRemoved] is called when the files of erased
+  /// people were removed from this device.
   Future<void> start({
     required OcptSyncSession session,
     required OcptProjectDatabase database,
     required String projectFilePath,
     required OcptRemoteStorage storage,
     required String deviceId,
+    Future<void> Function()? onFilesRemoved,
   }) async {
     final transfers = OcptAssetTransferService(
       logger: _logger.createSubLogger(subCategory: 'asset_transfer'),
@@ -82,11 +88,12 @@ class OcptAssetTransferHub {
       projectFilePath: projectFilePath,
       storage: storage,
       pushChangesets: session.pushLocalEditsNow,
+      onFilesRemoved: onFilesRemoved,
     );
     _transfers = transfers;
     _deviceId = deviceId;
     transfers.start();
-    _forwarder = transfers.changes.listen((_) => _announce());
+    _forwarder = transfers.changes.listen((_) => announceChanged());
     _arrivalsForwarder = transfers.arrivals.listen(_arrivals.add);
 
     _hasCaughtUp = false;
@@ -98,18 +105,22 @@ class OcptAssetTransferHub {
         }
       } else if (status is! OcptSyncStatusSyncing) {
         _hasCaughtUp = false;
+        transfers.fallBehind();
       }
     }
 
     onStatus(session.status);
     _statusListener = session.statusStream.listen(onStatus);
-    _announce();
+    announceChanged();
   }
 
   /// Have the transfers catch up at the next in-sync status, whichever sync run brings it: what a
   /// return to the foreground needs, since the connection it cut may have failed an upload that
   /// nothing else resends while the status never went through offline.
-  void rearm() => _hasCaughtUp = false;
+  void rearm() {
+    _hasCaughtUp = false;
+    _transfers?.fallBehind();
+  }
 
   /// Stop the running transfers, if any, and tell [changes] when there were some.
   Future<void> stop() async {
@@ -125,7 +136,7 @@ class OcptAssetTransferHub {
     _deviceId = null;
     await transfers?.stop();
     if (transfers != null) {
-      _announce();
+      announceChanged();
     }
   }
 
@@ -155,18 +166,15 @@ class OcptAssetTransferHub {
       await _transfers?.requestImage(assetId) ?? OcptBlobStatus.unsupported;
 
   /// Describe what a device shows of the files of the continuity photos of [database], the file of
-  /// the project at [projectFilePath]. A project with no running transfer is described as not
-  /// shared.
+  /// the project at [projectFilePath]. A project with no running transfer has nothing moving; one
+  /// paired with a relay has its missing images told as elsewhere.
   Future<OcptAssetTransferOverview> describe({
     required OcptProjectDatabase database,
     required String projectFilePath,
   }) {
     final transfers = _transfers;
-    final reader = _reader ??= OcptAssetTransferReader(
-      logger: _logger.createSubLogger(subCategory: 'asset_reader'),
-    );
 
-    return reader.describe(
+    return _readerOf().describe(
       database: database,
       projectFilePath: projectFilePath,
       isShared: transfers != null,
@@ -176,12 +184,35 @@ class OcptAssetTransferHub {
     );
   }
 
+  /// Describe the file of every document and receipt of [database], by asset id, the file of the
+  /// project being at [projectFilePath]. A project neither paired with a relay nor transferring is
+  /// described as not shared.
+  Future<Map<String, OcptDocumentFileState>> describeDocuments({
+    required OcptProjectDatabase database,
+    required String projectFilePath,
+  }) {
+    final transfers = _transfers;
+
+    return _readerOf().describeDocuments(
+      database: database,
+      projectFilePath: projectFilePath,
+      isShared: transfers != null,
+      isRelaySupported: transfers?.isRelaySupported ?? true,
+      downloading: transfers?.downloadingImages ?? const {},
+    );
+  }
+
   /// Tell [changes] that the state of the files moved.
-  void _announce() {
+  void announceChanged() {
     if (!_changes.isClosed) {
       _changes.add(null);
     }
   }
+
+  /// Get the reader, built on first use.
+  OcptAssetTransferReader _readerOf() => _reader ??= OcptAssetTransferReader(
+    logger: _logger.createSubLogger(subCategory: 'asset_reader'),
+  );
 
   /// Stop the transfers and close [changes].
   Future<void> dispose() async {

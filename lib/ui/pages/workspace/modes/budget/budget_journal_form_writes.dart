@@ -6,6 +6,7 @@ import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_entry_form_fields.dart';
+import 'package:open_cine_prod_tools/models/ocpt_staged_receipt.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 
 /// Write a form's fields through the cash journal service, for every view bloc that creates or
@@ -18,32 +19,28 @@ import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 /// again afterwards.
 extension OcptBudgetJournalFormWrites on OcptBudgetJournalService {
   /// Write whatever [fields] collected about a journal entry's own voucher, once the entry itself
-  /// exists: a fresh pick ([OcptBudgetEntryFormFields.pickedReceiptPath]) references it, replacing
-  /// whatever the entry already carried; the dialog's own `Detach` action
-  /// ([OcptBudgetEntryFormFields.isReceiptDetached]) drops it instead — never both at once, see
-  /// that field's own doc comment. A no-op when the dialog asked for neither, which answers `ok`;
-  /// otherwise answers what the write answered.
+  /// exists: a fresh pick, its file already written as [staged], replaces whatever the entry
+  /// already carried; the dialog's
+  /// own `Detach` action ([OcptBudgetEntryFormFields.isReceiptDetached]) drops it instead — never
+  /// both at once, see that field's own doc comment. A no-op when the dialog asked for neither.
+  /// Answers the id of the `assets` row added, if one was, or what the write answered.
   @useResult
-  Future<OcptDatabaseOutcome> writeEntryReceiptChange({
+  Future<OcptDatabaseResult<String>> writeEntryReceiptChange({
     required OcptProjectDatabase database,
     required String entryId,
     required OcptBudgetEntryFormFields fields,
+    required OcptStagedReceipt? staged,
   }) async {
-    final pickedReceiptPath = fields.pickedReceiptPath;
-    if (pickedReceiptPath != null) {
-      final picked = await setEntryReceipt(
-        database: database,
-        entryId: entryId,
-        path: pickedReceiptPath,
-      );
-
-      return OcptDatabaseOutcome(status: picked.status, extraInfo: picked.extraInfo);
+    if (staged != null) {
+      return attachEntryReceipt(database: database, entryId: entryId, staged: staged);
     }
 
     if (fields.isReceiptDetached) {
-      return clearEntryReceipt(database: database, entryId: entryId);
+      final cleared = await clearEntryReceipt(database: database, entryId: entryId);
+
+      return OcptDatabaseResult(status: cleared.status, extraInfo: cleared.extraInfo);
     }
 
-    return const OcptDatabaseOutcome(status: OcptDatabaseStatus.ok);
+    return const OcptDatabaseResult(status: OcptDatabaseStatus.ok);
   }
 }

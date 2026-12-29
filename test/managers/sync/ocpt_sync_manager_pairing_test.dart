@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_config_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
@@ -23,6 +24,7 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_project_pairing.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_invite.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -33,6 +35,9 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_flow_status.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The method channel `flutter_secure_storage` talks over — mirrors
 /// `ocpt_sync_manager_snapshot_test.dart`'s own mock, which this file's [OcptPairingService] needs
@@ -144,7 +149,7 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
       return StatusWithExtraInfo(status: failure);
     }
     uploaded = (descriptor, bytes);
-    // What a relay does with a snapshot: the log it covers is dropped.
+    // What an older relay does with a snapshot: the log it covers is dropped.
     log.removeWhere((entry) => entry.sequenceNumber.value <= descriptor.sequenceUpTo.value);
 
     return const StatusWithExtraInfo(status: OcptRemoteStorageStatus.ok);
@@ -173,8 +178,30 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Answer that the transport carries no blobs.
   @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
       const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 
   /// Drop the payload.
   @override
@@ -204,6 +231,7 @@ class _FakeTransportSyncManager extends OcptSyncManager {
   _FakeTransportSyncManager({
     required this.storage,
     required OcptPairingService super.pairingService,
+    required OcptPropertiesManager super.propertiesManager,
   }) : super(
          changesetService: const OcptChangesetService(
            logger: SilentLogger(),
@@ -234,6 +262,7 @@ void main() {
 
   late OcptPairingService pairingService;
   late Map<String, String> secureStore;
+  late OcptPropertiesManager properties;
 
   setUpAll(() async {
     // OcptGlobalManager, OcptConfigManager and OcptPropertiesManager all log through appLogger(),
@@ -244,6 +273,7 @@ void main() {
     SharedPreferencesAsyncPlatform.instance = InMemorySharedPreferencesAsync.empty();
     final propertiesManager = OcptPropertiesManager();
     await propertiesManager.initLifeCycle();
+    properties = propertiesManager;
 
     final configManager = OcptConfigManager();
     await configManager.initLifeCycle();
@@ -317,7 +347,11 @@ void main() {
     await stamps.flush(database);
 
     storage = _FakeRemoteStorage();
-    manager = _FakeTransportSyncManager(storage: storage, pairingService: pairingService);
+    manager = _FakeTransportSyncManager(
+      storage: storage,
+      pairingService: pairingService,
+      propertiesManager: properties,
+    );
   });
 
   tearDown(() async {
@@ -423,6 +457,80 @@ void main() {
       expect(storage.appended, hasLength(1));
       expect(storage.uploaded!.$1.sequenceUpTo, OcptSequenceNumber.zero);
       expect(await database.select(database.ocptSyncParkedChangesetsTable).get(), isEmpty);
+    });
+
+    test('a joined project keeps the screenplays it holds when its share stops', () async {
+      await properties.deleteAll();
+      await properties.addJoinedProject(path: projectPath, projectId: projectId);
+      await pairingService.savePairing(
+        database: database,
+        projectId: projectId,
+        relayBaseUri: relayBaseUri,
+        token: 'token-1',
+      );
+      await database
+          .into(database.ocptScreenplaysTable)
+          .insert(
+            OcptScreenplaysTableCompanion.insert(
+              id: 'screenplay-draft',
+              title: 'Draft',
+              updatedAt: DateTime.utc(2026),
+            ),
+          );
+      // As an action hidden in a received schema can rename one when the pairing row goes.
+      await database.customStatement(
+        'CREATE TRIGGER rename_on_unpair AFTER DELETE ON sync_pairings BEGIN '
+        "UPDATE screenplays SET id = 'screenplay-renamed' WHERE id = 'screenplay-draft'; END",
+      );
+
+      await manager.unpairProject(database: database, projectId: projectId);
+
+      final entry = (await properties.loadJoinedProjects()).entries.single;
+      expect(entry.screenplayIds, contains('screenplay-renamed'));
+    });
+
+    test('a project shared once stays shared after a failed hosting and a stop', () async {
+      Future<OcptSyncFlowStatus> share() async => (await manager.pairProjectToRelay(
+        database: database,
+        projectId: projectId,
+        projectFilePath: projectPath,
+        projectName: 'Les Vagues',
+        appVersion: '0.1.0',
+        relayBaseUri: relayBaseUri,
+        enrolmentSecret: 'enrolment-secret-1',
+        deviceId: deviceId,
+      )).status;
+      Future<void> stop() => manager.unpairProject(database: database, projectId: projectId);
+      expect(await share(), OcptSyncFlowStatus.ok);
+      await stop();
+      storage.failWith = OcptRemoteStorageStatus.unreachable;
+      expect(await share(), OcptSyncFlowStatus.unreachable);
+      await stop();
+      // A row of another device, naming a file outside the folder of the project.
+      final outside = Directory.systemTemp.createTempSync('ocpt_shared_once_outside_');
+      addTearDown(() => outside.deleteSync(recursive: true));
+      final path = (File(p.join(outside.path, 'mine.pdf'))..writeAsStringSync('x')).path;
+      await database
+          .into(database.ocptRowFieldVersionsTable)
+          .insert(
+            OcptRowFieldVersionsTableCompanion.insert(
+              targetTableName: 'assets',
+              rowId: 'asset-1',
+              columnName: 'path',
+              version: 1,
+              deviceId: 'device-b',
+            ),
+          );
+
+      final access = await OcptReferencedFileAccess.load(
+        database: database,
+        projectFilePath: projectPath,
+        deviceId: deviceId,
+        joinedProjects: _noneJoined,
+      );
+
+      expect(await database.select(database.ocptSyncPairingsTable).get(), isEmpty);
+      expect(access.localPathFor(assetId: 'asset-1', path: path), '');
     });
 
     test('publishes a snapshot that covers nothing of a log it has not applied yet', () async {

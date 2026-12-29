@@ -26,9 +26,13 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_s
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_screenplay_merge_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Two replicas of one shared project — the second a byte copy of the first, exactly what joining
 /// through a snapshot hands it — checking that a scene written on one replica after the share is
@@ -65,6 +69,7 @@ void main() {
       logger: const SilentLogger(),
       assetsService: assetsService,
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final locationsService = OcptLocationsService(
       logger: const SilentLogger(),
@@ -73,8 +78,10 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: thisDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: thisDeviceId,
+      joinedProjects: _noneJoined,
     );
     final roleIndexService = OcptRoleIndexService(
       logger: const SilentLogger(),
@@ -95,11 +102,13 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: thisDeviceId,
+        joinedProjects: _noneJoined,
       ),
       floorPlanService: OcptFloorPlanService(
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: thisDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: thisDeviceId,
     );

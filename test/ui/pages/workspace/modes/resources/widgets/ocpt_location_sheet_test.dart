@@ -123,6 +123,7 @@ OcptAssetRef _asset({
   id: id,
   kind: kind,
   path: path,
+  localPath: path,
   label: "",
   addedAt: DateTime(2026, 8, 3),
   personId: null,
@@ -782,7 +783,7 @@ void main() {
     await pumpSheet(tester, onPermitDocumentPickRequested: () => pickCount++);
     final tr = Tr.of(tester.element(find.byType(OcptLocationSheet)));
 
-    await tester.tap(find.text(tr.resourcesReferenceDocumentAction));
+    await tester.tap(find.text(tr.resourcesAddDocumentAction));
     await tester.pumpAndSettle();
 
     expect(pickCount, 1);
@@ -890,7 +891,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(tr.resourcesAddPhotoAction), findsNothing);
-    expect(find.text(tr.resourcesReferenceDocumentAction), findsNothing);
+    expect(find.text(tr.resourcesAddDocumentAction), findsNothing);
     expect(find.text(tr.resourcesReplaceDocumentAction), findsNothing);
     expect(find.byTooltip(tr.resourcesRemovePhotoTooltip), findsNothing);
     expect(find.byTooltip(tr.resourcesRemoveDocumentTooltip), findsNothing);

@@ -61,7 +61,8 @@ from, both directions deduped so running this more than once never duplicates an
 
 - **In-app path** — the hosting panel's own "Reconcile upstream…" action: paste or scan the prep
   relay's `ocpt://join` invite, and the same push-then-pull runs in place, showing the same
-  `pushed N, pulled M` line once it finishes.
+  `pushed N, pulled M` line once it finishes. Both say so when the prep relay is too old to delete
+  files, which it then keeps and hands back.
 
 Both paths call the very same reconciler (`OcptRelayReconciler`), so which one is used on a given
 evening depends only on whether an operator's terminal or the app itself is at hand.

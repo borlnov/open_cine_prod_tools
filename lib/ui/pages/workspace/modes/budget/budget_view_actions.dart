@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_tools_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_cash_journal_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_event.dart';
@@ -56,6 +57,7 @@ Future<void> ocptBudgetEditEntry(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    filesBloc: context.read<OcptDocumentFilesBloc?>(),
     onSave: (fields) => ocptBudgetAwaitWrite(
       journalBloc,
       (saved) => OcptBudgetEntryUpdateConfirmedEvent(

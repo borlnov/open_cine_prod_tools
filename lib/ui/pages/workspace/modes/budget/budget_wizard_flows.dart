@@ -184,9 +184,8 @@ Future<void> ocptBudgetOpenNewWizard(BuildContext context, OcptBudgetState state
 /// mapping, carried over from the capture band the wizard replaced.
 ///
 /// Answers whether the write answered ok, for every outcome that creates one row: the wizard closes
-/// only then, and otherwise stays open on what was typed. The outcomes that dispatch several
-/// events (an accepted suggestion, the lines of the breakdown selector) answer true once
-/// dispatched.
+/// only then, and otherwise stays open on what was typed. The lines of the breakdown selector,
+/// which dispatch several events, answer true once dispatched.
 Future<bool> ocptBudgetApplyNewOutcome(
   OcptBudgetNewOutcomeTargets targets,
   OcptBudgetState state,
@@ -205,7 +204,7 @@ Future<bool> ocptBudgetApplyNewOutcome(
           (saved) => OcptBudgetEntryCreationConfirmedEvent(fields: fields, saved: saved),
         );
       }
-      _handleEntryWizardSuggestionAccepted(journalBloc, state, acceptedSuggestion, fields);
+      return _handleEntryWizardSuggestionAccepted(journalBloc, state, acceptedSuggestion, fields);
     case OcptBudgetNewLineOutcome(:final accountId, :final fields):
       return ocptBudgetAwaitWrite(
         expensesBloc,
@@ -316,7 +315,7 @@ Future<void> ocptBudgetOpenEntryShortcut(
 /// that `OcptBudgetEntryDialog._headlineOf`'s own doc comment argues for: nothing in the schema
 /// lets a defrayal be marked settled, so the label is the only trace this movement can leave of
 /// it.
-void _handleEntryWizardSuggestionAccepted(
+Future<bool> _handleEntryWizardSuggestionAccepted(
   OcptBudgetCashJournalBloc journalBloc,
   OcptBudgetState state,
   OcptBudgetMatchSuggestion suggestion,
@@ -328,11 +327,13 @@ void _handleEntryWizardSuggestionAccepted(
           .where((candidate) => candidate.id == suggestion.candidateId)
           .firstOrNull;
       if (commitment == null) {
-        return;
+        return Future.value(false);
       }
-      journalBloc.add(
-        OcptBudgetCommitmentSettlementConfirmedEvent(
+      return ocptBudgetAwaitWrite(
+        journalBloc,
+        (saved) => OcptBudgetCommitmentSettlementConfirmedEvent(
           commitmentId: commitment.id,
+          saved: saved,
           fields: OcptBudgetEntryFormFields(
             date: fields.date,
             label: fields.label,
@@ -345,14 +346,16 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: commitment.amount.isTaxInclusive,
             vatRateBasisPoints: commitment.amount.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: fields.pickedReceipt,
             isReceiptDetached: false,
           ),
         ),
       );
     case OcptBudgetMatchCandidateKind.resource:
-      journalBloc.add(
-        OcptBudgetEntryCreationConfirmedEvent(
+      return ocptBudgetAwaitWrite(
+        journalBloc,
+        (saved) => OcptBudgetEntryCreationConfirmedEvent(
+          saved: saved,
           fields: OcptBudgetEntryFormFields(
             date: fields.date,
             label: fields.label,
@@ -365,14 +368,16 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: fields.pickedReceipt,
             isReceiptDetached: false,
           ),
         ),
       );
     case OcptBudgetMatchCandidateKind.revenue:
-      journalBloc.add(
-        OcptBudgetEntryCreationConfirmedEvent(
+      return ocptBudgetAwaitWrite(
+        journalBloc,
+        (saved) => OcptBudgetEntryCreationConfirmedEvent(
+          saved: saved,
           fields: OcptBudgetEntryFormFields(
             date: fields.date,
             label: fields.label,
@@ -385,14 +390,16 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: fields.pickedReceipt,
             isReceiptDetached: false,
           ),
         ),
       );
     case OcptBudgetMatchCandidateKind.defrayal:
-      journalBloc.add(
-        OcptBudgetEntryCreationConfirmedEvent(
+      return ocptBudgetAwaitWrite(
+        journalBloc,
+        (saved) => OcptBudgetEntryCreationConfirmedEvent(
+          saved: saved,
           fields: OcptBudgetEntryFormFields(
             date: fields.date,
             label: suggestion.label,
@@ -405,7 +412,7 @@ void _handleEntryWizardSuggestionAccepted(
             isTaxInclusive: fields.isTaxInclusive,
             vatRateBasisPoints: fields.vatRateBasisPoints,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: fields.pickedReceipt,
             isReceiptDetached: false,
           ),
         ),
@@ -462,11 +469,11 @@ Future<void> ocptBudgetSettleCommitment(
     isTaxInclusive: commitment.amount.isTaxInclusive,
     vatRateBasisPoints: commitment.amount.vatRateBasisPoints,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
-  final outcome = await OcptBudgetNewDialog.show(
+  await OcptBudgetNewDialog.show(
     context,
     initialGesture: OcptBudgetGesture.recordExpense,
     entryPrefill: prefill,
@@ -491,18 +498,18 @@ Future<void> ocptBudgetSettleCommitment(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
-  );
-  if (outcome is! OcptBudgetEntryWizardResult) {
-    return;
-  }
-
-  // With the strip withheld the wizard can accept no suggestion, so settling this very commitment
-  // is the only outcome left — no `acceptedSuggestion` branch is reachable here.
-  journalBloc.add(
-    OcptBudgetCommitmentSettlementConfirmedEvent(
-      commitmentId: commitment.id,
-      fields: outcome.fields,
-    ),
+    // With the strip withheld the wizard can accept no suggestion, so settling this very
+    // commitment is the only outcome there is.
+    onSave: (outcome) async =>
+        outcome is OcptBudgetEntryWizardResult &&
+        await ocptBudgetAwaitWrite(
+          journalBloc,
+          (saved) => OcptBudgetCommitmentSettlementConfirmedEvent(
+            commitmentId: commitment.id,
+            fields: outcome.fields,
+            saved: saved,
+          ),
+        ),
   );
 }
 
@@ -534,7 +541,7 @@ Future<void> ocptBudgetReceiveResource(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -577,7 +584,7 @@ Future<void> ocptBudgetReimbursePerson(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -631,7 +638,7 @@ Future<void> ocptBudgetRepayLine(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -665,7 +672,7 @@ Future<void> ocptBudgetReceiveRevenue(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -708,7 +715,7 @@ Future<void> ocptBudgetPayShare(
     isTaxInclusive: true,
     vatRateBasisPoints: null,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
@@ -806,11 +813,11 @@ Future<void> ocptBudgetPayLineDirectly(
     isTaxInclusive: line.unitPrice.isTaxInclusive,
     vatRateBasisPoints: line.unitPrice.vatRateBasisPoints,
     voucherNumber: null,
-    pickedReceiptPath: null,
+    pickedReceipt: null,
     isReceiptDetached: false,
   );
 
-  final outcome = await OcptBudgetNewDialog.show(
+  await OcptBudgetNewDialog.show(
     context,
     initialGesture: OcptBudgetGesture.recordExpense,
     entryPrefill: prefill,
@@ -834,14 +841,16 @@ Future<void> ocptBudgetPayLineDirectly(
     currencyCode: state.currencyCode,
     defaultVatRateBasisPoints: state.defaultVatRateBasisPoints,
     isSimplified: state.isSimplified,
+    // With the strip withheld the wizard can accept no suggestion, so the direct pay is the only
+    // outcome there is.
+    onSave: (outcome) async =>
+        outcome is OcptBudgetEntryWizardResult &&
+        await ocptBudgetAwaitWrite(
+          expensesBloc,
+          (saved) =>
+              OcptBudgetLinePaidDirectlyEvent(lineId: lineId, fields: outcome.fields, saved: saved),
+        ),
   );
-  if (outcome is! OcptBudgetEntryWizardResult) {
-    return;
-  }
-
-  // With the strip withheld the wizard can accept no suggestion, so the direct pay is the only
-  // outcome left — no `acceptedSuggestion` branch is reachable here.
-  expensesBloc.add(OcptBudgetLinePaidDirectlyEvent(lineId: lineId, fields: outcome.fields));
 }
 
 /// Open the entry dialog pre-filled from the commitment quote line [lineId] was promoted into

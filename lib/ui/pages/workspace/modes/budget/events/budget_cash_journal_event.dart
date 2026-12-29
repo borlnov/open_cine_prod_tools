@@ -165,15 +165,20 @@ class OcptBudgetCommitmentSettlementConfirmedEvent extends OcptBudgetCashJournal
   /// Every field the entry dialog collected for the payment itself.
   final OcptBudgetEntryFormFields fields;
 
+  /// Completed with whether the payment was written, once the handler is done: what lets the dialog
+  /// stay open on what was typed when it was not. Null when nobody waits for the answer.
+  final Completer<bool>? saved;
+
   /// Class constructor
   const OcptBudgetCommitmentSettlementConfirmedEvent({
     required this.commitmentId,
     required this.fields,
+    this.saved,
   });
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, commitmentId, fields];
+  List<Object?> get props => [...super.props, commitmentId, fields, saved];
 }
 
 /// Promote off-line debit entry [entryId] into the quote it never went through — the banner's own

@@ -77,6 +77,160 @@ void main() {
 
     tearDown(() => store.close());
 
+    test('a delete removes the blob, records it and answers 204', () async {
+      final bytes = [1, 2, 3, 4];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+
+      final deleted = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id');
+      final again = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id');
+
+      expect(deleted.statusCode, 204);
+      expect(again.statusCode, 204);
+      expect(store.hasBlob('project-1', id), isFalse);
+      expect(store.listBlobDeletions('project-1'), hasLength(1));
+      expect((await _put(handler, id, bytes)).statusCode, 204);
+      expect(store.hasBlob('project-1', id), isTrue);
+    });
+
+    test('a delete under a malformed id is 400 malformed', () async {
+      final response = await _send(handler, 'DELETE', '/projects/project-1/blobs/not-a-digest');
+
+      expect(response.statusCode, 400);
+      expect(await _errorCodeOf(response), OcptSyncErrorCode.malformed);
+    });
+
+    test('a delete needs the token of the project', () async {
+      final bytes = [1, 2];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+
+      final none = await _send(handler, 'DELETE', '/projects/project-1/blobs/$id', token: null);
+      final other = await _send(
+        handler,
+        'DELETE',
+        '/projects/project-1/blobs/$id',
+        token: 'token-2',
+      );
+
+      expect(none.statusCode, 401);
+      expect(other.statusCode, 401);
+      expect(store.hasBlob('project-1', id), isTrue);
+    });
+
+    test('deletions posted are applied, listed and answered with what was deleted since', () async {
+      final bytes = [1, 2];
+      final id = _idOf(bytes);
+      await _put(handler, id, bytes);
+      final mark = store.deletionMark('project-1');
+      store.deleteBlob('project-1', _idOf([3]));
+      final deletion = OcptBlobDeletion(
+        deletionId: '0f0e0d0c-0b0a-4908-8706-050403020100',
+        blobId: id,
+      );
+
+      final post = await _send(
+        handler,
+        'POST',
+        '/projects/project-1/blob-deletions',
+        body: Stream.value(
+          utf8.encode(
+            jsonEncode({
+              'since': mark,
+              'deletions': [deletion.toJson()],
+            }),
+          ),
+        ),
+      );
+      final list = await _send(handler, 'GET', '/projects/project-1/blob-deletions');
+
+      expect(post.statusCode, 200);
+      final answer = jsonDecode(await post.readAsString()) as Map<String, dynamic>;
+      expect(answer['deletedSince'], [
+        _idOf([3]),
+      ]);
+      expect(answer['mark'], store.deletionMark('project-1'));
+      expect(store.hasBlob('project-1', id), isFalse);
+      final listed = jsonDecode(await list.readAsString()) as Map<String, dynamic>;
+      expect(listed['mark'], store.deletionMark('project-1'));
+      expect(listed['deletions'], contains(equals(deletion.toJson())));
+    });
+
+    test('a put held back by a delete asked since the given mark is 409', () async {
+      final bytes = [4, 4];
+      final id = _idOf(bytes);
+      final mark = store.deletionMark('project-1');
+      await _send(handler, 'DELETE', '/projects/project-1/blobs/$id');
+
+      final response = await _send(
+        handler,
+        'PUT',
+        '/projects/project-1/blobs/$id',
+        body: Stream.value(bytes),
+        headers: {'x-ocpt-unless-deleted-after': '$mark'},
+      );
+
+      expect(response.statusCode, 409);
+      expect(await _errorCodeOf(response), OcptSyncErrorCode.deletedMeanwhile);
+      expect(store.hasBlob('project-1', id), isFalse);
+    });
+
+    test('a request of deletions that is not one is 400 malformed', () async {
+      for (final body in [
+        'nonsense',
+        jsonEncode({'since': 0, 'deletions': 'x'}),
+        jsonEncode({
+          'since': 0,
+          'deletions': [
+            {'deletionId': 'x', 'blobId': 'a' * 64},
+          ],
+        }),
+      ]) {
+        final response = await _send(
+          handler,
+          'POST',
+          '/projects/project-1/blob-deletions',
+          body: Stream.value(utf8.encode(body)),
+        );
+
+        expect(response.statusCode, 400);
+        expect(await _errorCodeOf(response), OcptSyncErrorCode.malformed);
+      }
+      expect(store.listBlobDeletions('project-1'), isEmpty);
+    });
+
+    test('a request of too many deletions, or of too large a body, is 413', () async {
+      final tooMany = jsonEncode({
+        'since': 0,
+        'deletions': [
+          for (var index = 0; index <= maxBlobDeletionsPerRequest; index += 1)
+            OcptBlobDeletion(
+              deletionId: '0f0e0d0c-0b0a-4908-8706-050403020100',
+              blobId: 'a' * 64,
+            ).toJson(),
+        ],
+      });
+      for (final body in [tooMany, ' ' * (maxBlobDeletionsBodyBytes + 1)]) {
+        final response = await _send(
+          handler,
+          'POST',
+          '/projects/project-1/blob-deletions',
+          body: Stream.value(utf8.encode(body)),
+        );
+
+        expect(response.statusCode, 413);
+      }
+      expect(store.listBlobDeletions('project-1'), isEmpty);
+    });
+
+    test('the deletion routes need the token of the project', () async {
+      final list = await _send(handler, 'GET', '/projects/project-1/blob-deletions', token: null);
+      final post = await _send(handler, 'POST', '/projects/project-1/blob-deletions', token: null);
+
+      expect(list.statusCode, 401);
+      expect(post.statusCode, 401);
+    });
+
     test('a put is stored, answers 204 and is read back raw', () async {
       final bytes = [1, 2, 3, 4];
       final id = _idOf(bytes);

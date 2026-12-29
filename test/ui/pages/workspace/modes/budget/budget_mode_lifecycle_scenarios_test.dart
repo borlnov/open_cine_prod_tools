@@ -591,11 +591,10 @@ void main() {
       expect(errors, isEmpty);
       expect(await harness.readEntries(), isEmpty);
       expect(await harness.readCommitments(), isEmpty);
-      // The screen shows what the database holds: the line still offers to be committed.
-      expect(inDetail(find.text(tr.budgetLineCommitAction)), findsOneWidget);
+      // The dialog stays open on what was typed and says the save failed.
+      expect(find.text(tr.budgetDialogSaveFailed), findsOneWidget);
 
       harness.projectsManager.failures.failEntryCreation = false;
-      await harness.tap(tester, inDetail(find.text(tr.budgetDetailPayAction(r"$100.00"))));
       await harness.tap(tester, harness.inDialog(find.text(tr.budgetEntryDialogConfirmAction)));
       expect(await harness.readEntries(), hasLength(1));
       expect(await harness.readCommitments(), hasLength(1));

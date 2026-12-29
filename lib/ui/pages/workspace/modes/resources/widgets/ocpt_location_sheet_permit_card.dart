@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
@@ -64,6 +64,9 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
   /// while it may not be changed. See [onPermitDocumentValidFromChanged].
   final ValueChanged<DateTime?>? onPermitDocumentValidUntilChanged;
 
+  /// Whether a document is being added: the card then says so in place of its file line.
+  final bool isImporting;
+
   /// Class constructor
   const OcptLocationSheetPermitCard({
     super.key,
@@ -77,6 +80,7 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
     required this.onPermitDocumentCleared,
     required this.onPermitDocumentValidFromChanged,
     required this.onPermitDocumentValidUntilChanged,
+    this.isImporting = false,
   });
 
   /// Build the location sheet permit card as an [OcptResourcesSheetCard].
@@ -112,6 +116,7 @@ class OcptLocationSheetPermitCard extends StatelessWidget {
             onPermitDocumentCleared: onPermitDocumentCleared,
             onPermitDocumentValidFromChanged: onPermitDocumentValidFromChanged,
             onPermitDocumentValidUntilChanged: onPermitDocumentValidUntilChanged,
+            isImporting: isImporting,
           ),
         ],
       ),
@@ -141,6 +146,9 @@ class _Document extends StatelessWidget {
   /// changed.
   final ValueChanged<DateTime?>? onPermitDocumentValidUntilChanged;
 
+  /// Whether a document is being added.
+  final bool isImporting;
+
   /// Class constructor
   const _Document({
     required this.permitDocument,
@@ -148,6 +156,7 @@ class _Document extends StatelessWidget {
     required this.onPermitDocumentCleared,
     required this.onPermitDocumentValidFromChanged,
     required this.onPermitDocumentValidUntilChanged,
+    this.isImporting = false,
   });
 
   /// Build the document as a [Column].
@@ -166,8 +175,13 @@ class _Document extends StatelessWidget {
           style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 4),
-        if (permitDocument != null)
-          OcptAssetFileLine(asset: permitDocument, onRemoved: onPermitDocumentCleared)
+        if (isImporting)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 8),
+            child: SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2)),
+          )
+        else if (permitDocument != null)
+          OcptDocumentFileLine(asset: permitDocument, onRemoved: onPermitDocumentCleared)
         else if (onPermitDocumentPickRequested == null)
           Text(
             ocptResourcesEmptyValue,
@@ -197,10 +211,10 @@ class _Document extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: onPermitDocumentPickRequested,
+              onPressed: isImporting ? null : onPermitDocumentPickRequested,
               child: Text(
                 permitDocument == null
-                    ? tr.resourcesReferenceDocumentAction
+                    ? tr.resourcesAddDocumentAction
                     : tr.resourcesReplaceDocumentAction,
               ),
             ),

@@ -83,6 +83,19 @@ final** et **Écart**. Le *reste à dépenser (estimé)* est un champ de la fich
 panneau de droite, où un appui sur un poste ouvre ses chiffres ; quand la place manque (fenêtre étroite,
 téléphone), chaque poste est une carte qui montre le devis, puis l'engagé, le payé, le reste et l'écart.
 
+## Les justificatifs
+
+Une écriture du journal peut porter un **justificatif** (ticket, facture, relevé bancaire) :
+**Joindre un justificatif** ou **Remplacer le justificatif** dans le dialogue de l'écriture. Le
+fichier est **copié dans le projet** à l'enregistrement de l'écriture, et votre original n'est pas
+touché. PDF, JPG, PNG, WEBP, BMP et GIF sont acceptés, **20 Mo au plus**.
+
+Dans un [projet partagé](../collaboration/how-collaboration-works.md), les autres appareils ne
+reçoivent que le nom du justificatif : dans le dialogue de l'écriture, **Télécharger** le fait
+venir, puis **Ouvrir** l'affiche. Il faut une connexion au relais. Chaque membre du projet peut
+ouvrir tous les justificatifs. Le repère du journal dit quand un justificatif n'est pas sur cet
+appareil. Voir aussi [Photos et documents](resources.md#photos-et-documents).
+
 ## Le plan de financement et la régie
 
 L'onglet **Ressources** est ce qui paie le film. Il groupe trois familles : **subventions**,

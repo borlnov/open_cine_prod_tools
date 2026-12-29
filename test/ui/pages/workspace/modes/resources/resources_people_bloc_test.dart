@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_person_editable_field.dart';
@@ -26,6 +27,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter for it
 /// to operate on.
@@ -158,7 +160,10 @@ void main() {
 
   /// Reads the address book straight from the database.
   Future<List<OcptPerson>> readPeople() => projectsManager.peopleService
-      .loadPeople(database: projectsManager.currentProject!.database)
+      .loadPeople(
+        database: projectsManager.currentProject!.database,
+        projectFilePath: '/projects/test.ocpt',
+      )
       .valueOrFail;
 
   /// Closes the blocs of a test, the view before its mode.
@@ -492,14 +497,19 @@ void main() {
 
       final photoBloc = buildPeople(
         bloc,
-        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/tmp/alice.jpg"),
+        fileSelectorManager: _StubFileSelectorManager(
+          pickedPath: (File(
+            p.join(tempDir.path, "alice.jpg"),
+          )..writeAsBytesSync(testJpegBytes())).path,
+        ),
       );
       photoBloc.add(
         OcptResourcesPersonPhotoPickRequestedEvent(personId: personId, fileTypeLabel: "Images"),
       );
       final state = await waitForState(bloc, (state) => state.selectedPerson!.photo != null);
 
-      expect(state.selectedPerson!.photo!.path, "/tmp/alice.jpg");
+      expect(state.selectedPerson!.photo!.label, "alice.jpg");
+      expect(ocptIsOwnedAssetPath(state.selectedPerson!.photo!.path), isTrue);
 
       photoBloc.add(OcptResourcesPersonPhotoClearedEvent(personId: personId));
       await waitForState(bloc, (state) => state.selectedPerson!.photo == null);
@@ -533,6 +543,7 @@ void main() {
       OcptResourcesPersonPhotoClearedEvent() => "photo cleared",
       OcptResourcesImageRightsDocumentPickRequestedEvent() => "document pick",
       OcptResourcesImageRightsDocumentClearedEvent() => "document cleared",
+      OcptResourcesPersonFileImportErrorDismissedEvent() => "file error dismissed",
     };
 
     test("every event of its hierarchy has a handler", () async {

@@ -94,10 +94,11 @@ void main() {
     await startManager(isMobile: true);
     final path = p.join(tempDir.path, "Les Vagues.ocpt");
     sqlite3.open(path)
-      ..execute("CREATE TABLE assets (path TEXT NOT NULL)")
+      ..execute("CREATE TABLE assets (id TEXT, path TEXT NOT NULL)")
       ..execute(
-        "INSERT INTO assets (path) VALUES "
-        "('assets/mine/a.jpg'), ('photo.jpg'), ('assets/../b.jpg'), ('assets/c.jpg')",
+        "INSERT INTO assets (id, path) VALUES "
+        "('1', 'assets/mine/a.jpg'), ('2', 'photo.jpg'), ('3', 'assets/../b.jpg'), "
+        "('4', 'assets/c.jpg')",
       )
       ..dispose();
     final mine = File(p.join(tempDir.path, "assets", "mine", "a.jpg"))..createSync(recursive: true);

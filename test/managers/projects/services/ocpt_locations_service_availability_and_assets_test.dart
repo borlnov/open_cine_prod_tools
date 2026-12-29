@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,12 +12,18 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_availability_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of the locations service availability and assets.
 void main() {
@@ -31,6 +39,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final locationsService = OcptLocationsService(
@@ -38,16 +47,22 @@ void main() {
     assetsService: assetsService,
     floorPlanService: floorPlanService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
 
-  setUp(() {
+  setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_locations_assets_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
   });
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// The location row [id], tombstoned or not.
@@ -107,10 +122,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.startDate, DateTime.utc(2026, 3, 2));
       expect(availability.endDate, DateTime.utc(2026, 3, 20));
       expect(ocptWeekdayMaskContains(availability.weekdays, DateTime.sunday), isFalse);
@@ -142,9 +160,12 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availabilities = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities;
+      final availabilities =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities;
       expect(availabilities.map((availability) => availability.startDate), [
         DateTime.utc(2026, 3),
         DateTime.utc(2026, 5),
@@ -165,10 +186,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.endDate, DateTime.utc(2026, 3, 20));
     });
 
@@ -187,10 +211,13 @@ void main() {
           )
           .maybeValueOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.weekdays, ocptEveryWeekdayMask);
     });
 
@@ -216,10 +243,13 @@ void main() {
           )
           .okOrFail;
 
-      final availability = (await locationsService.loadLocations(database: database).valueOrFail)
-          .single
-          .availabilities
-          .single;
+      final availability =
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single
+              .availabilities
+              .single;
       expect(availability.kind, OcptLocationAvailabilityKind.conditional);
       expect(availability.note, "Ask for Camille");
     });
@@ -240,7 +270,9 @@ void main() {
       await locationsService.removeAvailability(database: database, id: id).okOrFail;
 
       expect(
-        (await locationsService.loadLocations(database: database).valueOrFail)
+        (await locationsService
+                .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .availabilities,
         isEmpty,
@@ -274,27 +306,108 @@ void main() {
   });
 
   group("assets", () {
-    test("addLocationPhoto appends a reference and loadLocations reads it back", () async {
+    test("addLocationPhoto appends a photo and loadLocations reads it back", () async {
       final locationId = (await locationsService
           .createLocation(database: database, name: "A")
           .valueOrFail);
 
       await locationsService
-          .addLocationPhoto(database: database, locationId: locationId, path: "/photos/first.jpg")
+          .addLocationPhoto(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("first.jpg"),
+            label: "first.jpg",
+          )
           .maybeValueOrFail;
       await locationsService
-          .addLocationPhoto(database: database, locationId: locationId, path: "/photos/second.jpg")
+          .addLocationPhoto(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("second.jpg"),
+            label: "second.jpg",
+          )
           .maybeValueOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
-      expect(locations.single.photos.map((photo) => photo.path), [
-        "/photos/first.jpg",
-        "/photos/second.jpg",
-      ]);
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
+      expect(locations.single.photos.map((photo) => photo.label), ["first.jpg", "second.jpg"]);
       expect(locations.single.photos.map((photo) => photo.kind), [
         OcptAssetKind.locationPhoto,
         OcptAssetKind.locationPhoto,
       ]);
+    });
+
+    test("a photo and a permit document are written beside the project", () async {
+      final locationId = (await locationsService
+          .createLocation(database: database, name: "A")
+          .valueOrFail);
+      final image = testOwnedImage("front.jpg");
+      final document = testOwnedDocument("permit.pdf");
+
+      final photoId = (await locationsService
+          .addLocationPhoto(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            image: image,
+          )
+          .valueOrFail);
+      final documentId = (await locationsService
+          .setPermitDocument(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            document: document,
+          )
+          .valueOrFail);
+
+      final rows = {
+        for (final row in await database.select(database.ocptAssetsTable).get()) row.id: row,
+      };
+      final photo = rows[photoId]!;
+      expect(photo.path, "assets/$photoId/${image.contentDigest.substring(0, 16)}.jpg");
+      expect(photo.contentDigest, image.contentDigest);
+      expect(photo.byteLength, image.byteLength);
+      expect(File(p.join(projectDir.path, photo.path)).readAsBytesSync(), image.imageBytes);
+      final permit = rows[documentId]!;
+      expect(permit.path, "assets/$documentId/${document.contentDigest.substring(0, 16)}.pdf");
+      expect(permit.thumbnailDigest, isNull);
+      expect(File(p.join(projectDir.path, permit.path)).readAsBytesSync(), document.bytes);
+    });
+
+    test("nothing is written for a location that is gone", () async {
+      final locationId = (await locationsService
+          .createLocation(database: database, name: "A")
+          .valueOrFail);
+      await locationsService.deleteLocation(database: database, locationId: locationId).okOrFail;
+
+      expect(
+        await locationsService
+            .addLocationPhoto(
+              database: database,
+              locationId: locationId,
+              projectFilePath: projectFilePath,
+              image: testOwnedImage("front.jpg"),
+            )
+            .maybeValueOrFail,
+        isNull,
+      );
+      expect(
+        await locationsService
+            .setPermitDocument(
+              database: database,
+              locationId: locationId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("permit.pdf"),
+            )
+            .maybeValueOrFail,
+        isNull,
+      );
+      expect(await database.select(database.ocptAssetsTable).get(), isEmpty);
+      expect(projectDir.listSync(recursive: true), isEmpty);
     });
 
     test("removeAsset drops a photo from the location that held it", () async {
@@ -302,16 +415,24 @@ void main() {
           .createLocation(database: database, name: "A")
           .valueOrFail);
       final photoId = (await locationsService
-          .addLocationPhoto(database: database, locationId: locationId, path: "/photos/first.jpg")
+          .addLocationPhoto(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            image: testOwnedImage("first.jpg"),
+            label: "first.jpg",
+          )
           .valueOrFail);
 
       await assetsService.removeAsset(database: database, assetId: photoId).okOrFail;
 
-      final locations = await locationsService.loadLocations(database: database).valueOrFail;
+      final locations = await locationsService
+          .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(locations.single.photos, isEmpty);
     });
 
-    test("setPermitDocument points the location at the document it references", () async {
+    test("setPermitDocument points the location at the document it was given", () async {
       final locationId = (await locationsService
           .createLocation(database: database, name: "A")
           .valueOrFail);
@@ -320,13 +441,17 @@ void main() {
           .setPermitDocument(
             database: database,
             locationId: locationId,
-            path: "/permits/granted.pdf",
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("granted.pdf"),
           )
           .maybeValueOrFail;
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
-      expect(location.permitDocument?.path, "/permits/granted.pdf");
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
+      expect(location.permitDocument?.label, "granted.pdf");
       expect(location.permitDocument?.kind, OcptAssetKind.document);
       expect(location.permitAssetId, location.permitDocument?.id);
       // The permit document is not one of the scouting photos, however the two are stored.
@@ -338,14 +463,20 @@ void main() {
           .createLocation(database: database, name: "A")
           .valueOrFail);
       final firstId = (await locationsService
-          .setPermitDocument(database: database, locationId: locationId, path: "/permits/draft.pdf")
+          .setPermitDocument(
+            database: database,
+            locationId: locationId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("draft.pdf"),
+          )
           .valueOrFail);
 
       await locationsService
           .setPermitDocument(
             database: database,
             locationId: locationId,
-            path: "/permits/granted.pdf",
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("granted.pdf"),
           )
           .maybeValueOrFail;
 
@@ -355,8 +486,11 @@ void main() {
       expect(replaced.isDeleted, isTrue);
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
-      expect(location.permitDocument?.path, "/permits/granted.pdf");
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
+      expect(location.permitDocument?.label, "granted.pdf");
     });
 
     test("insertAsset records a document's validity window, or leaves it unrecorded", () async {
@@ -433,7 +567,8 @@ void main() {
           .setPermitDocument(
             database: database,
             locationId: locationId,
-            path: "/permits/granted.pdf",
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("granted.pdf"),
           )
           .valueOrFail);
 
@@ -442,7 +577,10 @@ void main() {
           .okOrFail;
 
       final location =
-          (await locationsService.loadLocations(database: database).valueOrFail).single;
+          (await locationsService
+                  .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                  .valueOrFail)
+              .single;
       expect(location.permitAssetId, isNull);
       expect(location.permitDocument, isNull);
 

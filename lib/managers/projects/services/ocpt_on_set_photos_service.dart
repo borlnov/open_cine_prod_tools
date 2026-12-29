@@ -71,9 +71,8 @@ class OcptOnSetPhotosService extends AbsOcptService {
   /// three), under [topic] and showing the character [roleId] when it does. [caption] is trimmed.
   /// Answers the id of the new photo, or null when nothing was written.
   ///
-  /// The files are written first and the row after: a row that fails leaves two files nobody
-  /// refers to, which costs nothing and is never deleted; a file missing under a row is a normal
-  /// state.
+  /// The files are written first and the row after: when the row fails, they are taken back. A
+  /// file missing under a row is a normal state.
   ///
   /// {@macro open_cine_prod_tools.OcptProjectDatabase.previewGuard}
   @useResult
@@ -99,41 +98,49 @@ class OcptOnSetPhotosService extends AbsOcptService {
 
     final id = const Uuid().v4();
     final path = ocptOwnedImageRelativePath(assetId: id, contentDigest: photo.contentDigest);
-    await store.write(projectFilePath: projectFilePath, imagePath: path, image: photo);
+    return store.keepIfNamed(
+      projectFilePath: projectFilePath,
+      relativePath: path,
+      write: () => store.write(projectFilePath: projectFilePath, imagePath: path, image: photo),
+      name: () async {
+        await database.transaction(() async {
+          final lastLive =
+              await (database.select(database.ocptAssetsTable)
+                    ..where(
+                      (table) =>
+                          table.kind.equals(OcptAssetKind.onSetPhoto.name) &
+                          table.isDeleted.equals(false),
+                    )
+                    ..orderBy([(table) => OrderingTerm.desc(table.sortKey)])
+                    ..limit(1))
+                  .getSingleOrNull();
+          final stamps = await OcptRowStampService.seed(
+            database: database,
+            deviceId: await deviceId(),
+          );
+          await assetsService.insertAsset(
+            database: database,
+            id: id,
+            kind: OcptAssetKind.onSetPhoto,
+            path: path,
+            label: caption.trim(),
+            sortKey: ocptFractionalKeyBetween(before: lastLive?.sortKey),
+            shotId: shotId,
+            sceneId: sceneId,
+            takeId: takeId,
+            roleId: roleId,
+            topic: topic,
+            contentDigest: photo.contentDigest,
+            thumbnailDigest: photo.thumbnailDigest,
+            byteLength: photo.byteLength,
+            stamps: stamps,
+          );
+          await stamps.flush(database);
+        });
 
-    await database.transaction(() async {
-      final lastLive =
-          await (database.select(database.ocptAssetsTable)
-                ..where(
-                  (table) =>
-                      table.kind.equals(OcptAssetKind.onSetPhoto.name) &
-                      table.isDeleted.equals(false),
-                )
-                ..orderBy([(table) => OrderingTerm.desc(table.sortKey)])
-                ..limit(1))
-              .getSingleOrNull();
-      final stamps = await OcptRowStampService.seed(database: database, deviceId: await deviceId());
-      await assetsService.insertAsset(
-        database: database,
-        id: id,
-        kind: OcptAssetKind.onSetPhoto,
-        path: path,
-        label: caption.trim(),
-        sortKey: ocptFractionalKeyBetween(before: lastLive?.sortKey),
-        shotId: shotId,
-        sceneId: sceneId,
-        takeId: takeId,
-        roleId: roleId,
-        topic: topic,
-        contentDigest: photo.contentDigest,
-        thumbnailDigest: photo.thumbnailDigest,
-        byteLength: photo.byteLength,
-        stamps: stamps,
-      );
-      await stamps.flush(database);
-    });
-
-    return id;
+        return id;
+      },
+    );
   });
 
   /// Take the photo [photoId] off: its row becomes a tombstone and its files stay where they are.

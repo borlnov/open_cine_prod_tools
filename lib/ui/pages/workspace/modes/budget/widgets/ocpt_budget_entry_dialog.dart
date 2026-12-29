@@ -2,13 +2,11 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
@@ -23,6 +21,8 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_vat.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_link_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_entry_nature.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_document_files_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/mixin_ocpt_budget_receipt_pick.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_binary_choice.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_save.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_date_amount_basis_row.dart';
@@ -31,7 +31,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_link_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_receipt_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_entry_vat_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_receipt_control.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_revenue_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_vat_receipt_fields.dart';
 
 /// The dialog that **edits** a cash-journal entry already on the books — creating one moved to the
 /// capture wizard, `OcptBudgetNewDialog`, whose own step 3 draws `OcptBudgetMovementFormBody` for
@@ -56,7 +58,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 ///
 /// **`Voucher number` and `Receipt` are both always offered**: an edit always opens with an entry
 /// already on the books, so neither the auto-mint hint nor an unreachable receipt field has a
-/// reason to exist here — see [OcptBudgetEntryFormFields.pickedReceiptPath]'s own doc comment for
+/// reason to exist here — see [OcptBudgetEntryFormFields.pickedReceipt]'s own doc comment for
 /// why this dialog picks the file directly rather than through a bloc event.
 class OcptBudgetEntryDialog extends StatefulWidget {
   /// The entry being edited.
@@ -131,26 +133,33 @@ class OcptBudgetEntryDialog extends StatefulWidget {
     required int? defaultVatRateBasisPoints,
     required bool isSimplified,
     Future<bool> Function(OcptBudgetEntryFormFields fields)? onSave,
+    OcptDocumentFilesBloc? filesBloc,
   }) => showDialog<OcptBudgetEntryFormFields>(
     context: context,
-    builder: (context) => OcptBudgetEntryDialog(
-      onSave: onSave,
-      existing: existing,
-      existingReceipt: existingReceipt,
-      accounts: accounts,
-      resources: resources,
-      revenues: revenues,
-      shares: shares,
-      people: people,
-      currencyCode: currencyCode,
-      defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-      isSimplified: isSimplified,
-    ),
+    builder: (context) {
+      final dialog = OcptBudgetEntryDialog(
+        onSave: onSave,
+        existing: existing,
+        existingReceipt: existingReceipt,
+        accounts: accounts,
+        resources: resources,
+        revenues: revenues,
+        shares: shares,
+        people: people,
+        currencyCode: currencyCode,
+        defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+        isSimplified: isSimplified,
+      );
+
+      // A dialog is a route of its own, which does not see the mode's providers.
+      return filesBloc == null ? dialog : BlocProvider.value(value: filesBloc, child: dialog);
+    },
   );
 }
 
 /// The state of [OcptBudgetEntryDialog]: the draft — one continuous set of controllers and fields.
-class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
+class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog>
+    with MixinOcptBudgetReceiptPick<OcptBudgetEntryDialog> {
   /// Whether the fields are being written: the dialog waits for the answer.
   bool _isSaving = false;
 
@@ -198,28 +207,9 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
   /// Whether the amount currently picked includes tax.
   late bool _isTaxInclusive;
 
-  /// The path of a voucher file just picked through the native selector this dialog session, or
-  /// null.
-  String? _pickedReceiptPath;
-
-  /// Whether the `Detach` action was used on the voucher already referenced.
-  bool _isReceiptDetached = false;
-
   /// `widget.existing`'s own nature, read once off whichever of its own links is set — never
   /// changed afterwards, this dialog offering no way to reconsider it.
   late final OcptBudgetEntryNature _nature;
-
-  /// Get the path currently shown for the `Justificatif` field.
-  String? get _displayedReceiptPath {
-    final pickedReceiptPath = _pickedReceiptPath;
-    if (pickedReceiptPath != null) {
-      return pickedReceiptPath;
-    }
-    if (_isReceiptDetached) {
-      return null;
-    }
-    return widget.existingReceipt?.path;
-  }
 
   /// Fill the fields from the existing entry, and work out its nature from the links it carries.
   @override
@@ -311,28 +301,21 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
                 onPersonChanged: (value) => setState(() => _personId = value),
               ),
               const SizedBox(height: 12),
-              Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: OcptBudgetEntryVatField(
-                      controller: _vatRateController,
-                      defaultVatRateBasisPoints: widget.defaultVatRateBasisPoints,
-                    ),
+              OcptBudgetVatReceiptFields(
+                vat: OcptBudgetEntryVatField(
+                  controller: _vatRateController,
+                  defaultVatRateBasisPoints: widget.defaultVatRateBasisPoints,
+                ),
+                receipt: OcptBudgetEntryReceiptField(
+                  child: OcptBudgetReceiptControl(
+                    existingReceipt: isReceiptDetached ? null : widget.existingReceipt,
+                    pickedReceipt: pickedReceipt,
+                    isReading: isReadingReceipt,
+                    error: receiptError,
+                    onRemoved: removeReceipt,
+                    onPickRequested: pickReceipt,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: OcptBudgetEntryReceiptField(
-                      displayedReceiptPath: _displayedReceiptPath,
-                      existingReceipt: widget.existingReceipt,
-                      onRemoved: () => setState(() {
-                        _pickedReceiptPath = null;
-                        _isReceiptDetached = true;
-                      }),
-                      onPickRequested: _pickReceipt,
-                    ),
-                  ),
-                ],
+                ),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -358,7 +341,7 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
         ),
         FilledButton(
           key: const Key("ocptBudgetEntryWizardSaveButton"),
-          onPressed: _isSaving ? null : _submit,
+          onPressed: _isSaving || isReadingReceipt ? null : _submit,
           child: Text(tr.budgetEntryDialogConfirmAction),
         ),
       ],
@@ -387,31 +370,9 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
     });
   }
 
-  /// Show the native "open" dialog.
-  Future<void> _pickReceipt() async {
-    final label = Tr.of(context).budgetEntryDialogReceiptFieldLabel;
-    final selection = await globalGetIt().get<FileSelectorManager>().openSelectorIgnoringCase(
-      allowedExtensions: ocptDocumentFileExtensions,
-      label: label,
-    );
-
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null || file.path.isEmpty) {
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _pickedReceiptPath = file.path;
-      _isReceiptDetached = false;
-    });
-  }
-
   /// Handle `Enregistrer`: validates the form and, if it passes, pops with every field collected.
   Future<void> _submit() async {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (isReadingReceipt || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
@@ -437,8 +398,8 @@ class _OcptBudgetEntryDialogState extends State<OcptBudgetEntryDialog> {
         isTaxInclusive: _isTaxInclusive,
         vatRateBasisPoints: ocptVatRateBasisPointsOf(_vatRateController.text),
         voucherNumber: _voucherController.text.trim(),
-        pickedReceiptPath: _pickedReceiptPath,
-        isReceiptDetached: _isReceiptDetached,
+        pickedReceipt: pickedReceipt,
+        isReceiptDetached: isReceiptDetached,
       ),
     );
   }

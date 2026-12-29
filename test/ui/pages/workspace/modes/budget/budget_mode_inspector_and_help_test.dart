@@ -242,14 +242,14 @@ void main() {
     // dock at all.
     await openExpenses(tester);
     expect(find.text(tr.budgetHelpExpensesBody5), findsOneWidget);
-    expect(find.text(tr.budgetHelpCashFlowBody5), findsNothing);
+    expect(find.text(tr.budgetHelpCashFlowBody5(tr.documentFileDownloadAction)), findsNothing);
 
     // Switching the header's own reading changes the help panel's page without touching the dock
     // at all.
     await openCashFlow(tester);
 
     expect(find.text(tr.budgetHelpExpensesBody5), findsNothing);
-    expect(find.text(tr.budgetHelpCashFlowBody5), findsOneWidget);
+    expect(find.text(tr.budgetHelpCashFlowBody5(tr.documentFileDownloadAction)), findsOneWidget);
   });
 
   testWidgets("the chain highlights the step the current route stands on", (tester) async {

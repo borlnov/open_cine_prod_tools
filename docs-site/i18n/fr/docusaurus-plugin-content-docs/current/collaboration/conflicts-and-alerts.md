@@ -167,6 +167,10 @@ fiche d'une personne pendant qu'un autre l'effaçait, aucun conflit n'est créé
 l'emporte, et les informations sont vides sur tous les appareils. Une alerte écartée au sujet de
 cette personne est elle aussi abandonnée.
 
+Sa photo et ses documents sont aussi supprimés de tous les appareils et du relais, avec les limites
+dites dans [Ce qu'efface la suppression d'une
+personne](../modes/resources.md#effacement-personne).
+
 ## Tous les appareils doivent se mettre à jour ensemble
 
 Tous les appareils d'un projet partagé doivent utiliser une version de l'application qui connaît les

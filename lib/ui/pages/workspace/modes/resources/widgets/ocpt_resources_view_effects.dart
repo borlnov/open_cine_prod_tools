@@ -5,13 +5,20 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_elements_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_elements_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_export_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_locations_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_people_state.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_owned_file_import_error_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 
 /// What the resources mode's view blocs ask the screen for, wrapped around the mode: the outcome
-/// of an export as a SnackBar.
+/// of an export and the reason a picked file was not added, as SnackBars.
 ///
 /// It is dismissed by dispatching the bloc's own dismissal event as soon as it has been shown, so a
 /// later emission never raises it twice. The mode bloc's own effects (the transient write error,
@@ -29,8 +36,59 @@ class OcptResourcesViewEffects extends StatelessWidget {
   Widget build(BuildContext context) =>
       BlocListener<OcptResourcesExportBloc, OcptResourcesExportState>(
         listener: _onExportStateChanged,
-        child: child,
+        child: BlocListener<OcptResourcesPeopleBloc, OcptResourcesPeopleState>(
+          listenWhen: (previous, current) => previous.importError != current.importError,
+          listener: _onPeopleStateChanged,
+          child: BlocListener<OcptResourcesLocationsBloc, OcptResourcesLocationsState>(
+            listenWhen: (previous, current) => previous.importError != current.importError,
+            listener: _onLocationsStateChanged,
+            child: BlocListener<OcptResourcesElementsBloc, OcptResourcesElementsState>(
+              listenWhen: (previous, current) => previous.importError != current.importError,
+              listener: _onElementsStateChanged,
+              child: child,
+            ),
+          ),
+        ),
       );
+
+  /// Tell why a file picked for a person was not added, then dismiss it.
+  void _onPeopleStateChanged(BuildContext context, OcptResourcesPeopleState state) {
+    final error = state.importError;
+    if (error == null) {
+      return;
+    }
+
+    ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
+    context.read<OcptResourcesPeopleBloc>().add(
+      const OcptResourcesPersonFileImportErrorDismissedEvent(),
+    );
+  }
+
+  /// Tell why a file picked for an element was not added.
+  void _onElementsStateChanged(BuildContext context, OcptResourcesElementsState state) {
+    final error = state.importError;
+    if (error == null) {
+      return;
+    }
+
+    ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
+    context.read<OcptResourcesElementsBloc>().add(
+      const OcptResourcesElementFileImportErrorDismissedEvent(),
+    );
+  }
+
+  /// Tell why a file picked for a location was not added.
+  void _onLocationsStateChanged(BuildContext context, OcptResourcesLocationsState state) {
+    final error = state.importError;
+    if (error == null) {
+      return;
+    }
+
+    ocptShowNotice(context, ocptOwnedFileImportErrorMessage(Tr.of(context), error), isError: true);
+    context.read<OcptResourcesLocationsBloc>().add(
+      const OcptResourcesLocationFileImportErrorDismissedEvent(),
+    );
+  }
 
   /// Show the outcome of an export as a SnackBar, then dismiss it.
   void _onExportStateChanged(BuildContext context, OcptResourcesExportState state) {

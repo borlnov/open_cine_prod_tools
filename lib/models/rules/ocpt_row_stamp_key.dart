@@ -22,6 +22,19 @@ const _ocptRowStampKeySeparator = "/";
 /// A single-column key needs no encoding at all: pass it as is rather than through here.
 String ocptCompositeRowStampKey(Iterable<String> parts) => parts.join(_ocptRowStampKeySeparator);
 
+/// Get the [count] parts of the `row_field_versions.rowId` [rowId], the reverse of
+/// [ocptCompositeRowStampKey]: every part but the last ends at the next separator, which the UUIDs
+/// a composite key starts with never hold, and the last takes what is left. A single-column key is
+/// [rowId] itself. A [rowId] with too few separators gives fewer parts.
+List<String> ocptRowStampKeyParts(String rowId, int count) {
+  final pieces = rowId.split(_ocptRowStampKeySeparator);
+  if (pieces.length <= count) {
+    return pieces;
+  }
+
+  return [...pieces.take(count - 1), pieces.skip(count - 1).join(_ocptRowStampKeySeparator)];
+}
+
 /// Get the SQL expression equivalent of [ocptCompositeRowStampKey]: concatenates [quotedColumns] —
 /// each already the quoted SQL identifier of one primary-key column, in the same declared order
 /// [ocptCompositeRowStampKey] itself receives its parts in — with the very same separator.

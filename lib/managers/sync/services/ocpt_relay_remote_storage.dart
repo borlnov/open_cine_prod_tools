@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_codec_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_sync_transport_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
@@ -64,8 +65,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// and to the `events` WebSocket alike.
   static const connectionTimeout = Duration(seconds: 10);
 
-  /// How long a blob request (get, put, list or head) may stay unanswered before it is given up on
-  /// and answered as unreachable, so that a relay gone silent cannot block the transfers for ever.
+  /// How long a blob request (get, put, list, head or delete) may stay unanswered before it is
+  /// given up on and answered as unreachable, so that a relay gone silent cannot block the
+  /// transfers for ever.
   /// The changeset calls carry no such limit: a snapshot may legitimately take long.
   static const defaultBlobTimeout = Duration(minutes: 5);
 
@@ -92,12 +94,6 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
   /// The JSON key of the sequence number in the relay's answer.
   static const _sequenceKey = 'sequence';
-
-  /// The JSON key of the snapshot descriptor.
-  static const _descriptorKey = 'descriptor';
-
-  /// The JSON key of the snapshot bytes, written in base 64.
-  static const _bytesKey = 'bytes';
 
   /// The literal frame `OcptRelayServer` sends on new work — mirrors its own `_newWorkPing`
   /// constant, which this class never imports (per this file's own doc comment) so it is repeated
@@ -297,13 +293,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (rejection != null) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: rejection);
     }
-    final decoded = jsonDecode(response.body) as List<dynamic>;
-
     return ResultWithStatus(
       status: OcptRemoteStorageStatus.ok,
-      value: [
-        for (final entry in decoded) OcptStoredChangeset.fromJson(entry as Map<String, dynamic>),
-      ],
+      value: await OcptRelayCodecOps.readLog(response.bodyBytes),
     );
   });
 
@@ -316,7 +308,7 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     final response = await _httpClient.post(
       _snapshotUri(),
       headers: _jsonHeaders(),
-      body: jsonEncode({_descriptorKey: descriptor.toJson(), _bytesKey: base64Encode(bytes)}),
+      body: await OcptRelayCodecOps.writeSnapshot(descriptor.toJson(), bytes),
     );
     final rejection = _rejectionOf(response);
     if (rejection != null) {
@@ -325,6 +317,57 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
 
     return const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
   });
+
+  /// Put [changeset]'s envelope to the route of the changeset at its sequence number. A relay
+  /// that has no such route answers [OcptRemoteStorageStatus.unsupported].
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) => _guarded<Object>(() async {
+    final response = await _httpClient.put(
+      _projectUri('changesets/${changeset.sequenceNumber.value}'),
+      headers: _jsonHeaders(),
+      body: jsonEncode(
+        OcptChangesetReplacement(
+          envelope: changeset.envelope,
+          replacedDigest: replacedDigest,
+        ).toJson(),
+      ),
+    );
+
+    return _historyRefusalOf(response) ??
+        const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+  });
+
+  /// Get the project's mark from the relay's history mark route.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() => _guarded(() async {
+    final response = await _httpClient.get(_historyMarkUri(), headers: _authHeaders());
+    final refusal = _historyRefusalOf<String>(response);
+    if (refusal != null) {
+      return refusal;
+    }
+
+    return ResultWithStatus(
+      status: OcptRemoteStorageStatus.ok,
+      value: OcptHistoryMark.fromJson(jsonDecode(response.body) as Map<String, dynamic>).mark,
+    );
+  });
+
+  /// Put [mark] to the relay's history mark route.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) =>
+      _guarded<Object>(() async {
+        final response = await _httpClient.put(
+          _historyMarkUri(),
+          headers: _jsonHeaders(),
+          body: jsonEncode(OcptHistoryMark(mark).toJson()),
+        );
+
+        return _historyRefusalOf(response) ??
+            const ResultWithStatus(status: OcptRemoteStorageStatus.ok);
+      });
 
   /// Put [bytes] to the relay's blob route as the blob [blobId].
   @override
@@ -384,6 +427,22 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     );
   });
 
+  /// Delete the blob [blobId] through the relay's blob route. A relay that has no such route
+  /// answers [OcptBlobStatus.unsupported].
+  @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) =>
+      _guardedBlob<Object>(() async {
+        final response = await _httpClient.delete(
+          _projectUri('blobs/$blobId'),
+          headers: _authHeaders(),
+        );
+        if (response.statusCode >= 200 && response.statusCode < 300) {
+          return const ResultWithStatus(status: OcptBlobStatus.ok);
+        }
+
+        return _blobRefusalOf(response);
+      });
+
   /// Write [opaquePayload] to the `events` socket for the relay to rebroadcast to this project's
   /// other subscribers (`OcptRelayServer._rebroadcastToPeers`).
   ///
@@ -408,13 +467,10 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
     if (rejection != null) {
       return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: rejection);
     }
-    final json = jsonDecode(response.body) as Map<String, dynamic>;
-    final descriptor = OcptSnapshotDescriptor.fromJson(
-      json[_descriptorKey] as Map<String, dynamic>,
+    return ResultWithStatus(
+      status: OcptRemoteStorageStatus.ok,
+      value: await OcptRelayCodecOps.readSnapshot(response.bodyBytes),
     );
-    final bytes = base64Decode(json[_bytesKey] as String);
-
-    return ResultWithStatus(status: OcptRemoteStorageStatus.ok, value: (descriptor, bytes));
   });
 
   /// Drop the `events` socket, whatever state it is believed to be in, and open a new one at once.
@@ -558,6 +614,9 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
   /// Get the URI of the project's changesets route.
   Uri _changesetsUri() => _projectUri('changesets');
 
+  /// Get the URI of the project's history mark route.
+  Uri _historyMarkUri() => _projectUri('history-mark');
+
   /// Get the URI of the project's snapshot route.
   Uri _snapshotUri() => _projectUri('snapshot');
 
@@ -698,6 +757,30 @@ class OcptRelayRemoteStorage extends AbsOcptService implements OcptRemoteStorage
             message: 'the relay refused the call with HTTP ${response.statusCode}',
           ),
     );
+  }
+
+  /// Get what a non-2xx [response] of a history route means, or null when it is a 2xx: a `404`
+  /// that carries none of this relay's own errors comes from a relay with no such route, any other
+  /// refusal is a rejection.
+  ResultWithStatus<OcptRemoteStorageStatus, T>? _historyRefusalOf<T>(http.Response response) {
+    if (response.statusCode >= 200 && response.statusCode < 300) {
+      return null;
+    }
+
+    final error = _syncErrorOrNull(response);
+    if (response.statusCode == 404 && error == null) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+    }
+
+    // A server error with none of ours is a proxy, or the relay failing: nothing was refused.
+    if (response.statusCode >= 500 && error == null) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.unreachable);
+    }
+    if (response.statusCode == 409 && error?.code == OcptSyncErrorCode.changesetContentMismatch) {
+      return const ResultWithStatus(status: OcptRemoteStorageStatus.outdated);
+    }
+
+    return ResultWithStatus(status: OcptRemoteStorageStatus.rejected, extraInfo: error);
   }
 
   /// Get the [OcptSyncError] [response]'s body is, or null when it is not one.

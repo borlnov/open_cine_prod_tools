@@ -12,12 +12,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_block_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 
 import '../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The rows the calls of this file work on.
 typedef _Fixture = ({
@@ -68,6 +72,7 @@ void main() {
       logger: const SilentLogger(),
       deviceId: testDeviceId,
     ),
+    joinedProjects: _noneJoined,
   );
 
   late OcptProjectDatabase database;

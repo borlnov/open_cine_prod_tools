@@ -473,7 +473,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// Open (creating it if needed) the project database stored at [file].
   OcptProjectDatabase(File file)
     : isPreview = false,
-      super(NativeDatabase(file, setup: _refuseDoubleQuotedStrings));
+      super(NativeDatabase(file, setup: _setUpConnection));
 
   /// Open the project database stored at [file] while another [OcptProjectDatabase] is still
   /// open on a different file: the destination of `OcptProjectsManager.moveCurrentProject`, which
@@ -535,7 +535,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   static QueryExecutor _alongsideExecutor(File file) {
     driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
 
-    return NativeDatabase(file, setup: _refuseDoubleQuotedStrings);
+    return NativeDatabase(file, setup: _setUpConnection);
   }
 
   /// Get the in-memory executor [OcptProjectDatabase.memory] runs on.
@@ -551,17 +551,22 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       driftRuntimeOptions.dontWarnAboutMultipleDatabases = true;
     }
 
-    return NativeDatabase.memory(setup: _refuseDoubleQuotedStrings);
+    return NativeDatabase.memory(setup: _setUpConnection);
   }
 
-  /// Refuse double-quoted string literals on [database], whatever SQLite build it runs on.
+  /// Set [database], a connection just opened, up: refuse double-quoted string literals on it,
+  /// and overwrite what it deletes, whatever SQLite build it runs on.
   ///
   /// SQL reads a double-quoted token as an identifier, and SQLite only falls back to a string
   /// literal when it is built to. The build the app ships (`sqlite3_flutter_libs`) is not
   /// (`SQLITE_DQS=0`), while the system `libsqlite3` the tests run on is: a query writing `":"`
   /// passed every test and failed to prepare in the app. Turning the fallback off on every
   /// connection gives the tests the dialect the app runs.
-  static void _refuseDoubleQuotedStrings(Database database) {
+  ///
+  /// The build the app ships also leaves the bytes of what it deletes in the free space of the
+  /// file, where the details of a deleted person stayed readable: `secure_delete` overwrites them.
+  static void _setUpConnection(Database database) {
     database.config.doubleQuotedStringLiterals = false;
+    database.execute('PRAGMA secure_delete = ON');
   }
 }

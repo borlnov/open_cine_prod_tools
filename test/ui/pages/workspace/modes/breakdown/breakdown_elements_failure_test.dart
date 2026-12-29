@@ -684,7 +684,7 @@ void main() {
 
       expect(created.status, OcptDatabaseStatus.databaseError);
       final elements = await projectsManager.elementsService
-          .loadElements(database: project.database)
+          .loadElements(database: project.database, projectFilePath: '/projects/test.ocpt')
           .valueOrFail;
       expect(elements.map((element) => element.name), ["Desk lamp"]);
     });

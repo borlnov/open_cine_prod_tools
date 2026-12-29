@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,12 +12,19 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of [OcptPeopleService].
 void main() {
@@ -33,17 +42,29 @@ void main() {
       logger: const SilentLogger(),
       deviceId: testDeviceId,
     ),
+    joinedProjects: _noneJoined,
   );
 
   late OcptProjectDatabase database;
+  late Directory directory;
+  late String projectFile;
 
   setUp(() {
     database = OcptProjectDatabase.memory();
+    directory = Directory.systemTemp.createTempSync("ocpt_people_service_");
+    projectFile = p.join(directory.path, "movie.ocpt");
   });
 
   tearDown(() async {
     await database.close();
+    directory.deleteSync(recursive: true);
   });
+
+  /// Get the files written beside the project, by path relative to its folder.
+  List<String> writtenFiles() => [
+    for (final entity in directory.listSync(recursive: true))
+      if (entity is File) p.relative(entity.path, from: directory.path),
+  ]..sort();
 
   /// Every live person row, in `sortKey` order.
   Future<List<OcptPersonRow>> readPeople() =>
@@ -75,7 +96,9 @@ void main() {
       final firstId = (await peopleService.createPerson(database: database).valueOrFail);
       final secondId = (await peopleService.createPerson(database: database).valueOrFail);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.map((person) => person.id), [firstId, secondId]);
     });
 
@@ -136,7 +159,9 @@ void main() {
 
       await peopleService.deletePerson(database: database, personId: firstId).okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.map((person) => person.id), [secondId]);
 
       final tombstoned = await readPerson(firstId);
@@ -296,48 +321,173 @@ void main() {
   });
 
   group("referenced files", () {
-    test("setPersonPhoto references the file and points the person at it", () async {
+    test("setPersonPhoto copies the picture and points the person at it", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
 
       final assetId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/clara.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara.jpg"),
+            label: "clara.jpg",
+          )
           .valueOrFail);
 
       expect((await readPerson(id)).photoAssetId, assetId);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
-      expect(people.single.photo?.path, "/photos/clara.jpg");
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
+      expect(people.single.photo?.label, "clara.jpg");
       expect(people.single.photo?.kind, OcptAssetKind.personPhoto);
+    });
+
+    test("a photo is written with its thumbnail, under a relative path with its digests", () async {
+      final id = await peopleService.createPerson(database: database).valueOrFail;
+      final image = testOwnedImage("clara.jpg");
+
+      final assetId = await peopleService
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: image,
+            label: "clara.jpg",
+          )
+          .valueOrFail;
+
+      final row = await readAsset(assetId);
+      expect(
+        row.path,
+        ocptOwnedImageRelativePath(assetId: assetId, contentDigest: image.contentDigest),
+      );
+      expect(row.contentDigest, image.contentDigest);
+      expect(row.thumbnailDigest, image.thumbnailDigest);
+      expect(row.byteLength, image.byteLength);
+      expect(writtenFiles(), [row.path, ocptOwnedImageThumbnailPathOf(row.path)]..sort());
+      expect(File(p.join(directory.path, row.path)).readAsBytesSync(), image.imageBytes);
+    });
+
+    test("a release is written as it is, with no thumbnail, under its own name", () async {
+      final id = await peopleService.createPerson(database: database).valueOrFail;
+      final document = testOwnedDocument("Release.pdf");
+
+      final assetId = await peopleService
+          .setImageRightsDocument(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            document: document,
+          )
+          .valueOrFail;
+
+      final row = await readAsset(assetId);
+      expect(
+        row.path,
+        ocptOwnedDocumentRelativePath(
+          assetId: assetId,
+          contentDigest: document.contentDigest,
+          extension: "pdf",
+        ),
+      );
+      expect(row.label, "Release.pdf");
+      expect(row.contentDigest, document.contentDigest);
+      expect(row.thumbnailDigest, isNull);
+      expect(row.byteLength, document.byteLength);
+      expect(writtenFiles(), [row.path]);
+      expect(File(p.join(directory.path, row.path)).readAsBytesSync(), document.bytes);
+    });
+
+    test("nothing is written for a person who is gone", () async {
+      final id = await peopleService.createPerson(database: database).valueOrFail;
+      await peopleService.deletePerson(database: database, personId: id).okOrFail;
+
+      for (final personId in [id, "nobody"]) {
+        expect(
+          await peopleService
+              .setPersonPhoto(
+                database: database,
+                personId: personId,
+                projectFilePath: projectFile,
+                image: testOwnedImage("clara.jpg"),
+                label: "clara.jpg",
+              )
+              .maybeValueOrFail,
+          isNull,
+        );
+        expect(
+          await peopleService
+              .setImageRightsDocument(
+                database: database,
+                personId: personId,
+                projectFilePath: projectFile,
+                document: testOwnedDocument("Release.pdf"),
+              )
+              .maybeValueOrFail,
+          isNull,
+        );
+      }
+
+      expect(writtenFiles(), isEmpty);
+      expect(await database.select(database.ocptAssetsTable).get(), isEmpty);
     });
 
     test("referencing a second photo tombstones the first, an orphan being no history", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
 
       final firstId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/first.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("first.jpg"),
+            label: "first.jpg",
+          )
           .valueOrFail);
       final secondId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/second.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("second.jpg"),
+            label: "second.jpg",
+          )
           .valueOrFail);
 
       expect(await readAssetIsDeleted(firstId), isTrue);
       expect(await readAssetIsDeleted(secondId), isFalse);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
-      expect(people.single.photo?.path, "/photos/second.jpg");
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
+      expect(people.single.photo?.label, "second.jpg");
     });
 
     test("clearPersonPhoto tombstones the row and nulls the column", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
       final assetId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/clara.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara.jpg"),
+            label: "clara.jpg",
+          )
           .valueOrFail);
 
       await peopleService.clearPersonPhoto(database: database, personId: id).okOrFail;
 
       expect(await readAssetIsDeleted(assetId), isTrue);
       expect((await readPerson(id)).photoAssetId, isNull);
-      expect((await peopleService.loadPeople(database: database).valueOrFail).single.photo, isNull);
+      expect(
+        (await peopleService
+                .loadPeople(database: database, projectFilePath: projectFile)
+                .valueOrFail)
+            .single
+            .photo,
+        isNull,
+      );
     });
 
     test("setImageRightsDocument never touches the status a release stands at", () async {
@@ -351,7 +501,12 @@ void main() {
           .okOrFail;
 
       await peopleService
-          .setImageRightsDocument(database: database, personId: id, path: "/documents/cession.pdf")
+          .setImageRightsDocument(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            document: testOwnedDocument("cession.pdf"),
+          )
           .maybeValueOrFail;
 
       // Filing a draft is not the same claim as filing a signature: the badge stays the only thing
@@ -360,50 +515,87 @@ void main() {
       expect(row.imageRightsStatus, OcptImageRightsStatus.toGenerate);
       expect(row.imageRightsAssetId, isNotNull);
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
-      expect(people.single.imageRightsDocument?.path, "/documents/cession.pdf");
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
+      expect(people.single.imageRightsDocument?.label, "cession.pdf");
     });
 
     test("a person's photo and release are two references, not one", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
 
       await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/clara.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara.jpg"),
+            label: "clara.jpg",
+          )
           .maybeValueOrFail;
       await peopleService
-          .setImageRightsDocument(database: database, personId: id, path: "/documents/cession.pdf")
+          .setImageRightsDocument(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            document: testOwnedDocument("cession.pdf"),
+          )
           .maybeValueOrFail;
 
       // Referencing one must not tombstone the other: they are different columns of one row, and
       // the replacement rule is per column.
-      final person = (await peopleService.loadPeople(database: database).valueOrFail).single;
-      expect(person.photo?.path, "/photos/clara.jpg");
-      expect(person.imageRightsDocument?.path, "/documents/cession.pdf");
+      final person =
+          (await peopleService
+                  .loadPeople(database: database, projectFilePath: projectFile)
+                  .valueOrFail)
+              .single;
+      expect(person.photo?.label, "clara.jpg");
+      expect(person.imageRightsDocument?.label, "cession.pdf");
     });
 
     test("a photo whose row was tombstoned behind its column resolves to null", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
       final assetId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/clara.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara.jpg"),
+            label: "clara.jpg",
+          )
           .valueOrFail);
 
       await assetsService.removeAsset(database: database, assetId: assetId).okOrFail;
 
       // The column still names the row; the row is gone, and "no photo" is what that means.
       expect((await readPerson(id)).photoAssetId, assetId);
-      expect((await peopleService.loadPeople(database: database).valueOrFail).single.photo, isNull);
+      expect(
+        (await peopleService
+                .loadPeople(database: database, projectFilePath: projectFile)
+                .valueOrFail)
+            .single
+            .photo,
+        isNull,
+      );
     });
 
     test("deletePerson blanks the path of every file the person referenced", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
       final photoId = (await peopleService
-          .setPersonPhoto(database: database, personId: id, path: "/photos/clara-martin.jpg")
+          .setPersonPhoto(
+            database: database,
+            personId: id,
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara-martin.jpg"),
+            label: "clara-martin.jpg",
+          )
           .valueOrFail);
       final documentId = (await peopleService
           .setImageRightsDocument(
             database: database,
             personId: id,
-            path: "/documents/cession-clara-martin.pdf",
+            projectFilePath: projectFile,
+            document: testOwnedDocument("cession-clara-martin.pdf"),
           )
           .valueOrFail);
 
@@ -479,7 +671,9 @@ void main() {
           .addPosition(database: database, personId: personId, positionId: "", customLabel: "Régie")
           .maybeValueOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       final positions = people.single.positions;
       expect(positions.map((position) => position.positionId), ["director", ""]);
       expect(positions.map((position) => position.customLabel), ["", "Régie"]);
@@ -498,7 +692,9 @@ void main() {
 
       await peopleService.removePosition(database: database, id: positionId).okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.single.positions, isEmpty);
     });
 
@@ -524,7 +720,9 @@ void main() {
           )
           .okOrFail;
 
-      final people = await peopleService.loadPeople(database: database).valueOrFail;
+      final people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.single.positions.map((position) => position.id), [ids[1], ids[2], ids[0]]);
     });
 
@@ -544,7 +742,9 @@ void main() {
           .reorderSkills(database: database, personId: personId, orderedIds: [secondId, firstId])
           .okOrFail;
 
-      var people = await peopleService.loadPeople(database: database).valueOrFail;
+      var people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.single.skills.map((skill) => skill.id), [secondId, firstId]);
       expect(
         people.single.skills.singleWhere((skill) => skill.id == firstId).label,
@@ -552,7 +752,9 @@ void main() {
       );
 
       await peopleService.removeSkill(database: database, id: secondId).okOrFail;
-      people = await peopleService.loadPeople(database: database).valueOrFail;
+      people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.single.skills.map((skill) => skill.id), [firstId]);
     });
 
@@ -579,7 +781,9 @@ void main() {
           )
           .okOrFail;
 
-      var people = await peopleService.loadPeople(database: database).valueOrFail;
+      var people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       final unavailability = people.single.unavailabilities.single;
       expect(unavailability.startDate, DateTime(2026, 8, 10));
       expect(unavailability.endDate, DateTime(2026, 8, 12));
@@ -589,7 +793,9 @@ void main() {
       expect(unavailability.reason, "Tournage d'un autre film");
 
       await peopleService.removeUnavailability(database: database, id: id).okOrFail;
-      people = await peopleService.loadPeople(database: database).valueOrFail;
+      people = await peopleService
+          .loadPeople(database: database, projectFilePath: projectFile)
+          .valueOrFail;
       expect(people.single.unavailabilities, isEmpty);
     });
   });

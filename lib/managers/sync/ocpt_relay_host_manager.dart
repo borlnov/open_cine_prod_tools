@@ -489,7 +489,11 @@ class OcptRelayHostManager extends AbsWithLifeCycle {
       final reconciler = OcptRelayReconciler(store: store, upstream: upstream);
       final result = await reconciler.reconcileProject(projectId: projectId);
 
-      outcome = OcptReconcileSucceeded(pushed: result.pushed, pulled: result.pulled);
+      outcome = OcptReconcileSucceeded(
+        pushed: result.pushed,
+        pulled: result.pulled,
+        deletionsSkipped: result.blobsSupported && !result.deletionsSupported,
+      );
     } catch (error, stackTrace) {
       _logger.w('Reconcile with the upstream relay failed: ${error.runtimeType}', null, stackTrace);
 

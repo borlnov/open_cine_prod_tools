@@ -18,10 +18,12 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dar
 /// `docs/adr/0013-binary-assets-referenced-by-path.md` for the full argument. No byte of an image
 /// or a document ever enters the `.ocpt`.
 ///
-/// Most rows are **references**: [path] is an absolute path on the machine that recorded it, to a
-/// file of the user's that the app never moves or writes. Other rows name a file the app owns, see
-/// below. Either way a path may resolve to nothing on a given machine — that is a normal state,
-/// not an error, and the UI says so rather than treating the absence as a failure to report.
+/// A file added through the app is a copy it owns beside the project
+/// (`docs/adr/0046-every-file-of-a-project-is-its-own.md`). A row written before that may still be
+/// a **reference**: [path] is then an absolute path on the machine that recorded it, to a file of
+/// the user's that the app never moves or writes. Either way a path may resolve to nothing on a
+/// given machine — that is a normal state, not an error, and the UI says so rather than treating
+/// the absence as a failure to report.
 ///
 /// Exactly one of [personId], [locationId], [elementId] or [budgetEntryId] is set, naming this
 /// asset's subject; which one tells a reader what kind of thumbnail to attempt alongside [kind].

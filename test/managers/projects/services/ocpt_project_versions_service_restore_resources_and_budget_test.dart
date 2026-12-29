@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
@@ -27,14 +28,20 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of `restoreVersion`.
 void main() {
@@ -60,6 +67,7 @@ void main() {
     deviceId: testDeviceId,
     assetsService: assetsService,
     roleCandidatesService: roleCandidatesService,
+    joinedProjects: _noneJoined,
   );
 
   final scheduleService = OcptScheduleService(logger: const SilentLogger(), deviceId: testDeviceId);
@@ -68,12 +76,14 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final floorPlanService = OcptFloorPlanService(
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final locationsService = OcptLocationsService(
@@ -81,6 +91,7 @@ void main() {
     assetsService: assetsService,
     floorPlanService: floorPlanService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
 
   final roleIndexService = OcptRoleIndexService(
@@ -110,11 +121,13 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: testDeviceId,
+        joinedProjects: _noneJoined,
       ),
       floorPlanService: OcptFloorPlanService(
         logger: const SilentLogger(),
         assetsService: assetsService,
         deviceId: testDeviceId,
+        joinedProjects: _noneJoined,
       ),
       deviceId: testDeviceId,
     ),
@@ -146,9 +159,13 @@ void main() {
   );
 
   late OcptProjectDatabase database;
+  late Directory directory;
+  late String projectFile;
 
   setUp(() async {
     database = OcptProjectDatabase.memory();
+    directory = Directory.systemTemp.createTempSync("ocpt_restore_resources_");
+    projectFile = '${directory.path}/movie.ocpt';
 
     await database
         .into(database.ocptProjectInfoTable)
@@ -175,6 +192,7 @@ void main() {
   });
 
   tearDown(() async {
+    directory.deleteSync(recursive: true);
     await database.close();
   });
 
@@ -844,7 +862,9 @@ void main() {
           .setPersonPhoto(
             database: database,
             personId: "person-1",
-            path: "/photos/clara-martin.jpg",
+            projectFilePath: projectFile,
+            image: testOwnedImage("clara-martin.jpg"),
+            label: "clara-martin.jpg",
           )
           .valueOrFail);
 
@@ -872,11 +892,14 @@ void main() {
       await database
           .into(database.ocptLocationsTable)
           .insert(OcptLocationsTableCompanion.insert(id: "location-1", name: "Le hangar"));
+      final projectDir = await Directory.systemTemp.createTemp("ocpt_restore_assets_test_");
+      addTearDown(() => projectDir.delete(recursive: true));
       final photoId = (await locationsService
           .addLocationPhoto(
             database: database,
             locationId: "location-1",
-            path: "/photos/repérage.jpg",
+            projectFilePath: p.join(projectDir.path, "movie.ocpt"),
+            image: testOwnedImage("repérage.jpg"),
           )
           .valueOrFail);
 
@@ -890,7 +913,7 @@ void main() {
         database.ocptAssetsTable,
       )..where((table) => table.id.equals(photoId))).getSingle();
       expect(asset.isDeleted, isFalse);
-      expect(asset.path, "/photos/repérage.jpg");
+      expect(asset.path, startsWith("assets/$photoId/"));
     });
 
     test("previewing a version captured before an erasure shows nothing of the person", () async {
@@ -930,6 +953,7 @@ void main() {
       addTearDown(previewDatabase.close);
       await service
           .hydratePreview(
+            workingDatabase: database,
             database: previewDatabase,
             projectInfo: await database.select(database.ocptProjectInfoTable).getSingle(),
             payload: payload,

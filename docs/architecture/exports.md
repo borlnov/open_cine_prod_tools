@@ -49,7 +49,7 @@ sit.
   `projectPackage` value to their own enum would let its wording, its position and its availability
   drift apart mode by mode, the same reasoning that makes the end of the toolbar the shell's own
   chrome. Picking it pops `OcptWorkspaceExportProjectPackagePick`, which the mode's bloc answers
-  through `MixinOcptProjectPackageBloc`: flush the pending writes, scan the referenced files, open
+  through `MixinOcptProjectPackageBloc`: flush the pending writes, scan the files its rows name, open
   `OcptConfirmDialog` when some are gone, then write the package — on desktop through the native
   save dialog, on mobile into a temporary directory and then to the OS share sheet or, on Android,
   to the system's file picker (`OcptExportManager.isMobile`, the very branch the manager's own

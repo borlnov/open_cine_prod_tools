@@ -31,6 +31,7 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+import '../../../../../on_set_photo_test_doubles.dart';
 
 /// A router manager whose [pop] does nothing: these bloc tests don't build a real GoRouter for it
 /// to operate on.
@@ -124,6 +125,7 @@ void main() {
     modeBloc: modeBloc,
     projectsManager: projectsManager,
     fileSelectorManager: fileSelectorManager,
+    encoder: FakeOwnedImageEncoder(),
     fieldEditDebounce: fieldEditDebounce,
   );
 
@@ -164,7 +166,10 @@ void main() {
 
   /// Reads the elements catalogue straight from the database.
   Future<List<OcptElement>> readElements() => projectsManager.elementsService
-      .loadElements(database: projectsManager.currentProject!.database)
+      .loadElements(
+        database: projectsManager.currentProject!.database,
+        projectFilePath: '/projects/test.ocpt',
+      )
       .valueOrFail;
 
   /// Closes the blocs of a test, the view before its mode.
@@ -534,7 +539,7 @@ void main() {
       await closeAll(elementsBloc, bloc);
     });
 
-    test("reference a photo the picker answered with, and nothing when it is cancelled", () async {
+    test("add a photo the picker answered with, and nothing when it is cancelled", () async {
       final bloc = buildBloc();
       final cancelledBloc = buildElements(
         bloc,
@@ -552,14 +557,18 @@ void main() {
 
       final photoBloc = buildElements(
         bloc,
-        fileSelectorManager: _StubFileSelectorManager(pickedPath: "/tmp/valise.jpg"),
+        fileSelectorManager: _StubFileSelectorManager(
+          pickedPath: (File(
+            p.join(tempDir.path, "valise.jpg"),
+          )..writeAsBytesSync(testJpegBytes())).path,
+        ),
       );
       photoBloc.add(
         OcptResourcesElementPhotoPickRequestedEvent(elementId: elementId, fileTypeLabel: "Images"),
       );
       final state = await waitForState(bloc, (state) => state.selectedElement!.photo != null);
 
-      expect(state.selectedElement!.photo!.path, "/tmp/valise.jpg");
+      expect(state.selectedElement!.photo!.label, "valise.jpg");
 
       photoBloc.add(OcptResourcesElementPhotoClearedEvent(elementId: elementId));
       await waitForState(bloc, (state) => state.selectedElement!.photo == null);
@@ -684,6 +693,7 @@ void main() {
       OcptResourcesRoleElementUpdatedEvent() => "role link updated",
       OcptResourcesRoleElementRemovedEvent() => "role link removed",
       OcptResourcesElementPhotoPickRequestedEvent() => "photo pick",
+      OcptResourcesElementFileImportErrorDismissedEvent() => "file import error dismissed",
       OcptResourcesElementPhotoClearedEvent() => "photo cleared",
       OcptResourcesElementsFieldEditFlushRequestedEvent() => "field flush",
     };
@@ -732,12 +742,13 @@ void main() {
         const OcptResourcesRoleElementUpdatedEvent(id: "i", notes: ""),
         const OcptResourcesRoleElementRemovedEvent(id: "i"),
         const OcptResourcesElementPhotoPickRequestedEvent(elementId: "e", fileTypeLabel: ""),
+        const OcptResourcesElementFileImportErrorDismissedEvent(),
         const OcptResourcesElementPhotoClearedEvent(elementId: "e"),
         const OcptResourcesElementsFieldEditFlushRequestedEvent(),
       ];
       expect(
         events.map(nameOf).toSet(),
-        hasLength(18),
+        hasLength(19),
         reason: 'one event per name of the hierarchy',
       );
 

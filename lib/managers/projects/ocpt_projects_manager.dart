@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
@@ -17,9 +18,11 @@ import 'package:open_cine_prod_tools/constants/ocpt_project_file.dart';
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_erased_files.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_name.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_packages.dart';
 import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_project_settings.dart';
-import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_images.dart';
+import 'package:open_cine_prod_tools/managers/projects/mixin_ocpt_referenced_files.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_device_copy_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_episode_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_project_move_ops.dart';
@@ -34,6 +37,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_document_opening_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -61,16 +65,12 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_file_compatibility.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_import_report.dart';
-import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_working_copy_state.dart';
 import 'package:open_cine_prod_tools/models/ocpt_take_timers.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_free_file_path.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_move_status.dart';
-import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_preview_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_status.dart';
@@ -117,19 +117,17 @@ class OcptProjectsManagerBuilder extends AbsLifeCycleFactory<OcptProjectsManager
 /// [projectVersionsService]: previewing swaps the database the modes read through for an in-memory
 /// one hydrated from the version's payload, and re-emits the project on [currentProjectStream].
 class OcptProjectsManager extends AbsWithLifeCycle
-    with MixinOcptProjectSettings, MixinOcptProjectName, MixinOcptReferencedImages {
+    with
+        MixinOcptProjectSettings,
+        MixinOcptProjectName,
+        MixinOcptProjectPackages,
+        MixinOcptReferencedFiles,
+        MixinOcptErasedFiles {
   /// The extension used by project files, without the leading dot.
   ///
   /// The one definition lives in [ocptProjectFileExtension], which the package service reads too: a
   /// service may not import this manager, and a restated extension could drift from it.
   static const projectFileExtension = ocptProjectFileExtension;
-
-  /// The logger category linked to this manager.
-  static const _loggerCategory = "projects";
-
-  /// The name of the folder created inside the platform's documents directory to hold projects
-  /// created/saved without the user picking a different location.
-  static const _defaultProjectsDirectoryName = "OpenCineProdTools";
 
   /// The app version stamped into newly created and migrated projects' `project_info` (see
   /// [createProject] and `_gateOnFileFormat`).
@@ -146,7 +144,14 @@ class OcptProjectsManager extends AbsWithLifeCycle
   // value the CI passes deliberately (`--dart-define=APP_VERSION=...`), with a documented,
   // version-controlled default for every build that doesn't pass one.
   // ignore: do_not_use_environment
-  static const _appVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.6.1");
+  static const buildVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.6.1");
+
+  /// The logger category linked to this manager.
+  static const _loggerCategory = "projects";
+
+  /// The name of the folder created inside the platform's documents directory to hold projects
+  /// created/saved without the user picking a different location.
+  static const _defaultProjectsDirectoryName = "OpenCineProdTools";
 
   /// The service used to load/save a screenplay's text and manage its snapshots.
   final OcptScreenplayService screenplayService;
@@ -226,6 +231,10 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// The service used to read and write the continuity photos taken or imported on set.
   final OcptOnSetPhotosService onSetPhotosService;
 
+  /// The service handing the file of a document or a receipt to the system.
+  @override
+  final OcptDocumentOpeningService documentOpeningService;
+
   /// The takes being timed and when each started, kept while the on-set mode is left.
   final OcptTakeTimers takeTimers;
 
@@ -240,6 +249,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   final OcptProjectNameService projectNameService;
 
   /// The service used to write the project out as a portable package, and to read one back.
+  @override
   final OcptProjectPackageService projectPackageService;
 
   /// The service reading a project file's format before it opens, and keeping a migration's copy.
@@ -272,12 +282,13 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// be freely settable back to null whenever it's closed.
   late final ValueKeeperWithStream<OcptOpenProjectModel?> _currentProject;
 
-  /// Get the running build's own app version — see [_appVersion] for where it comes from.
+  /// Get the running build's own app version — see [buildVersion] for where it comes from.
   ///
   /// Exposed rather than duplicated: the pairing call of `OcptSyncManager.pairProjectToRelay`
   /// stamps its snapshot with this same string, which [createProject] and `_gateOnFileFormat`
   /// stamp into a project file too (`docs/architecture/sync.md`).
-  String get appVersion => _appVersion;
+  @override
+  String get appVersion => buildVersion;
 
   /// Get the project currently open, or null if none is.
   @override
@@ -380,6 +391,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
        onSetTagsService = services.onSetTagsService,
        onSetNotesService = services.onSetNotesService,
        onSetPhotosService = services.onSetPhotosService,
+       documentOpeningService = services.documentOpeningService,
        takeTimers = OcptTakeTimers(),
        scheduleService = services.scheduleService;
 
@@ -419,6 +431,8 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await onSetTagsService.initLifeCycle();
     await onSetNotesService.initLifeCycle();
     await onSetPhotosService.initLifeCycle();
+    // Empties what an earlier run left of the documents it opened.
+    await documentOpeningService.initLifeCycle();
 
     _logger.i("The projects manager started");
   }
@@ -530,7 +544,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
         name: name,
         filePath: filePath,
         currentProject: currentProject,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
         appLanguageCode: _appLanguageCode,
         logger: _logger,
         propertiesManager: _propertiesManager,
@@ -555,7 +569,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       projectFileCompatibilityService.probe(
         filePath: filePath,
         appSchemaVersion: OcptProjectDatabase.currentSchemaVersion,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
       );
 
   /// Open the project stored at [filePath], register it in the recent projects list, and makes
@@ -570,11 +584,11 @@ class OcptProjectsManager extends AbsWithLifeCycle
     _isBusy = true;
 
     try {
-      return await OcptProjectOpenOps.openProject(
+      final opened = await OcptProjectOpenOps.openProject(
         filePath: filePath,
         allowMigration: allowMigration,
         currentProject: currentProject,
-        appVersion: _appVersion,
+        appVersion: buildVersion,
         logger: _logger,
         propertiesManager: _propertiesManager,
         projectFileCompatibilityService: projectFileCompatibilityService,
@@ -584,6 +598,11 @@ class OcptProjectsManager extends AbsWithLifeCycle
         onOpened: (project) => _currentProject.value = project,
         closeCurrentProject: closeCurrentProject,
       );
+      if (opened.status.isSuccess) {
+        await _sweepErasedFiles("after an opening");
+      }
+
+      return opened;
     } finally {
       _isBusy = false;
     }
@@ -657,7 +676,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       database: project.fileDatabase,
       name: name,
       note: note,
-      appVersion: _appVersion,
+      appVersion: buildVersion,
       deviceId: deviceId!,
       pageMargins: pageMargins!,
     );
@@ -776,7 +795,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
       database: project.fileDatabase,
       id: versionId,
       safetyVersionName: safetyVersionName,
-      appVersion: _appVersion,
+      appVersion: buildVersion,
       deviceId: await _propertiesManager.loadOrCreateDeviceId(),
       pageMargins: await _loadPageMargins(),
     );
@@ -789,6 +808,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await _propertiesManager.pageMargins.store(restoredPageSetup.margins);
 
     publishKeepingOpenName(project.workingCopy);
+    await _sweepErasedFiles("after a restore");
 
     // A restored version may hold a different number of episodes than the working copy did.
     final recorded = await recordCurrentProjectEpisodeCount();
@@ -841,67 +861,6 @@ class OcptProjectsManager extends AbsWithLifeCycle
     onLeft: publishKeepingOpenName,
   );
 
-  /// Stat every file the project stored at [projectFilePath] references, without writing
-  /// anything.
-  ///
-  /// The question a package export asks before it writes: a referenced file that is gone does not
-  /// block the export, but it is never skipped silently. Returns null when that file cannot be read
-  /// as a project at all.
-  ///
-  /// Takes a path rather than reading [currentProject] because both doors into this share it: a
-  /// project open in the workspace passes its own path, a project card on the home page passes the
-  /// path it lists, and neither needs the project to be open.
-  OcptProjectPackagePreflight? scanProjectPackageAssets({required String projectFilePath}) =>
-      projectPackageService.scanAssets(projectFilePath: projectFilePath);
-
-  /// Write the project stored at [projectFilePath] out as a portable package at [packageFilePath],
-  /// and report what travelled.
-  ///
-  /// [projectName] is the display name the package carries, resolved by the caller — from
-  /// [currentProject] for an open project, from the recent entry for a card on the home page.
-  ///
-  /// **The project file is only ever read**, and it is never migrated on the way out: a package
-  /// carries the database at whatever schema version it is in, and it is the importing build's own
-  /// gate that states a migration. Nothing here needs a project to be open, and nothing here
-  /// touches the one that is.
-  Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageExportReport>>
-  exportProjectPackage({
-    required String projectFilePath,
-    required String projectName,
-    required String packageFilePath,
-  }) => projectPackageService.writePackage(
-    projectFilePath: projectFilePath,
-    packageFilePath: packageFilePath,
-    projectName: projectName,
-    appVersion: _appVersion,
-    exportedAt: DateTime.now(),
-  );
-
-  /// Unpack the package at [packageFilePath] into a new folder inside [parentDirectoryPath], and
-  /// report what landed. A [parentDirectoryPath] that is already an empty folder named after the
-  /// project is filled directly instead, so the person who picked it is not given the same folder
-  /// twice.
-  ///
-  /// **It does not open the project it just unpacked.** The `.ocpt` this writes may be at any
-  /// schema version — a package carries the database exactly as it was exported, unmigrated (see
-  /// [exportProjectPackage]) — so the caller goes through the same gate every other door into a
-  /// project file does: [probeProjectFile] then [openProject], which is what states a migration
-  /// for a package built by an older build rather than one silently happening as a side effect of
-  /// importing it.
-  ///
-  /// A folder of the project's name already there refuses the import, or with [numberIfTaken] has
-  /// it land in a numbered folder beside it.
-  Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageImportReport>>
-  importProjectPackage({
-    required String packageFilePath,
-    required String parentDirectoryPath,
-    bool numberIfTaken = false,
-  }) => projectPackageService.readPackage(
-    packageFilePath: packageFilePath,
-    parentDirectoryPath: parentDirectoryPath,
-    numberIfTaken: numberIfTaken,
-  );
-
   /// Close the [currentProject], disposing its database handle. Does nothing if no project is
   /// open.
   ///
@@ -915,6 +874,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     logger: _logger,
     onClosed: () {
       takeTimers.clear();
+      unawaited(documentOpeningService.clear());
       _currentProject.value = null;
     },
   );
@@ -933,15 +893,20 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// action — and keep it the [currentProject] there.
   Future<ResultWithStatus<OcptProjectMoveStatus, OcptOpenProjectModel>> moveCurrentProject({
     required String newFilePath,
-  }) => OcptProjectMoveOps.moveProject(
-    project: currentProject,
-    newFilePath: newFilePath,
-    logger: _logger,
-    propertiesManager: _propertiesManager,
-    projectNameService: projectNameService,
-    onSwapped: (movedProject) => _currentProject.value = movedProject,
-    rememberProjectsDirectory: rememberProjectsDirectory,
-  );
+  }) async {
+    // What an erasure left to delete is not taken along.
+    await _sweepErasedFiles("before a move");
+
+    return OcptProjectMoveOps.moveProject(
+      project: currentProject,
+      newFilePath: newFilePath,
+      logger: _logger,
+      propertiesManager: _propertiesManager,
+      projectNameService: projectNameService,
+      onSwapped: (movedProject) => _currentProject.value = movedProject,
+      rememberProjectsDirectory: rememberProjectsDirectory,
+    );
+  }
 
   /// Publish [project] on [currentProjectStream], under the name it now goes by.
   @override
@@ -951,6 +916,16 @@ class OcptProjectsManager extends AbsWithLifeCycle
   /// standard ones while the user has never set any.
   Future<FountainPageMargins> _loadPageMargins() async =>
       await _propertiesManager.pageMargins.loadOr(const FountainPageMargins.standard());
+
+  /// Sweep the files of erased people, at the moment [when] says. What goes on does so whatever
+  /// becomes of it: the next opening sweeps again.
+  Future<void> _sweepErasedFiles(String when) async {
+    final swept = await sweepErasedFiles();
+    if (swept.isError) {
+      _logger.w("The files of erased people were not swept $when: ${swept.extraInfo}");
+      return;
+    }
+  }
 
   /// {@macro act_life_cycle.MixinWithLifeCycleDispose.disposeLifeCycle}
   @override
@@ -963,6 +938,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     }
 
     await _currentProject.disposeLifeCycle();
+    await documentOpeningService.disposeLifeCycle();
     await onSetPhotosService.disposeLifeCycle();
     await onSetNotesService.disposeLifeCycle();
     await onSetTagsService.disposeLifeCycle();

@@ -623,10 +623,22 @@ class _OcptHostingReconcileResultLine extends StatelessWidget {
     final outcome = this.outcome;
 
     return switch (outcome) {
-      OcptReconcileSucceeded(pushed: final pushed, pulled: final pulled) => Text(
-        tr.hostingReconcileResult(pushed, pulled),
-        style: theme.textTheme.bodySmall,
-      ),
+      OcptReconcileSucceeded(
+        pushed: final pushed,
+        pulled: final pulled,
+        deletionsSkipped: final deletionsSkipped,
+      ) =>
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(tr.hostingReconcileResult(pushed, pulled), style: theme.textTheme.bodySmall),
+            if (deletionsSkipped)
+              Text(
+                tr.hostingReconcileDeletionsSkipped,
+                style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
+              ),
+          ],
+        ),
       OcptReconcileFailed() => Text(
         tr.hostingReconcileFailed,
         style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),

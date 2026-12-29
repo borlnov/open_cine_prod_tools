@@ -253,10 +253,10 @@ itself, in the background, when you open the project (or restore a version) on a
 them. The project then shows as changed since its last version. If no device has a file any more,
 replace the image.
 
-In a shared project, your computer only copies the images you added on it, or the ones that are
-inside the project's folder, not a file of yours that someone else pointed at. So after you
-reinstall the application, or on a new computer, some old images are not copied: replace them by
-hand.
+In a project that is or has been shared, your computer does not copy a file of yours that another
+device designated, and in a project you joined from an invite it copies none that the project only
+pointed at. So after you reinstall the application, or on a new computer, some old images are not
+copied: replace them by hand.
 
 In a [shared project](../collaboration/how-collaboration-works.md), the images go to every device
 through the relay, all of them in advance, as soon as the device is connected. They then show

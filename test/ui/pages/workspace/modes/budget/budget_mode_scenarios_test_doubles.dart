@@ -37,6 +37,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_revenue.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_share.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_export_outcome.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_allowance_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_right_dock_tab.dart';
@@ -53,6 +54,9 @@ import 'package:shared_preferences_platform_interface/in_memory_shared_preferenc
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The navigator [BudgetScenarioHarness.wrap] mounts, so [BudgetScenarioRouterManager.pop] closes
 /// a dialog opened through `showDialog` exactly as the real router would.
@@ -370,6 +374,7 @@ class _ScenarioBudgetJournalService extends OcptBudgetJournalService {
         logger: const SilentLogger(),
         assetsService: const OcptAssetsService(logger: SilentLogger(), deviceId: _scenarioDeviceId),
         deviceId: _scenarioDeviceId,
+        joinedProjects: _noneJoined,
       );
 
   /// Fail while the scenario asks for entry creations to fail, otherwise create the entry as the

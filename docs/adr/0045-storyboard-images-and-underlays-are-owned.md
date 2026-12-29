@@ -12,6 +12,9 @@ Accepted. Amends [0013](0013-binary-assets-referenced-by-path.md): a storyboard 
 plan underlay are no longer references. Completes [0039](0039-owned-photos-next-to-the-project.md)
 and [0043](0043-files-travel-through-the-relay-as-blobs.md), which did the same for the continuity
 photos.
+Completed by [0046](0046-every-file-of-a-project-is-its-own.md), which amends it on two points: an
+owned path may end with any admitted extension, not only `.jpg`, and a relay now accepts 20 MiB by
+default. An image the app makes still weighs 2 MiB at most, so that an older relay takes it.
 
 ## Context
 
@@ -42,13 +45,15 @@ replaced or removed the picture meanwhile. Reducing one source gives the same by
 two devices copying one file name it alike.
 
 **In a shared project, a device does not copy a file another one named.** What a device copies, it
-sends to everyone, and any member can write any path in a row. In a project paired to a relay, the
-file a row names is therefore read only when this device wrote the path, when no stamp says who
-did, or when the file lies inside the project's own folder, both paths resolved: an imported package
-and a joining snapshot rewrite paths there without stamping them. Files already under
-`assets/<assetId>/` are used whoever wrote the row. A project paired to no relay is copied as
-before. This holds between devices running the app as it is: a stamp carries the device id its sender
-wrote, which nothing proves, so a modified app could still pose as the reading device.
+sends to everyone, and any member can write any path in a row. In a project that is or was shared
+(it holds a relay pairing or the delivery cursor of a relay, which stopping a share leaves), the
+file a row names is therefore read only when this device wrote the path or no stamp says who did,
+and otherwise only inside the folder of its asset, `assets/<assetId>/`, as written and once resolved
+([0046](0046-every-file-of-a-project-is-its-own.md), which also restricts a joined project): an
+imported package and a joining snapshot put the files they carry there. Files already under
+`assets/<assetId>/` are used whoever wrote the row. A project never shared is copied as before. This
+holds between devices running the app as it is: a stamp carries the device id its sender wrote,
+which nothing proves, so a modified app could still pose as the reading device.
 
 **A relative path of a row is a file only as `assets/<folder>/<name>.jpg`.** A row comes from
 another device. Any other relative path is a missing file: it is never read, written, sent, packaged
@@ -77,10 +82,10 @@ What it costs:
 - Copying the referenced images is a change of the project: it reads as modified since its last
   version.
 - In a shared project, only the device that added a referenced image copies it, unless the file is
-  in the project's folder. After a reinstall or on a new computer, which is a new device, some old
+  in its asset's folder. After a reinstall or on a new computer, which is a new device, some old
   images are replaced by hand.
 - Two devices copy their own different files under exactly the same path only for a path no stamp
-  covers, or one inside the project's folder; one of the two copies is then kept for everyone.
+  covers, or one inside the asset's folder; one of the two copies is then kept for everyone.
 - A referenced image whose file no device has stays a reference, and is replaced by hand.
 
 ## Alternatives considered

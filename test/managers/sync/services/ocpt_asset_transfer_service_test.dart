@@ -12,6 +12,7 @@ import 'package:http/http.dart' as http;
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_asset_transfer_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_relay_remote_storage.dart';
+import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_transfer_failure.dart';
 import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 
@@ -314,6 +315,28 @@ void main() {
 
       expect(status, OcptBlobStatus.ok);
       expect(device.has(other.imagePath), isTrue);
+    });
+
+    test('asked for one photo of a person, fetches no other', () async {
+      final asked = TestPhoto('a1', 'face');
+      final other = TestPhoto('a2', 'other face');
+      for (final photo in [asked, other]) {
+        storage.blobs[photo.thumbnailDigest] = photo.thumbnail;
+        storage.blobs[photo.imageDigest] = photo.image;
+        await device.addPhoto(photo, withFiles: false, kind: OcptAssetKind.personPhoto);
+      }
+      final service = serviceOf()..start();
+      await service.catchUp();
+      expect(device.has(asked.thumbnailPath), isTrue);
+      expect(device.has(other.thumbnailPath), isTrue);
+      expect(device.has(asked.imagePath), isFalse);
+
+      expect(await service.requestImage('a1'), OcptBlobStatus.ok);
+      await service.catchUp();
+
+      expect(device.has(asked.imagePath), isTrue);
+      expect(device.has(other.imagePath), isFalse);
+      expect(storage.log, isNot(contains('get:${other.imageDigest}')));
     });
 
     test('an image the relay lacks is unknown, and fetched at the ping that brings it', () async {

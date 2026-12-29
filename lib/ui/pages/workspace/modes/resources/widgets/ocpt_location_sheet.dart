@@ -190,6 +190,12 @@ class OcptLocationSheet extends StatelessWidget {
   /// caller's to open.
   final VoidCallback onDeleteRequested;
 
+  /// Whether a scouting photo is being added.
+  final bool isImportingPhoto;
+
+  /// Whether a permit document is being added.
+  final bool isImportingDocument;
+
   /// Class constructor
   const OcptLocationSheet({
     super.key,
@@ -223,6 +229,8 @@ class OcptLocationSheet extends StatelessWidget {
     required this.onPermitDocumentCleared,
     required this.onPermitDocumentValidFromChanged,
     required this.onPermitDocumentValidUntilChanged,
+    this.isImportingPhoto = false,
+    this.isImportingDocument = false,
     required this.onAvailabilityUpdated,
     required this.onAvailabilityAdded,
     required this.onAvailabilityRemoved,
@@ -271,6 +279,7 @@ class OcptLocationSheet extends StatelessWidget {
                 fieldValueOf: fieldValueOf,
                 onFieldChanged: isReadOnly ? null : onFieldChanged,
                 onPermitDateChanged: isReadOnly ? null : onPermitDateChanged,
+                isImporting: isImportingDocument,
                 onPermitDocumentPickRequested: isReadOnly ? null : onPermitDocumentPickRequested,
                 onPermitDocumentCleared: isReadOnly ? null : onPermitDocumentCleared,
                 onPermitDocumentValidFromChanged: isReadOnly
@@ -320,6 +329,7 @@ class OcptLocationSheet extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           OcptLocationSheetPhotosCard(
+            isImporting: isImportingPhoto,
             photos: location.photos,
             onPhotoAddRequested: isReadOnly ? null : onPhotoAddRequested,
             onPhotoRemoved: isReadOnly ? null : onPhotoRemoved,

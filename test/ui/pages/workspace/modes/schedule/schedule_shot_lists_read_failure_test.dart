@@ -80,6 +80,7 @@ class _FlakyStoryboardService extends OcptStoryboardService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail as a refused read does while [isFailing].

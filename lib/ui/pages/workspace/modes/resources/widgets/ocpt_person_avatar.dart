@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_initials_avatar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_files_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// A person's circular avatar: **their photo when they reference one, [OcptPersonInitialsAvatar]
@@ -30,13 +31,23 @@ class OcptPersonAvatar extends StatelessWidget {
 
   /// Build the person avatar as a [ClipOval].
   @override
-  Widget build(BuildContext context) => ClipOval(
-    child: SizedBox.square(
-      dimension: radius * 2,
-      child: OcptReferencedImage(
-        path: person.photo?.path,
-        fallbackBuilder: (context) => OcptPersonInitialsAvatar(person: person, radius: radius),
+  Widget build(BuildContext context) {
+    final photo = person.photo;
+    final initials = OcptPersonInitialsAvatar(person: person, radius: radius);
+    return ClipOval(
+      child: SizedBox.square(
+        dimension: radius * 2,
+        child: photo == null
+            ? initials
+            : OcptPhotoFilesBuilder(
+                builder: (context, files) => OcptReferencedImage(
+                  path: photo.thumbnailLocalPath,
+                  otherPath: photo.localPath,
+                  revision: files.revision,
+                  fallbackBuilder: (context) => initials,
+                ),
+              ),
       ),
-    ),
-  );
+    );
+  }
 }

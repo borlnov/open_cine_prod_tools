@@ -69,7 +69,8 @@ class BudgetFailureHarness {
   }
 
   /// Build the mode bloc on the test project and, unless [isWaitingForLoad] is false, wait until
-  /// it holds what it read.
+  /// it holds what it read: the budget, and the state of the working copy, which either may
+  /// follow.
   Future<OcptBudgetBloc> buildBloc({bool isWaitingForLoad = true}) async {
     final bloc = OcptBudgetBloc(
       seed: smallSeed,
@@ -80,7 +81,9 @@ class BudgetFailureHarness {
     );
     modeBloc = bloc;
     if (isWaitingForLoad) {
-      await bloc.stream.firstWhere((state) => !state.isLoading).timeout(const Duration(seconds: 5));
+      await bloc.stream
+          .firstWhere((state) => !state.isLoading && state.workingCopy != null)
+          .timeout(const Duration(seconds: 5));
     }
 
     return bloc;
@@ -97,6 +100,11 @@ class BudgetFailureHarness {
   Future<void> lift(String verb, String table) => projectsManager.currentProject!.database
       .customStatement("DROP TRIGGER refuse_${verb.toLowerCase()}_$table");
 
-  /// Give the blocs time to handle whatever was dispatched.
-  Future<void> settle() => pumpEventQueue(times: 200);
+  /// Give the blocs time to handle whatever was dispatched, the writing of a voucher file, which
+  /// takes real time, included.
+  Future<void> settle() async {
+    await pumpEventQueue(times: 200);
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+    await pumpEventQueue(times: 200);
+  }
 }

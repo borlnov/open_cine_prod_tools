@@ -45,6 +45,7 @@ class _FailingFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail as a refused symbol deletion does.
@@ -86,6 +87,7 @@ class _HoldingFloorPlanService extends OcptFloorPlanService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Lets every held read answer.

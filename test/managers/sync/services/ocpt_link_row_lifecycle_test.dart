@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_pac
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -126,11 +127,13 @@ void main() {
       final packagePath = p.join(tempDir.path, 'movie.ocptpkg');
       const service = OcptProjectPackageService(logger: SilentLogger());
       await service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: p.join(tempDir.path, 'movie.ocpt'),
         packageFilePath: packagePath,
         projectName: 'Movie',
         appVersion: '0.1.0',
         exportedAt: DateTime.utc(2026),
+        joinedProjects: const OcptJoinedProjects([]),
       );
       final imported = await service.readPackage(
         packageFilePath: packagePath,

@@ -8,19 +8,21 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_dashed_rounded_rect_painter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_color_swatches.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_files_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_photo_viewer_dialog.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_referenced_image.dart';
 
 /// The width and height of a sheet header's photo slot.
 const Size ocptPhotoSlotSize = Size(104, 130);
 
-/// A sheet header's photo slot: the referenced photo, or [placeholderBuilder]'s answer inside a
-/// dashed outline while there is none, over the menu that references one, drops it, and picks the
+/// A sheet header's photo slot: the record's photo, or [placeholderBuilder]'s answer inside a
+/// dashed outline while there is none, over the menu that adds one, removes it, and picks the
 /// record's fallback colour.
 ///
 /// Shared by the person sheet's header and the element sheet's, which differ only in what they show
-/// while no photo is referenced — a person's initials on their colour, an element's category icon.
+/// while there is no photo — a person's initials on their colour, an element's category icon.
 ///
-/// **One anchor, both things a slot is about.** Referencing a photo and picking a colour are the
+/// **One anchor, both things a slot is about.** Adding a photo and picking a colour are the
 /// same question asked twice — what this record looks like — and the colour is the *fallback* for
 /// the photo rather than a competing setting, so they belong behind one click rather than two
 /// controls fighting for 104 px. The palette is the shared [OcptResourcesColorSwatches] grid, which
@@ -31,22 +33,25 @@ const Size ocptPhotoSlotSize = Size(104, 130);
 /// `locations`, an element being read by its category's own colour
 /// (`ocptBreakdownColorOf`) rather than by one somebody picked for it.
 ///
+/// A tap on a slot showing a picture opens it large, and the menu is then behind a button in its
+/// corner; on a slot showing none, the tap opens the menu.
+///
 /// Withheld the way every writing affordance of these sheets is: with both [onPhotoPickRequested]
-/// and [onColorChanged] null the slot is a plain, unclickable, menu-less picture — which is exactly
-/// what a project version being previewed should show.
+/// and [onColorChanged] null there is no menu, and the picture can still be opened — which is
+/// exactly what a project version being previewed should show.
 class OcptResourcesPhotoSlot extends StatelessWidget {
-  /// The photo this slot shows, or null while the record references none.
+  /// The photo this slot shows, or null while the record has none.
   final OcptAssetRef? photo;
 
-  /// What fills the slot while no photo is referenced, or while the file at [photo]'s path resolves
-  /// to nothing — see [OcptReferencedImage] for why the two read the same.
+  /// What fills the slot while there is no photo, or while its file is not on this device — see
+  /// [OcptReferencedImage] for why the two read the same.
   final WidgetBuilder placeholderBuilder;
 
   /// The palette index the record currently wears, ringed in the menu's grid, or null while the
   /// record has no colour of its own — the grid is then not part of the menu at all.
   final int? currentColorIndex;
 
-  /// Called when the menu's "reference a photo" entry is picked, or null while the sheet may not be
+  /// Called when the menu's "add a photo" entry is picked, or null while the sheet may not be
   /// written to.
   final VoidCallback? onPhotoPickRequested;
 
@@ -58,68 +63,142 @@ class OcptResourcesPhotoSlot extends StatelessWidget {
   /// changed — the grid is then not rendered at all, as it isn't for a null [currentColorIndex].
   final ValueChanged<int>? onColorChanged;
 
+  /// Whether a photo is being added: the slot then says so, and offers no other pick meanwhile.
+  final bool isImporting;
+
+  /// What the viewer titles the photo with: the record's name.
+  final String caption;
+
   /// Class constructor
   const OcptResourcesPhotoSlot({
     super.key,
     required this.photo,
+    required this.caption,
     required this.placeholderBuilder,
     required this.currentColorIndex,
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
     required this.onColorChanged,
+    this.isImporting = false,
   });
 
-  /// Build the resources photo slot.
+  /// Build the resources photo slot on the picture there is to draw.
+  @override
+  Widget build(BuildContext context) {
+    final photo = this.photo;
+    if (photo == null || isImporting) {
+      return _OcptPhotoSlotBody(slot: this, content: null, onOpened: null);
+    }
+
+    return OcptPhotoFilesBuilder(
+      builder: (context, files) => OcptReferencedImage(
+        path: photo.thumbnailLocalPath,
+        otherPath: photo.localPath,
+        revision: files.revision,
+        fallbackBuilder: (context) => _OcptPhotoSlotBody(slot: this, content: null, onOpened: null),
+        pictureBuilder: (context, picture) => _OcptPhotoSlotBody(
+          slot: this,
+          content: picture,
+          onOpened: () => OcptPhotoViewerDialog.show(context, photo: photo, caption: caption),
+        ),
+      ),
+    );
+  }
+}
+
+/// What an [OcptResourcesPhotoSlot] shows around [content], the picture, or around what stands
+/// for none when it is null, with the menu the slot offers.
+class _OcptPhotoSlotBody extends StatelessWidget {
+  /// The slot drawn.
+  final OcptResourcesPhotoSlot slot;
+
+  /// The picture, or null when there is none to draw.
+  final Widget? content;
+
+  /// Called to open the picture, or null when there is none.
+  final VoidCallback? onOpened;
+
+  /// Class constructor
+  const _OcptPhotoSlotBody({required this.slot, required this.content, required this.onOpened});
+
+  /// Build the framed picture, with its menu when the slot offers one.
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final photo = this.photo;
-    final onPhotoPickRequested = this.onPhotoPickRequested;
-    final onColorChanged = this.onColorChanged;
+    final onPhotoPickRequested = slot.isImporting ? null : slot.onPhotoPickRequested;
+    final onColorChanged = slot.onColorChanged;
+    final onOpened = this.onOpened;
 
-    final content = ClipRRect(
+    final frame = ClipRRect(
       borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
       child: SizedBox(
         width: ocptPhotoSlotSize.width,
         height: ocptPhotoSlotSize.height,
         child: ColoredBox(
           color: theme.colorScheme.surfaceContainer,
-          child: OcptReferencedImage(path: photo?.path, fallbackBuilder: placeholderBuilder),
+          child: slot.isImporting
+              ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+              : content ?? Builder(builder: slot.placeholderBuilder),
         ),
       ),
     );
 
     // The dashed outline says "there could be a photo here"; a slot that has one is a picture and
     // needs no invitation drawn around it.
-    final slot = photo == null
+    final framed = slot.photo == null
         ? CustomPaint(
             painter: OcptDashedRoundedRectPainter(color: theme.colorScheme.outline),
-            child: content,
+            child: frame,
           )
-        : content;
+        : frame;
 
     if (onPhotoPickRequested == null && onColorChanged == null) {
-      return slot;
+      return onOpened == null ? framed : _OcptPhotoOpener(onOpened: onOpened, child: framed);
     }
 
     return _OcptPhotoSlotMenu(
-      hasPhoto: photo != null,
-      currentColorIndex: currentColorIndex,
+      hasPhoto: slot.photo != null,
+      currentColorIndex: slot.currentColorIndex,
       // Both halves have to be there for the grid to mean anything: an index with no callback is a
       // read-only preview, and a callback with no index names no record's colour to ring.
-      showsColors: currentColorIndex != null && onColorChanged != null,
+      showsColors: slot.currentColorIndex != null && onColorChanged != null,
       onPhotoPickRequested: onPhotoPickRequested,
-      onPhotoCleared: onPhotoCleared,
+      onPhotoCleared: slot.isImporting ? null : slot.onPhotoCleared,
       onColorChanged: onColorChanged,
-      slot: slot,
+      onOpened: onOpened,
+      slot: framed,
     );
   }
+}
+
+/// A slot whose picture a tap opens.
+class _OcptPhotoOpener extends StatelessWidget {
+  /// Called when the slot is tapped.
+  final VoidCallback onOpened;
+
+  /// The slot.
+  final Widget child;
+
+  /// Class constructor
+  const _OcptPhotoOpener({required this.onOpened, required this.child});
+
+  /// Build the tappable slot.
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: Tr.of(context).resourcesOpenPhotoTooltip,
+    child: InkWell(
+      onTap: onOpened,
+      mouseCursor: ocpt_theme.ocptClickableCursor,
+      borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+      child: child,
+    ),
+  );
 }
 
 /// The [MenuAnchor] popover [OcptResourcesPhotoSlot] opens: the two photo entries, then the
 /// palette.
 class _OcptPhotoSlotMenu extends StatelessWidget {
-  /// Whether a photo is referenced, which is what decides the wording of the first entry and
+  /// Whether there is a photo, which is what decides the wording of the first entry and
   /// whether the second one exists at all.
   final bool hasPhoto;
 
@@ -129,7 +208,7 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
   /// Whether the menu carries the palette grid at all.
   final bool showsColors;
 
-  /// Called when the reference entry is picked, or null while it may not be used.
+  /// Called when the add entry is picked, or null while it may not be used.
   final VoidCallback? onPhotoPickRequested;
 
   /// Called when the remove entry is picked, or null while it may not be used.
@@ -137,6 +216,10 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
 
   /// Called with the palette index picked, or null while it may not be changed.
   final ValueChanged<int>? onColorChanged;
+
+  /// Called to open the picture, or null when there is none: a tap on the slot then opens the
+  /// menu, and otherwise a button in its corner does.
+  final VoidCallback? onOpened;
 
   /// The slot the popover is anchored on.
   final Widget slot;
@@ -149,6 +232,7 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
     required this.onColorChanged,
+    required this.onOpened,
     required this.slot,
   });
 
@@ -166,9 +250,7 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
           MenuItemButton(
             leadingIcon: const Icon(Icons.image_outlined, size: 16),
             onPressed: onPhotoPickRequested,
-            child: Text(
-              hasPhoto ? tr.resourcesReplacePhotoAction : tr.resourcesReferencePhotoAction,
-            ),
+            child: Text(hasPhoto ? tr.resourcesReplacePhotoAction : tr.resourcesAddPhotoMenuAction),
           ),
         if (hasPhoto && onPhotoCleared != null)
           MenuItemButton(
@@ -183,15 +265,45 @@ class _OcptPhotoSlotMenu extends StatelessWidget {
             onSelected: onColorChanged,
           ),
       ],
-      builder: (context, controller, child) => Tooltip(
-        message: showsColors ? tr.resourcesPhotoSlotTooltip : tr.resourcesPhotoSlotPhotoOnlyTooltip,
-        child: InkWell(
-          onTap: () => controller.isOpen ? controller.close() : controller.open(),
-          mouseCursor: ocpt_theme.ocptClickableCursor,
-          borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
-          child: slot,
-        ),
-      ),
+      builder: (context, controller, child) {
+        final message = showsColors
+            ? tr.resourcesPhotoSlotTooltip
+            : tr.resourcesPhotoSlotPhotoOnlyTooltip;
+        void toggle() => controller.isOpen ? controller.close() : controller.open();
+        final onOpened = this.onOpened;
+
+        if (onOpened == null) {
+          return Tooltip(
+            message: message,
+            child: InkWell(
+              onTap: toggle,
+              mouseCursor: ocpt_theme.ocptClickableCursor,
+              borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusLarge),
+              child: slot,
+            ),
+          );
+        }
+
+        return Stack(
+          children: [
+            _OcptPhotoOpener(onOpened: onOpened, child: slot),
+            Positioned(
+              top: 0,
+              right: 0,
+              child: IconButton(
+                icon: const Icon(Icons.more_horiz, size: 16),
+                tooltip: message,
+                style: IconButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.surface.withValues(alpha: 0.7),
+                  minimumSize: const Size(32, 32),
+                  padding: EdgeInsets.zero,
+                ),
+                onPressed: toggle,
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 }

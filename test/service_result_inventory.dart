@@ -29,6 +29,9 @@ const permanentServiceExceptions = <String, String>{
       'failure of the database itself still raises, for the sync session to settle.',
   'OcptScreenplayService.snapshotBeforeRestore':
       "Runs inside the restore's own transaction, which rolls back on what it raises.",
+  'OcptBudgetJournalService.discardStagedReceipt':
+      'Takes back a file no row names: one that cannot be deleted stays, referred to by no row; it '
+      'reads and writes no row.',
   'OcptMergeService.sealScreenplayTexts':
       "Hands on the answer of the screenplay merge service, which answers through the boundary, or "
       'an answer of its own when none is configured.',
@@ -40,14 +43,29 @@ const permanentServiceExceptions = <String, String>{
   'catch:OcptBreakdownService.createSetAndTag':
       'Throws a private refusal inside the transaction to roll it back and catches it in the same '
       'method: it never reaches the caller.',
+  'catch:OcptOwnedDocumentReader.read':
+      'A picked file that cannot be read answers that it is unreadable, which the bloc turns into '
+      'a notice; it reads and writes no row.',
   'catch:OcptOwnedImageEncoder.encodeFile':
       "a picked file that cannot be read is the same answer as one that cannot be decoded",
   'catch:OcptOwnedImageEncoder.encode':
       'Answers null for a picture that cannot be decoded or that fails in its isolate, which the '
       'photos bloc turns into a refusal notice; it reads and writes no row.',
-  'catch:OcptReferencedImageAdoptionService._copyOf':
-      'A file of one picture that cannot be read or written leaves that row alone and the others '
-      'are still copied: what the database raises is not caught.',
+  'catch:OcptReferencedFileAdoptionService._copyOf':
+      'A file that cannot be read or written leaves its row alone and the others are still '
+      'copied: an error of the programmer is not caught.',
+  'catch:OcptReferencedFileAccess._resolve':
+      'Answers null for a file or folder that cannot be resolved, which the access reads as a '
+      'file not to follow; it reads and writes no row.',
+  'catch:OcptReferencedFileAdoptionService._namedPathOf':
+      'Runs when a copy already failed, where raising would hide why: a database that cannot be '
+      'asked leaves the written files where they are.',
+  'catch:OcptOwnedImageStore.removeFolderOf':
+      "Leaves a file the disk refuses to delete, for the next sweep: an erased person's files are "
+      'best removed one folder at a time.',
+  'catch:OcptOwnedImageStore._deleteWithEmptyFolder':
+      'Takes back files a failed copy wrote: one that cannot be deleted stays, referred to by no '
+      'row; it reads and writes no row.',
   'catch:_decodeOrNull':
       'Answers null for bytes a decoder throws on, which the encoder turns into a refusal; it '
       'reads and writes no row.',
@@ -70,6 +88,8 @@ const permanentServiceExceptions = <String, String>{
       'Part of readPackage: a destination folder that cannot be listed answers its ioError status.',
   'catch:OcptProjectPackageDestinationOps.removeWritten':
       'Runs when an import already failed, where raising would hide what actually went wrong.',
+  'catch:OcptUnpackedProjectDiscard.discard':
+      'Runs when a join already failed, where raising would hide what actually went wrong.',
   'catch:OcptProjectPackageService.scanAssets':
       'Reads a project file with sqlite3 directly, not through a project database: a file that '
       'cannot be read as a project answers null.',
@@ -80,6 +100,16 @@ const permanentServiceExceptions = <String, String>{
       'Copies a project file with sqlite3 before its migration and answers whether it did.',
   'catch:OcptProjectVersionCodec.decode':
       'Decodes a JSON payload and answers its own payload status: it reads no database.',
+  'OcptDocumentOpeningService.open':
+      'Answers its own open status, what the platform did with a file; it reads and writes no row.',
+  'OcptDocumentOpeningService.clear':
+      'Removes the temporary copies, never raising; it reads and writes no row.',
+  'catch:OcptDocumentOpeningService.open':
+      'Answers a failed opening for a platform that threw; it reads and writes no row.',
+  'catch:OcptDocumentOpeningService.clear':
+      'A temporary directory that cannot be listed is left for the next call.',
+  'catch:OcptDocumentOpeningService._remove':
+      'A copy still open in another program is left for the next call.',
 };
 
 /// The methods that take the caller's `stamps`, so run inside the caller's transaction and stay
@@ -92,6 +122,7 @@ const permanentServiceExceptions = <String, String>{
 const serviceStampParticipants = <String>{
   'OcptAssetsService.erasePersonAssets',
   'OcptAssetsService.insertAsset',
+  'OcptAssetsService.insertOwnedAsset',
   'OcptAssetsService.tombstoneAsset',
   'OcptBreakdownService.reconcileTags',
   'OcptBreakdownService.tombstoneBreakdownOfScenes',

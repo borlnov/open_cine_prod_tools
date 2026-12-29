@@ -5,6 +5,7 @@
 import 'package:drift/drift.dart';
 import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_file_content.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -124,6 +125,40 @@ class OcptAssetsService extends AbsOcptService {
     return assetId;
   }
 
+  /// Insert the `assets` row of the file the app owns holding [content], whose files the caller has
+  /// written at `content.relativePathOf(assetId)`, and return [assetId].
+  ///
+  /// The subject is named as [insertAsset] names it, and the same rules apply: unguarded, inside
+  /// the caller's transaction, stamping through [stamps].
+  Future<String> insertOwnedAsset({
+    required OcptProjectDatabase database,
+    required String assetId,
+    required OcptAssetKind kind,
+    required OcptOwnedFileContent content,
+    required String label,
+    String? personId,
+    String? locationId,
+    String? elementId,
+    String? budgetEntryId,
+    String sortKey = "",
+    required OcptRowStampService? stamps,
+  }) => insertAsset(
+    database: database,
+    id: assetId,
+    kind: kind,
+    path: content.relativePathOf(assetId),
+    label: label,
+    personId: personId,
+    locationId: locationId,
+    elementId: elementId,
+    budgetEntryId: budgetEntryId,
+    sortKey: sortKey,
+    contentDigest: content.contentDigest,
+    thumbnailDigest: content.thumbnailDigest,
+    byteLength: content.byteLength,
+    stamps: stamps,
+  );
+
   /// Tombstone the `assets` row [assetId], if there is one.
   ///
   /// **Unguarded, for the reason [insertAsset] is**: this is the half of a replacement that runs
@@ -223,9 +258,10 @@ class OcptAssetsService extends AbsOcptService {
   /// absolute path routinely names the person (`…/cession-droits-Jean-Dupont.pdf`) and always says
   /// where a photograph of them sits on this machine — so erasing somebody has to stop the file
   /// from holding it, exactly as `person_skills.label` and `person_unavailabilities.reason` are
-  /// blanked rather than merely tombstoned. **The referenced file itself is not touched**: it is
-  /// not the app's, it was never copied in, and deleting a user's own document off their disk is
-  /// not what removing a person from a production means.
+  /// blanked rather than merely tombstoned. The digests are kept, which say which copies to delete:
+  /// the app's own files beside the project go (`OcptErasedFilesService`). **The user's original
+  /// file is not touched**: it is not the app's, and removing a person from a production does not
+  /// mean deleting a document off somebody's disk.
   ///
   /// **Unguarded, for the reason [insertAsset] is**: it runs inside `deletePerson`'s transaction.
   /// Its mirror on the version side is `OcptProjectVersionsPayloadOps.scrubErasedPeople`, and the

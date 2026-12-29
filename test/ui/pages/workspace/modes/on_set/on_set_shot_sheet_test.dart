@@ -11,6 +11,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_image_files.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_panel.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_on_set_new_shot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_check_reason.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
@@ -109,7 +110,11 @@ void main() {
           shotId: "shot",
           sortKey: "a",
           imageAssetId: "asset",
-          imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: "/missing/panel.png"),
+          imageFiles: OcptAssetImageFiles.read(
+            projectFilePath: "",
+            path: "/missing/panel.png",
+            imagePath: ocptAssetLocalPathOf("", "/missing/panel.png"),
+          ),
           comment: "",
           annotations: const [],
         ),

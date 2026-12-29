@@ -126,8 +126,30 @@ class _FakeRemoteStorage implements OcptRemoteStorage {
 
   /// Answer that the transport carries no blobs.
   @override
+  Future<StatusWithExtraInfo<OcptBlobStatus>> deleteBlob(String blobId) async =>
+      const StatusWithExtraInfo(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport carries no blobs.
+  @override
   Future<ResultWithStatus<OcptBlobStatus, List<String>>> listBlobs() async =>
       const ResultWithStatus(status: OcptBlobStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> replaceChangeset(
+    OcptStoredChangeset changeset, {
+    required String replacedDigest,
+  }) async => const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<ResultWithStatus<OcptRemoteStorageStatus, String>> readHistoryMark() async =>
+      const ResultWithStatus(status: OcptRemoteStorageStatus.unsupported);
+
+  /// Answer that the transport has no history calls.
+  @override
+  Future<StatusWithExtraInfo<OcptRemoteStorageStatus>> writeHistoryMark(String? mark) async =>
+      const StatusWithExtraInfo(status: OcptRemoteStorageStatus.unsupported);
 
   /// Drop the payload.
   @override
@@ -146,13 +168,15 @@ class _FakeTransportSyncManager extends OcptSyncManager {
   bool get isSecureStorageAvailable => secureStorageAvailable;
 
   /// Class constructor
-  _FakeTransportSyncManager({required OcptPairingService super.pairingService})
-    : super(
-        changesetService: const OcptChangesetService(
-          logger: SilentLogger(),
-          mergeService: OcptMergeService(logger: SilentLogger()),
-        ),
-      );
+  _FakeTransportSyncManager({
+    required OcptPairingService super.pairingService,
+    required OcptPropertiesManager super.propertiesManager,
+  }) : super(
+         changesetService: const OcptChangesetService(
+           logger: SilentLogger(),
+           mergeService: OcptMergeService(logger: SilentLogger()),
+         ),
+       );
 
   /// Open a storage that accepts everything and holds nothing.
   @override
@@ -274,7 +298,13 @@ void main() {
   }
 
   testWidgets("renders ① Configure without overflow for an unpaired project", (tester) async {
-    await pumpView(tester, _FakeTransportSyncManager(pairingService: pairingService));
+    await pumpView(
+      tester,
+      _FakeTransportSyncManager(
+        pairingService: pairingService,
+        propertiesManager: propertiesManager,
+      ),
+    );
 
     expect(find.byType(OcptSharingConfigureView), findsOneWidget);
     expect(find.byType(OcptSharingInviteView), findsNothing);
@@ -292,7 +322,10 @@ void main() {
   ) async {
     await pumpView(
       tester,
-      _FakeTransportSyncManager(pairingService: pairingService)..secureStorageAvailable = false,
+      _FakeTransportSyncManager(
+        pairingService: pairingService,
+        propertiesManager: propertiesManager,
+      )..secureStorageAvailable = false,
     );
 
     final tr = Tr.of(tester.element(find.byType(OcptSharingView)));
@@ -305,7 +338,10 @@ void main() {
   });
 
   testWidgets("renders ② Invite without overflow for a paired project", (tester) async {
-    final manager = _FakeTransportSyncManager(pairingService: pairingService);
+    final manager = _FakeTransportSyncManager(
+      pairingService: pairingService,
+      propertiesManager: propertiesManager,
+    );
     // Pairing starts an ongoing sync session with its own periodic push timer: left running past
     // the test's own end, it keeps the test binary alive waiting for a `Timer` that never fires
     // again against a torn-down fixture, so it is stopped explicitly rather than left to `manager`

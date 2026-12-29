@@ -4,6 +4,7 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/types/ocpt_location_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/types/ocpt_set_editable_field.dart';
 
 /// The state of `OcptResourcesLocationsBloc`: the free-text edits typed into the location sheet and
@@ -24,16 +25,31 @@ class OcptResourcesLocationsState extends BlocStateForMixin<OcptResourcesLocatio
   /// pending edits (see `OcptSetField`). Rides the same debounce as [pendingLocationFieldEdits].
   final Map<(String, OcptSetField), String> pendingSetFieldEdits;
 
+  /// The ids of the locations a scouting photo is being added to.
+  final Set<String> importingPhotoLocationIds;
+
+  /// The ids of the locations a permit document is being added to.
+  final Set<String> importingDocumentLocationIds;
+
+  /// Why the last picked file was not added, until it was shown.
+  final OcptOwnedFileImportError? importError;
+
   /// Class constructor
   const OcptResourcesLocationsState({
     required this.pendingLocationFieldEdits,
     required this.pendingSetFieldEdits,
+    this.importingPhotoLocationIds = const {},
+    this.importingDocumentLocationIds = const {},
+    this.importError,
   });
 
   /// Build the state of a bloc that holds no pending edit.
   const OcptResourcesLocationsState.init()
     : pendingLocationFieldEdits = const {},
-      pendingSetFieldEdits = const {};
+      pendingSetFieldEdits = const {},
+      importingPhotoLocationIds = const {},
+      importingDocumentLocationIds = const {},
+      importError = null;
 
   /// Copy this state, replacing what is given — each map always replaced wholesale, the caller
   /// computing the full next map.
@@ -41,10 +57,44 @@ class OcptResourcesLocationsState extends BlocStateForMixin<OcptResourcesLocatio
   OcptResourcesLocationsState copyWith({
     Map<(String, OcptLocationField), String>? pendingLocationFieldEdits,
     Map<(String, OcptSetField), String>? pendingSetFieldEdits,
+    Set<String>? importingPhotoLocationIds,
+    Set<String>? importingDocumentLocationIds,
+    OcptOwnedFileImportError? importError,
+    bool clearsImportError = false,
   }) => OcptResourcesLocationsState(
     pendingLocationFieldEdits: pendingLocationFieldEdits ?? this.pendingLocationFieldEdits,
     pendingSetFieldEdits: pendingSetFieldEdits ?? this.pendingSetFieldEdits,
+    importingPhotoLocationIds: importingPhotoLocationIds ?? this.importingPhotoLocationIds,
+    importingDocumentLocationIds: importingDocumentLocationIds ?? this.importingDocumentLocationIds,
+    importError: clearsImportError ? null : importError ?? this.importError,
   );
+
+  /// Copy this state with a scouting photo being added, or no longer, to location [locationId].
+  OcptResourcesLocationsState copyWithPhotoImport({
+    required String locationId,
+    required bool isImporting,
+  }) => copyWith(
+    importingPhotoLocationIds: isImporting
+        ? {...importingPhotoLocationIds, locationId}
+        : importingPhotoLocationIds.difference({locationId}),
+  );
+
+  /// Copy this state with a permit document being added, or no longer, to location [locationId].
+  OcptResourcesLocationsState copyWithDocumentImport({
+    required String locationId,
+    required bool isImporting,
+  }) => copyWith(
+    importingDocumentLocationIds: isImporting
+        ? {...importingDocumentLocationIds, locationId}
+        : importingDocumentLocationIds.difference({locationId}),
+  );
+
+  /// Copy this state with [error] as the reason a picked file was not added, when there is one.
+  OcptResourcesLocationsState copyWithImportError(OcptOwnedFileImportError? error) =>
+      copyWith(importError: error);
+
+  /// Copy this state once the reason a picked file was not added was shown.
+  OcptResourcesLocationsState copyWithImportErrorDismissed() => copyWith(clearsImportError: true);
 
   /// Copy this state with every pending field edit dropped, of the locations and of their sets.
   OcptResourcesLocationsState copyWithFieldEditsCleared() =>
@@ -87,5 +137,12 @@ class OcptResourcesLocationsState extends BlocStateForMixin<OcptResourcesLocatio
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, pendingLocationFieldEdits, pendingSetFieldEdits];
+  List<Object?> get props => [
+    ...super.props,
+    pendingLocationFieldEdits,
+    pendingSetFieldEdits,
+    importingPhotoLocationIds,
+    importingDocumentLocationIds,
+    importError,
+  ];
 }

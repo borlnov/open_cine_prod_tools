@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_owned_files_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -339,7 +340,10 @@ abstract final class OcptProjectVersionsRestoreOps {
     await restoreTable(
       database: database,
       table: database.ocptAssetsTable,
-      payloadRows: payload.assets,
+      payloadRows: await OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept(
+        database: database,
+        versionRows: payload.assets,
+      ),
       rowIdOf: (row) => row.id,
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
@@ -699,21 +703,42 @@ abstract final class OcptProjectVersionsRestoreOps {
   /// Write [payload] into [database], an empty [OcptProjectDatabase.memory] opened for a preview,
   /// so the modes find the version's state exactly where they usually find the working copy's.
   ///
+  /// [workingDatabase] is the database of the project's file: its pairing, its relay cursors and
+  /// the stamps of the asset paths are copied in, so that the preview follows the same addresses as
+  /// the working copy does (see `OcptReferencedFileAccess`), and its asset rows keep the owned
+  /// files of the preview's (see [OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept]).
+  ///
   /// [projectInfo] is the working copy's own header: the preview keeps the project's name, its
   /// creation date and the app version that created it, and takes only what the payload owns — the
   /// page format, the currency and the free-form settings. Its `currentVersionId` is deliberately
   /// left null, since the preview database holds no `project_versions` row for it to point at.
   ///
-  /// The rows go in verbatim, tombstones and primary keys included, in dependency order and within
+  /// The rows go in verbatim, the asset rows apart, tombstones and primary keys included, in
+  /// dependency order and within
   /// a single transaction: a half-hydrated preview must never be shown. The page **margins** the
   /// payload carries are not written here — they are an app-wide preference, and a preview never
   /// touches the user's preferences (they travel on `OcptOpenProjectModel.previewedPageSetup`
   /// instead).
   static Future<void> hydratePreview({
     required OcptProjectDatabase database,
+    required OcptProjectDatabase workingDatabase,
     required OcptProjectInfoRow projectInfo,
     required OcptProjectVersionPayload payload,
   }) => database.transaction(() async {
+    final assets = await OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept(
+      database: workingDatabase,
+      versionRows: payload.assets,
+    );
+    final pairings = await workingDatabase.select(workingDatabase.ocptSyncPairingsTable).get();
+    final cursors = await workingDatabase.select(workingDatabase.ocptSyncRelayCursorsTable).get();
+    final pathStamps =
+        await (workingDatabase.select(workingDatabase.ocptRowFieldVersionsTable)..where(
+              (table) =>
+                  table.targetTableName.equals(workingDatabase.ocptAssetsTable.actualTableName) &
+                  table.columnName.equals(workingDatabase.ocptAssetsTable.path.name),
+            ))
+            .get();
+
     await database
         .into(database.ocptProjectInfoTable)
         .insert(
@@ -770,7 +795,9 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptSceneElementsTable, payload.sceneElements)
         ..insertAll(database.ocptRoleElementsTable, payload.roleElements)
         ..insertAll(database.ocptRoleCandidatesTable, payload.roleCandidates)
-        ..insertAll(database.ocptAssetsTable, payload.assets)
+        ..insertAll(database.ocptAssetsTable, assets)
+        ..insertAll(database.ocptSyncPairingsTable, pairings)
+        ..insertAll(database.ocptSyncRelayCursorsTable, cursors)
         // Both breakdown tables follow every table they may reference (scenes, roles, sets and
         // elements are all written above), so this is not a forward reference — unlike the
         // asset-referencing trio above it, `breakdown_tags` closes no foreign-key cycle of its own.
@@ -844,7 +871,15 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
         ..insertAll(database.ocptTakeTagsTable, payload.takeTags)
         ..insertAll(database.ocptOnSetNotesTable, payload.onSetNotes)
-        ..insertAll(database.ocptRowFieldVersionsTable, payload.rowFieldVersions);
+        // The stamps of the asset paths are the working copy's, as the owned paths are: they say
+        // who wrote the path the preview shows.
+        ..insertAll(database.ocptRowFieldVersionsTable, [
+          for (final stamp in payload.rowFieldVersions)
+            if (stamp.targetTableName != database.ocptAssetsTable.actualTableName ||
+                stamp.columnName != database.ocptAssetsTable.path.name)
+              stamp,
+          ...pathStamps,
+        ]);
     });
   });
 

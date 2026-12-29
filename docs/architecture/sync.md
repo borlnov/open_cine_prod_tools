@@ -32,7 +32,7 @@ never reference their dependents), each a CI matrix row gated by `dart analyze` 
   hex SHA-256), `OcptSyncError`, and their JSON codecs. It carries no
   table name and no domain type.
 - **`packages/ocpt_sync_relay`** — the server: `shelf` + `shelf_router`, a `sqlite3` file of opaque
-  payloads, the routes, token checking, snapshot pruning. It depends on `ocpt_sync_protocol`; **the
+  payloads, the routes, token checking. It depends on `ocpt_sync_protocol`; **the
   app never depends on it** — the client talks to it purely over HTTP and a WebSocket.
 
 ## The client — `OcptSyncManager`
@@ -67,10 +67,12 @@ one-service-per-responsibility split `OcptExportManager` set:
   (scene index, cast, coverage, breakdown), so the derivation matches the rows its author wrote
   instead of minting its own. A stamp naming a column local to the replica
   (`screenplays.fountainText`), and a group naming a table an older build still synchronised
-  (`screenplay_snapshots`), are ignored, not refused. It answers an `OcptAppliedChanges` — the
-  tables written and the screenplays rewritten — which the session announces. A refusal comes back
-  as a status — `unknownTable`, `unknownColumn`, `missingDependency` (a foreign key failing at
-  commit) — and leaves the file untouched.
+  (`screenplay_snapshots`), are ignored, not refused. So is, with a warning, a whole row group
+  carrying a primary key value that does not make its `rowId`, which would write one row under
+  another's stamps (deciding a conflict never writes a key column either). It answers an
+  `OcptAppliedChanges` — the tables written and the screenplays rewritten — which the session
+  announces. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
+  `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
 - **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
   screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
   its history before each push, `mergeScreenplay` merges the leaves of the history into the text
@@ -82,8 +84,9 @@ one-service-per-responsibility split `OcptExportManager` set:
   opaque snapshot payload, so nothing new is serialised. `buildSnapshot` packages the project and
   stamps a descriptor (a fresh id, the relay sequence it reflects — the replica's own
   `lastAppliedSequence` of that relay, held short of the lowest changeset parked for it,
-  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay prunes its log up
-  to that number —, the byte length, a sha256 digest);
+  `OcptChangesetService.appliedSequence`, never its Lamport clock, since the relay keeps the copy
+  reaching the furthest and an older relay prunes its log up to that number —, the byte length, a
+  sha256 digest);
   `applySnapshot` verifies the digest and unpacks the bytes into a fresh project.
 - **`OcptPairingService`** — reads and writes a project's pairing: the relay base URL in the local
   `sync_pairings` table, the project token through `OcptSecretsManager` (secure storage), never in
@@ -108,8 +111,9 @@ this project read-only?".
 `OcptRemoteStorage` is the seam the engine exchanges work through — append a changeset, read
 changesets since a sequence, upload a snapshot, fetch the latest snapshot, a stream announcing new
 work, and, for presence, a `sendPresence`/`presenceStream` pair carrying opaque frames a replica
-broadcasts to and receives from its peers — speaking only `ocpt_sync_protocol`'s wire types and
-opaque bytes, never a table name. The four request operations never throw for a failure of the
+broadcasts to and receives from its peers, and the three history calls (see
+[below](#the-history-a-relay-keeps-of-erased-people)) — speaking only `ocpt_sync_protocol`'s wire
+types and opaque bytes, never a table name. The request operations never throw for a failure of the
 transport: each answers an `OcptRemoteStorageStatus` — `rejected` when the relay answered with an
 `OcptSyncError` (carried in the result's `extraInfo`), `unreachable` for anything else the transport
 hit (a refused connection, a body that is not the JSON it should be, a directory that cannot be
@@ -118,7 +122,8 @@ read), carried as an `OcptSyncTransportFailure` — and `OcptChangesetService.pu
 implementations, both converting the exceptions of their third-party layer (`package:http`,
 `dart:io`, `dart:convert`) at their own edge:
 
-- **`OcptFolderRemoteStorage`** — a plain directory (`changesets/`, `snapshots/`), no network at all.
+- **`OcptFolderRemoteStorage`** — a plain directory (`changesets/`, `snapshots/`, which keeps the
+  last copy alone, `history-mark`), no network at all.
   It exercised the whole engine before any server existed, and stays as the desktop fallback over any
   file-sync client. Its `newWorkStream` is empty (nothing to observe between launches), and it has no
   peer, so `sendPresence` is a no-op and `presenceStream` is empty too.
@@ -238,26 +243,28 @@ local synchronised edit stamps) and pushes two seconds after the last write of a
 latest after its first (`ocptDefaultLocalEditPushDelay`, `ocptDefaultLocalEditPushMaxWait`). What
 the session's own runs write — a pull applying another replica's changes stamps rows too — never
 schedules a push. A periodic `syncOnce` stays as a long-interval fallback (sixty seconds), and
-`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture
-the crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
+`syncNow()` is the manual trigger. That debounce is right for typing and too slow for a gesture the
+crew must follow, so `pushLocalEditsNow()` (reached through `OcptSyncManager.pushLocalEditsNow`,
 which does nothing when no session runs) pushes the pending edits at once: it cancels the two
-timers, waits for the runs in flight to settle so that two never overlap, and runs one
-`syncOnce`; calls made meanwhile share one more run, started when it settles. The on-set mode
-calls it after each gesture that wrote (see `on-set.md`), never for typed text. The session is
-started and stopped explicitly — the workspace starts it when it opens a paired project and stops
-it on close. It exposes `OcptSyncStatus` (a sealed value:
-in sync, syncing, offline with a pending count, or an error): the relay rejecting a request
-(`rejected`) is an error, anything else — a refused connection, a dropped socket (`unreachable`),
-the project database failing under a run — is offline, and a later success recovers to in sync; a
-transport failure never throws out of the session. `start()` answers an `OcptSyncSessionStatus`
-(`alreadyRunning` rather than a `StateError`), and so does `OcptSyncManager.syncNow` (`notRunning`
-when no session runs). The `relayId` keying `sync_relay_cursors` is the relay's base URL, stable per
-relay so the same project behind two relays keeps two independent delivery cursors. Since the key
-names no project, `pairProjectToRelay` forgets that relay's cursors and parked changesets before it
-pushes (`OcptChangesetService.forgetRelay`): its project id is new, so the relay's log of it is
-empty, even at an address this replica already used under another id. A project unshared and then
-hosted again is that case. Without it, the old cursors hold back every edit, and the relay, which
-creates a project on its first append only, refuses the snapshot.
+timers, waits for the runs in flight to settle so that two never overlap, and runs one `syncOnce`;
+calls made meanwhile share one more run, started when it settles. The on-set mode calls it after
+each gesture that wrote (see `on-set.md`), never for typed text. The session is started and stopped
+explicitly — the workspace starts it when it opens a paired project and stops it on close. A
+`syncOnce` that succeeds may start the cleaning of the relay's history, detached from it. It
+exposes `OcptSyncStatus` (a sealed value: in sync, syncing, offline with a pending count, or an
+error): the relay rejecting a request (`rejected`) is an error, anything else — a refused
+connection, a dropped socket (`unreachable`), the project database failing under a run — is offline,
+and a later success recovers to in sync; a transport failure never throws out of the session.
+`start()` answers an `OcptSyncSessionStatus` (`alreadyRunning` rather than a `StateError`), and so
+does `OcptSyncManager.syncNow` (`notRunning` when no session runs). The `relayId` keying
+`sync_relay_cursors` is the relay's base URL, stable per relay so the same project behind two relays
+keeps two independent delivery cursors. Since the key names no project, `pairProjectToRelay` brings
+that relay's cursors back to zero and drops its parked changesets before it pushes
+(`OcptChangesetService.forgetRelay`; the cursor row is kept, as the trace that the project was
+shared): its project id is new, so the relay's log of it is empty, even at an address this replica
+already used under another id. A project unshared and then hosted again is that case. Without it,
+the old cursors hold back every edit, and the relay, which creates a project on its first append
+only, refuses the snapshot.
 
 A locked phone suspends the app, and the relay's `events` socket dies with it, often without ever
 reporting it, so only the sixty-second fallback or a tap on the indicator would recover.
@@ -282,7 +289,7 @@ in memory, body read included), since closing a client by force does not end a r
 until its write buffer drains: the digest guard of a cut upload is freed and the catch-up that
 follows resends it, and a hung changeset run cannot delay the sync of the return. The late answer
 of the abandoned request is ignored. A client handed in keeps its requests. Apart from any return,
-a blob request (get, put, list or head) is given up on after
+a blob request (get, put, list, head or delete) is given up on after
 `OcptRelayRemoteStorage.defaultBlobTimeout`, 5 minutes, answering unreachable, so a relay gone
 silent cannot block the catch-ups for ever.
 
@@ -831,15 +838,18 @@ Documented as schema in [`foundations.md`](foundations.md); its sync meaning:
 ## The relay server
 
 One binary, one port, one SQLite file, behind a TLS-terminating reverse proxy. `OcptRelayStore`
-holds four tables of nothing but opaque payloads — a project's token hash, its changesets keyed by
-an assigned per-project sequence, its snapshots, its blobs. `OcptRelayServer` is a `shelf` handler
-over it with nine routes — five for the log and the live socket, four for blobs (below):
-`POST/GET …/changesets` (append returns the assigned sequence; read is since a required
-`?since=`), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the `…/events` WebSocket,
-which is bidirectional: it pings a project's subscribers whenever a replica appends, and rebroadcasts
-any *other* frame a subscriber sends — a peer's opaque presence payload — to that project's other
-subscribers, never to the sender. It moves opaque bytes and never decodes a payload — **if a reviewer
-finds a table name or a domain type in this package, the design has drifted.**
+holds tables of nothing but opaque payloads — a project's token hash, its changesets keyed by an
+assigned per-project sequence, its latest snapshot, its blobs, the record of the blobs deleted and
+one opaque mark per project.
+`OcptRelayServer` is a `shelf` handler over it with fifteen routes — eight for the log, its snapshot,
+its mark and the live socket, seven for blobs (below): `POST/GET …/changesets` (append returns the
+assigned sequence; read is since a required `?since=`), `PUT …/changesets/<sequence>` and `GET/PUT
+…/history-mark` (below), `POST/GET …/snapshot` (a descriptor plus base64 bytes), and the
+`…/events` WebSocket, which is bidirectional: it pings a project's subscribers whenever a replica
+appends, and rebroadcasts any *other* frame a subscriber sends — a peer's opaque presence payload —
+to that project's other subscribers, never to the sender. It moves opaque bytes and never decodes a
+payload — **if a reviewer finds a table name or a domain type in this package, the design has
+drifted.**
 
 **Blobs are opaque bytes under a content-derived id.** `blobs(projectId, blobId, bytes)` holds a
 file the app wants to share without carrying it through the changeset log (a photo, today — the
@@ -863,17 +873,79 @@ project authorisation as the rest, in the same error-body format:
   from "this relay has no such route".
 - `GET …/blobs` — `200` with the JSON array of the blob ids the project holds, ascending, for
   reconciliation.
+- `DELETE …/blobs/<blobId>` — `204`, whether the blob was held or not; `400 malformed` for a
+  malformed id. Its bytes, when held, are deleted (and overwritten in the database file, `PRAGMA
+  secure_delete`), its room is given back to the quota and a row `blob_deletions(projectId,
+  deletionId, blobId, deletedAt, mark)` is written, `deletionId` being a UUID the relay mints
+  (`OcptBlobDeletion`). A blob not held is recorded too, so that another relay holding it deletes
+  it, unless a deletion of it is already on record since it was last stored: asking again adds no
+  row. `mark` is a counter of the store, taken anew by every delete asked, a repeated one included.
+  No ping is sent, and a later `PUT` of the same blob is accepted, so that a file may legitimately
+  be put back. The relay is never told why a blob is deleted, and deletes it whatever still refers
+  to it.
+- `GET …/blob-deletions` — `200` with `mark`, the store's last one, and the recorded `deletions`
+  (`deletionId`, `blobId`). `POST …/blob-deletions` — applies the `deletions` recorded by another
+  relay, `since` being a mark it was given: nothing is done for a `deletionId` already known, and
+  otherwise the blob is deleted if held and the deletion recorded. It answers `mark`, the one after
+  them, and `deletedSince`, the blobs a delete was asked for after `since` and before them. `400
+  malformed` for anything else, and `413` past 500 deletions or 128 KiB in one request
+  (`maxBlobDeletionsPerRequest`, `maxBlobDeletionsBodyBytes`), the reconciliation sending as many
+  requests as it needs. Both serve reconciliation.
+- A `PUT` may carry `X-Ocpt-Unless-Deleted-After: <mark>`: a blob not held whose deletion was asked
+  since that mark is then refused, `409 deletedMeanwhile`. Only the reconciliation sends it.
 
-**Limits**: 2 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
+**Limits**: 20 MiB per blob and 2 GiB per project, both held by `OcptRelayStore` (`maxBlobBytes`,
 `blobQuotaBytes`; the defaults `defaultRelayMaxBlobBytes` and `defaultRelayBlobQuotaBytes` are
 stated once, in `ocpt_relay_store.dart`) and configurable through `OCPT_RELAY_MAX_BLOB_BYTES` and
 `OCPT_RELAY_BLOB_QUOTA_BYTES`. The store enforces them, so a blob copied in by reconciliation obeys
-the same caps as one uploaded. There is no chunking: the size is capped at the source.
+the same caps as one uploaded. There is no chunking: the size is capped at the source. A reverse
+proxy in front of a relay has to let request bodies of the per-blob cap through (the relay's README
+says how). The app's client gives one blob request 5 minutes (below), which 20 MiB fits into from
+about 0.6 Mbit/s.
 
-**A snapshot lets the log below it be pruned.** A snapshot at sequence *N* is a complete,
-self-consistent state, so `uploadSnapshot` deletes every changeset at or below *N* in the same
-transaction: a replica behind *N* catches up by fetching the snapshot and then reading changesets
-above it, losing nothing.
+**The log is never pruned, and one copy is kept.** Only a joining device reads a snapshot, so a
+changeset removed from the log would be lost to any device that had not read it yet: `uploadSnapshot`
+leaves the log alone. It does keep one snapshot per project, the one reaching the furthest
+(`sequenceUpTo`), the newer of two reaching as far: in one transaction it deletes the previous one
+and writes the new one, and an upload stopping short of the held one is dropped, answered `204` like
+any other and pinging nobody. A relay without this still prunes. A device cleaning the history
+reads the held copy back for that reason.
+
+**A store opened over an older relay's database takes it over**, in one transaction, so that a start
+cut short leaves it as it was. It keeps of each project the snapshot flagged as its latest, which is
+what joiners were served, or the one stored last when none is, and deletes the others: apps up to
+v0.5.1 numbered their snapshots from their own clock, so how far those reach cannot be compared.
+Once, when the database has no `history_marks` table yet, it also numbers above the log, in their
+order, the changesets sitting at or below the position that snapshot reaches. The old relay deleted
+everything there as it took a snapshot and counted on from what was left, so such a changeset came
+later and sat behind the replicas' cursors, read by nobody. A replica reads a moved changeset again:
+the app merges it column by column, where a stamp already held changes nothing, and the reconciler
+knows it by its `changesetId`. A change that waits on a device for a newer app can then be shown
+waiting twice; both apply. That first start also brings every push cursor of reconciliation back to
+zero, since the older one could pass a change the upstream never got, which the next run now sends.
+
+**The content of a past changeset can be replaced.** `PUT …/changesets/<sequence>` takes the new
+envelope and the digest of the content it was made from, and writes it over the one held at that
+position, when both carry the same `changesetId` and `originDeviceId` and the held content has that
+digest, compared and written in one transaction: `204`; `404 unknownChangeset` when the log holds
+nothing there; `409 changesetMismatch` when the identity differs; `409 changesetContentMismatch`
+when the content was replaced since; `400` for what cannot be read, a missing digest included. The
+sequence number, the order of the log and the changeset's `createdAt` stay. A row written before
+`changesetId` had a column is compared with its stored envelope, and gets the column filled. It has
+the authentication, the throttling and the absence of a size limit of the append route, creates no
+project, and pings nobody: there is nothing to read again. The relay is not told why.
+
+**Each project holds one mark.** `GET/PUT …/history-mark` reads and keeps `{"mark": string|null}`
+(`OcptHistoryMark`), at most 128 characters, in `history_marks`, a table an older database gains on
+its first start; a null forgets it. The relay never reads it, and reconciliation never carries it:
+it speaks of one relay's log.
+
+**What is superseded or replaced leaves the disk when the request is answered.** The store runs with
+`PRAGMA secure_delete`, which overwrites freed content in the database file as the transaction
+commits, and truncates the write-ahead log afterwards for a database set to use one. Another
+connection reading the database at that moment keeps the log from being truncated: the bytes then
+stay in the files until the next write after it is done, or the next start. What the file system
+keeps of a deleted journal is out of its reach.
 
 **`append` is idempotent on the envelope's own `changesetId`.** `OcptRelayStore`'s `changesets`
 table carries a `changesetId TEXT` column (a legacy database gets it through an idempotent
@@ -916,13 +988,14 @@ reconciliation.
   (carrying an optional `X-Ocpt-Enrolment-Secret` so the very first push can create the project on
   the upstream, exactly as a fresh pairing does). Snapshot routes are deliberately not spoken here —
   reconciliation never exchanges snapshots: the state a set relay's own morning snapshot covers is
-  exactly what the prep relay already held when the project was handed to it, so the only new work a
-  reconciliation ever moves is the day's changesets, all sitting above that snapshot. It also
+  what the prep relay already held when the project was handed to it. The changeset a device seeds
+  the set relay with travels upstream with the day's, and applying it changes nothing. It also
   speaks the blob routes (`putBlob`, `getBlob`, `hasBlob`, `listBlobs`), which answer an
   `OcptRelayBlobStatus` instead of throwing: `ok`, `unknownBlob` (a relay that knows blobs does not
   hold this one), `payloadTooLarge`, `quotaExceeded`, and `unsupported` — a `404` that is none of
   this relay's own errors (no `OcptSyncError` body, no `X-Ocpt-Error` header), which is how an
-  older relay's router answers a route it does not have. Any other failure throws as before.
+  older relay's router answers a route it does not have. It exchanges deletions the same way
+  (`listBlobDeletions`, `applyBlobDeletions`, `deleteBlob`). Any other failure throws as before.
 - **`OcptRelayReconciler.reconcileProject`** — push then pull against one `OcptRelayStore` and one
   upstream, both directions deduped by `changesetId`. Per-upstream cursors
   (`reconcile_cursors(upstream, projectId, pushCursor, pullCursor)`, a relay-local table, never
@@ -930,12 +1003,24 @@ reconciliation.
   dedup on both ends is the real safety net when a cursor is stale or absent, so reconciling twice,
   or against a cursor reset to zero, converges to the same state as reconciling once. It returns how
   many changesets were genuinely new on each side this run, careful not to double-count a changeset
-  this same run both pushed and then read back as an echo of its own push. After the changesets it
-  reconciles **blobs**: it lists the blob ids each side holds, then copies each side's missing
-  ones across, both ways (`GET` then `PUT`; the bytes are re-hashed before a pulled blob is stored).
-  A blob a side refuses (over its cap or quota) is counted as refused and left for the next run
-  without stopping the others. An upstream that does not know blobs is skipped for blobs only —
-  the changesets reconcile as ever — and the result says so (`blobsSupported` false).
+  this same run both pushed and then read back as an echo of its own push. The push cursor never
+  passes a changeset the upstream does not have: one a device appends here while the run is pushing
+  is pushed by the next run, along with what this one pulled after it. A changeset replaced on one
+  side keeps its `changesetId`, so neither version of it travels: each relay is cleaned by the
+  devices that connect to it. After the changesets it
+  reconciles **blob deletions**, before any blob moves, as a union by `deletionId`: each side
+  applies the ones it did not know, and one it knows is never applied again, so a blob put back
+  after a deletion both know travels like any other. An upstream with no deletion route is reported
+  (`deletionsSupported` false) and its blobs reconcile as before, which brings back here what was
+  deleted here alone. Both relays keep serving while a run goes on, so the run takes both marks
+  before anything moves, and no copy lands on a side asked to delete that blob since: the upload
+  carries the upstream's mark, the pulled blob is stored against the local one, and the blob is then
+  deleted on the side it was to come from, which a delete that added no record would otherwise never
+  reach. It then reconciles **blobs**: it lists the blob ids each side holds, then copies each
+  side's missing ones across, both ways (`GET` then `PUT`; the bytes are re-hashed before a pulled
+  blob is stored). A blob a side refuses (over its cap or quota) is counted as refused and left for
+  the next run without stopping the others. An upstream that does not know blobs is skipped for
+  blobs only — the changesets reconcile as ever — and the result says so (`blobsSupported` false).
 - **The CLI** — `bin/ocpt_sync_relay.dart` gains a `reconcile` subcommand
   (`runReconcileCommand`/`parseReconcileInvite`): `--invite '<ocpt://join…>'` (the same invite string
   the sharing screen's QR carries, parsed locally since the app's own `OcptRelayInvite` is not
@@ -950,15 +1035,16 @@ reconciliation.
 Why the relay carries files at all, and why it stays blind to them, is ADR 0043.
 
 The files an owned asset points at (`assets.path` relative, with `contentDigest` and
-`thumbnailDigest`: the continuity photos, the storyboard images and the floor plan underlays, ADR
-0039 and 0045) do not travel in a changeset: the row does, the bytes go through the transport's blob
-calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, answering an
-`OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
+`thumbnailDigest`: every file added to a project, ADR 0039, 0045 and 0046; a document and a receipt
+have no thumbnail) do not travel in a changeset: the row does, the bytes go through the transport's
+blob calls (`OcptRemoteStorage.putBlob`, `getBlob`, `hasBlob`, `listBlobs`, `deleteBlob`, answering
+an `OcptBlobStatus`: `ok`, `unknownBlob`, `unsupported`, `payloadTooLarge`, `quotaExceeded`,
 `rejected`, `unreachable`). The blob id is the digest of the file. `OcptRelayRemoteStorage` speaks
 the relay routes above, telling the `404` of a relay that knows blobs and does not hold this one
 (`unknownBlob` in the body, or in `X-Ocpt-Error` for a `HEAD`) from the `404` of an older relay with
-no such route (`unsupported`); `OcptFolderRemoteStorage` keeps them in a `blobs/` folder, checking
-the digest as the relay does.
+no such route (`unsupported`) — for `deleteBlob` that last answer covers a relay that carries blobs
+and cannot delete them, and says nothing of the other calls; `OcptFolderRemoteStorage` keeps them in
+a `blobs/` folder, checking the digest as the relay does.
 
 Only a path of the owned shape (`ocptIsOwnedAssetPath`, `foundations.md`) is moved: a row naming
 anything else is passed over, and the others travel.
@@ -1012,6 +1098,29 @@ service when it is given the project file path, and stops it with them.
   next catch-up. A listing that fails runs the catch-up again after 2, 5, 15, 30 s then every
   minute.
 
+**Documents and receipts** (`ocptIsDocumentAssetKind`) travel apart. Their author sends them
+without being asked, and no other device fetches one unless its user asks (`requestAssetImage`):
+neither a catch-up nor a prefetch takes them. They have a fetch queue of their own, and are sent
+and fetched **one at a time** on a single lane, so that they never take the four places of the
+pictures and that several files of 20 MiB never share a slow line, each then running into the
+client's 5 minute limit. On that lane (`OcptPriorityLane`) a download somebody asked for goes
+before the files still to be sent, the one being sent finishing first. Neither a catch-up nor
+`noteAssetsAdded` holds its caller while documents go, so the pictures of a next run or group never
+wait for one, and a document this device cannot write is left out of the relay poll rather than
+pausing the pictures'. A blob the relay refused as too large (`413`, as an older relay does past
+2 MiB) is not sent again by the same service instance, so it costs one upload per session.
+
+What a device shows of one is an `OcptDocumentFileState`, read by
+`OcptAssetTransferReader.describeDocuments` from the file, the row of `asset_blob_transfers` and
+the running transfers (`OcptSyncManager.describeDocumentFiles`): on the device (with, on the device
+that added it, "refused as too large"), elsewhere, downloading, not on the relay yet, unreachable,
+on a relay without files, not writable on this device (a full disk, recorded as `notWritten`), or
+missing when nothing can bring it. **Shared means paired**, not transferring: the transfers start
+only once the first sync of a session ended, so a project with a `sync_pairings` row and no running
+transfer has its files elsewhere, and asking for one answers that it cannot be reached. A missing
+on-set photo is told the same way (`OcptAssetTransferEntry.isImageElsewhere`), and so is a resource
+photo in its viewer.
+
 A downloaded file is kept only if it hashes to its digest (`OcptOwnedImageStore.writeDownloaded`:
 temporary name, then rename). Nothing blocks the interface and nothing is thrown: a failure is a
 row of `asset_blob_transfers` (`digest`, `uploadedAt`, `lastAttemptAt`, `attempts`, `failure`),
@@ -1023,7 +1132,7 @@ longer lists, so a re-pointed project sends its files again.
 state into the `OcptAssetTransferOverview` a screen shows (`ocptAssetTransferStateOf` decides
 each state, see
 [`on-set.md`](on-set.md)); `OcptSyncManager.describeAssetTransfers` answers it, with "not shared"
-for a project that has no session, and `assetTransferChanges` announces that it moved.
+for a project whose transfers do not run, and `assetTransferChanges` announces that it moved.
 
 **A file that arrives is shown.** `OcptSyncManager.assetArrivals` tells the kinds of the assets
 whose files were just downloaded (never a send nor a failure), at most once a second, the last
@@ -1032,9 +1141,96 @@ floor plan underlays read their data again (`MixinOcptModeBloc.reloadScopesForAr
 shot list, the on-set mode, the schedule for its thumbnails), keeping their selection and what is
 being typed.
 
+**The photos of people, locations and elements** (`ocptIsResourcePhotoAssetKind`) are drawn by the
+resources and schedule modes, which do not read anything again for them: each provides an
+`OcptPhotoFilesBloc`, whose revision moves when such files arrive and has `OcptReferencedImage` ask
+again which file is there. Their thumbnails are fetched ahead like every other; their images are
+not, and opening one (`OcptPhotoViewerDialog`) asks for that one alone through
+`requestAssetImage`, showing the thumbnail meanwhile, with a sentence saying why when the image
+does not come. The viewer holds a copy of the photo, so its bloc watches it and closes the viewer
+once it is removed or its person erased.
+
 **A snapshot leaves these files out.** `OcptSnapshotService` asks the package service to skip the
 files of owned assets that carry a `contentDigest`: a joining device gets the rows, then downloads
 the files through its own transfer service. The portable `.ocptz` export still carries them.
+
+### The files of erased people
+
+Erasing a person is the one thing that deletes files, on every device and on the relay. The
+erasure itself is the fact described above: what follows reads it, and there is no message of its
+own. A row is **to erase** when it is deleted, its path is empty and its person is in
+`person_erasures` or `local_erasures`; the three twin erasures empty its path and label and keep
+its digests, which name the blobs, and a version restore keeps those digests too.
+
+`OcptErasedFilesService.sweep` removes the files directly in the folder of each such row, whatever
+their names, since an import unpacks a file there under its own name
+(`OcptOwnedImageStore.removeFolderOf`: no sub-folder entered, no link followed, the folder once
+empty). It runs after a project opens, after a version is restored, after the mode
+deletes a person, and, while a sync session runs, on every write of the assets or erasure tables,
+which covers what is received. A preview sweeps nothing. The copies of documents handed to another
+application are emptied when a file was removed.
+
+The relay's side is `OcptAssetErasurePass`, part of the transfer service. Nothing is asked of the
+relay until the session is back in sync (`catchUp`, undone by `fallBehind` when the session goes
+offline or errs), so that a row another device wrote meanwhile is not robbed of its blob. After its
+local sweep, when the digests to delete or the shared ones moved since the last listing that
+answered, it lists the relay, deletes the ones it shows and has sent again, from a file on this
+device, a blob a row to keep shares that the relay lacks. It does not wait for that upload, which a
+document makes in its turn among the documents. **Every catch-up then deletes
+whatever its listing shows of the erased digests**: no note says it was done, so that an offline
+erasure, a relay that was unreachable or too old to delete, and a device that sends the file again
+before it has heard of the erasure are all answered at the next connection. Nothing is asked when
+nothing erased is listed. A digest a row not to erase holds, live or deleted, is never deleted. An
+upload that ends after its person was erased is followed by the deletion, and a download that ends
+for a row that is gone is taken back.
+
+What this does not reach: a device that never connects again, a project that is no longer shared, a
+relay too old to delete, the version payloads and packages already written elsewhere, the files the
+user picked on their own disk, and copies another application made of an opened document.
+
+### The history a relay keeps of erased people
+
+The log and the full copy also held their details and file names. A relay stays blind, so a device
+does the work ([ADR 0047](../adr/0047-a-device-cleans-what-the-relay-keeps.md)), with the rule that
+blanks parked changesets (`OcptErasureScrub.stripPayload`): a stamp is blanked, never dropped, and
+the changeset keeps its place, identity and format. The transport has three calls for it
+(`replaceChangeset`, `readHistoryMark`, `writeHistoryMark`), each answering `unsupported` on a relay
+of an earlier release, which is then left alone. A replacement names the content it was made from
+(`OcptChangesetReplacement.digestOf`, the SHA-256 of the payload), and is answered `outdated`, with
+nothing written, when the log holds another one by now: a cleaning then ends with no mark and is
+tried again after the retry wait. Blanking on read stops the cursor before a changeset whose
+replacement did not reach the relay or was answered `outdated`, so that it is read again: a
+cleaning that read the log before it arrived may write its mark afterwards. One whose blanking
+raises leaves no mark and does not stop the others, and holds the cursor only while the relay is
+out of reach.
+
+- **The cleaning** (`OcptHistoryErasureService`, one per session) follows a sync run that succeeded,
+  detached from it: nothing waits for it, closing a project included, it never changes the sync
+  status, and a session that stops sends nothing more. When the replica records deleted people, it
+  compares the relay's mark with `v1:<SHA-256 of their sorted ids>`; a mark of a later rule for the
+  same people is left alone. When they differ it brings the erasure facts up to date
+  (`syncErasureFacts`, and nothing is cleaned if that fails), and acts on `person_erasures` alone: a
+  `local_erasures` row with no fact may be stale. It waits while any changeset is parked, reads the
+  log from zero, replaces the changesets the rule changes, publishes a new full copy at
+  `appliedSequence`, reads back that the relay holds that very copy, and writes the mark **last**. A
+  step that fails leaves no mark. After a relay out of reach the log is not read again in the same
+  session before `ocptDefaultHistoryRetryDelay`, doubled each time up to an hour. A refusal, a
+  project that cannot be packaged, or a relay that keeps another copy, is not tried again for the
+  same people before the next session.
+  A changeset whose blanking raises is left as it is: the others are blanked and the copy is
+  published, but no mark is written, and the cleaning waits as after an unreachable relay.
+- **Blanking as it reads**: `pullAndApply` replaces on the relay every changeset just read, applied
+  or parked, that holds data of an erased person, so that what an offline device pushes after the
+  cleaning does not stay. It forgets the mark before the first replacement, so that one that does
+  not go through is made up for by a cleaning. It runs before the cursor advances, and the cursor
+  stops short of a changeset whose replacement did not reach the relay or was answered `outdated`,
+  so that the next pull reads it again.
+- **Publishing forgets the mark.** `publishSnapshot` (pairing, switching relay, the cleaning) clears
+  it before and after the upload, since the publisher may not know of a deletion. A release before
+  this one does not, which is a limit.
+- **The copy itself** is the portable package, whose scrub runs with `secure_delete`, so that a
+  rewritten version leaves no free page holding the old text, and brings each delivery cursor back
+  behind the parked changesets it drops.
 
 ## Re-pointing to another relay
 
@@ -1103,8 +1299,10 @@ A failure at any step tears down whatever was already opened and reports `OcptRe
 rather than throwing — a bring-up failure is a state to render, exactly like `OcptSyncStatus`.
 `reconcileWithUpstream(OcptRelayInvite)` runs `OcptRelayReconciler` and `OcptRelayUpstreamClient`
 against the **live** store — never a second handle on the same `.relay.sqlite` file while the server
-holds it — returning an `OcptReconcileOutcome` (`OcptReconcileSucceeded(pushed, pulled)` or
-`OcptReconcileFailed(message)`), never throwing across the UI boundary.
+holds it — returning an `OcptReconcileOutcome` (`OcptReconcileSucceeded(pushed, pulled,
+deletionsSkipped)` or `OcptReconcileFailed(message)`), never throwing across the UI boundary.
+`deletionsSkipped` is true for an upstream too old to delete files, which the panel says under the
+counts, as the command line does.
 
 **Auto-restart.** A local, per-device, never-synchronised "host on launch" flag
 (`OcptPropertiesManager.loadHostOnLaunch`/`setHostOnLaunch`, keyed by the project's relay-side id)
@@ -1166,16 +1364,23 @@ Sync is invisible when it works; the visible surface is deliberately small.
   both resolve to one `OcptRelayInvite`
   (`ocpt://join?r=…&p=…&t=…`); `joinFromRelay` fetches the snapshot into a fresh `.ocpt` (a native
   save location on desktop, the app documents directory on mobile), saves the pairing and opens the
-  project; an empty relay (`OcptSyncFlowStatus.emptyRelay`), a refusal, an unreachable relay or a
-  snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a digest mismatch, an
-  unreadable package, no pairing row) each end in an `OcptJoinFailure` the status overlay words.
+  project. The place the new project is about to land at is marked as joined in the device's
+  settings, under the invite's project id, before anything is written there, so that a join cut
+  short leaves no unmarked file; the screenplay ids are added once unpacked, and no address outside
+  its own asset's folder is ever followed in it (ADR 0046, `foundations.md`). Every failure removes
+  the files the join wrote, and only those, a folder that was already there staying, and then the
+  mark, which is kept when the project file could not be deleted; a mark that cannot be written
+  gives `joinNotRecorded`. An empty relay (`OcptSyncFlowStatus.emptyRelay`), a refusal, an
+  unreachable relay or a snapshot that cannot be trusted (`OcptSyncFlowStatus.snapshotFailed`: a
+  digest mismatch, an unreadable package, not exactly one pairing row of the invite's project id, a
+  failure while pairing) each end in an `OcptJoinFailure` the status overlay words.
   The overlay never closes on a failure: it names the cause and what to do, and offers `Close` and
-  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and
-  10 seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the
-  foreground after having been in the background (`AppLifeCycleManager`, ACT's), with the
-  downloading step staying shown as "Trying again…"; a refusal, an empty relay or an unreadable
-  snapshot would answer the same, so they are not. A text that is not an invite at all keeps the
-  short notice, and a scan its red frame.
+  `Try again` (the same invite). Only `unreachable` is retried by the bloc itself, after 2, 5 and 10
+  seconds (`OcptJoiningBloc.defaultRetryDelays`) and at once when the app returns to the foreground
+  after having been in the background (`AppLifeCycleManager`, ACT's), with the downloading step
+  staying shown as "Trying again…"; a refusal, an empty relay or an unreadable snapshot would answer
+  the same, so they are not. A text that is not an invite at all keeps the short notice, and a scan
+  its red frame.
 
   The snapshot is unpacked with `numberIfTaken`: a folder already holding the project's name is no
   refusal, the project lands in the first free numbered one (`Name (2)`). When the taken folder holds

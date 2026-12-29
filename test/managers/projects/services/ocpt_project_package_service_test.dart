@@ -15,8 +15,10 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_version_codec.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_page_setup.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_package_export_report.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_project_version_payload.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
@@ -157,6 +159,13 @@ void main() {
     ),
   );
 
+  /// Scan the assets of the project at [path] as `test-device`, which joined nothing.
+  OcptProjectPackagePreflight? scan(String path) => service.scanAssets(
+    deviceId: 'test-device',
+    projectFilePath: path,
+    joinedProjects: const OcptJoinedProjects([]),
+  );
+
   setUp(() async {
     workspace = Directory.systemTemp.createTempSync("ocpt_package_test_");
     projectPath = p.join(workspace.path, "project.ocpt");
@@ -235,11 +244,13 @@ void main() {
   /// Writes the package, and returns what the service reported about it.
   Future<ResultWithStatus<OcptProjectPackageStatus, OcptProjectPackageExportReport>> export() =>
       service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: projectPath,
         packageFilePath: packagePath,
         projectName: "Les Vagues",
         appVersion: "0.1.0",
         exportedAt: DateTime.utc(2026, 8, 19, 14),
+        joinedProjects: const OcptJoinedProjects([]),
       );
 
   group("scanning before writing", () {
@@ -253,7 +264,7 @@ void main() {
         personId: "person-1",
       );
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = scan(projectPath)!;
 
       expect(preflight.referencedAssetCount, 2);
       expect(preflight.isComplete, isFalse);
@@ -264,7 +275,7 @@ void main() {
     test("says nothing is missing when every reference resolves", () async {
       await addAsset(id: "asset-1", path: writeReferencedFile("headshot.jpg", "photo"));
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = scan(projectPath)!;
 
       expect(preflight.isComplete, isTrue);
       expect(preflight.referencedAssetCount, 1);
@@ -277,7 +288,7 @@ void main() {
         isDeleted: true,
       );
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = scan(projectPath)!;
 
       expect(preflight.referencedAssetCount, 0);
       expect(preflight.isComplete, isTrue);
@@ -287,7 +298,7 @@ void main() {
       final notAProject = p.join(workspace.path, "notes.txt");
       File(notAProject).writeAsStringSync("this is not a database");
 
-      expect(service.scanAssets(projectFilePath: notAProject), isNull);
+      expect(scan(notAProject), isNull);
     });
   });
 
@@ -447,11 +458,13 @@ void main() {
       final blocker = File(p.join(workspace.path, "blocker"))..writeAsStringSync("x");
 
       final result = await service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: projectPath,
         packageFilePath: p.join(blocker.path, "package.ocptz"),
         projectName: "Les Vagues",
         appVersion: "0.1.0",
         exportedAt: DateTime.utc(2026, 8, 19),
+        joinedProjects: const OcptJoinedProjects([]),
       );
 
       expect(result.status, OcptProjectPackageStatus.ioError);
@@ -459,11 +472,13 @@ void main() {
 
     test("refuses a source that is not there", () async {
       final result = await service.writePackage(
+        deviceId: 'test-device',
         projectFilePath: p.join(workspace.path, "nowhere.ocpt"),
         packageFilePath: packagePath,
         projectName: "Les Vagues",
         appVersion: "0.1.0",
         exportedAt: DateTime.utc(2026, 8, 19),
+        joinedProjects: const OcptJoinedProjects([]),
       );
 
       expect(result.status, OcptProjectPackageStatus.sourceNotFound);
@@ -827,7 +842,7 @@ void main() {
     test("the image and its thumbnail travel at their relative path", () async {
       final relative = await addOwnedPhoto();
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = scan(projectPath)!;
       final exported = await export();
 
       expect(preflight.isComplete, isTrue);
@@ -872,9 +887,36 @@ void main() {
       await addOwnedPhoto();
       File(p.join(workspace.path, "assets/asset-photo/0123456789abcdef.jpg")).deleteSync();
 
-      final preflight = service.scanAssets(projectFilePath: projectPath)!;
+      final preflight = scan(projectPath)!;
 
       expect(preflight.missingAssets.map((asset) => asset.assetId), ["asset-photo"]);
+    });
+
+    test("a photo whose image is not here travels as its thumbnail, listed as left out", () async {
+      final relative = await addOwnedPhoto();
+      File(p.join(workspace.path, relative)).deleteSync();
+
+      final exported = await export();
+
+      expect(exported.value!.skippedAssets.map((asset) => asset.assetId), ["asset-photo"]);
+      expect(exported.value!.packagedAssetCount, 0);
+      expect(packagedEntries(), contains("assets/asset-photo/0123456789abcdef.thumb.jpg"));
+      expect(packagedEntries(), isNot(contains(relative)));
+
+      final importsParent = Directory(p.join(workspace.path, "imports"))
+        ..createSync(recursive: true);
+      final imported = await service.readPackage(
+        packageFilePath: packagePath,
+        parentDirectoryPath: importsParent.path,
+      );
+
+      expect(imported.value!.importedAssetCount, 0);
+      expect(imported.value!.skippedAssets.map((asset) => asset.assetId), ["asset-photo"]);
+      final folder = p.dirname(imported.value!.projectFilePath);
+      expect(
+        File(p.join(folder, "assets/asset-photo/0123456789abcdef.thumb.jpg")).existsSync(),
+        isTrue,
+      );
     });
 
     test("a photo without a thumbnail still travels", () async {

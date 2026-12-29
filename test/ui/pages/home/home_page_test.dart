@@ -23,6 +23,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_pac
 import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_recent_project_model.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_status.dart';
@@ -595,11 +596,13 @@ void main() {
       final packagePath = p.join(tempDir.path, "sent", "My Movie.ocptz");
       await tester.runAsync(() async {
         final exported = await const OcptProjectPackageService(logger: SilentLogger()).writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: packagePath,
           projectName: "My Movie",
           appVersion: "0.1.0",
           exportedAt: DateTime.utc(2026, 8, 19),
+          joinedProjects: const OcptJoinedProjects([]),
         );
         expect(exported.status, OcptProjectPackageStatus.ok);
       });

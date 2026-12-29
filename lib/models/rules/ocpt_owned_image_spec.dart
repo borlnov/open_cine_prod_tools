@@ -4,8 +4,8 @@
 
 import 'package:equatable/equatable.dart';
 
-/// The most an image the app owns may weigh, in bytes: what a relay accepts for one file by
-/// default, 2 MiB.
+/// The most an image the app owns may weigh, in bytes: 2 MiB, which every relay accepts for one
+/// file by default, an older one included.
 const _ocptOwnedImageMaxBytes = 2 * 1024 * 1024;
 
 /// How one kind of image the app owns is reduced: the size and the quality of its image and of its
@@ -37,6 +37,16 @@ class OcptOwnedImageSpec extends Equatable {
   static const floorPlanUnderlay = OcptOwnedImageSpec(
     longSide: 3072,
     quality: 85,
+    thumbnailLongSide: 640,
+    thumbnailQuality: 75,
+    maxBytes: _ocptOwnedImageMaxBytes,
+  );
+
+  /// The sizes of a photo of the resources (a person, a location, an element): a portrait or a
+  /// scouting view, read at the size of a screen.
+  static const resourcePhoto = OcptOwnedImageSpec(
+    longSide: 2048,
+    quality: 80,
     thumbnailLongSide: 640,
     thumbnailQuality: 75,
     maxBytes: _ocptOwnedImageMaxBytes,

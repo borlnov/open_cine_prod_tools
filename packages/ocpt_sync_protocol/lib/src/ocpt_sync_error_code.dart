@@ -31,4 +31,17 @@ enum OcptSyncErrorCode {
 
   /// Storing the blob would take the project past the relay's per-project blob quota.
   quotaExceeded,
+
+  /// A delete of the blob was asked after the point the upload was made conditional on.
+  deletedMeanwhile,
+
+  /// The request names a position of the changeset log the project holds nothing under.
+  unknownChangeset,
+
+  /// The changeset held at the position named is not the one the request says it replaces.
+  changesetMismatch,
+
+  /// The changeset held at the position named no longer holds the content the request says it was
+  /// made from: somebody else replaced it since it was read.
+  changesetContentMismatch,
 }

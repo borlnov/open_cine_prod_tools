@@ -235,19 +235,25 @@ void main() {
         "Zoe",
       );
       expect(
-        (await projectsManager.locationsService.loadLocations(database: database).valueOrFail)
+        (await projectsManager.locationsService
+                .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .city,
         "Lyon",
       );
       expect(
-        (await projectsManager.elementsService.loadElements(database: database).valueOrFail)
+        (await projectsManager.elementsService
+                .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .notes,
         "Fragile",
       );
       expect(
-        (await projectsManager.peopleService.loadPeople(database: database).valueOrFail)
+        (await projectsManager.peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .firstName,
         isEmpty,
@@ -257,7 +263,9 @@ void main() {
       expect(await modeBloc.flushAllPendingWrites(), isTrue);
       expect(isNothingPending(), isTrue);
       expect(
-        (await projectsManager.peopleService.loadPeople(database: database).valueOrFail)
+        (await projectsManager.peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .firstName,
         "Alicia",
@@ -287,19 +295,25 @@ void main() {
       }
 
       expect(
-        (await projectsManager.peopleService.loadPeople(database: database).valueOrFail)
+        (await projectsManager.peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .firstName,
         "Alicia",
       );
       expect(
-        (await projectsManager.locationsService.loadLocations(database: database).valueOrFail)
+        (await projectsManager.locationsService
+                .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .city,
         "Lyon",
       );
       expect(
-        (await projectsManager.elementsService.loadElements(database: database).valueOrFail)
+        (await projectsManager.elementsService
+                .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .notes,
         isEmpty,
@@ -308,7 +322,9 @@ void main() {
       expect(await modeBloc.flushAllPendingWrites(), isTrue);
       expect(isNothingPending(), isTrue);
       expect(
-        (await projectsManager.elementsService.loadElements(database: database).valueOrFail)
+        (await projectsManager.elementsService
+                .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .notes,
         "Fragile",
@@ -334,7 +350,9 @@ void main() {
       }
 
       expect(
-        (await projectsManager.peopleService.loadPeople(database: database).valueOrFail)
+        (await projectsManager.peopleService
+                .loadPeople(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .firstName,
         "Alicia",
@@ -346,13 +364,17 @@ void main() {
         "Zoe",
       );
       expect(
-        (await projectsManager.locationsService.loadLocations(database: database).valueOrFail)
+        (await projectsManager.locationsService
+                .loadLocations(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .city,
         "Lyon",
       );
       expect(
-        (await projectsManager.elementsService.loadElements(database: database).valueOrFail)
+        (await projectsManager.elementsService
+                .loadElements(database: database, projectFilePath: '/projects/test.ocpt')
+                .valueOrFail)
             .single
             .notes,
         "Fragile",

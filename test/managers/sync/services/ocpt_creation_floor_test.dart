@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_s
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_role_id.dart';
 import 'package:open_cine_prod_tools/types/ocpt_breakdown_scene_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
@@ -28,6 +29,9 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import '../../../ocpt_result_expectations.dart';
 import 'ocpt_field_conflict_test_doubles.dart';
 import 'ocpt_sync_replica_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The text both replicas of the role scenarios save: it introduces one character.
 const _text = 'INT. HOUSE - DAY\n\nANNE\nHello.\n';
@@ -129,6 +133,7 @@ void main() {
         logger: const SilentLogger(),
         assetsService: assets(),
         deviceId: id,
+        joinedProjects: _noneJoined,
       ),
       locationsService: OcptLocationsService(
         logger: const SilentLogger(),
@@ -137,8 +142,10 @@ void main() {
           logger: const SilentLogger(),
           assetsService: assets(),
           deviceId: id,
+          joinedProjects: _noneJoined,
         ),
         deviceId: id,
+        joinedProjects: _noneJoined,
       ),
       deviceId: id,
     );

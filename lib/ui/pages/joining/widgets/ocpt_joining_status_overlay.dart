@@ -264,6 +264,10 @@ class _OcptJoiningFailureContent extends StatelessWidget {
         tr.joiningFailureSecureStorageTitle,
         tr.joiningFailureSecureStorageMessage,
       ),
+      OcptJoinFailure.notRecorded => (
+        tr.joiningFailureNotRecordedTitle,
+        tr.joiningFailureNotRecordedMessage,
+      ),
       OcptJoinFailure.unexpected => (
         tr.joiningFailureUnexpectedTitle,
         tr.joiningFailureUnexpectedMessage,

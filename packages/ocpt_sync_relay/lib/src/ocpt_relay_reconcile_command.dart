@@ -144,6 +144,11 @@ Future<void> runReconcileCommand(
       enrolmentSecret: enrolmentSecret,
     );
     log('pushed ${result.pushed}, pulled ${result.pulled}');
+    if (result.blobsSupported && !result.deletionsSupported) {
+      log('deletions skipped: the upstream relay cannot delete files');
+    } else if (result.deletionsPushed + result.deletionsPulled > 0) {
+      log('deletions pushed ${result.deletionsPushed}, pulled ${result.deletionsPulled}');
+    }
     if (!result.blobsSupported) {
       log('blobs skipped: the upstream relay does not carry blobs');
     } else {

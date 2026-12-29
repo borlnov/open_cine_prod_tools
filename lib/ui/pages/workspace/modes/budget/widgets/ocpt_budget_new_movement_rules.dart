@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_budget_match_suggestion.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_resource.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_revenue_form_fields.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_match.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_vat.dart';
@@ -74,7 +75,7 @@ OcptBudgetEntryFormFields ocptBudgetNewMovementFieldsOf({
   required int amountCents,
   required bool isTaxInclusive,
   required String vatRateText,
-  required String? pickedReceiptPath,
+  required OcptOwnedDocument? pickedReceipt,
   required bool isReceiptDetached,
 }) => OcptBudgetEntryFormFields(
   date: date,
@@ -118,6 +119,6 @@ OcptBudgetEntryFormFields ocptBudgetNewMovementFieldsOf({
   isTaxInclusive: isTaxInclusive,
   vatRateBasisPoints: ocptVatRateBasisPointsOf(vatRateText),
   voucherNumber: null,
-  pickedReceiptPath: pickedReceiptPath,
+  pickedReceipt: pickedReceipt,
   isReceiptDetached: isReceiptDetached,
 );

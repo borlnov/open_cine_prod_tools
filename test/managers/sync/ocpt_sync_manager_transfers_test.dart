@@ -9,9 +9,11 @@ import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_merge_service.dart';
+import 'package:open_cine_prod_tools/managers/sync/services/ocpt_pairing_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
@@ -75,6 +77,40 @@ class _FakeAppLifeCycleManager extends AppLifeCycleManager {
     ..emit(AppLifecycleState.resumed);
 }
 
+/// A pairing service whose pairing is the row alone, without any secure storage.
+class _FakePairingService implements OcptPairingService {
+  /// Start nothing.
+  @override
+  Future<void> initLifeCycle() async {}
+
+  /// Remove the pairing row.
+  @override
+  Future<void> clearPairing({required OcptProjectDatabase database, required String projectId}) =>
+      database.delete(database.ocptSyncPairingsTable).go();
+
+  /// The test asks nothing else of it.
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+
+  /// Release nothing.
+  @override
+  Future<void> disposeLifeCycle() async {}
+}
+
+/// A properties manager of a device that joined no project.
+class _FakePropertiesManager implements OcptPropertiesManager {
+  /// Answer that there was nothing to record.
+  @override
+  Future<bool> rememberJoinedScreenplays({
+    required String projectId,
+    required Iterable<String> screenplayIds,
+  }) async => true;
+
+  /// The test asks nothing else of it.
+  @override
+  Object? noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 /// Run the tests of the file transfers a return to the foreground has to bring back.
 void main() {
   late TestDevice device;
@@ -106,7 +142,12 @@ void main() {
     lifeCycle = _FakeAppLifeCycleManager();
     photo = TestPhoto('a1', 'cuff');
     await device.addPhoto(photo);
-    manager = OcptSyncManager(changesetService: changesets, appLifeCycleManager: lifeCycle);
+    manager = OcptSyncManager(
+      changesetService: changesets,
+      appLifeCycleManager: lifeCycle,
+      pairingService: _FakePairingService(),
+      propertiesManager: _FakePropertiesManager(),
+    );
     await manager.initLifeCycle();
   });
 
@@ -187,5 +228,32 @@ void main() {
     expect(told.length, lessThanOrEqualTo(watch.elapsed.inSeconds + 1));
     expect(told.expand((kinds) => kinds).toSet(), {OcptAssetKind.storyboardPanelImage});
     await subscription.cancel();
+  });
+
+  test('unsharing tells the files again once the pairing is gone', () async {
+    await device.database
+        .into(device.database.ocptSyncPairingsTable)
+        .insert(
+          OcptSyncPairingsTableCompanion.insert(
+            projectId: 'project-1',
+            relayBaseUrl: 'https://relay.example.org/',
+          ),
+        );
+    await startSession();
+    final pairings = <Future<int>>[];
+    final subscription = manager.assetTransferChanges.listen(
+      (_) => pairings.add(
+        device.database
+            .select(device.database.ocptSyncPairingsTable)
+            .get()
+            .then((rows) => rows.length),
+      ),
+    );
+    addTearDown(subscription.cancel);
+
+    await manager.unpairProject(database: device.database, projectId: 'project-1');
+    await pumpEventQueue();
+
+    expect(await pairings.last, 0);
   });
 }

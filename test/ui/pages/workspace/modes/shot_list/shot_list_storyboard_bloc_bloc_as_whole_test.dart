@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot_list_snapshot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_storyboard_snapshot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
@@ -47,6 +48,9 @@ import 'package:shared_preferences_platform_interface/shared_preferences_async_p
 import '../../../../../ocpt_result_expectations.dart';
 import 'shot_list_storyboard_bloc_test_doubles.dart';
 
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
+
 /// The fixed device id every stamping test double in this file uses.
 Future<String> _testDeviceId() async => "test-device";
 
@@ -59,6 +63,7 @@ class _FailingStoryboardService extends OcptStoryboardService {
         logger: const SilentLogger(),
         assetsService: const OcptAssetsService(logger: SilentLogger(), deviceId: _testDeviceId),
         deviceId: _testDeviceId,
+        joinedProjects: _noneJoined,
       );
 
   /// Fail as a refused import does.
@@ -105,6 +110,7 @@ class _HoldingStoryboardService extends OcptStoryboardService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Lets every held read answer.
@@ -143,6 +149,7 @@ class _ReadFailingStoryboardService extends OcptStoryboardService {
         logger: const SilentLogger(),
         assetsService: source.assetsService,
         deviceId: source.deviceId,
+        joinedProjects: source.joinedProjects,
       );
 
   /// Fail while told to, otherwise load the storyboard as the real service does.

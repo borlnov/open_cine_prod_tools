@@ -10,7 +10,9 @@ import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
 import 'package:image/image.dart' as img;
+import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_image_format.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_owned_document_spec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_owned_image_spec.dart';
 
 /// The qualities tried, in turn, on an image too heavy at the quality of its kind.
@@ -78,6 +80,18 @@ class OcptOwnedImageEncoder {
     }
 
     return source == null ? null : encode(source, alreadyReduced: false, spec: spec);
+  }
+
+  /// Read [file], a picture the user picked to be a photo of the project, and encode it as
+  /// [encodeFile] does; a file whose extension is none of [ocptImageFileExtensions] is answered
+  /// null and not loaded, whatever the picker let through.
+  Future<OcptEncodedImage?> encodePickedPhoto(
+    XFile file, {
+    required OcptOwnedImageSpec spec,
+  }) async {
+    final extension = ocptOwnedDocumentExtensionOf(file.name);
+
+    return ocptImageFileExtensions.contains(extension) ? encodeFile(file, spec: spec) : null;
   }
 
   /// Encode [source] as [spec] sizes it, or answer null when it is not a picture, or does not come

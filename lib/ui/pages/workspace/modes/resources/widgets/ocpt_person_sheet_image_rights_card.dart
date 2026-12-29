@@ -8,7 +8,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_document_file_line.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_card.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
@@ -59,6 +59,9 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
   /// used.
   final VoidCallback? onDocumentCleared;
 
+  /// Whether a document is being added: the card then says so in place of its file line.
+  final bool isImporting;
+
   /// Class constructor
   const OcptPersonSheetImageRightsCard({
     super.key,
@@ -69,6 +72,7 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
     required this.document,
     required this.onDocumentPickRequested,
     required this.onDocumentCleared,
+    this.isImporting = false,
   });
 
   /// Build the person sheet image rights card as an [OcptResourcesSheetCard].
@@ -90,14 +94,19 @@ class OcptPersonSheetImageRightsCard extends StatelessWidget {
             OcptPersonSheetDateField(label: dateLabel, value: date, onChanged: onDateChanged),
           ],
           const SizedBox(height: 10),
-          if (document != null)
-            OcptAssetFileLine(asset: document, onRemoved: onDocumentCleared)
+          if (isImporting)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: LinearProgressIndicator(),
+            )
+          else if (document != null)
+            OcptDocumentFileLine(asset: document, onRemoved: onDocumentCleared)
           else if (onDocumentPickRequested != null)
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 icon: const Icon(Icons.attach_file, size: 14),
-                label: Text(tr.resourcesReferenceDocumentAction),
+                label: Text(tr.resourcesAddDocumentAction),
                 onPressed: onDocumentPickRequested,
               ),
             ),

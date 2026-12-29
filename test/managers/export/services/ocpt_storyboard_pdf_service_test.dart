@@ -197,7 +197,11 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: "asset-1",
-              imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: missingPath),
+              imageFiles: OcptAssetImageFiles.read(
+                projectFilePath: "",
+                path: missingPath,
+                imagePath: ocptAssetLocalPathOf("", missingPath),
+              ),
               comment: "",
               annotations: const [],
             ),
@@ -223,7 +227,11 @@ void main() {
               imageAssetId: path == null ? null : "asset-1",
               imageFiles: path == null
                   ? null
-                  : OcptAssetImageFiles.read(projectFilePath: "", path: path),
+                  : OcptAssetImageFiles.read(
+                      projectFilePath: "",
+                      path: path,
+                      imagePath: ocptAssetLocalPathOf("", path),
+                    ),
               comment: "",
               annotations: const [],
             ),
@@ -258,7 +266,11 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: "asset-1",
-              imageFiles: OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: path),
+              imageFiles: OcptAssetImageFiles.read(
+                projectFilePath: projectFilePath,
+                path: path,
+                imagePath: ocptAssetLocalPathOf(projectFilePath, path),
+              ),
               comment: "",
               annotations: const [],
             ),
@@ -293,7 +305,11 @@ void main() {
                   shotId: "shot-0",
                   sortKey: "a",
                   imageAssetId: "asset-1",
-                  imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
+                  imageFiles: OcptAssetImageFiles.read(
+                    projectFilePath: "",
+                    path: imagePath,
+                    imagePath: ocptAssetLocalPathOf("", imagePath),
+                  ),
                   comment: "",
                   annotations: annotations,
                 ),
@@ -335,7 +351,11 @@ void main() {
               shotId: "shot-0",
               sortKey: "a",
               imageAssetId: "asset-1",
-              imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
+              imageFiles: OcptAssetImageFiles.read(
+                projectFilePath: "",
+                path: imagePath,
+                imagePath: ocptAssetLocalPathOf("", imagePath),
+              ),
               comment: "",
               annotations: [
                 OcptStoryboardAnnotation(
@@ -379,7 +399,11 @@ void main() {
                 shotId: "shot-0",
                 sortKey: "a",
                 imageAssetId: "asset-1",
-                imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
+                imageFiles: OcptAssetImageFiles.read(
+                  projectFilePath: "",
+                  path: imagePath,
+                  imagePath: ocptAssetLocalPathOf("", imagePath),
+                ),
                 comment: "",
                 annotations: const [
                   OcptStoryboardAnnotation(
@@ -410,7 +434,11 @@ void main() {
                 shotId: "shot-0",
                 sortKey: "a",
                 imageAssetId: "asset-1",
-                imageFiles: OcptAssetImageFiles.read(projectFilePath: "", path: imagePath),
+                imageFiles: OcptAssetImageFiles.read(
+                  projectFilePath: "",
+                  path: imagePath,
+                  imagePath: ocptAssetLocalPathOf("", imagePath),
+                ),
                 comment: "",
                 annotations: const [
                   OcptStoryboardAnnotation(

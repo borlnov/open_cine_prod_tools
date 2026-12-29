@@ -5,7 +5,7 @@
 import 'package:act_dart_result/act_dart_result.dart';
 
 /// The outcome of one blob call of an `OcptRemoteStorage` transport (`putBlob`, `getBlob`,
-/// `hasBlob`, `listBlobs`).
+/// `hasBlob`, `listBlobs`, `deleteBlob`).
 ///
 /// Like `OcptRemoteStorageStatus` it is an answer, never an exception, and the detail rides in the
 /// result's `extraInfo`; unlike it, it names the four answers a blob call has that a changeset call
@@ -18,8 +18,9 @@ enum OcptBlobStatus with MixinResultStatus {
   /// it, so a caller tries again later.
   unknownBlob(isSuccess: false, canBeRetried: true),
 
-  /// The transport does not know the blob calls at all: an older relay. Nothing will change until
-  /// it is updated, so a caller stops asking.
+  /// The transport does not know the call: an older relay. Nothing will change until it is
+  /// updated, so a caller stops asking. From `deleteBlob` it says only that the transport cannot
+  /// delete; from the other calls, that it carries no blobs.
   unsupported(isSuccess: false, canBeRetried: false),
 
   /// The transport refused the upload as over its cap for one blob.
@@ -34,7 +35,10 @@ enum OcptBlobStatus with MixinResultStatus {
 
   /// The transport itself failed (no network, a file that cannot be read, an answer that cannot be
   /// decoded); the `extraInfo` is an `OcptSyncTransportFailure`.
-  unreachable(isSuccess: false, canBeRetried: true);
+  unreachable(isSuccess: false, canBeRetried: true),
+
+  /// The transport gave the blob and this device could not write it, as on a full disk.
+  notWritten(isSuccess: false, canBeRetried: true);
 
   /// {@macro act_dart_result.MixinResultStatus.isSuccess}
   @override

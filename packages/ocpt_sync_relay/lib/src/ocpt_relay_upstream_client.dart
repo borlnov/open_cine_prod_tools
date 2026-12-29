@@ -7,6 +7,7 @@ import 'dart:typed_data';
 
 import 'package:http/http.dart' as http;
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
+import 'package:ocpt_sync_relay/src/ocpt_relay_store.dart';
 
 /// How an upstream relay answered one of the blob calls of [OcptRelayUpstreamClient].
 ///
@@ -19,8 +20,8 @@ enum OcptRelayBlobStatus {
   /// The relay understood the call and does not hold the blob (`unknownBlob`).
   unknownBlob,
 
-  /// The relay does not know the blob routes at all: an older relay, whose router answers `404`
-  /// for them. Distinct from [unknownBlob], which only a relay that knows blobs ever sends.
+  /// The relay does not know the route: an older relay, whose router answers `404` for it.
+  /// Distinct from [unknownBlob], which only a relay that knows blobs ever sends.
   unsupported,
 
   /// The relay refused the upload as over its per-blob cap (`payloadTooLarge`).
@@ -28,13 +29,18 @@ enum OcptRelayBlobStatus {
 
   /// The relay refused the upload as past the project's blob quota (`quotaExceeded`).
   quotaExceeded,
+
+  /// The relay refused the upload, the blob having been deleted since the mark it was conditional
+  /// on (`deletedMeanwhile`).
+  deletedMeanwhile,
 }
 
 /// A slim, pure-Dart transport speaking some of `OcptRelayServer`'s own routes against an
-/// **upstream** relay — the ones a set relay needs to reconcile a project with a prep relay
-/// (see `OcptRelayReconciler`): appending a changeset, reading the tail of the log since a cursor,
-/// and moving blobs (put, get, has, list). Snapshot routes are deliberately not spoken here —
-/// reconciliation never exchanges snapshots, see the reconciler's own doc comment for why.
+/// **upstream** relay — the ones a set relay needs to reconcile a project with a prep relay (see
+/// `OcptRelayReconciler`): appending a changeset, reading the tail of the log since a cursor,
+/// moving blobs (put, get, has, list) and exchanging blob deletions (list, apply). Snapshot routes
+/// are deliberately not spoken here — reconciliation never exchanges snapshots, see the
+/// reconciler's own doc comment for why.
 ///
 /// This class is a standalone client, not a shared implementation with the app's
 /// `OcptRelayRemoteStorage` transport: the two mirror the same wire shapes
@@ -53,6 +59,9 @@ class OcptRelayUpstreamClient {
 
   /// The content type of a JSON request body.
   static const _contentTypeJson = 'application/json';
+
+  /// The HTTP header making an upload conditional on no delete asked since a mark.
+  static const _unlessDeletedAfterHeader = 'X-Ocpt-Unless-Deleted-After';
 
   /// The `X-Ocpt-Error` HTTP header, naming the error code of an answer with no body.
   static const _errorHeader = 'X-Ocpt-Error';
@@ -142,10 +151,22 @@ class OcptRelayUpstreamClient {
   /// held it), [OcptRelayBlobStatus.payloadTooLarge], [OcptRelayBlobStatus.quotaExceeded] or
   /// [OcptRelayBlobStatus.unsupported] for a relay that has no blob routes. Any other answer throws
   /// [StateError] as [readChangesetsSince] does.
-  Future<OcptRelayBlobStatus> putBlob(String projectId, String blobId, Uint8List bytes) async {
+  ///
+  /// With [unlessDeletedAfter], a mark the upstream gave, the upload is refused as
+  /// [OcptRelayBlobStatus.deletedMeanwhile] when a delete of the blob was asked there since.
+  Future<OcptRelayBlobStatus> putBlob(
+    String projectId,
+    String blobId,
+    Uint8List bytes, {
+    int? unlessDeletedAfter,
+  }) async {
     final response = await _httpClient.put(
       _blobUri(projectId, blobId),
-      headers: {..._authHeaders(), _contentTypeHeader: _contentTypeOctetStream},
+      headers: {
+        ..._authHeaders(),
+        _contentTypeHeader: _contentTypeOctetStream,
+        if (unlessDeletedAfter != null) _unlessDeletedAfterHeader: '$unlessDeletedAfter',
+      },
       body: bytes,
     );
     if (response.statusCode == 204 || response.statusCode == 200) {
@@ -201,6 +222,23 @@ class OcptRelayUpstreamClient {
     return OcptRelayBlobStatus.ok;
   }
 
+  /// Delete the blob [blobId] of [projectId] on the upstream —
+  /// `DELETE <baseUri>/projects/<projectId>/blobs/<blobId>` — answering [OcptRelayBlobStatus.ok]
+  /// or [OcptRelayBlobStatus.unsupported] for a relay that cannot delete. Any other answer throws
+  /// [StateError].
+  Future<OcptRelayBlobStatus> deleteBlob(String projectId, String blobId) async {
+    final response = await _httpClient.delete(_blobUri(projectId, blobId), headers: _authHeaders());
+    if (response.statusCode == 204) {
+      return OcptRelayBlobStatus.ok;
+    }
+    if (_isRouteNotFound(response)) {
+      return OcptRelayBlobStatus.unsupported;
+    }
+    _throwIfFailed(response, action: 'delete blob $blobId of project $projectId');
+
+    return OcptRelayBlobStatus.ok;
+  }
+
   /// List the ids of the blobs the upstream holds for [projectId] —
   /// `GET <baseUri>/projects/<projectId>/blobs` — with [OcptRelayBlobStatus.ok], or an empty list
   /// with [OcptRelayBlobStatus.unsupported] for a relay that has no blob routes. Any other answer
@@ -220,10 +258,80 @@ class OcptRelayUpstreamClient {
     return (status: OcptRelayBlobStatus.ok, blobIds: const <String>[]);
   }
 
-  /// Get the status a `404`, `413` or `507` answer to an upload means, or null for any other
+  /// List the deletions the upstream has recorded for [projectId], with the mark it was at —
+  /// `GET <baseUri>/projects/<projectId>/blob-deletions` — with [OcptRelayBlobStatus.ok], or with
+  /// [OcptRelayBlobStatus.unsupported] for a relay that cannot delete. A project the upstream has
+  /// never heard of has no deletions, at mark zero. Any other answer throws [StateError].
+  Future<({OcptRelayBlobStatus status, int mark, List<OcptBlobDeletion> deletions})>
+  listBlobDeletions(String projectId) async {
+    final response = await _httpClient.get(_blobDeletionsUri(projectId), headers: _authHeaders());
+    if (_isRouteNotFound(response)) {
+      return (
+        status: OcptRelayBlobStatus.unsupported,
+        mark: 0,
+        deletions: const <OcptBlobDeletion>[],
+      );
+    }
+    if (response.statusCode == 404 && _errorCodeOf(response) == OcptSyncErrorCode.unknownProject) {
+      return (status: OcptRelayBlobStatus.ok, mark: 0, deletions: const <OcptBlobDeletion>[]);
+    }
+    _throwIfFailed(response, action: 'list blob deletions for project $projectId');
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+
+    return (
+      status: OcptRelayBlobStatus.ok,
+      mark: decoded['mark'] as int,
+      deletions: [
+        for (final entry in decoded['deletions'] as List<dynamic>)
+          OcptBlobDeletion.fromJson(entry as Map<String, dynamic>),
+      ],
+    );
+  }
+
+  /// Have the upstream apply [deletions] to [projectId] —
+  /// `POST <baseUri>/projects/<projectId>/blob-deletions`, in requests of at most
+  /// [maxBlobDeletionsPerRequest] — and tell the mark it is at afterwards and the blobs a delete
+  /// was asked for there after the mark [since], these deletions apart. One request is sent even
+  /// when [deletions] is empty, to learn both. Answers [OcptRelayBlobStatus.unsupported] for a
+  /// relay that cannot delete; any other failure throws [StateError].
+  Future<({OcptRelayBlobStatus status, int mark, Set<String> deletedSince})> applyBlobDeletions(
+    String projectId,
+    List<OcptBlobDeletion> deletions, {
+    required int since,
+  }) async {
+    var mark = since;
+    final deletedSince = <String>{};
+    var start = 0;
+    do {
+      final batch = deletions.skip(start).take(maxBlobDeletionsPerRequest);
+      final response = await _httpClient.post(
+        _blobDeletionsUri(projectId),
+        headers: {..._authHeaders(), _contentTypeHeader: _contentTypeJson},
+        body: jsonEncode({
+          'since': mark,
+          'deletions': [for (final deletion in batch) deletion.toJson()],
+        }),
+      );
+      if (_isRouteNotFound(response)) {
+        return (status: OcptRelayBlobStatus.unsupported, mark: mark, deletedSince: deletedSince);
+      }
+      _throwIfFailed(response, action: 'apply blob deletions to project $projectId');
+      final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+      mark = decoded['mark'] as int;
+      deletedSince.addAll((decoded['deletedSince'] as List<dynamic>).cast<String>());
+      start += maxBlobDeletionsPerRequest;
+    } while (start < deletions.length);
+
+    return (status: OcptRelayBlobStatus.ok, mark: mark, deletedSince: deletedSince);
+  }
+
+  /// Get the status a `404`, `409`, `413` or `507` answer to an upload means, or null for any other
   /// answer.
   OcptRelayBlobStatus? _refusedBlobStatus(http.Response response) {
     switch (response.statusCode) {
+      // Only the relay's own refusal: a proxy's conflict must not delete the copy held here.
+      case 409 when _errorCodeOf(response) == OcptSyncErrorCode.deletedMeanwhile:
+        return OcptRelayBlobStatus.deletedMeanwhile;
       case 413:
         return OcptRelayBlobStatus.payloadTooLarge;
       case 507:
@@ -288,6 +396,9 @@ class OcptRelayUpstreamClient {
 
     return code;
   }
+
+  /// Build `<baseUri>/projects/<projectId>/blob-deletions`, joined like [_changesetsUri].
+  Uri _blobDeletionsUri(String projectId) => _projectUri(projectId, 'blob-deletions');
 
   /// Build `<baseUri>/projects/<projectId>/blobs`, joined like [_changesetsUri].
   Uri _blobsUri(String projectId) => _projectUri(projectId, 'blobs');

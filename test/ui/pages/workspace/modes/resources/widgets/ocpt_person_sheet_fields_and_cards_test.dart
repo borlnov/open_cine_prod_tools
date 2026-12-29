@@ -31,6 +31,7 @@ OcptAssetRef _asset({
   id: id,
   kind: kind,
   path: path,
+  localPath: path,
   label: "",
   addedAt: DateTime(2026, 8, 7),
   personId: "p1",
@@ -338,11 +339,11 @@ void main() {
 
     // Nothing is referenced yet, so the menu invites rather than offering to replace, and there is
     // nothing to remove.
-    expect(find.text(tr.resourcesReferencePhotoAction), findsOneWidget);
+    expect(find.text(tr.resourcesAddPhotoMenuAction), findsOneWidget);
     expect(find.text(tr.resourcesReplacePhotoAction), findsNothing);
     expect(find.text(tr.resourcesRemovePhotoAction), findsNothing);
 
-    await tester.tap(find.text(tr.resourcesReferencePhotoAction));
+    await tester.tap(find.text(tr.resourcesAddPhotoMenuAction));
     await tester.pumpAndSettle();
 
     // The sheet only asks: the native dialog is the mode's to open.
@@ -366,7 +367,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(tr.resourcesReplacePhotoAction), findsOneWidget);
-    expect(find.text(tr.resourcesReferencePhotoAction), findsNothing);
+    expect(find.text(tr.resourcesAddPhotoMenuAction), findsNothing);
 
     await tester.tap(find.text(tr.resourcesRemovePhotoAction));
     await tester.pumpAndSettle();
@@ -408,7 +409,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final tr = Tr.of(tester.element(find.byType(OcptPersonSheet)));
-    await tester.tap(find.text(tr.resourcesReferenceDocumentAction));
+    await tester.tap(find.text(tr.resourcesAddDocumentAction));
     await tester.pump();
 
     expect(pickRequested, isTrue);
@@ -433,7 +434,7 @@ void main() {
     // that resolves to nothing: the reference is kept and the user can re-point it.
     expect(find.text("cession.pdf"), findsOneWidget);
     expect(find.text(tr.resourcesAssetFileMissing), findsOneWidget);
-    expect(find.text(tr.resourcesReferenceDocumentAction), findsNothing);
+    expect(find.text(tr.resourcesAddDocumentAction), findsNothing);
 
     await tester.tap(find.byTooltip(tr.resourcesRemoveDocumentTooltip));
     await tester.pump();

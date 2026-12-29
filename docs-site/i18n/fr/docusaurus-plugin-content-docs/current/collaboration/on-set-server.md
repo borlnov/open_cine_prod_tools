@@ -21,7 +21,9 @@ synchronise alors avec cette machine sur le réseau local uniquement, sans aucun
 fin de journée, la personne qui fait tourner cet ordinateur renvoie le travail de la journée vers le
 relais habituel de la production avec l'action **Réconcilier amont…** du panneau : collez le lien
 d'invitation du relais habituel, choisissez **Réconcilier**, et le panneau indique combien de
-modifications ont été envoyées et reçues. Le guide de l'opérateur, indiqué plus bas, couvre la
+modifications ont été envoyées et reçues. Si le relais habituel est trop ancien pour supprimer des
+fichiers, le panneau le dit : ceux supprimés sur le plateau y restent et peuvent revenir. Le guide
+de l'opérateur, indiqué plus bas, couvre la
 journée entière.
 
 ![Le panneau « Héberger sur ce poste »](/img/screenshots/collab-host.png)

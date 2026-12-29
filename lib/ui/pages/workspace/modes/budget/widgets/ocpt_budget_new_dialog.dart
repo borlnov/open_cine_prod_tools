@@ -4,12 +4,9 @@
 
 import 'dart:async';
 
-import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/managers/ocpt_file_selector_extension.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_allowance.dart';
@@ -39,6 +36,7 @@ import 'package:open_cine_prod_tools/types/ocpt_budget_gesture.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture_attachment.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_resource_group_kind.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/mixin_ocpt_budget_receipt_pick.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_dialog_saving.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_attachment_answers.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_attachment_step.dart';
@@ -287,7 +285,9 @@ class OcptBudgetNewDialog extends StatefulWidget {
 /// the navigation between the steps and the outcome each gesture ends in. The steps themselves are
 /// widgets that only draw what this state hands them and report back through callbacks.
 class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
-    with OcptBudgetDialogSaving<OcptBudgetNewDialog> {
+    with
+        OcptBudgetDialogSaving<OcptBudgetNewDialog>,
+        MixinOcptBudgetReceiptPick<OcptBudgetNewDialog> {
   /// The form step 3 validates against, whichever of its own bodies is currently drawn — reused
   /// across gestures, since only one is ever mounted at a time.
   final _formKey = GlobalKey<FormState>();
@@ -325,12 +325,6 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
 
   /// Whether the movement's amount is tax inclusive.
   late bool _isTaxInclusive;
-
-  /// The receipt picked for the movement, or null.
-  String? _pickedReceiptPath;
-
-  /// Whether the receipt the movement came with was detached.
-  bool _isReceiptDetached = false;
 
   /// Which of the matching strip's own ranked candidates is currently picked, by index into
   /// `ocptBudgetNewMatchingSuggestionsOf`'s own answer, or null for `Aucun`.
@@ -515,17 +509,16 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
         isDebit: _isDebit,
         matchingSuggestions: _formStepSuggestions(),
         selectedSuggestionIndex: _selectedSuggestionIndex,
-        pickedReceiptPath: _pickedReceiptPath,
+        pickedReceipt: pickedReceipt,
+        isReadingReceipt: isReadingReceipt,
+        receiptError: receiptError,
         onDraftTextChanged: () => setState(() {}),
         onDateChanged: (value) => setState(() => _date = value ?? _date),
         onTaxInclusiveChanged: (value) => setState(() => _isTaxInclusive = value),
         onDirectionChanged: (value) => setState(() => _isDebit = value),
         onSuggestionSelected: (index) => setState(() => _selectedSuggestionIndex = index),
-        onReceiptRemoved: () => setState(() {
-          _pickedReceiptPath = null;
-          _isReceiptDetached = true;
-        }),
-        onReceiptPickRequested: _pickReceipt,
+        onReceiptRemoved: removeReceipt,
+        onReceiptPickRequested: pickReceipt,
         unpricedElements: widget.unpricedElements,
         breakdownQuery: _breakdown.query,
         breakdownSelectedIds: _breakdown.selectedIds,
@@ -794,7 +787,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
       OcptBudgetGesture.planTaking => _revenueDraft == null ? null : _submitRevenue,
       OcptBudgetGesture.defrayPerson => _allowanceDraft == null ? null : _submitAllowance,
       OcptBudgetGesture.addSharingParticipant => _shareDraft == null ? null : _submitShare,
-      _ => _submitMovement,
+      _ => isReadingReceipt ? null : _submitMovement,
     };
   }
 
@@ -872,28 +865,6 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
     }
   }
 
-  /// Open the file selector for the movement's receipt and keep the picked path.
-  Future<void> _pickReceipt() async {
-    final label = Tr.of(context).budgetEntryDialogReceiptFieldLabel;
-    final selection = await globalGetIt().get<FileSelectorManager>().openSelectorIgnoringCase(
-      allowedExtensions: ocptDocumentFileExtensions,
-      label: label,
-    );
-
-    final file = selection.value;
-    if (!selection.status.isSuccess || file == null || file.path.isEmpty) {
-      return;
-    }
-    if (!mounted) {
-      return;
-    }
-
-    setState(() {
-      _pickedReceiptPath = file.path;
-      _isReceiptDetached = false;
-    });
-  }
-
   /// Get the matching candidates the movement form offers, but only while the gesture in effect is
   /// a
   /// cash movement; empty otherwise.
@@ -924,7 +895,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
 
   /// Confirm the movement form, settling the accepted matching candidate when there is one.
   void _submitMovement() {
-    if (!(_formKey.currentState?.validate() ?? false)) {
+    if (isReadingReceipt || !(_formKey.currentState?.validate() ?? false)) {
       return;
     }
 
@@ -954,7 +925,7 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
             isTaxInclusive: true,
             vatRateBasisPoints: null,
             voucherNumber: null,
-            pickedReceiptPath: null,
+            pickedReceipt: pickedReceipt,
             isReceiptDetached: false,
           ),
           acceptedSuggestion: acceptedSuggestion,
@@ -974,8 +945,8 @@ class _OcptBudgetNewDialogState extends State<OcptBudgetNewDialog>
           amountCents: amountCents,
           isTaxInclusive: _isTaxInclusive,
           vatRateText: _vatRateController.text,
-          pickedReceiptPath: _pickedReceiptPath,
-          isReceiptDetached: _isReceiptDetached,
+          pickedReceipt: pickedReceipt,
+          isReceiptDetached: isReceiptDetached,
         ),
         acceptedSuggestion: null,
       ),

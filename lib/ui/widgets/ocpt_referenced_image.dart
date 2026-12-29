@@ -2,47 +2,52 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:material_ui/material_ui.dart';
 
-/// Draw the image file at [path], or whatever [fallbackBuilder] returns when there is no file
-/// there to draw.
+/// Draw the file at [path], or else the one at [otherPath], or whatever [fallbackBuilder] returns
+/// when this device has neither.
 ///
-/// **The single place the app decides what a referenced image looks like.** Three surfaces show
-/// one — the person sheet's photo slot, the element sheet's, and the small avatars of the lists —
-/// and all three answer a missing file the same way: they fall back, silently, to what they showed
-/// before photos existed. A path resolving to nothing is a **normal state** rather than an error
-/// (`docs/adr/0013-binary-assets-referenced-by-path.md`): the `.ocpt` travelled to another machine,
-/// or the file moved, and the reference is kept so it can be pointed at the file's new home.
+/// **The single place the app decides what a photo of a record looks like.** A missing file is a
+/// **normal state** rather than an error: a photo added on another device whose files have not
+/// arrived, or an address another machine holds. The caller gives first what it wants drawn first,
+/// the thumbnail wherever the picture is small.
 ///
-/// A caller that wants a missing file *said out loud* rather than fallen back from wants
-/// `OcptAssetFileLine` (a document, read by its name) or the scouting-photo tile
-/// (`OcptLocationSheetPhotosCard`), which both report it: a location's fourteen photos are a list,
-/// and a list silently one item short is a bug the user cannot see. A person has **one** photo, and
-/// their initials are a perfectly good thing to see in its place.
-///
-/// A [StatefulWidget] (the documented exception) for the reason `OcptAssetFileLine` is one:
-/// whether the file is there is asked once, with a single `stat`, when the widget is built or given
-/// another path — never from `build`, which would run it on every frame an unrelated rebuild
-/// produces. [Image.file]'s own `errorBuilder` is the second guard, for the file that *is* there
-/// and still cannot be decoded.
+/// A [StatefulWidget] (the documented exception): whether a file is there is asked when the widget
+/// is built, given other paths or another [revision], never from `build`, which would run it on
+/// every frame an unrelated rebuild produces. [revision] is what says a file may have arrived at a
+/// path already given. [Image.file]'s own `errorBuilder` is the second guard, for the file that
+/// *is* there and still cannot be decoded.
 class OcptReferencedImage extends StatefulWidget {
-  /// The absolute path of the image to draw, or null while nothing is referenced —
-  /// [fallbackBuilder] then answers without a `stat` ever running.
+  /// The path of the file to draw, or null or the empty string while there is none to look for.
   final String? path;
+
+  /// The path of the file to draw when [path] names none, or null.
+  final String? otherPath;
+
+  /// A number that moves when files may have arrived on this device: the paths are asked about
+  /// again.
+  final int revision;
 
   /// How the image fills the space it is given.
   final BoxFit fit;
 
-  /// What to draw instead when [path] is null or names no file.
+  /// What to draw instead when no path names a file.
   final WidgetBuilder fallbackBuilder;
+
+  /// What to draw around the picture when there is one, or null to draw it alone.
+  final Widget Function(BuildContext context, Widget picture)? pictureBuilder;
 
   /// Class constructor
   const OcptReferencedImage({
     super.key,
     required this.path,
+    this.otherPath,
     required this.fallbackBuilder,
+    this.pictureBuilder,
+    this.revision = 0,
     this.fit = BoxFit.cover,
   });
 
@@ -51,38 +56,67 @@ class OcptReferencedImage extends StatefulWidget {
   State<OcptReferencedImage> createState() => _OcptReferencedImageState();
 }
 
-/// The state of [OcptReferencedImage]: whether the referenced file was found, once asked.
+/// The state of [OcptReferencedImage]: which file was found, once asked.
 class _OcptReferencedImageState extends State<OcptReferencedImage> {
-  /// Whether the referenced file was there when it was last asked about. False whenever no file is
-  /// referenced at all, which is the same thing to draw and one `stat` fewer to run.
-  late bool _exists = _fileExists(widget.path);
+  /// The first path naming a file when it was last asked about, or null when none did.
+  late String? _path = _firstFile(widget);
 
-  /// Check again that the file exists when its path changes.
+  /// Whether the file at [_path] could not be drawn.
+  bool _hasFailed = false;
+
+  /// How many times a file that could not be drawn was given another try, which is what has
+  /// [Image.file] read it again.
+  int _attempt = 0;
+
+  /// Ask again which file is there when the paths or the revision change.
   @override
   void didUpdateWidget(covariant OcptReferencedImage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (widget.path != oldWidget.path) {
-      _exists = _fileExists(widget.path);
+    if (widget.revision == oldWidget.revision &&
+        widget.path == oldWidget.path &&
+        widget.otherPath == oldWidget.otherPath) {
+      return;
     }
+
+    final failedPath = _hasFailed ? _path : null;
+    if (failedPath != null) {
+      // The image cache holds on to the failure of a path: what is there now is read afresh.
+      unawaited(FileImage(File(failedPath)).evict());
+      _attempt++;
+      _hasFailed = false;
+    }
+    _path = _firstFile(widget);
   }
 
-  /// Build the referenced image as an [Image].
+  /// Build the file found as an [Image], or the fallback.
   @override
   Widget build(BuildContext context) {
-    final path = widget.path;
-
-    if (!_exists || path == null) {
+    final path = _path;
+    if (path == null) {
       return widget.fallbackBuilder(context);
     }
 
-    return Image.file(
+    final picture = Image.file(
       File(path),
+      key: ValueKey((path, _attempt)),
       fit: widget.fit,
-      errorBuilder: (context, error, stackTrace) => widget.fallbackBuilder(context),
+      errorBuilder: (context, error, stackTrace) {
+        _hasFailed = true;
+        return widget.fallbackBuilder(context);
+      },
     );
+
+    return widget.pictureBuilder?.call(context, picture) ?? picture;
   }
 
-  /// Tell whether [path] names a file that is there right now.
-  static bool _fileExists(String? path) =>
-      path != null && path.isNotEmpty && File(path).existsSync();
+  /// Get the first path of [widget] that names a file right now, or null.
+  static String? _firstFile(OcptReferencedImage widget) {
+    for (final path in [widget.path, widget.otherPath]) {
+      if (path != null && path.isNotEmpty && File(path).existsSync()) {
+        return path;
+      }
+    }
+
+    return null;
+  }
 }

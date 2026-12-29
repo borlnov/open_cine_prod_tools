@@ -4,9 +4,10 @@
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_editable_field.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 
 /// The state of `OcptResourcesElementsBloc`: the free-text edits typed into the element sheet and
-/// not yet written.
+/// not yet written, and the photos being added.
 class OcptResourcesElementsState extends BlocStateForMixin<OcptResourcesElementsState> {
   /// Every element field edit currently sitting in the field-edit autosave debounce, keyed by the
   /// element id and the field, holding the raw text last typed for it.
@@ -15,20 +16,55 @@ class OcptResourcesElementsState extends BlocStateForMixin<OcptResourcesElements
   /// present, so typing is never overwritten by a reload triggered by an unrelated write.
   final Map<(String, OcptElementField), String> pendingElementFieldEdits;
 
+  /// The ids of the elements a photo is being added to.
+  final Set<String> importingPhotoElementIds;
+
+  /// Why the last picked file was not added, until it was shown.
+  final OcptOwnedFileImportError? importError;
+
   /// Class constructor
-  const OcptResourcesElementsState({required this.pendingElementFieldEdits});
+  const OcptResourcesElementsState({
+    required this.pendingElementFieldEdits,
+    this.importingPhotoElementIds = const {},
+    this.importError,
+  });
 
   /// Build the state of a bloc that holds no pending edit.
-  const OcptResourcesElementsState.init() : pendingElementFieldEdits = const {};
+  const OcptResourcesElementsState.init()
+    : pendingElementFieldEdits = const {},
+      importingPhotoElementIds = const {},
+      importError = null;
 
-  /// Copy this state, replacing [pendingElementFieldEdits] when given — always replaced
+  /// Copy this state, replacing what is given. [pendingElementFieldEdits] is always replaced
   /// wholesale, the caller computing the full next map.
   @override
   OcptResourcesElementsState copyWith({
     Map<(String, OcptElementField), String>? pendingElementFieldEdits,
+    Set<String>? importingPhotoElementIds,
+    OcptOwnedFileImportError? importError,
+    bool clearsImportError = false,
   }) => OcptResourcesElementsState(
     pendingElementFieldEdits: pendingElementFieldEdits ?? this.pendingElementFieldEdits,
+    importingPhotoElementIds: importingPhotoElementIds ?? this.importingPhotoElementIds,
+    importError: clearsImportError ? null : importError ?? this.importError,
   );
+
+  /// Copy this state with a photo being added, or no longer, to element [elementId].
+  OcptResourcesElementsState copyWithPhotoImport({
+    required String elementId,
+    required bool isImporting,
+  }) => copyWith(
+    importingPhotoElementIds: isImporting
+        ? {...importingPhotoElementIds, elementId}
+        : importingPhotoElementIds.difference({elementId}),
+  );
+
+  /// Copy this state with [error] as the reason a picked file was not added, when there is one.
+  OcptResourcesElementsState copyWithImportError(OcptOwnedFileImportError? error) =>
+      copyWith(importError: error);
+
+  /// Copy this state once the reason a picked file was not added was shown.
+  OcptResourcesElementsState copyWithImportErrorDismissed() => copyWith(clearsImportError: true);
 
   /// Copy this state with every pending field edit dropped.
   OcptResourcesElementsState copyWithFieldEditsCleared() =>
@@ -54,5 +90,10 @@ class OcptResourcesElementsState extends BlocStateForMixin<OcptResourcesElements
 
   /// {@macro act_flutter_utility.BlocStateForMixin.props}
   @override
-  List<Object?> get props => [...super.props, pendingElementFieldEdits];
+  List<Object?> get props => [
+    ...super.props,
+    pendingElementFieldEdits,
+    importingPhotoElementIds,
+    importError,
+  ];
 }

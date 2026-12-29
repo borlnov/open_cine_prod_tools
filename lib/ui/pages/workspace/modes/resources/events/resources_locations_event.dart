@@ -506,3 +506,9 @@ class OcptResourcesLocationsFieldEditFlushRequestedEvent extends OcptResourcesLo
   /// Class constructor
   const OcptResourcesLocationsFieldEditFlushRequestedEvent();
 }
+
+/// Request to forget the reason a picked file was not added to a location, once it was shown.
+class OcptResourcesLocationFileImportErrorDismissedEvent extends OcptResourcesLocationsEvent {
+  /// Class constructor
+  const OcptResourcesLocationFileImportErrorDismissedEvent();
+}

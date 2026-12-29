@@ -58,6 +58,27 @@ démarre la synchronisation. Si l'adresse ou le secret est faux, un message en b
 indique que l'appairage a échoué et vous invite à les vérifier. À partir de là, le projet est
 partagé.
 
+## Si vous faites tourner votre propre serveur relais
+
+Un relais installé sur un serveur à vous accepte des fichiers de **20 Mo** chacun (20 Mio), et 2 Go
+de fichiers par projet ; son opérateur peut changer ces deux limites.
+
+- Si un **reverse proxy** est placé devant le relais (nginx, Caddy, Traefik…), il doit accepter des
+  corps de requête au moins aussi grands. nginx s'arrête à 1 Mo sans réglage :
+  `client_max_body_size 20m;`.
+- **Mettez à jour un relais ancien.** Un relais d'une version antérieure à celle-ci ne transporte
+  **aucun fichier**, ni photo ni document : la 0.6.1 en est une. Le reste continue de se
+  synchroniser, et un document affiche « Ce relais ne transporte pas les fichiers. » Un relais
+  construit depuis le code entre les deux refuse les fichiers de plus de 2 Mo et ne supprime aucun
+  fichier : ceux d'une personne supprimée y restent. Un relais qui n'est pas mis à jour garde aussi
+  les informations d'une personne supprimée dans les anciennes modifications et copies du projet :
+  voir [Ce qu'efface la suppression d'une personne](../modes/resources.md#effacement-personne).
+- **Pour le mettre à jour**, récupérez la dernière version du code et reconstruisez-le : si vous le
+  lancez avec Docker, avec la commande qui l'a démarré, en ajoutant `--build` ; ce qu'il contient est
+  conservé. Voir [le guide du
+  relais](https://github.com/borlnov/open_cine_prod_tools/blob/main/packages/ocpt_sync_relay/README.md#running-it)
+  (en anglais).
+
 ## L'invitation
 
 Une fois appairé, l'écran passe à sa seconde étape — les badges affichent désormais
@@ -70,6 +91,10 @@ Partagez le QR en pointant la caméra d'un collègue vers votre écran, ou envoy
 comme vous enverriez n'importe quel autre lien (messagerie, courriel). L'invitation ne porte aucun
 mot de passe à dicter à voix haute : quiconque détient le QR ou le lien peut rejoindre le projet,
 traitez-le donc comme vous traiteriez le lien d'un document partagé.
+
+Chaque membre peut ouvrir tous les documents du projet, autorisations signées et justificatifs
+compris : voir [Photos et documents](../modes/resources.md#dans-un-projet-partagé). Le relais
+détient aussi ces fichiers.
 
 Une carte **Connexion**, en dessous, montre l'adresse du relais et le jeton du projet, masqué
 tant que vous ne choisissez pas l'icône d'affichage à côté.

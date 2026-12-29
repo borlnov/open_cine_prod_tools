@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_fina
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_sharing_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_document_opening_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
@@ -38,6 +39,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_coverage_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 
 /// Every service the projects manager owns, built with a sub-logger each.
 ///
@@ -143,6 +145,9 @@ class OcptProjectsServices {
   /// The service used to read and write the continuity photos taken or imported on set.
   final OcptOnSetPhotosService onSetPhotosService;
 
+  /// The service handing the file of a document or a receipt to the system.
+  final OcptDocumentOpeningService documentOpeningService;
+
   /// The service used to mint and tombstone the `assets` rows referencing a file — a headshot, a
   /// scouting photo, an element's photo, a signed release.
   ///
@@ -180,7 +185,10 @@ class OcptProjectsServices {
   OcptProjectsServices({
     required LogsHelper logger,
     required OcptPropertiesManager? propertiesManager,
-  }) : sceneIndexService = OcptSceneIndexService(logger: _sub(logger, 'scene_index')),
+  }) : documentOpeningService = OcptDocumentOpeningService(
+         logger: _sub(logger, 'document_opening'),
+       ),
+       sceneIndexService = OcptSceneIndexService(logger: _sub(logger, 'scene_index')),
        shotListService = OcptShotListService(
          logger: _sub(logger, 'shot_list'),
          roleIndexService: OcptRoleIndexService(
@@ -192,6 +200,7 @@ class OcptProjectsServices {
                deviceId: _resolveDeviceId(propertiesManager),
              ),
              deviceId: _resolveDeviceId(propertiesManager),
+             joinedProjects: _resolveJoinedProjects(propertiesManager),
            ),
            roleCandidatesService: OcptRoleCandidatesService(
              logger: _sub(logger, 'role_candidates'),
@@ -224,6 +233,7 @@ class OcptProjectsServices {
                    deviceId: _resolveDeviceId(propertiesManager),
                  ),
                  deviceId: _resolveDeviceId(propertiesManager),
+                 joinedProjects: _resolveJoinedProjects(propertiesManager),
                ),
                roleCandidatesService: OcptRoleCandidatesService(
                  logger: _sub(logger, 'role_candidates'),
@@ -248,6 +258,7 @@ class OcptProjectsServices {
                  deviceId: _resolveDeviceId(propertiesManager),
                ),
                deviceId: _resolveDeviceId(propertiesManager),
+               joinedProjects: _resolveJoinedProjects(propertiesManager),
              ),
              roleCandidatesService: OcptRoleCandidatesService(
                logger: _sub(logger, 'role_candidates'),
@@ -264,6 +275,7 @@ class OcptProjectsServices {
                  deviceId: _resolveDeviceId(propertiesManager),
                ),
                deviceId: _resolveDeviceId(propertiesManager),
+               joinedProjects: _resolveJoinedProjects(propertiesManager),
              ),
              locationsService: OcptLocationsService(
                logger: _sub(logger, 'locations'),
@@ -273,6 +285,7 @@ class OcptProjectsServices {
                  deviceId: _resolveDeviceId(propertiesManager),
                ),
                deviceId: _resolveDeviceId(propertiesManager),
+               joinedProjects: _resolveJoinedProjects(propertiesManager),
              ),
              deviceId: _resolveDeviceId(propertiesManager),
            ),
@@ -297,6 +310,7 @@ class OcptProjectsServices {
                  deviceId: _resolveDeviceId(propertiesManager),
                ),
                deviceId: _resolveDeviceId(propertiesManager),
+               joinedProjects: _resolveJoinedProjects(propertiesManager),
              ),
              roleCandidatesService: OcptRoleCandidatesService(
                logger: _sub(logger, 'role_candidates'),
@@ -321,6 +335,7 @@ class OcptProjectsServices {
                deviceId: _resolveDeviceId(propertiesManager),
              ),
              deviceId: _resolveDeviceId(propertiesManager),
+             joinedProjects: _resolveJoinedProjects(propertiesManager),
            ),
            roleCandidatesService: OcptRoleCandidatesService(
              logger: _sub(logger, 'role_candidates'),
@@ -337,6 +352,7 @@ class OcptProjectsServices {
                deviceId: _resolveDeviceId(propertiesManager),
              ),
              deviceId: _resolveDeviceId(propertiesManager),
+             joinedProjects: _resolveJoinedProjects(propertiesManager),
            ),
            locationsService: OcptLocationsService(
              logger: _sub(logger, 'locations'),
@@ -346,6 +362,7 @@ class OcptProjectsServices {
                deviceId: _resolveDeviceId(propertiesManager),
              ),
              deviceId: _resolveDeviceId(propertiesManager),
+             joinedProjects: _resolveJoinedProjects(propertiesManager),
            ),
            deviceId: _resolveDeviceId(propertiesManager),
          ),
@@ -366,6 +383,7 @@ class OcptProjectsServices {
            logger: _sub(logger, 'role_candidates'),
            deviceId: _resolveDeviceId(propertiesManager),
          ),
+         joinedProjects: _resolveJoinedProjects(propertiesManager),
        ),
        roleIndexService = OcptRoleIndexService(
          logger: _sub(logger, 'role_index'),
@@ -376,6 +394,7 @@ class OcptProjectsServices {
              deviceId: _resolveDeviceId(propertiesManager),
            ),
            deviceId: _resolveDeviceId(propertiesManager),
+           joinedProjects: _resolveJoinedProjects(propertiesManager),
          ),
          roleCandidatesService: OcptRoleCandidatesService(
            logger: _sub(logger, 'role_candidates'),
@@ -395,6 +414,7 @@ class OcptProjectsServices {
            deviceId: _resolveDeviceId(propertiesManager),
          ),
          deviceId: _resolveDeviceId(propertiesManager),
+         joinedProjects: _resolveJoinedProjects(propertiesManager),
        ),
        elementsService = OcptElementsService(
          logger: _sub(logger, 'elements'),
@@ -403,6 +423,7 @@ class OcptProjectsServices {
            deviceId: _resolveDeviceId(propertiesManager),
          ),
          deviceId: _resolveDeviceId(propertiesManager),
+         joinedProjects: _resolveJoinedProjects(propertiesManager),
        ),
        budgetQuoteService = OcptBudgetQuoteService(
          logger: _sub(logger, 'budget_quote'),
@@ -415,6 +436,7 @@ class OcptProjectsServices {
            deviceId: _resolveDeviceId(propertiesManager),
          ),
          deviceId: _resolveDeviceId(propertiesManager),
+         joinedProjects: _resolveJoinedProjects(propertiesManager),
        ),
        budgetFinancingService = OcptBudgetFinancingService(
          logger: _sub(logger, 'budget_financing'),
@@ -459,6 +481,7 @@ class OcptProjectsServices {
              deviceId: _resolveDeviceId(propertiesManager),
            ),
            deviceId: _resolveDeviceId(propertiesManager),
+           joinedProjects: _resolveJoinedProjects(propertiesManager),
          ),
          locationsService: OcptLocationsService(
            logger: _sub(logger, 'locations'),
@@ -468,6 +491,7 @@ class OcptProjectsServices {
              deviceId: _resolveDeviceId(propertiesManager),
            ),
            deviceId: _resolveDeviceId(propertiesManager),
+           joinedProjects: _resolveJoinedProjects(propertiesManager),
          ),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
@@ -515,6 +539,12 @@ class OcptProjectsServices {
   static OcptDeviceIdGetter _resolveDeviceId(OcptPropertiesManager? propertiesManager) =>
       (propertiesManager ?? globalGetIt().get<OcptPropertiesManager>()).loadOrCreateDeviceId;
 
+  /// Get the [OcptJoinedProjectsGetter] the services reading files are given, resolved as
+  /// [_resolveDeviceId] resolves its own.
+  static OcptJoinedProjectsGetter _resolveJoinedProjects(
+    OcptPropertiesManager? propertiesManager,
+  ) => (propertiesManager ?? globalGetIt().get<OcptPropertiesManager>()).loadJoinedProjects;
+
   /// Get the [OcptStoryboardService] every place this manager builds one needs, built fresh each
   /// time
   /// for the same reason [_resolveDeviceId] is repeated rather than read off a field: a constructor
@@ -529,6 +559,7 @@ class OcptProjectsServices {
       deviceId: _resolveDeviceId(propertiesManager),
     ),
     deviceId: _resolveDeviceId(propertiesManager),
+    joinedProjects: _resolveJoinedProjects(propertiesManager),
   );
 
   /// Get the [OcptFloorPlanService] every place this manager builds one needs. See
@@ -544,6 +575,7 @@ class OcptProjectsServices {
       deviceId: _resolveDeviceId(propertiesManager),
     ),
     deviceId: _resolveDeviceId(propertiesManager),
+    joinedProjects: _resolveJoinedProjects(propertiesManager),
   );
 
   /// Get the sub-logger named [category] of [logger]: the one logger each service this manager

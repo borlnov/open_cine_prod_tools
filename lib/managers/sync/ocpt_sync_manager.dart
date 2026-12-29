@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/managers/sync/ocpt_pending_edits_registry.d
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_file_probe_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_foreground_recovery.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_join_ops.dart';
+import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_publish_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_repoint_ops.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_changeset_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_conflict_service.dart';
@@ -189,8 +190,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     logger: _logger.createSubLogger(subCategory: 'conflicts'),
     screenplayService:
         (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).screenplayService,
-    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .loadOrCreateDeviceId,
+    deviceId: _properties.loadOrCreateDeviceId,
   );
 
   /// Get the service reading the consistency alerts of the open project and acting on them, built
@@ -199,8 +199,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     logger: _logger.createSubLogger(subCategory: 'consistency'),
     roleIndexService:
         (_projectsManagerOverride ?? globalGetIt().get<OcptProjectsManager>()).roleIndexService,
-    deviceId: (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .loadOrCreateDeviceId,
+    deviceId: _properties.loadOrCreateDeviceId,
   );
 
   /// Get the service writing this device's name into a project and reading everyone's, built on
@@ -265,6 +264,10 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// [syncStatusChanges], and what the workspace's own presence indicator listens to for the same
   /// reason. Seed a fresh subscriber with [presenceRoster].
   Stream<OcptPresenceRoster?> get presenceRosterChanges => _presenceRoster.valueStream;
+
+  /// Get the properties manager: the one handed in, else the registered one.
+  OcptPropertiesManager get _properties =>
+      _propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>();
 
   /// Class constructor
   ///
@@ -400,14 +403,14 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   ///    can reuse rather than minting a second token.
   /// 3. Opens the relay transport with [openRelayRemoteStorage], carrying [enrolmentSecret] so the
   ///    very first append below is allowed to create [projectId] on that relay.
-  /// 4. Forgets what this replica exchanged with the same relay address before
+  /// 4. Brings back to zero what this replica exchanged with the same relay address before
   ///    ([OcptChangesetService.forgetRelay]), since [projectId] is new there, then pushes
   ///    [database]'s own un-pushed local edits to that transport
   ///    ([OcptChangesetService.pushLocalEdits]) — the append that actually creates the project on
   ///    the relay.
   /// 5. Reads how far this replica's file already reflects the relay's log
   ///    ([OcptChangesetService.appliedSequence]) and [publishSnapshot]s the project as of that
-  ///    position, so the relay only ever prunes what the snapshot covers.
+  ///    position, so the copy claims no more of the log than it holds.
   /// 6. [startSyncSession]s against the same transport for the ongoing sync — [enrolmentSecret]
   ///    being sent again on whatever it appends from here on is harmless, per
   ///    [openRelayRemoteStorage]'s own doc comment.
@@ -466,6 +469,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
+      deviceId: deviceId,
     );
     if (!published.status.isSuccess) {
       return ResultWithStatus(status: published.status, extraInfo: published.extraInfo);
@@ -522,7 +526,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   ///    ([OcptChangesetService.pushLocalEdits]).
   /// 5. Reads how far this replica's file already reflects the relay's log
   ///    ([OcptChangesetService.appliedSequence]) and [publishSnapshot]s the project as of that
-  ///    position, so the relay only ever prunes what the snapshot covers.
+  ///    position, so the copy claims no more of the log than it holds.
   /// 6. [startSyncSession]s against the same transport for the ongoing sync.
   ///
   /// [relayIdFor] keys a pairing's delivery cursor by relay base URL, so re-pointing to a
@@ -559,6 +563,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       projectName: projectName,
       appVersion: appVersion,
       sequenceUpTo: sequenceUpTo,
+      deviceId: deviceId,
     ),
     startSession: (storage, relayId) => startSyncSession(
       projectId: projectId,
@@ -584,38 +589,26 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   ///
   /// Answers [OcptSyncFlowStatus.rejected] or [OcptSyncFlowStatus.unreachable] when [storage]
   /// cannot take the upload, and [OcptSyncFlowStatus.snapshotFailed] when the project cannot be
-  /// packaged.
+  /// packaged. A successful answer carries the copy's [OcptSnapshotDescriptor] as `extraInfo`.
+  /// [storage]'s history mark is forgotten around the upload (see `OcptSyncPublishOps.publish`).
   Future<StatusWithExtraInfo<OcptSyncFlowStatus>> publishSnapshot({
     required OcptRemoteStorage storage,
     required String projectFilePath,
     required String projectName,
     required String appVersion,
     required OcptSequenceNumber sequenceUpTo,
-  }) async {
-    final built = await snapshotService.buildSnapshot(
-      projectFilePath: projectFilePath,
-      projectName: projectName,
-      appVersion: appVersion,
-      sequenceUpTo: sequenceUpTo,
-    );
-    final snapshot = built.value;
-    if (!built.status.isSuccess || snapshot == null) {
-      return const StatusWithExtraInfo(status: OcptSyncFlowStatus.snapshotFailed);
-    }
-    final (descriptor, bytes) = snapshot;
-
-    final uploaded = await storage.uploadSnapshot(descriptor, bytes);
-    if (!uploaded.status.isSuccess) {
-      return StatusWithExtraInfo(
-        status: OcptSyncJoinOps.flowStatusOf(uploaded.status),
-        extraInfo: uploaded.extraInfo,
-      );
-    }
-
-    _logger.i("A snapshot was published to the relay");
-
-    return const StatusWithExtraInfo(status: OcptSyncFlowStatus.ok);
-  }
+    required String deviceId,
+  }) async => OcptSyncPublishOps.publish(
+    snapshotService: snapshotService,
+    storage: storage,
+    projectFilePath: projectFilePath,
+    projectName: projectName,
+    appVersion: appVersion,
+    sequenceUpTo: sequenceUpTo,
+    deviceId: deviceId,
+    joinedProjects: await _properties.loadJoinedProjects(),
+    logger: _logger,
+  );
 
   /// Fetch [storage]'s latest snapshot and materialise it as a new project under
   /// [parentDirectoryPath], pairing that new project with the relay [storage] talks to before
@@ -647,6 +640,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     required OcptPairingService pairingService,
     required Uri relayBaseUri,
     required String token,
+    required String projectId,
   }) => OcptSyncJoinOps.joinFromRelay(
     storage: storage,
     snapshotService: snapshotService,
@@ -654,6 +648,8 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     pairingService: pairingService,
     relayBaseUri: relayBaseUri,
     token: token,
+    projectId: projectId,
+    propertiesManager: _properties,
     logger: _logger,
   );
 
@@ -735,6 +731,17 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
       deviceService: deviceService,
       deviceName: _loadDeviceName,
       beforeApply: pendingEdits.flushAll,
+      publishHistoryCopy: projectFilePath == null
+          ? null
+          : OcptSyncPublishOps.historyPublisher(
+              snapshotService: snapshotService,
+              storage: storage,
+              database: database,
+              projectFilePath: projectFilePath,
+              deviceId: deviceId,
+              loadJoinedProjects: () => _properties.loadJoinedProjects(),
+              logger: _logger,
+            ),
     );
     _syncSession = session;
     _sessionStorage = storage;
@@ -778,6 +785,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
         projectFilePath: projectFilePath,
         storage: storage,
         deviceId: deviceId,
+        onFilesRemoved: _clearDocumentCopies,
       );
     }
 
@@ -787,8 +795,7 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// Store [name] as the name of this device, once per app, and write it into the project the
   /// running session keeps in sync, when there is one. A blank [name] forgets the name.
   Future<void> setDeviceName(String name) async {
-    await (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>())
-        .storeDeviceName(name);
+    await _properties.storeDeviceName(name);
     await _syncSession?.prepareDevice();
   }
 
@@ -815,14 +822,20 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
   /// [stopSyncSession] first, since a session kept running against a pairing whose token has just
   /// been deleted from secure storage would only fail on its very next push; then
   /// [pairingService].`clearPairing` removes [database]'s own `sync_pairings` row and the project
-  /// token it named, leaving [projectId] exactly as unpaired as a project that never talked to a
-  /// relay at all.
+  /// token it named, leaving [projectId] unpaired. The delivery cursor of the relay stays: a
+  /// project once shared is told from one that never was, and follows the addresses of another
+  /// device's files accordingly.
   Future<void> unpairProject({
     required OcptProjectDatabase database,
     required String projectId,
   }) async {
     await stopSyncSession();
+    await OcptSyncJoinOps.rememberScreenplays(database, projectId, _properties, _logger);
     await pairingService.clearPairing(database: database, projectId: projectId);
+    // Once more: an action of a received schema can change an id as the pairing row goes.
+    await OcptSyncJoinOps.rememberScreenplays(database, projectId, _properties, _logger);
+    // Told while the pairing still stood, the files would still be offered for download.
+    assetTransfers.announceChanged();
   }
 
   /// Get the relay-side project id [database]'s own single `sync_pairings` row carries, or null
@@ -926,9 +939,20 @@ class OcptSyncManager extends AbsWithLifeCycle with MixinOcptSyncAssetTransfers 
     }
   }
 
+  /// Remove the copies of documents handed to the system, which may be of a person just erased.
+  /// Does nothing without a projects manager.
+  Future<void> _clearDocumentCopies() async {
+    final managers = AbsGlobalManager.instance?.managers;
+    final projectsManager =
+        _projectsManagerOverride ??
+        (managers != null && managers.isRegistered<OcptProjectsManager>()
+            ? managers.get<OcptProjectsManager>()
+            : null);
+    await projectsManager?.documentOpeningService.clear();
+  }
+
   /// Get the name this person gave this device, or null when they gave none.
-  Future<String?> _loadDeviceName() =>
-      (_propertiesManagerOverride ?? globalGetIt().get<OcptPropertiesManager>()).loadDeviceName();
+  Future<String?> _loadDeviceName() => _properties.loadDeviceName();
 
   /// Build the lazily created [pairingService] and initialise it.
   ///

@@ -489,3 +489,9 @@ class OcptResourcesPeopleFieldEditFlushRequestedEvent extends OcptResourcesPeopl
   /// Class constructor
   const OcptResourcesPeopleFieldEditFlushRequestedEvent();
 }
+
+/// Dismiss the message saying why a picked file was not added.
+class OcptResourcesPersonFileImportErrorDismissedEvent extends OcptResourcesPeopleEvent {
+  /// Class constructor
+  const OcptResourcesPersonFileImportErrorDismissedEvent();
+}

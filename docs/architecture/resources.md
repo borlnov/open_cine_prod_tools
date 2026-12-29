@@ -150,6 +150,9 @@ their sets, the elements catalogue, and the two documents the mode prints.
   `roles.personId` on each live one, and `scrubErasedPeople` does the same to a restored payload,
   as `ocptScrubErasedPeopleFromPayload` does to the stored versions of a package,
   so the role reads "Not cast" in every mode instead of counting a blanked row as cast.
+  The person's photo and documents are deleted from every device and from the relay too
+  (`sync.md`, "The files of erased people"), which the confirmation says, in its shared wording
+  when the project is paired.
   **`OcptRoleSheetCandidatesCard`** sits under the casting card on the role sheet: one row per
   candidacy — `OcptPersonAvatar`, the name, a status pill, the audition date and a foldable note
   riding the sheets' own 2 s debounce through a sixth `pending…FieldEdits` map — the **retained row
@@ -169,13 +172,21 @@ their sets, the elements catalogue, and the two documents the mode prints.
   and knows nothing of any of this: a role with candidates but nobody retained is uncast, which is
   exactly what it already says.
   **A photo is a slot, not a field**: `OcptResourcesPhotoSlot` is the person sheet's header avatar
-  and the element sheet's alike, and it is **one menu** — reference a photo, drop it, then the
+  and the element sheet's alike, and it is **one menu** — add a photo, drop it, then the
   palette — because "what does this record look like?" is one question and the colour is the
   photo's *fallback* rather than a competing setting. A record with no colour of its own passes a
   null `currentColorIndex` and gets the photo entries alone: `elements` carries no `colorIndex`, an
   element being read by its category's colour. A person's photo is resolved once, by
-  `OcptPersonAvatar`, so referencing one on the sheet shows it in the address book's list and on the
+  `OcptPersonAvatar`, so adding one on the sheet shows it in the address book's list and on the
   role avatar too.
+  **What is drawn** is the thumbnail when this device has it, else the image, else what stands for
+  no photo (`OcptReferencedImage`), on the avatars, the slot and the scouting tiles alike. A tap on
+  a slot or a tile showing a picture opens it in `OcptPhotoViewerDialog`, the shared
+  `OcptPhotoViewer` with no delete button, under a read-only preview too; the slot's menu is then
+  behind the button in its corner, and a slot showing none still opens its menu on a tap. The
+  dialog asks for the image when it is not here (`sync.md`). A file that arrives is drawn through
+  `OcptPhotoFilesBloc`, which reads no data of the mode, so that typing, selection and scroll stay
+  as they were.
   Roles are **reconciled from the screenplay**, not typed from nothing: `OcptRoleIndexService`
   mirrors `OcptSceneIndexService` on the same save path, reading the **whole screenplay cast** — a
   character cued in dialogue and one only ever named in capitals in the action alike — since the
@@ -352,6 +363,24 @@ their sets, the elements catalogue, and the two documents the mode prints.
     export notice (`OcptResourcesViewEffects`). The folder holds one public type per file, and no
     widget builds a piece of itself with a `_build…` method: a part used once is a private widget
     of its file, a part shared is a widget of its own.
+
+## The files of documents
+
+A signed release, a permit, a photo are all copied beside the project when added (`foundations.md`,
+"Binary assets", ADR 0046). The picker reads the file at once, so a refused one (too large, of a
+type not admitted, unreadable) says so and adds nothing; the person, location and element services
+write the file first and the row after, and take the file back when no row came to name it.
+
+A signed release or a permit is a file of the project that arrives on another device by name only.
+`OcptDocumentFileLine` shows where it stands (`OcptDocumentFileState`, `sync.md`): **Open** when it
+is here, **Download** when it is not, the reason under the name when a download brought nothing.
+Both are answered by `OcptDocumentFilesBloc` (`lib/ui/pages/workspace/blocs/`), one per mode that
+shows documents (this one and the budget). It reads no data of the mode and writes nothing, so it
+stays under a read-only preview, and a file arriving redraws its line alone: what is typed and what
+is selected stay. A file deleted by hand is announced by nothing: the bloc reads the states again
+after a failed opening, and the line looks at the disk again when its state changes. It registers no
+flusher and takes no mode bloc, having nothing to hold back. A dialog is a route of its own, so it
+is handed the bloc.
 
 ## Conflicts
 

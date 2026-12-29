@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
@@ -13,11 +15,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// The fixed device id every stamp this file's writes carry.
 const _deviceId = "device-1";
@@ -53,6 +60,7 @@ void main() {
       logger: SilentLogger(),
       assetsService: assetsService,
       deviceId: _testDeviceId,
+      joinedProjects: _noneJoined,
     ),
     roleCandidatesService: roleCandidatesService,
     deviceId: _testDeviceId,
@@ -62,9 +70,12 @@ void main() {
     deviceId: _testDeviceId,
     assetsService: assetsService,
     roleCandidatesService: roleCandidatesService,
+    joinedProjects: _noneJoined,
   );
 
   late OcptProjectDatabase database;
+  late Directory directory;
+  late String projectFile;
   late _Fixture rows;
 
   const tables = [
@@ -114,10 +125,21 @@ void main() {
         )
         .valueOrFail;
     await peopleService
-        .setPersonPhoto(database: database, personId: a, path: "/photos/a.jpg")
+        .setPersonPhoto(
+          database: database,
+          personId: a,
+          projectFilePath: projectFile,
+          image: testOwnedImage("a.jpg"),
+          label: "a.jpg",
+        )
         .valueOrFail;
     await peopleService
-        .setImageRightsDocument(database: database, personId: a, path: "/docs/release.pdf")
+        .setImageRightsDocument(
+          database: database,
+          personId: a,
+          projectFilePath: projectFile,
+          document: testOwnedDocument("release.pdf"),
+        )
         .valueOrFail;
     final roleId = await roleIndexService
         .addRole(
@@ -143,11 +165,14 @@ void main() {
   }
 
   setUp(() async {
+    directory = Directory.systemTemp.createTempSync("ocpt_people_service_failure_");
+    projectFile = '${directory.path}/movie.ocpt';
     database = OcptProjectDatabase.memory();
     rows = await seed();
   });
 
   tearDown(() async {
+    directory.deleteSync(recursive: true);
     await database.close();
   });
 
@@ -164,14 +189,17 @@ void main() {
     "setPersonPhoto": (r) async => (await peopleService.setPersonPhoto(
       database: database,
       personId: r.personA,
-      path: "/photos/other.jpg",
+      projectFilePath: projectFile,
+      image: testOwnedImage("other.jpg"),
+      label: "other.jpg",
     )).status,
     "clearPersonPhoto": (r) async =>
         (await peopleService.clearPersonPhoto(database: database, personId: r.personA)).status,
     "setImageRightsDocument": (r) async => (await peopleService.setImageRightsDocument(
       database: database,
       personId: r.personA,
-      path: "/docs/other.pdf",
+      projectFilePath: projectFile,
+      document: testOwnedDocument("other.pdf"),
     )).status,
     "clearImageRightsDocument": (r) async => (await peopleService.clearImageRightsDocument(
       database: database,
@@ -236,7 +264,8 @@ void main() {
 
   /// Every read of the service.
   final reads = <String, Future<MixinResultStatus> Function(_Fixture)>{
-    "loadPeople": (r) async => (await peopleService.loadPeople(database: database)).status,
+    "loadPeople": (r) async =>
+        (await peopleService.loadPeople(database: database, projectFilePath: projectFile)).status,
   };
 
   /// Every row of the tables the service writes, plus the stamps, as a comparable text.
@@ -320,10 +349,21 @@ void main() {
       final created = <String?>[
         await peopleService.createPerson(database: preview).maybeValueOrFail,
         await peopleService
-            .setPersonPhoto(database: preview, personId: rows.personA, path: "/p.jpg")
+            .setPersonPhoto(
+              database: preview,
+              personId: rows.personA,
+              projectFilePath: projectFile,
+              image: testOwnedImage("p.jpg"),
+              label: "p.jpg",
+            )
             .maybeValueOrFail,
         await peopleService
-            .setImageRightsDocument(database: preview, personId: rows.personA, path: "/p.pdf")
+            .setImageRightsDocument(
+              database: preview,
+              personId: rows.personA,
+              projectFilePath: projectFile,
+              document: testOwnedDocument("p.pdf"),
+            )
             .maybeValueOrFail,
         await peopleService
             .addPosition(
@@ -352,7 +392,10 @@ void main() {
     });
 
     test("a read is not refused", () async {
-      expect(await peopleService.loadPeople(database: preview).valueOrFail, isEmpty);
+      expect(
+        await peopleService.loadPeople(database: preview, projectFilePath: projectFile).valueOrFail,
+        isEmpty,
+      );
     });
   });
 

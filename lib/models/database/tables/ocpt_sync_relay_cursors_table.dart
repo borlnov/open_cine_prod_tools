@@ -27,6 +27,10 @@ import 'package:drift/drift.dart';
 /// A device pairs with more than one relay over its lifetime (the on-set relay of one shoot day,
 /// the production's own relay the rest of the time), and the same project can be behind two relays
 /// on the same day — hence one row per relay rather than one row for the project.
+///
+/// A row is never deleted: hosting again on the same address brings its two counters back to zero,
+/// and stopping a share leaves it where it is. With the pairing it is what says a project is or was
+/// shared, which `OcptReferencedFileAccess` reads.
 @DataClassName('OcptSyncRelayCursorRow')
 class OcptSyncRelayCursorsTable extends Table {
   /// {@macro open_cine_prod_tools.OcptSyncRelayCursorsTable}

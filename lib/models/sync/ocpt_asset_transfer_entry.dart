@@ -32,6 +32,10 @@ class OcptAssetTransferEntry extends Equatable {
   /// Whether the image file is on this device.
   final bool isImageOnDevice;
 
+  /// Whether the image is not on this device while the project is paired with a relay whose
+  /// transfers do not run: it is elsewhere rather than lost.
+  final bool isImageElsewhere;
+
   /// The name of the device that added the asset when it is another one that has a name, or null:
   /// the device whose files the relay lacks.
   final String? deviceName;
@@ -43,6 +47,7 @@ class OcptAssetTransferEntry extends Equatable {
     required this.isImageNotOnRelay,
     required this.isThumbnailOnDevice,
     required this.isImageOnDevice,
+    this.isImageElsewhere = false,
     required this.deviceName,
   });
 
@@ -54,6 +59,7 @@ class OcptAssetTransferEntry extends Equatable {
     isImageNotOnRelay,
     isThumbnailOnDevice,
     isImageOnDevice,
+    isImageElsewhere,
     deviceName,
   ];
 }

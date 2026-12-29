@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:open_cine_prod_tools/constants/ocpt_asset_file_types.dart';
 import 'package:path/path.dart' as p;
 
 /// The folder, beside the `.ocpt`, under which the files the app owns are written, one folder per
@@ -52,8 +53,9 @@ String ocptAssetLocalPathOf(String projectFilePath, String path) {
 bool ocptIsReferencedAssetPath(String path) => p.isAbsolute(path) || p.windows.isAbsolute(path);
 
 /// Tell whether [path] names a file the app owns beside the project: exactly
-/// `assets/<folder>/<name>.jpg`, written with either separator, so that it cannot lead anywhere
-/// else. Every read, write, send and deletion of an owned file asks this first.
+/// `assets/<folder>/<name>.<extension>`, the extension being one of [ocptDocumentFileExtensions]
+/// in lowercase, written with either separator, so that it cannot lead anywhere else. Every read,
+/// write, send and deletion of an owned file asks this first.
 bool ocptIsOwnedAssetPath(String path) => _ownedSegmentsOf(path) != null;
 
 /// Get the folder, relative to the project file and written with `/`, of the owned asset
@@ -91,11 +93,15 @@ List<String>? _ownedSegmentsOf(String path) {
       segments.first == ocptOwnedAssetsFolderName &&
       _isPlainName(segments[1]) &&
       _isPlainName(segments.last) &&
-      segments.last.length > ocptOwnedImageExtension.length &&
-      segments.last.endsWith(ocptOwnedImageExtension);
+      _hasOwnedExtension(segments.last);
 
   return isOwned ? segments : null;
 }
+
+/// Tell whether [name] ends with the extension of an owned file, with a name before it.
+bool _hasOwnedExtension(String name) => ocptDocumentFileExtensions.any(
+  (extension) => name.length > extension.length + 1 && name.endsWith('.$extension'),
+);
 
 /// Tell whether [name] is the name of one file or folder, the same on every system: not empty,
 /// not `.` nor `..`, with no character a path or Windows reads otherwise, not ending with a dot or
@@ -110,12 +116,26 @@ bool _isPlainName(String name) =>
 /// Get the path, relative to the project file and written with `/`, of the image of the owned
 /// asset [assetId] whose bytes have the SHA-256 [contentDigest]: `assets/{assetId}/{short
 /// digest}.jpg`.
-String ocptOwnedImageRelativePath({required String assetId, required String contentDigest}) {
+String ocptOwnedImageRelativePath({required String assetId, required String contentDigest}) =>
+    '${_ownedStemOf(assetId: assetId, contentDigest: contentDigest)}$ocptOwnedImageExtension';
+
+/// Get the path, relative to the project file and written with `/`, of the document of the owned
+/// asset [assetId] whose bytes have the SHA-256 [contentDigest] and whose lowercase [extension],
+/// without its dot, is one of [ocptDocumentFileExtensions]: `assets/{assetId}/{short
+/// digest}.{extension}`.
+String ocptOwnedDocumentRelativePath({
+  required String assetId,
+  required String contentDigest,
+  required String extension,
+}) => '${_ownedStemOf(assetId: assetId, contentDigest: contentDigest)}.$extension';
+
+/// Get the path of an owned file of the asset [assetId] without its extension.
+String _ownedStemOf({required String assetId, required String contentDigest}) {
   final short = contentDigest.length > ocptOwnedImageShortDigestLength
       ? contentDigest.substring(0, ocptOwnedImageShortDigestLength)
       : contentDigest;
 
-  return '$ocptOwnedAssetsFolderName/$assetId/$short$ocptOwnedImageExtension';
+  return '$ocptOwnedAssetsFolderName/$assetId/$short';
 }
 
 /// Get the path of the thumbnail sitting beside the image [imagePath] (`….jpg` gives

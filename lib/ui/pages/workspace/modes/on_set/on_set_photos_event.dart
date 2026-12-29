@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:act_flutter_utility/act_flutter_utility.dart';
+import 'package:open_cine_prod_tools/types/ocpt_blob_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_photo_source.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_topic.dart';
 
@@ -144,6 +145,22 @@ class OcptOnSetPhotoRejectionDismissedEvent extends OcptOnSetPhotosEvent {
 class OcptOnSetPhotosWriteErrorDismissedEvent extends OcptOnSetPhotosEvent {
   /// Class constructor
   const OcptOnSetPhotosWriteErrorDismissedEvent();
+}
+
+/// Keep how asking for the image of a photo came out.
+class OcptOnSetPhotoImageAnsweredEvent extends OcptOnSetPhotosEvent {
+  /// The id of the photo asked for.
+  final String photoId;
+
+  /// What the request answered.
+  final OcptBlobStatus status;
+
+  /// Class constructor
+  const OcptOnSetPhotoImageAnsweredEvent({required this.photoId, required this.status});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, photoId, status];
 }
 
 /// Read again where the files of the photos stand, because a file arrived, was sent or failed, the

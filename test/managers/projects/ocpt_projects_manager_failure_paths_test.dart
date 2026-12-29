@@ -62,6 +62,7 @@ class _ThrowingHydrationService extends OcptProjectVersionsService {
   @override
   Future<OcptDatabaseOutcome> hydratePreview({
     required OcptProjectDatabase database,
+    required OcptProjectDatabase workingDatabase,
     required OcptProjectInfoRow projectInfo,
     required OcptProjectVersionPayload payload,
   }) async {

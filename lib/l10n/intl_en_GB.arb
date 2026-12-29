@@ -1210,15 +1210,15 @@
   },
   "homeImportSkippedFilesTitle": "Some files did not travel",
   "@homeImportSkippedFilesTitle": {
-    "description": "Title of the dialog stating that an imported package's project references files that did not travel",
+    "description": "Title of the dialog stating that an imported package's project has files that did not travel",
     "context": "Displayed before the workspace opens, once a project package import has landed",
     "type": "text",
     "placeholders": {}
   },
-  "homeImportSkippedFilesMessage": "{count, plural, one{{count} file this project references was already missing when the package was written, and is not here:} other{{count} files this project references were already missing when the package was written, and are not here:}} {labels}",
+  "homeImportSkippedFilesMessage": "{count, plural, one{{count} file of this project was not on the device that wrote the package, and is not here:} other{{count} files of this project were not on the device that wrote the package, and are not here:}} {labels}",
   "@homeImportSkippedFilesMessage": {
-    "description": "Message naming how many referenced files did not travel, and which ones",
-    "context": "Displayed in the dialog stating that an imported package's project references files that did not travel",
+    "description": "Message naming how many files of the project did not travel, and which ones",
+    "context": "Displayed in the dialog stating that an imported package's project has files that did not travel",
     "type": "text",
     "placeholders": {
       "count": {
@@ -1232,7 +1232,7 @@
   "homeImportSkippedFilesCloseAction": "Close",
   "@homeImportSkippedFilesCloseAction": {
     "description": "Label of the button dismissing the skipped files dialog",
-    "context": "Displayed in the dialog stating that an imported package's project references files that did not travel",
+    "context": "Displayed in the dialog stating that an imported package's project has files that did not travel",
     "type": "text",
     "placeholders": {}
   },
@@ -4930,9 +4930,20 @@
     "type": "text",
     "placeholders": {}
   },
-  "resourcesDeleteConfirmMessage": "This permanently erases {personName}'s personal details — contact information, address, and notes. This can't be undone.",
+  "resourcesDeleteConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from this device. Your original files are not touched. This can't be undone.",
   "@resourcesDeleteConfirmMessage": {
     "description": "Message of the dialog confirming a person's deletion, naming the person and stating the deletion is an erasure",
+    "context": "Displayed in the resources mode's delete confirmation dialog",
+    "type": "text",
+    "placeholders": {
+      "personName": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesDeleteSharedConfirmMessage": "This permanently erases {personName}'s personal details, photo and documents from each member's device the next time it connects. Your original files are not touched. This can't be undone.",
+  "@resourcesDeleteSharedConfirmMessage": {
+    "description": "Message of the dialog confirming a person's deletion in a shared project, naming the person and stating the deletion is an erasure on every device",
     "context": "Displayed in the resources mode's delete confirmation dialog",
     "type": "text",
     "placeholders": {
@@ -7177,42 +7188,91 @@
   },
   "resourcesLocationPermitDocumentLabel": "Document",
   "@resourcesLocationPermitDocumentLabel": {
-    "description": "Label of the referenced filming permit document",
+    "description": "Label of the filming permit document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReferenceDocumentAction": "Reference a document…",
-  "@resourcesReferenceDocumentAction": {
-    "description": "Action opening the picker referencing a document by path",
+  "resourcesAddDocumentAction": "Add a document…",
+  "@resourcesAddDocumentAction": {
+    "description": "Action opening the picker adding a document to the project",
     "context": "Displayed in the resources mode's location sheet (permit) and person sheet (image rights card)",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReplaceDocumentAction": "Reference another document…",
+  "resourcesReplaceDocumentAction": "Replace the document…",
   "@resourcesReplaceDocumentAction": {
-    "description": "Action opening the picker replacing the document a location references",
+    "description": "Action opening the picker replacing a location's document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesRemoveDocumentTooltip": "Drop this reference",
+  "resourcesRemovePhotoConfirmTitle": "Remove this photo?",
+  "@resourcesRemovePhotoConfirmTitle": {
+    "description": "Title of the dialog asking whether a photo of a sheet is really to be removed",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemovePhotoConfirmMessage": "The photo is taken off this sheet.",
+  "@resourcesRemovePhotoConfirmMessage": {
+    "description": "Message of the dialog removing a photo, in a project that is not shared",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemovePhotoSharedConfirmMessage": "The photo is taken off for every member of the project.",
+  "@resourcesRemovePhotoSharedConfirmMessage": {
+    "description": "Message of the dialog removing a photo, in a shared project",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentConfirmTitle": "Remove this document?",
+  "@resourcesRemoveDocumentConfirmTitle": {
+    "description": "Title of the dialog asking whether a document of a sheet is really to be removed",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentConfirmMessage": "The document is taken off this sheet.",
+  "@resourcesRemoveDocumentConfirmMessage": {
+    "description": "Message of the dialog removing a document, in a project that is not shared",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentSharedConfirmMessage": "The document is taken off for every member of the project.",
+  "@resourcesRemoveDocumentSharedConfirmMessage": {
+    "description": "Message of the dialog removing a document, in a shared project",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveConfirmAction": "Remove",
+  "@resourcesRemoveConfirmAction": {
+    "description": "Button confirming the removal of a photo or a document",
+    "context": "Displayed in the resources mode's removal confirmation dialog",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesRemoveDocumentTooltip": "Remove this document",
   "@resourcesRemoveDocumentTooltip": {
-    "description": "Tooltip of the control dropping a referenced document, leaving the file untouched",
+    "description": "Tooltip of the control removing a document",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPermitValidFromLabel": "Valid from",
   "@resourcesLocationPermitValidFromLabel": {
-    "description": "Label of the date the referenced permit document becomes valid",
+    "description": "Label of the date the permit document becomes valid",
     "context": "Displayed in the resources mode's location sheet, under the permit document",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPermitValidUntilLabel": "Valid until",
   "@resourcesLocationPermitValidUntilLabel": {
-    "description": "Label of the date the referenced permit document stops being valid",
+    "description": "Label of the date the permit document stops being valid",
     "context": "Displayed in the resources mode's location sheet, under the permit document",
     "type": "text",
     "placeholders": {}
@@ -7226,14 +7286,14 @@
   },
   "resourcesLocationPhotosCardTitle": "Scouting photos",
   "@resourcesLocationPhotosCardTitle": {
-    "description": "Title of the card holding a location's referenced scouting photos",
+    "description": "Title of the card holding a location's scouting photos",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesLocationPhotosCount": "{count, plural, one{{count} photo} other{{count} photos}}",
   "@resourcesLocationPhotosCount": {
-    "description": "Number of photos referenced for a location",
+    "description": "Number of scouting photos of a location",
     "context": "Displayed beside the scouting photos card's own title",
     "type": "text",
     "placeholders": {
@@ -7242,37 +7302,37 @@
       }
     }
   },
-  "resourcesAddPhotoAction": "+ Reference a photo",
+  "resourcesAddPhotoAction": "+ Add a photo",
   "@resourcesAddPhotoAction": {
-    "description": "Action opening the picker referencing a photo by path",
+    "description": "Action opening the picker adding a photo to the project",
     "context": "Displayed on the empty tile of the scouting photos grid",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesRemovePhotoTooltip": "Drop this reference",
+  "resourcesRemovePhotoTooltip": "Remove this photo",
   "@resourcesRemovePhotoTooltip": {
-    "description": "Tooltip of the control dropping a referenced photo, leaving the file untouched",
+    "description": "Tooltip of the control removing a photo",
     "context": "Displayed over a tile of the scouting photos grid",
     "type": "text",
     "placeholders": {}
   },
-  "resourcesReferencePhotoAction": "Reference a photo…",
-  "@resourcesReferencePhotoAction": {
-    "description": "Menu entry opening the picker referencing a record's photo by path",
+  "resourcesAddPhotoMenuAction": "Add a photo…",
+  "@resourcesAddPhotoMenuAction": {
+    "description": "Menu entry opening the picker adding a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
   },
   "resourcesReplacePhotoAction": "Replace the photo…",
   "@resourcesReplacePhotoAction": {
-    "description": "Menu entry opening the picker replacing the photo a record already references",
+    "description": "Menu entry opening the picker replacing a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
   },
   "resourcesRemovePhotoAction": "Remove the photo",
   "@resourcesRemovePhotoAction": {
-    "description": "Menu entry dropping a record's photo reference, leaving the file untouched",
+    "description": "Menu entry removing a record's photo",
     "context": "Displayed in the photo slot's menu, on the person and element sheets",
     "type": "text",
     "placeholders": {}
@@ -7291,23 +7351,83 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesAssetUnnamedDocument": "Document",
+  "@resourcesAssetUnnamedDocument": {
+    "description": "Name shown for a document of the project that has none"
+  },
+  "ownedFileImageUnreadable": "This image can't be read. Choose a JPG, PNG, WEBP, BMP or GIF file.",
+  "@ownedFileImageUnreadable": {
+    "description": "Message when a picked photo cannot be read"
+  },
+  "ownedFileDocumentUnreadable": "This file can't be read.",
+  "@ownedFileDocumentUnreadable": {
+    "description": "Message when a picked document cannot be read"
+  },
+  "ownedFileDocumentTooLarge": "This file is too large: 20 MB at most.",
+  "@ownedFileDocumentTooLarge": {
+    "description": "Message when a picked document is over the size limit"
+  },
+  "ownedFileDocumentRefused": "This type of file can't be added. Choose a PDF, JPG, PNG, WEBP, BMP or GIF file.",
+  "@ownedFileDocumentRefused": {
+    "description": "Message when a picked document is of a type the project does not take"
+  },
+  "ownedFileProjectNotOpen": "The file was not added: the project was closed, or a version is being previewed.",
+  "@ownedFileProjectNotOpen": {
+    "description": "Message when a picked file was read after its project was closed or previewed"
+  },
+  "documentFileDownloadAction": "Download",
+  "@documentFileDownloadAction": {
+    "description": "Button downloading the file of a document"
+  },
+  "documentFileOpenAction": "Open",
+  "@documentFileOpenAction": {
+    "description": "Button opening the file of a document"
+  },
+  "documentFileDownloading": "Downloading…",
+  "@documentFileDownloading": {
+    "description": "The file of a document is on its way"
+  },
+  "documentFileNotOnRelay": "Not on the relay yet: the device that added it has not sent it.",
+  "@documentFileNotOnRelay": {
+    "description": "The relay does not hold the file of a document"
+  },
+  "documentFileUnreachable": "The download failed. Check your connection, then try again.",
+  "@documentFileUnreachable": {
+    "description": "The last download of a document did not work"
+  },
+  "documentFileRelayWithoutFiles": "This relay does not carry files.",
+  "@documentFileRelayWithoutFiles": {
+    "description": "The relay is too old to carry files"
+  },
+  "documentFileTooLargeForRelay": "The relay does not accept a file this large: it stays on this device only.",
+  "@documentFileTooLargeForRelay": {
+    "description": "Told on the device that added a file the relay refused"
+  },
+  "documentFileOpenFailed": "This file could not be opened.",
+  "@documentFileOpenFailed": {
+    "description": "The system did not open the file of a document"
+  },
+  "budgetCashJournalVoucherElsewhereTooltip": "This entry carries a voucher that is not on this device.",
+  "@budgetCashJournalVoucherElsewhereTooltip": {
+    "description": "Tooltip of a voucher whose file is elsewhere"
+  },
   "resourcesAssetFileMissing": "File not found",
   "@resourcesAssetFileMissing": {
-    "description": "Marker shown for a referenced file whose path no longer resolves to anything",
+    "description": "Marker shown for a document whose file is not there",
     "context": "Displayed in the resources mode's location sheet",
     "type": "text",
     "placeholders": {}
   },
   "resourcesImageFileTypeLabel": "Images",
   "@resourcesImageFileTypeLabel": {
-    "description": "Label of the file type filter of the native picker, when referencing a photo",
+    "description": "Label of the file type filter of the native picker, when adding a photo",
     "context": "Displayed in the platform's own open dialog",
     "type": "text",
     "placeholders": {}
   },
   "resourcesDocumentFileTypeLabel": "Documents",
   "@resourcesDocumentFileTypeLabel": {
-    "description": "Label of the file type filter of the native picker, when referencing a document",
+    "description": "Label of the file type filter of the native picker, when adding a document",
     "context": "Displayed in the platform's own open dialog",
     "type": "text",
     "placeholders": {}
@@ -12716,7 +12836,7 @@
     "type": "text",
     "placeholders": {}
   },
-  "workspaceExportProjectPackageDescription": "The whole project as one archive to send: the project file, and every photo, permit and document it references.",
+  "workspaceExportProjectPackageDescription": "The whole project as one archive to send: the project file, and every photo, permit and document of the project that is on this device.",
   "@workspaceExportProjectPackageDescription": {
     "description": "Line saying what the portable project package holds",
     "context": "Displayed under the project package card's title, in every production mode's Export panel",
@@ -12737,17 +12857,17 @@
     "type": "text",
     "placeholders": {}
   },
-  "projectPackageMissingFilesConfirmTitle": "Some referenced files are missing",
+  "projectPackageMissingFilesConfirmTitle": "Some files are not on this device",
   "@projectPackageMissingFilesConfirmTitle": {
-    "description": "Title of the dialog asking whether to write a package that cannot carry every referenced file",
+    "description": "Title of the dialog asking whether to write a package that cannot carry every file",
     "context": "Displayed after picking the project package card, when the pre-flight found missing files",
     "type": "text",
     "placeholders": {}
   },
-  "projectPackageMissingFilesConfirmMessage": "{count, plural, one{{count} file the project references is no longer there, and will not travel in the package:} other{{count} files the project references are no longer there, and will not travel in the package:}} {labels}",
+  "projectPackageMissingFilesConfirmMessage": "{count, plural, one{{count} file of the project is not on this device, and will not travel in the package:} other{{count} files of the project are not on this device, and will not travel in the package:}} {labels}",
   "@projectPackageMissingFilesConfirmMessage": {
-    "description": "Message naming how many referenced files are missing, and which ones",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "description": "Message naming how many files are missing, and which ones",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {
       "count": {
@@ -12761,14 +12881,14 @@
   "projectPackageMissingFilesConfirmCancelAction": "Cancel",
   "@projectPackageMissingFilesConfirmCancelAction": {
     "description": "Label of the button leaving the package unwritten",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {}
   },
   "projectPackageMissingFilesConfirmContinueAction": "Export anyway",
   "@projectPackageMissingFilesConfirmContinueAction": {
     "description": "Label of the button writing the package without the missing files",
-    "context": "Displayed in the dialog asking whether to write a package that cannot carry every referenced file",
+    "context": "Displayed in the dialog asking whether to write a package that cannot carry every file",
     "type": "text",
     "placeholders": {}
   },
@@ -14316,14 +14436,14 @@
   },
   "budgetCashJournalVoucherAttachedTooltip": "This entry carries a voucher.",
   "@budgetCashJournalVoucherAttachedTooltip": {
-    "description": "Tooltip of a cash book row's own small voucher marker, while the referenced file resolves",
+    "description": "Tooltip of a cash book row's own small voucher marker, while the receipt's file is there",
     "context": "Displayed on hover over the icon next to a row's own label in the budget mode's cash book",
     "type": "text",
     "placeholders": {}
   },
   "budgetCashJournalVoucherFileMissingTooltip": "This entry carries a voucher, but its file cannot be found.",
   "@budgetCashJournalVoucherFileMissingTooltip": {
-    "description": "Tooltip of a cash book row's own small voucher marker, while the referenced file no longer resolves",
+    "description": "Tooltip of a cash book row's own small voucher marker, while the receipt's file is not there",
     "context": "Displayed on hover over the icon next to a row's own label in the budget mode's cash book",
     "type": "text",
     "placeholders": {}
@@ -14587,21 +14707,21 @@
   },
   "budgetEntryDialogReceiptEmptyHint": "No receipt attached.",
   "@budgetEntryDialogReceiptEmptyHint": {
-    "description": "Hint shown in the entry dialog's own receipt field while no file is referenced",
+    "description": "Hint shown in the entry dialog's own receipt field while there is no receipt",
     "context": "Displayed in OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
   },
   "budgetEntryDialogReceiptAttachAction": "Attach receipt",
   "@budgetEntryDialogReceiptAttachAction": {
-    "description": "Action opening the native file selector to reference a receipt, while none is referenced yet",
+    "description": "Action opening the native file selector to add a receipt, while there is none yet",
     "context": "Displayed under OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
   },
   "budgetEntryDialogReceiptReplaceAction": "Replace receipt",
   "@budgetEntryDialogReceiptReplaceAction": {
-    "description": "Action opening the native file selector to replace the receipt already referenced",
+    "description": "Action opening the native file selector to replace the receipt",
     "context": "Displayed under OcptBudgetEntryDialog's own receipt field",
     "type": "text",
     "placeholders": {}
@@ -17276,12 +17396,16 @@
       }
     }
   },
-  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing, referenced by its own path rather than kept inside the project.",
+  "budgetHelpCashFlowBody5": "The voucher number is minted by the app the moment an entry is created. The voucher file itself — a receipt, an invoice, a bank slip — is a separate thing: the app copies it into the project when the entry is saved. In a shared project, another device fetches it only when somebody presses “{download}”.",
   "@budgetHelpCashFlowBody5": {
     "description": "Sixth paragraph of the budget mode's help panel for the tools drawer's Cash flow page",
     "context": "Displayed on the budget mode's own Help tab while the tools drawer's Cash flow page is on screen",
     "type": "text",
-    "placeholders": {}
+    "placeholders": {
+      "download": {
+        "type": "String"
+      }
+    }
   },
   "budgetHelpResourcesBody1": "This page states what pays for the film — a subsidy, a cash contribution, a contribution in kind — and what the film itself earns, a taking. Adding a valuation is not the same gesture as adding real money, which is why the page's own Add menu names each of the four rather than offering one blank row.",
   "@budgetHelpResourcesBody1": {
@@ -17996,6 +18120,10 @@
   "hostingReconcileDismissTooltip": "Dismiss",
   "@hostingReconcileDismissTooltip": {
     "description": "Tooltip of the close button at the end of the hosting panel's reconcile result line or invalid-invite message"
+  },
+  "hostingReconcileDeletionsSkipped": "The upstream relay is too old to delete files: what was deleted here stays there and may come back.",
+  "@hostingReconcileDeletionsSkipped": {
+    "description": "Shown under a reconcile result when the upstream relay cannot delete files"
   },
   "hostingReconcileFailed": "Reconciliation failed",
   "@hostingReconcileFailed": {
@@ -20872,6 +21000,14 @@
   "joiningFailureSnapshotMessage": "The copy received is damaged or incomplete. Try again; if it keeps failing, ask the person sharing the project to publish it again.",
   "@joiningFailureSnapshotMessage": {
     "description": "Cause and advice of the join failure overlay when the snapshot received cannot be trusted"
+  },
+  "joiningFailureNotRecordedTitle": "The project could not be recorded",
+  "@joiningFailureNotRecordedTitle": {
+    "description": "Title of the join failure overlay when this device cannot record the project it joins"
+  },
+  "joiningFailureNotRecordedMessage": "This device could not record that it received the project, so nothing was kept. Try again.",
+  "@joiningFailureNotRecordedMessage": {
+    "description": "Cause and advice of the join failure overlay when this device cannot record the project it joins"
   },
   "joiningFailureOpenTitle": "The project could not be opened",
   "@joiningFailureOpenTitle": {
@@ -26171,6 +26307,41 @@
     "type": "text",
     "placeholders": {}
   },
+  "resourcesHelpFilesTitle": "Photos and documents",
+  "@resourcesHelpFilesTitle": {
+    "description": "Title of the help page on photos and documents",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpFilesBody": "A photo or a document added to a sheet is copied into the project: press a photo to see it large. In a shared project, another device’s document arrives by name only: “{download}” fetches it, then “{open}” shows it.",
+  "@resourcesHelpFilesBody": {
+    "description": "Body of the help page on photos and documents; download and open are the buttons of a document",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {
+      "download": {
+        "type": "String"
+      },
+      "open": {
+        "type": "String"
+      }
+    }
+  },
+  "resourcesHelpSampleRelease": "Image release, Léa Martin.pdf",
+  "@resourcesHelpSampleRelease": {
+    "description": "Name of the sample signed release drawn in the help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "resourcesHelpSamplePermit": "Filming permit.pdf",
+  "@resourcesHelpSamplePermit": {
+    "description": "Name of the sample filming permit drawn in the help",
+    "context": "Help of the resources mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "onSetDeviceMenuCameraBody": "Body",
   "@onSetDeviceMenuCameraBody": {
     "description": "Entry of the camera menu choosing the body of the camera for the take",
@@ -26277,5 +26448,21 @@
         "type": "String"
       }
     }
+  },
+  "resourcesOpenPhotoTooltip": "View the photo",
+  "@resourcesOpenPhotoTooltip": {
+    "description": "Tooltip of a photo of a sheet, which a tap opens full screen"
+  },
+  "photoViewerUnreachable": "The full photo could not be downloaded. Check your connection.",
+  "@photoViewerUnreachable": {
+    "description": "Shown over a thumbnail when the large image could not be fetched"
+  },
+  "photoViewerNotOnDevice": "The full photo is not on this device.",
+  "@photoViewerNotOnDevice": {
+    "description": "Shown over a thumbnail when nothing can bring the large image"
+  },
+  "fileNotWrittenOnDevice": "The file cannot be written on this device. Check the free space.",
+  "@fileNotWrittenOnDevice": {
+    "description": "A downloaded photo or document that this device could not save, as on a full disk"
   }
 }

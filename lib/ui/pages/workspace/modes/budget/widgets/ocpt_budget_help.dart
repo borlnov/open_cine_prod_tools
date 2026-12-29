@@ -257,7 +257,7 @@ class OcptBudgetHelp extends StatelessWidget {
       tr.budgetHelpCashFlowBody2(tr.budgetCostTrackingOffQuoteLabel),
       tr.budgetHelpCashFlowBody3(tr.budgetCashJournalColumnBalance),
       tr.budgetHelpCashFlowBody4(tr.budgetCashUpcomingSectionTitle),
-      tr.budgetHelpCashFlowBody5,
+      tr.budgetHelpCashFlowBody5(tr.documentFileDownloadAction),
     ],
     (OcptBudgetView.expenses, _) => [
       tr.budgetHelpExpensesBody1(tr.budgetCostTrackingColumnQuote),

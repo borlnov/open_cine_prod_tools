@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_resources_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_cast_drawing.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_files_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_lists_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_returns_drawing.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_role_drawing.dart';
@@ -22,9 +23,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.da
 bool ocptResourcesCanOpenHelp({required bool isReadOnly, required bool hasRevealRequest}) =>
     !isReadOnly && !hasRevealRequest;
 
-/// Make the five pages of the help of the resources mode: the four lists, the roles that come from
-/// the screenplay, choosing an actor among the candidates, the unavailabilities, and the gear to
-/// give back.
+/// Make the six pages of the help of the resources mode: the four lists, the roles that come from
+/// the screenplay, choosing an actor among the candidates, the unavailabilities, the gear to give
+/// back, and the photos and documents.
 ///
 /// [context] is the context of the dialog, whose width is the one of the window: it says whether
 /// the mode is laid out compactly, where the lists are in a panel closed at first, or on a phone,
@@ -77,6 +78,11 @@ List<OcptModeHelpPage> ocptResourcesHelpPagesOf(BuildContext context) {
         tr.resourcesElementReturnDateLabel,
         ocptResourcesTabLabel(tr, OcptResourcesTab.elements),
       ),
+    ),
+    OcptModeHelpPage(
+      drawing: const OcptModeHelpFramed(child: OcptResourcesHelpFilesDrawing()),
+      title: tr.resourcesHelpFilesTitle,
+      body: tr.resourcesHelpFilesBody(tr.documentFileDownloadAction, tr.documentFileOpenAction),
     ),
   ];
 }

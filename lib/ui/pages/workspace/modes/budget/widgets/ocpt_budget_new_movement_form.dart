@@ -5,18 +5,19 @@
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_account.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_commitment.dart';
 import 'package:open_cine_prod_tools/models/ocpt_budget_match_suggestion.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_vat.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_cost_amount.dart';
-import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_gesture.dart';
+import 'package:open_cine_prod_tools/types/ocpt_owned_file_import_error.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_binary_choice.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_label_above.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_new_matching_strip.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_asset_file_line.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_receipt_control.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocpt_budget_vat_receipt_fields.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 
 /// Step 3 of the seven `cashMovement` gestures: the date, amount and tax basis, the wording, the
@@ -72,7 +73,13 @@ class OcptBudgetNewMovementForm extends StatelessWidget {
   final bool isSimplified;
 
   /// The receipt picked for the movement, or null.
-  final String? pickedReceiptPath;
+  final OcptOwnedDocument? pickedReceipt;
+
+  /// Whether a picked receipt is being read.
+  final bool isReadingReceipt;
+
+  /// Why the last picked receipt was not taken, or null.
+  final OcptOwnedFileImportError? receiptError;
 
   /// Called when the wording or the amount changes, so the matching candidates are ranked again.
   final VoidCallback onDraftTextChanged;
@@ -113,7 +120,9 @@ class OcptBudgetNewMovementForm extends StatelessWidget {
     required this.currencyCode,
     required this.defaultVatRateBasisPoints,
     required this.isSimplified,
-    required this.pickedReceiptPath,
+    required this.pickedReceipt,
+    required this.isReadingReceipt,
+    required this.receiptError,
     required this.onDraftTextChanged,
     required this.onDateChanged,
     required this.onTaxInclusiveChanged,
@@ -169,24 +178,18 @@ class OcptBudgetNewMovementForm extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: _OcptBudgetNewVatField(
-                  controller: vatRateController,
-                  defaultVatRateBasisPoints: defaultVatRateBasisPoints,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _OcptBudgetNewReceiptField(
-                  pickedReceiptPath: pickedReceiptPath,
-                  onRemoved: onReceiptRemoved,
-                  onPickRequested: onReceiptPickRequested,
-                ),
-              ),
-            ],
+          OcptBudgetVatReceiptFields(
+            vat: _OcptBudgetNewVatField(
+              controller: vatRateController,
+              defaultVatRateBasisPoints: defaultVatRateBasisPoints,
+            ),
+            receipt: _OcptBudgetNewReceiptField(
+              pickedReceipt: pickedReceipt,
+              isReading: isReadingReceipt,
+              error: receiptError,
+              onRemoved: onReceiptRemoved,
+              onPickRequested: onReceiptPickRequested,
+            ),
           ),
           const SizedBox(height: 12),
           Text(
@@ -362,10 +365,16 @@ class _OcptBudgetNewVatField extends StatelessWidget {
   }
 }
 
-/// The movement's receipt field: the picked file or an empty hint, and the attach/replace button.
+/// The movement's receipt field: the voucher under its label.
 class _OcptBudgetNewReceiptField extends StatelessWidget {
   /// The receipt picked for the movement, or null.
-  final String? pickedReceiptPath;
+  final OcptOwnedDocument? pickedReceipt;
+
+  /// Whether a picked receipt is being read.
+  final bool isReading;
+
+  /// Why the last picked receipt was not taken, or null.
+  final OcptOwnedFileImportError? error;
 
   /// Called when the picked receipt is removed.
   final VoidCallback onRemoved;
@@ -375,58 +384,24 @@ class _OcptBudgetNewReceiptField extends StatelessWidget {
 
   /// Class constructor
   const _OcptBudgetNewReceiptField({
-    required this.pickedReceiptPath,
+    required this.pickedReceipt,
+    required this.isReading,
+    required this.error,
     required this.onRemoved,
     required this.onPickRequested,
   });
 
   /// Build the budget new receipt field as an [OcptBudgetNewLabelAbove].
   @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final theme = Theme.of(context);
-    final pickedReceiptPath = this.pickedReceiptPath;
-
-    return OcptBudgetNewLabelAbove(
-      label: tr.budgetEntryDialogReceiptFieldLabel,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          if (pickedReceiptPath != null)
-            OcptAssetFileLine(
-              asset: OcptAssetRef(
-                id: "",
-                kind: OcptAssetKind.receipt,
-                path: pickedReceiptPath,
-                label: "",
-                addedAt: DateTime.now(),
-                personId: null,
-                locationId: null,
-                elementId: null,
-                validFrom: null,
-                validUntil: null,
-              ),
-              onRemoved: onRemoved,
-            )
-          else
-            Text(
-              tr.budgetEntryDialogReceiptEmptyHint,
-              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
-            ),
-          const SizedBox(height: 6),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton(
-              onPressed: onPickRequested,
-              child: Text(
-                pickedReceiptPath == null
-                    ? tr.budgetEntryDialogReceiptAttachAction
-                    : tr.budgetEntryDialogReceiptReplaceAction,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+  Widget build(BuildContext context) => OcptBudgetNewLabelAbove(
+    label: Tr.of(context).budgetEntryDialogReceiptFieldLabel,
+    child: OcptBudgetReceiptControl(
+      existingReceipt: null,
+      pickedReceipt: pickedReceipt,
+      isReading: isReading,
+      error: error,
+      onRemoved: onRemoved,
+      onPickRequested: onPickRequested,
+    ),
+  );
 }

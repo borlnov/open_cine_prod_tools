@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:io';
+
 import 'package:act_test_utility/act_test_utility.dart';
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter_test/flutter_test.dart';
@@ -10,11 +12,17 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_journal_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_budget_quote_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_projection.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
+import 'package:path/path.dart' as p;
 
 import '../../../ocpt_result_expectations.dart';
+import '../../../owned_file_test_doubles.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of [OcptBudgetJournalService].
 void main() {
@@ -28,13 +36,18 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: testDeviceId,
+    joinedProjects: _noneJoined,
   );
   final quoteService = OcptBudgetQuoteService(logger: const SilentLogger(), deviceId: testDeviceId);
 
   late OcptProjectDatabase database;
+  late Directory projectDir;
+  late String projectFilePath;
   late String accountId;
 
   setUp(() async {
+    projectDir = await Directory.systemTemp.createTemp("ocpt_journal_test_");
+    projectFilePath = p.join(projectDir.path, "movie.ocpt");
     database = OcptProjectDatabase.memory();
     accountId = (await quoteService
         .createAccount(database: database, label: "Personnel")
@@ -43,6 +56,7 @@ void main() {
 
   tearDown(() async {
     await database.close();
+    await projectDir.delete(recursive: true);
   });
 
   /// Every version stamp the project currently holds, keyed by `<table>/<row>/<column>` — the same
@@ -356,7 +370,7 @@ void main() {
   });
 
   group("vouchers", () {
-    test("setEntryReceipt references a fresh voucher and loadReceipts reads it back", () async {
+    test("setEntryReceipt copies a fresh voucher in and loadReceipts reads it back", () async {
       final entryId = (await service
           .createEntry(
             database: database,
@@ -367,15 +381,60 @@ void main() {
           .valueOrFail);
 
       final assetId = await service
-          .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .maybeValueOrFail;
       expect(assetId, isNotNull);
 
-      final receipts = await service.loadReceipts(database: database).valueOrFail;
+      final receipts = await service
+          .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(receipts, hasLength(1));
       expect(receipts[entryId]?.id, assetId);
-      expect(receipts[entryId]?.path, "/tmp/receipt.pdf");
+      expect(receipts[entryId]?.label, "receipt.pdf");
       expect(receipts[entryId]?.kind, OcptAssetKind.receipt);
+    });
+
+    test("a voucher is written beside the project, and none for an entry that is gone", () async {
+      final entryId = (await service
+          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "Essence")
+          .valueOrFail);
+      final document = testOwnedDocument("ticket.pdf");
+
+      final assetId = (await service
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: document,
+          )
+          .valueOrFail);
+
+      final row = await (database.select(
+        database.ocptAssetsTable,
+      )..where((table) => table.id.equals(assetId))).getSingle();
+      expect(row.path, "assets/$assetId/${document.contentDigest.substring(0, 16)}.pdf");
+      expect(row.byteLength, document.byteLength);
+      expect(row.thumbnailDigest, isNull);
+      expect(File(p.join(projectDir.path, row.path)).readAsBytesSync(), document.bytes);
+
+      await service.deleteEntry(database: database, entryId: entryId).okOrFail;
+      expect(
+        await service
+            .setEntryReceipt(
+              database: database,
+              entryId: entryId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("late.pdf"),
+            )
+            .maybeValueOrFail,
+        isNull,
+      );
+      expect(projectDir.listSync(recursive: true).whereType<File>(), hasLength(1));
     });
 
     test(
@@ -391,16 +450,28 @@ void main() {
             .valueOrFail);
 
         final firstAssetId = await service
-            .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/first.pdf")
+            .setEntryReceipt(
+              database: database,
+              entryId: entryId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("first.pdf"),
+            )
             .maybeValueOrFail;
         final secondAssetId = await service
-            .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/second.pdf")
+            .setEntryReceipt(
+              database: database,
+              entryId: entryId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("second.pdf"),
+            )
             .maybeValueOrFail;
 
-        final receipts = await service.loadReceipts(database: database).valueOrFail;
+        final receipts = await service
+            .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+            .valueOrFail;
         expect(receipts, hasLength(1));
         expect(receipts[entryId]?.id, secondAssetId);
-        expect(receipts[entryId]?.path, "/tmp/second.pdf");
+        expect(receipts[entryId]?.label, "second.pdf");
 
         final firstRow = await (database.select(
           database.ocptAssetsTable,
@@ -419,19 +490,26 @@ void main() {
           )
           .valueOrFail);
       final assetId = await service
-          .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .maybeValueOrFail;
 
       await service.clearEntryReceipt(database: database, entryId: entryId).okOrFail;
 
-      final receipts = await service.loadReceipts(database: database).valueOrFail;
+      final receipts = await service
+          .loadReceipts(database: database, projectFilePath: '/projects/test.ocpt')
+          .valueOrFail;
       expect(receipts, isEmpty);
       final row = await (database.select(
         database.ocptAssetsTable,
       )..where((table) => table.id.equals(assetId!))).getSingle();
       expect(row.isDeleted, isTrue);
       // The path itself is untouched — only the reference is dropped.
-      expect(row.path, "/tmp/receipt.pdf");
+      expect(row.path, startsWith("assets/$assetId/"));
     });
 
     test("setEntryReceipt and clearEntryReceipt are both refused on a preview", () async {
@@ -447,7 +525,12 @@ void main() {
           );
 
       final assetId = await service
-          .setEntryReceipt(database: preview, entryId: "entry1", path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: preview,
+            entryId: "entry1",
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .maybeValueOrFail;
       expect(assetId, isNull);
       expect(await preview.select(preview.ocptAssetsTable).get(), isEmpty);
@@ -802,7 +885,12 @@ void main() {
       await database.delete(database.ocptRowFieldVersionsTable).go();
 
       final assetId = (await service
-          .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .valueOrFail);
 
       final stamps = await readStamps();
@@ -833,12 +921,22 @@ void main() {
             )
             .valueOrFail);
         final firstAssetId = (await service
-            .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/first.pdf")
+            .setEntryReceipt(
+              database: database,
+              entryId: entryId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("first.pdf"),
+            )
             .valueOrFail);
         await database.delete(database.ocptRowFieldVersionsTable).go();
 
         await service
-            .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/second.pdf")
+            .setEntryReceipt(
+              database: database,
+              entryId: entryId,
+              projectFilePath: projectFilePath,
+              document: testOwnedDocument("second.pdf"),
+            )
             .maybeValueOrFail;
 
         final stamps = await readStamps();
@@ -856,7 +954,12 @@ void main() {
           )
           .valueOrFail);
       final assetId = (await service
-          .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .valueOrFail);
       await database.delete(database.ocptRowFieldVersionsTable).go();
 
@@ -876,7 +979,12 @@ void main() {
           )
           .valueOrFail);
       final assetId = (await service
-          .setEntryReceipt(database: database, entryId: entryId, path: "/tmp/receipt.pdf")
+          .setEntryReceipt(
+            database: database,
+            entryId: entryId,
+            projectFilePath: projectFilePath,
+            document: testOwnedDocument("receipt.pdf"),
+          )
           .valueOrFail);
       await database.delete(database.ocptRowFieldVersionsTable).go();
 

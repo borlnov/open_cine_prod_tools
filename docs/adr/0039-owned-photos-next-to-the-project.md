@@ -13,6 +13,9 @@ own beside the project, and still never touches a file it only references.
 How the files reach the other devices is [0043](0043-files-travel-through-the-relay-as-blobs.md).
 Completed by [0045](0045-storyboard-images-and-underlays-are-owned.md): storyboard images and floor
 plan underlays are owned files too.
+Completed by [0046](0046-every-file-of-a-project-is-its-own.md): every file of a project is owned,
+a document keeps its own extension, and the files of an erased person are deleted, against
+"never deleted" below.
 
 ## Context
 

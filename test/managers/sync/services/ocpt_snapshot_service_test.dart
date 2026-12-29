@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_package_service.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_snapshot_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_status.dart';
@@ -65,11 +66,13 @@ void main() {
 
   Future<(OcptSnapshotDescriptor, Uint8List)> build() async {
     final built = await service.buildSnapshot(
+      deviceId: 'test-device',
       projectFilePath: projectPath,
       projectName: 'Les Vagues',
       appVersion: '0.1.0',
       sequenceUpTo: const OcptSequenceNumber(4),
       exportedAt: DateTime.utc(2026, 8, 19, 14),
+      joinedProjects: const OcptJoinedProjects([]),
     );
     expect(built.status, OcptSnapshotStatus.ok);
 
@@ -95,10 +98,12 @@ void main() {
 
     test('answers a packaging failure as a status when the project file is missing', () async {
       final built = await service.buildSnapshot(
+        deviceId: 'test-device',
         projectFilePath: p.join(workspace.path, 'missing.ocpt'),
         projectName: 'Les Vagues',
         appVersion: '0.1.0',
         sequenceUpTo: const OcptSequenceNumber(4),
+        joinedProjects: const OcptJoinedProjects([]),
       );
 
       expect(built.status, OcptSnapshotStatus.packageFailed);
@@ -186,6 +191,43 @@ void main() {
       expect(photo.contentDigest, 'abcd');
     });
 
+    test('a snapshot of a project never shared holds no file another device named', () async {
+      // Outside the folder of the project, which is the workspace itself.
+      final outsideFolder = Directory.systemTemp.createTempSync('ocpt_snapshot_outside_');
+      addTearDown(() => outsideFolder.deleteSync(recursive: true));
+      final outside = File(p.join(outsideFolder.path, 'foreign.pdf'))..writeAsBytesSync([7]);
+      await addAssets();
+      final database = OcptProjectDatabase(File(projectPath));
+      await database
+          .into(database.ocptAssetsTable)
+          .insert(
+            OcptAssetsTableCompanion.insert(
+              id: 'doc-1',
+              kind: OcptAssetKind.document,
+              path: outside.path,
+              addedAt: DateTime.utc(2026),
+            ),
+          );
+      await database
+          .into(database.ocptRowFieldVersionsTable)
+          .insert(
+            OcptRowFieldVersionsTableCompanion.insert(
+              targetTableName: 'assets',
+              rowId: 'doc-1',
+              columnName: 'path',
+              version: 1,
+              deviceId: 'another-device',
+            ),
+          );
+      await database.close();
+
+      final (_, bytes) = await build();
+      final (names, _) = await unpacked(bytes);
+
+      expect(names, contains('headshot.jpg'));
+      expect(names, isNot(contains('foreign.pdf')));
+    });
+
     test(
       'a snapshot reports no skipped file for them, and the portable package keeps them',
       () async {
@@ -194,19 +236,23 @@ void main() {
 
         final packagePath = p.join(workspace.path, 'whole.ocptz');
         final whole = await packages.writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: packagePath,
           projectName: 'Les Vagues',
           appVersion: '0.1.0',
           exportedAt: DateTime.utc(2026),
+          joinedProjects: const OcptJoinedProjects([]),
         );
         final lean = await packages.writePackage(
+          deviceId: 'test-device',
           projectFilePath: projectPath,
           packageFilePath: p.join(workspace.path, 'lean.ocptz'),
           projectName: 'Les Vagues',
           appVersion: '0.1.0',
           exportedAt: DateTime.utc(2026),
           leavesOutDigestedFiles: true,
+          joinedProjects: const OcptJoinedProjects([]),
         );
 
         expect(whole.value!.packagedAssetCount, 2);

@@ -11,11 +11,16 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_reference_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_rows.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_set_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_location_availability.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_scene_ref.dart';
 import 'package:open_cine_prod_tools/models/ocpt_set.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
@@ -64,12 +69,20 @@ class OcptLocationsService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
+  /// What writes the files of a location's photos and permit document beside the project.
+  final OcptOwnedImageStore store;
+
   /// Class constructor
   const OcptLocationsService({
     required super.logger,
     required this.assetsService,
     required this.floorPlanService,
     required this.deviceId,
+    required this.joinedProjects,
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -94,6 +107,7 @@ class OcptLocationsService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<List<OcptLocation>>> loadLocations({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadLocations", () async {
     final locationRows = await OcptLocationsRows.liveLocationRows(database);
     final locationIds = locationRows.map((row) => row.id).toList(growable: false);
@@ -143,8 +157,14 @@ class OcptLocationsService extends AbsOcptService {
 
     final photosByLocationId = <String, List<OcptAssetRef>>{};
     final assetsById = <String, OcptAssetRef>{};
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
+    );
     for (final row in assetRows) {
-      final asset = OcptAssetRef.fromRow(row);
+      final asset = OcptAssetRef.fromRow(row, localPath: access.localPathOf(row));
       assetsById[asset.id] = asset;
       if (row.kind == OcptAssetKind.locationPhoto) {
         photosByLocationId.putIfAbsent(row.locationId!, () => []).add(asset);
@@ -770,17 +790,20 @@ class OcptLocationsService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> addLocationPhoto({
     required OcptProjectDatabase database,
     required String locationId,
-    required String path,
+    required String projectFilePath,
+    required OcptEncodedImage image,
     String label = "",
   }) => guardResult(
     "addLocationPhoto",
     () => OcptLocationsReferenceOps.addLocationPhoto(
       database: database,
       locationId: locationId,
-      path: path,
+      projectFilePath: projectFilePath,
+      image: image,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 
@@ -789,17 +812,20 @@ class OcptLocationsService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setPermitDocument({
     required OcptProjectDatabase database,
     required String locationId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
     String label = "",
   }) => guardResult(
     "setPermitDocument",
     () => OcptLocationsReferenceOps.setPermitDocument(
       database: database,
       locationId: locationId,
-      path: path,
+      projectFilePath: projectFilePath,
+      document: document,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 

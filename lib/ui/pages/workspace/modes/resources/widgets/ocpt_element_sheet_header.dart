@@ -24,7 +24,7 @@ const double _codeFieldWidth = 92;
 /// the name's own baseline rather than on the very bottom of its input box.
 const double _trackingBadgeBottomInset = 8;
 
-/// The size of the icon standing in for an element that references no photo.
+/// The size of the icon standing in for an element that has no photo.
 const double _photoPlaceholderIconSize = 34;
 
 /// The element sheet's header: the element's code — read out, never typed, see
@@ -59,11 +59,14 @@ class OcptElementSheetHeader extends StatelessWidget {
   /// Called with the newly picked category, or null while it may not be changed.
   final ValueChanged<OcptElementCategory>? onCategoryChanged;
 
-  /// Called when the photo slot's reference entry is picked, or null while it may not be used.
+  /// Called when the photo slot's add entry is picked, or null while it may not be used.
   final VoidCallback? onPhotoPickRequested;
 
   /// Called when the photo slot's remove entry is picked, or null while it may not be used.
   final VoidCallback? onPhotoCleared;
+
+  /// Whether a photo is being added.
+  final bool isImportingPhoto;
 
   /// Class constructor
   const OcptElementSheetHeader({
@@ -74,6 +77,7 @@ class OcptElementSheetHeader extends StatelessWidget {
     required this.onCategoryChanged,
     required this.onPhotoPickRequested,
     required this.onPhotoCleared,
+    this.isImportingPhoto = false,
   });
 
   /// Build the element sheet header, the photo beside the fields, or above them on a phone.
@@ -81,11 +85,13 @@ class OcptElementSheetHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final photo = OcptResourcesPhotoSlot(
       photo: element.photo,
+      caption: element.name.isEmpty ? Tr.of(context).resourcesElementUnnamed : element.name,
       currentColorIndex: null,
       placeholderBuilder: (context) => _PhotoPlaceholder(category: element.category),
       onPhotoPickRequested: onPhotoPickRequested,
       onPhotoCleared: onPhotoCleared,
       onColorChanged: null,
+      isImporting: isImportingPhoto,
     );
     final fields = _Fields(
       element: element,

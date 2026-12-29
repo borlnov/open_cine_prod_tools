@@ -40,6 +40,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_covera
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_shot_list_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_storyboard_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_fractional_key.dart';
 import 'package:open_cine_prod_tools/types/ocpt_page_format.dart';
 import 'package:open_cine_prod_tools/types/ocpt_snapshot_reason.dart';
@@ -51,6 +52,9 @@ import 'seed_demo_project_catalogue.dart';
 import 'seed_demo_project_data.dart';
 import 'seed_demo_project_schedule.dart';
 import 'seed_demo_project_shots.dart';
+
+/// Answer that this device joined no project.
+Future<OcptJoinedProjects> _noneJoined() async => const OcptJoinedProjects([]);
 
 /// Run the tests of the seed demo project.
 void main() {
@@ -68,17 +72,20 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: deviceId,
+    joinedProjects: _noneJoined,
   );
   final floorPlanService = OcptFloorPlanService(
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: deviceId,
+    joinedProjects: _noneJoined,
   );
   final locationsService = OcptLocationsService(
     logger: const SilentLogger(),
     assetsService: assetsService,
     floorPlanService: floorPlanService,
     deviceId: deviceId,
+    joinedProjects: _noneJoined,
   );
   final roleIndexService = OcptRoleIndexService(
     logger: const SilentLogger(),
@@ -96,6 +103,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: deviceId,
+    joinedProjects: _noneJoined,
   );
   final shotListService = OcptShotListService(
     logger: const SilentLogger(),
@@ -109,6 +117,7 @@ void main() {
     deviceId: deviceId,
     assetsService: assetsService,
     roleCandidatesService: roleCandidatesService,
+    joinedProjects: _noneJoined,
   );
   final scheduleService = OcptScheduleService(logger: const SilentLogger(), deviceId: deviceId);
   final budgetQuoteService = OcptBudgetQuoteService(
@@ -119,6 +128,7 @@ void main() {
     logger: const SilentLogger(),
     assetsService: assetsService,
     deviceId: deviceId,
+    joinedProjects: _noneJoined,
   );
   final budgetFinancingService = OcptBudgetFinancingService(
     logger: const SilentLogger(),

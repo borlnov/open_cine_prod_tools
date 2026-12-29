@@ -47,7 +47,11 @@ void main() {
             shotId: "shot",
             sortKey: "a",
             imageAssetId: "asset-1",
-            imageFiles: OcptAssetImageFiles.read(projectFilePath: projectFilePath, path: owned),
+            imageFiles: OcptAssetImageFiles.read(
+              projectFilePath: projectFilePath,
+              path: owned,
+              imagePath: ocptAssetLocalPathOf(projectFilePath, owned),
+            ),
             comment: "",
             annotations: const [],
           ),

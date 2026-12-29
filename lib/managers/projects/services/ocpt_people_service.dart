@@ -7,12 +7,17 @@ import 'package:meta/meta.dart';
 import 'package:open_cine_prod_tools/managers/abs_ocpt_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_assets_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_erasure_scrub.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_encoder.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_owned_image_store.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_asset_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_detail_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_referenced_file_access.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_asset_ref.dart';
+import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
+import 'package:open_cine_prod_tools/models/ocpt_owned_document.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_skill.dart';
@@ -51,12 +56,20 @@ class OcptPeopleService extends AbsOcptService {
   /// {@macro open_cine_prod_tools.serviceDeviceIdGetter}
   final OcptDeviceIdGetter deviceId;
 
+  /// The reader of the projects this device joined.
+  final OcptJoinedProjectsGetter joinedProjects;
+
+  /// What writes the files of a person's photo and documents beside the project.
+  final OcptOwnedImageStore store;
+
   /// Class constructor
   const OcptPeopleService({
     required super.logger,
     required this.deviceId,
+    required this.joinedProjects,
     required this.assetsService,
     required this.roleCandidatesService,
+    this.store = const OcptOwnedImageStore(),
   });
 
   /// {@macro act_life_cycle.MixinWithLifeCycle.initLifeCycle}
@@ -84,6 +97,7 @@ class OcptPeopleService extends AbsOcptService {
   @useResult
   Future<OcptDatabaseResult<List<OcptPerson>>> loadPeople({
     required OcptProjectDatabase database,
+    required String projectFilePath,
   }) => guardResult("loadPeople", () async {
     final personRows = await _liveRows(database);
     final personIds = personRows.map((row) => row.id).toList(growable: false);
@@ -94,7 +108,17 @@ class OcptPeopleService extends AbsOcptService {
             database.ocptAssetsTable,
           )..where((table) => table.personId.isIn(personIds) & table.isDeleted.not())).get();
 
-    final assetsById = {for (final row in assetRows) row.id: OcptAssetRef.fromRow(row)};
+    final access = await OcptReferencedFileAccess.load(
+      database: database,
+      projectFilePath: projectFilePath,
+      deviceId: await deviceId(),
+      joinedProjects: joinedProjects,
+    );
+
+    final assetsById = {
+      for (final row in assetRows)
+        row.id: OcptAssetRef.fromRow(row, localPath: access.localPathOf(row)),
+    };
 
     final positionRows = personIds.isEmpty
         ? const <OcptPersonPositionRow>[]
@@ -345,8 +369,9 @@ class OcptPeopleService extends AbsOcptService {
   ///
   /// The `assets` rows this person owns — their photo, their signed release — are tombstoned **and
   /// their path and label blanked**, through `OcptAssetsService.erasePersonAssets`: a path names
-  /// the person as readily as a field does, and says where a photograph of them sits. The
-  /// referenced files themselves are not touched, being the user's own and never copied in.
+  /// the person as readily as a field does, and says where a photograph of them sits. The app's own
+  /// copies beside the project are then deleted (`OcptErasedFilesService`); the user's original
+  /// files are not touched.
   ///
   /// The `role_candidates` rows naming them — the parts they were seen for — go the same way,
   /// through `OcptRoleCandidatesService.eraseCandidaciesOfPerson`: tombstoned, with the `notes`
@@ -485,17 +510,20 @@ class OcptPeopleService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setPersonPhoto({
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
-    String label = "",
+    required String projectFilePath,
+    required OcptEncodedImage image,
+    required String label,
   }) => guardResult(
     "setPersonPhoto",
     () => OcptPeopleAssetOps.setPersonPhoto(
       database: database,
       personId: personId,
-      path: path,
+      projectFilePath: projectFilePath,
+      image: image,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 
@@ -519,17 +547,20 @@ class OcptPeopleService extends AbsOcptService {
   Future<OcptDatabaseResult<String>> setImageRightsDocument({
     required OcptProjectDatabase database,
     required String personId,
-    required String path,
+    required String projectFilePath,
+    required OcptOwnedDocument document,
     String label = "",
   }) => guardResult(
     "setImageRightsDocument",
     () => OcptPeopleAssetOps.setImageRightsDocument(
       database: database,
       personId: personId,
-      path: path,
+      projectFilePath: projectFilePath,
+      document: document,
       label: label,
       deviceId: deviceId,
       assetsService: assetsService,
+      store: store,
     ),
   );
 
