@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_owned_files_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_plan_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -681,6 +682,13 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
+    // A task names a milestone, and an assignment a task and a person restored further above.
+    await OcptProjectVersionsPlanOps.restorePlan(
+      database: database,
+      payload: payload,
+      stamps: stamps,
+    );
+
     final hasWritten = stamps.hasStamps;
     await stamps.flush(database);
 
@@ -871,6 +879,9 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
         ..insertAll(database.ocptTakeTagsTable, payload.takeTags)
         ..insertAll(database.ocptOnSetNotesTable, payload.onSetNotes)
+        ..insertAll(database.ocptMilestonesTable, payload.milestones)
+        ..insertAll(database.ocptTasksTable, payload.tasks)
+        ..insertAll(database.ocptTaskAssigneesTable, payload.taskAssignees)
         // The stamps of the asset paths are the working copy's, as the owned paths are: they say
         // who wrote the path the preview shows.
         ..insertAll(database.ocptRowFieldVersionsTable, [

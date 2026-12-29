@@ -46,11 +46,13 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_sync_confli
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_tag_family_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_take_verdict_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_task_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v3.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v4.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v5.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v6.dart';
 import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v7.dart';
+import 'package:open_cine_prod_tools/models/database/migrations/ocpt_migration_v8.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_active_shots_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_asset_blob_transfers_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
@@ -75,6 +77,7 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_location_availa
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_cards_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_media_loads_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_milestones_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_notes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_on_set_settings_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
@@ -129,6 +132,8 @@ import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_media_tabl
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_scenes_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_take_tags_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_takes_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_task_assignees_table.dart';
+import 'package:open_cine_prod_tools/models/database/tables/ocpt_tasks_table.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 // These are only used through the type converters declared in the table files above
 // (OcptPageFormatConverter, OcptSnapshotReasonConverter, OcptShotStatusConverter,
@@ -186,6 +191,7 @@ import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 import 'package:sqlite3/sqlite3.dart' show Database;
 
 part '../../generated/models/database/ocpt_project_database.g.dart';
@@ -218,10 +224,12 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// ([OcptBudgetRevenuesTable], [OcptBudgetSharesTable]) and the per-diem allowances
 /// ([OcptBudgetAllowancesTable]); the writer's own project dictionary
 /// ([OcptProjectDictionaryWordsTable]); the name a person gave the project
-/// ([OcptProjectNamesTable]); the user's named project versions ([OcptProjectVersionsTable]); the
-/// per-column version stamps a merge resolves conflicts with ([OcptRowFieldVersionsTable]); the
-/// changeset engine's own delivery state against each relay it
-/// talks to, local to this replica and never synchronised ([OcptSyncRelayCursorsTable],
+/// ([OcptProjectNamesTable]); the production's plan, its milestones, tasks and who takes them on
+/// ([OcptMilestonesTable], [OcptTasksTable], [OcptTaskAssigneesTable]); the user's named project
+/// versions ([OcptProjectVersionsTable]); the per-column version stamps
+/// a merge resolves conflicts with ([OcptRowFieldVersionsTable]); the changeset engine's own
+/// delivery state against each relay it talks to, local to this replica and never synchronised
+/// ([OcptSyncRelayCursorsTable],
 /// `docs/architecture/sync.md`); which relay this replica's project is paired with, also local and
 /// never synchronised ([OcptSyncPairingsTable], `docs/architecture/sync.md`); the changesets
 /// received and not yet applied, equally local ([OcptSyncParkedChangesetsTable]); the history of
@@ -255,6 +263,8 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// [OcptScreenplaySyncHeadsTable], [OcptSyncConflictsTable], [OcptSyncDeviceKnowledgeTable] and
 /// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`). Schema version 7 adds columns to
 /// [OcptShotsTable] and creates [OcptAssetBlobTransfersTable], local (`ocptMigrateToSchemaV7`).
+/// Schema version 8 creates the production's plan, [OcptMilestonesTable], [OcptTasksTable] and
+/// [OcptTaskAssigneesTable] (`ocptMigrateToSchemaV8`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -337,6 +347,9 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
     OcptDismissedAlertsTable,
     OcptFoldTypistsTable,
     OcptAssetBlobTransfersTable,
+    OcptMilestonesTable,
+    OcptTasksTable,
+    OcptTaskAssigneesTable,
   ],
 )
 class OcptProjectDatabase extends _$OcptProjectDatabase {
@@ -357,7 +370,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// always one of those two values. Freezing a stable release is the one line
   /// `lastStableSchemaVersion = currentSchemaVersion`, done at release prep (see
   /// `docs/RELEASING.md`).
-  static const currentSchemaVersion = 7;
+  static const currentSchemaVersion = 8;
 
   /// The highest schema version a stable release has frozen.
   ///
@@ -439,6 +452,10 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// `elements` and `assets` gain and creates the tables of the on-set mode, `project_names` and
   /// the local `asset_blob_transfers` — additive, nothing else touched.
   ///
+  /// From 7 to 8, `onUpgrade` delegates to `ocptMigrateToSchemaV8`
+  /// (`lib/models/database/migrations/ocpt_migration_v8.dart`): it creates `milestones`, `tasks`
+  /// and `task_assignees` — additive, nothing else touched.
+  ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise
   /// never actually be enforced.
@@ -465,6 +482,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
       }
       if (from < 7) {
         await ocptMigrateToSchemaV7(migrator: m, database: this);
+      }
+      if (from < 8) {
+        await ocptMigrateToSchemaV8(migrator: m, database: this);
       }
     },
     beforeOpen: (details) async {

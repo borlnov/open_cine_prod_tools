@@ -563,3 +563,181 @@ const _v6RowFieldVersionsDeviceVersionIndexDdl =
 /// The `row_field_versions_version` index schema version 6's `onUpgrade` creates.
 const _v6RowFieldVersionsVersionIndexDdl =
     'CREATE INDEX row_field_versions_version ON row_field_versions (version)';
+
+/// The verbatim schema version 7 `CREATE TABLE` statements — the shape the 0.7.0 release froze, the
+/// one a real 0.7.0 `.ocpt` file is left with. It is [v6Ddl] (the `assets`, `elements` and `shots`
+/// tables apart, which schema version 7's `ocptMigrateToSchemaV7` step widens) plus the thirteen
+/// tables that step creates. Their text was captured from the `sqlite_master` of a database created
+/// by the 0.7.0 schema itself, never from the current definitions.
+final v7Ddl = <String>[
+  ...v6Ddl.where(
+    (statement) =>
+        !_v7ReshapedTables.any((table) => statement.startsWith('CREATE TABLE "$table" (')),
+  ),
+  _v7AssetsDdl,
+  _v7ElementsDdl,
+  _v7ShotsDdl,
+  _v7ActiveShotsDdl,
+  _v7TakesDdl,
+  _v7RecordingDevicesDdl,
+  _v7RecordingInputsDdl,
+  _v7MediaCardsDdl,
+  _v7OnSetSettingsDdl,
+  _v7MediaLoadsDdl,
+  _v7TakeMediaDdl,
+  _v7TakeScenesDdl,
+  _v7TakeTagsDdl,
+  _v7OnSetNotesDdl,
+  _v7ProjectNamesDdl,
+  _v7AssetBlobTransfersDdl,
+];
+
+/// The tables schema version 7 gives new columns to.
+const _v7ReshapedTables = ['assets', 'elements', 'shots'];
+
+/// The `assets` table as schema version 7's `onUpgrade` leaves it.
+const _v7AssetsDdl =
+    'CREATE TABLE "assets" ("id" TEXT NOT NULL, "kind" TEXT NOT NULL, "path" TEXT NOT NULL, '
+    '"label" TEXT NOT NULL DEFAULT \'\', "added_at" TEXT NOT NULL, "sort_key" TEXT NOT NULL '
+    'DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), '
+    '"person_id" TEXT NULL, "location_id" TEXT NULL REFERENCES locations (id), "element_id" '
+    'TEXT NULL REFERENCES elements (id), "budget_entry_id" TEXT NULL REFERENCES '
+    'budget_entries (id), "valid_from" TEXT NULL, "valid_until" TEXT NULL, "scene_id" TEXT '
+    'NULL REFERENCES scenes (id), "shot_id" TEXT NULL REFERENCES shots (id), "take_id" TEXT '
+    'NULL REFERENCES takes (id), "role_id" TEXT NULL, "topic" TEXT NULL, "content_digest" '
+    'TEXT NULL, "thumbnail_digest" TEXT NULL, "byte_length" INTEGER NULL, PRIMARY KEY ("id"))';
+
+/// The `elements` table as schema version 7's `onUpgrade` leaves it.
+const _v7ElementsDdl =
+    'CREATE TABLE "elements" ("id" TEXT NOT NULL, "sort_key" TEXT NOT NULL DEFAULT \'\', '
+    '"is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), "category" TEXT '
+    'NOT NULL, "sub_category" TEXT NOT NULL DEFAULT \'\', "name" TEXT NOT NULL, "code" TEXT '
+    'NOT NULL DEFAULT \'\', "quantity" TEXT NOT NULL DEFAULT \'\', "source_kind" TEXT NOT '
+    'NULL, "owner_person_id" TEXT NULL, "owner_notes" TEXT NOT NULL DEFAULT \'\', '
+    '"brought_by_person_id" TEXT NULL, "storage_notes" TEXT NOT NULL DEFAULT \'\', "status" '
+    'TEXT NOT NULL DEFAULT \'toFind\', "is_secured" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_secured" IN (0, 1)), "is_ready_for_shoot" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_ready_for_shoot" IN (0, 1)), "is_returned" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_returned" IN (0, 1)), "return_date" TEXT NULL, "return_minute" INTEGER NULL, '
+    '"cost" INTEGER NULL, "purpose_notes" TEXT NOT NULL DEFAULT \'\', "notes" TEXT NOT NULL '
+    'DEFAULT \'\', "photo_asset_id" TEXT NULL, PRIMARY KEY ("id"))';
+
+/// The `shots` table as schema version 7's `onUpgrade` leaves it.
+const _v7ShotsDdl =
+    'CREATE TABLE "shots" ("id" TEXT NOT NULL, "screenplay_id" TEXT NOT NULL REFERENCES '
+    'screenplays (id), "scene_id" TEXT NULL REFERENCES scenes (id), "orphaned_heading" TEXT '
+    'NULL, "position" INTEGER NOT NULL, "sort_key" TEXT NOT NULL DEFAULT \'\', "shot_size" '
+    'TEXT NOT NULL DEFAULT \'\', "abbreviation" TEXT NOT NULL DEFAULT \'\', "framing" TEXT '
+    'NOT NULL DEFAULT \'\', "camera_move" TEXT NOT NULL DEFAULT \'\', "lens" TEXT NOT NULL '
+    'DEFAULT \'\', "recording_format" TEXT NOT NULL DEFAULT \'\', "estimated_duration_ms" '
+    'INTEGER NULL, "shooting_day" TEXT NULL, "planned_takes" INTEGER NULL, "sound" TEXT NOT '
+    'NULL DEFAULT \'\', "status" TEXT NOT NULL DEFAULT \'toShoot\', "difficulty_set" INTEGER '
+    'NOT NULL DEFAULT 1, "difficulty_camera" INTEGER NOT NULL DEFAULT 1, "difficulty_acting" '
+    'INTEGER NOT NULL DEFAULT 1, "difficulty_sound" INTEGER NOT NULL DEFAULT 1, "is_mos" '
+    'INTEGER NOT NULL DEFAULT 0 CHECK ("is_mos" IN (0, 1)), "sound_only_kind" TEXT NULL, '
+    '"notes" TEXT NOT NULL DEFAULT \'\', "location_notes" TEXT NOT NULL DEFAULT \'\', '
+    '"needs_check" INTEGER NOT NULL DEFAULT 0 CHECK ("needs_check" IN (0, 1)), '
+    '"check_reason" TEXT NULL, "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" '
+    'IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `active_shots` table as schema version 7's `onUpgrade` creates it.
+const _v7ActiveShotsDdl =
+    'CREATE TABLE "active_shots" ("id" TEXT NOT NULL REFERENCES shooting_days (id), '
+    '"shot_id" TEXT NULL REFERENCES shots (id), "set_at" TEXT NOT NULL, "set_by_device_id" '
+    'TEXT NOT NULL DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" '
+    'IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `takes` table as schema version 7's `onUpgrade` creates it.
+const _v7TakesDdl =
+    'CREATE TABLE "takes" ("id" TEXT NOT NULL, "kind" TEXT NOT NULL DEFAULT \'picture\', '
+    '"sound_only_kind" TEXT NULL, "shot_id" TEXT NULL REFERENCES shots (id), '
+    '"related_take_id" TEXT NULL REFERENCES takes (id), "location_id" TEXT NULL REFERENCES '
+    'locations (id), "set_id" TEXT NULL REFERENCES sets (id), "label" TEXT NOT NULL DEFAULT '
+    '\'\', "take_number" INTEGER NOT NULL, "shooting_day_id" TEXT NOT NULL REFERENCES '
+    'shooting_days (id), "result" TEXT NOT NULL DEFAULT \'undecided\', "is_circled" INTEGER '
+    'NOT NULL DEFAULT 0 CHECK ("is_circled" IN (0, 1)), "is_mos" INTEGER NOT NULL DEFAULT 0 '
+    'CHECK ("is_mos" IN (0, 1)), "duration_ms" INTEGER NULL, "recorded_at" TEXT NOT NULL, '
+    '"sort_key" TEXT NOT NULL DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `recording_devices` table as schema version 7's `onUpgrade` creates it.
+const _v7RecordingDevicesDdl =
+    'CREATE TABLE "recording_devices" ("id" TEXT NOT NULL, "kind" TEXT NOT NULL, "label" '
+    'TEXT NOT NULL DEFAULT \'\', "numbering" TEXT NOT NULL DEFAULT \'sequential\', '
+    '"sort_key" TEXT NOT NULL DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `recording_inputs` table as schema version 7's `onUpgrade` creates it.
+const _v7RecordingInputsDdl =
+    'CREATE TABLE "recording_inputs" ("id" TEXT NOT NULL, "device_id" TEXT NOT NULL '
+    'REFERENCES recording_devices (id), "label" TEXT NOT NULL DEFAULT \'\', "kind" TEXT NOT '
+    'NULL DEFAULT \'other\', "role_id" TEXT NULL REFERENCES roles (id), "sort_key" TEXT NOT '
+    'NULL DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, '
+    '1)), PRIMARY KEY ("id"))';
+
+/// The `media_cards` table as schema version 7's `onUpgrade` creates it.
+const _v7MediaCardsDdl =
+    'CREATE TABLE "media_cards" ("id" TEXT NOT NULL, "kind" TEXT NOT NULL, "label" TEXT NOT '
+    'NULL DEFAULT \'\', "sort_key" TEXT NOT NULL DEFAULT \'\', "is_deleted" INTEGER NOT NULL '
+    'DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `on_set_settings` table as schema version 7's `onUpgrade` creates it.
+const _v7OnSetSettingsDdl =
+    'CREATE TABLE "on_set_settings" ("id" TEXT NOT NULL, "tracks_media_offload" INTEGER NOT '
+    'NULL DEFAULT 0 CHECK ("tracks_media_offload" IN (0, 1)), "is_deleted" INTEGER NOT NULL '
+    'DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `media_loads` table as schema version 7's `onUpgrade` creates it.
+const _v7MediaLoadsDdl =
+    'CREATE TABLE "media_loads" ("id" TEXT NOT NULL, "device_id" TEXT NOT NULL REFERENCES '
+    'recording_devices (id), "label" TEXT NOT NULL DEFAULT \'\', "card_id" TEXT NULL '
+    'REFERENCES media_cards (id), "shooting_day_id" TEXT NULL REFERENCES shooting_days (id), '
+    '"mounted_at" TEXT NOT NULL, "offloaded_at" TEXT NULL, "offloaded_by" TEXT NOT NULL '
+    'DEFAULT \'\', "backup_count" INTEGER NOT NULL DEFAULT 0, "notes" TEXT NOT NULL DEFAULT '
+    '\'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY '
+    'KEY ("id"))';
+
+/// The `take_media` table as schema version 7's `onUpgrade` creates it.
+const _v7TakeMediaDdl =
+    'CREATE TABLE "take_media" ("id" TEXT NOT NULL, "take_id" TEXT NOT NULL REFERENCES takes '
+    '(id), "device_id" TEXT NOT NULL REFERENCES recording_devices (id), "load_id" TEXT NULL '
+    'REFERENCES media_loads (id), "file_number" TEXT NOT NULL DEFAULT \'\', "lens" TEXT NOT '
+    'NULL DEFAULT \'\', "element_id" TEXT NULL REFERENCES elements (id), "is_verified" '
+    'INTEGER NOT NULL DEFAULT 0 CHECK ("is_verified" IN (0, 1)), "verdict" TEXT NOT NULL '
+    'DEFAULT \'undecided\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN '
+    '(0, 1)), PRIMARY KEY ("id"))';
+
+/// The `take_scenes` table as schema version 7's `onUpgrade` creates it.
+const _v7TakeScenesDdl =
+    'CREATE TABLE "take_scenes" ("id" TEXT NOT NULL, "take_id" TEXT NOT NULL REFERENCES '
+    'takes (id), "scene_id" TEXT NOT NULL REFERENCES scenes (id), "is_deleted" INTEGER NOT '
+    'NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `take_tags` table as schema version 7's `onUpgrade` creates it.
+const _v7TakeTagsDdl =
+    'CREATE TABLE "take_tags" ("id" TEXT NOT NULL, "take_id" TEXT NOT NULL REFERENCES takes '
+    '(id), "phrase_key" TEXT NOT NULL DEFAULT \'\', "label" TEXT NOT NULL DEFAULT \'\', '
+    '"family" TEXT NOT NULL DEFAULT \'other\', "role_id" TEXT NULL REFERENCES roles (id), '
+    '"device_id" TEXT NULL REFERENCES recording_devices (id), "input_id" TEXT NULL '
+    'REFERENCES recording_inputs (id), "created_at" TEXT NOT NULL, "sort_key" TEXT NOT NULL '
+    'DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), '
+    'PRIMARY KEY ("id"))';
+
+/// The `on_set_notes` table as schema version 7's `onUpgrade` creates it.
+const _v7OnSetNotesDdl =
+    'CREATE TABLE "on_set_notes" ("id" TEXT NOT NULL, "scene_id" TEXT NULL REFERENCES scenes '
+    '(id), "shot_id" TEXT NULL REFERENCES shots (id), "topic" TEXT NOT NULL DEFAULT '
+    '\'continuity\', "role_id" TEXT NULL REFERENCES roles (id), "body" TEXT NOT NULL DEFAULT '
+    '\'\', "created_at" TEXT NOT NULL, "sort_key" TEXT NOT NULL DEFAULT \'\', "is_deleted" '
+    'INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `project_names` table as schema version 7's `onUpgrade` creates it.
+const _v7ProjectNamesDdl =
+    'CREATE TABLE "project_names" ("id" TEXT NOT NULL, "name" TEXT NOT NULL, "is_deleted" '
+    'INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `asset_blob_transfers` table as schema version 7's `onUpgrade` creates it.
+const _v7AssetBlobTransfersDdl =
+    'CREATE TABLE "asset_blob_transfers" ("digest" TEXT NOT NULL, "uploaded_at" TEXT NULL, '
+    '"last_attempt_at" TEXT NULL, "attempts" INTEGER NOT NULL DEFAULT 0, "failure" TEXT '
+    'NULL, PRIMARY KEY ("digest"))';

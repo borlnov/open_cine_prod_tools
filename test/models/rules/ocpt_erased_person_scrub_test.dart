@@ -226,6 +226,22 @@ void main() {
     takeScenes: const [],
     takeTags: const [],
     onSetNotes: const [],
+    milestones: const [],
+    tasks: const [],
+    taskAssignees: const [
+      OcptTaskAssigneeRow(
+        id: "assignee-1",
+        taskId: "task-1",
+        personId: "person-1",
+        isDeleted: false,
+      ),
+      OcptTaskAssigneeRow(
+        id: "assignee-2",
+        taskId: "task-1",
+        personId: "person-2",
+        isDeleted: false,
+      ),
+    ],
     rowFieldVersions: const [],
     pageSetup: const OcptPageSetup(
       format: OcptPageFormat.a4,
@@ -358,6 +374,10 @@ void main() {
       final otherCandidacy = rowOf(scrubbed.payload, "roleCandidates", "candidate-2");
       expect(otherCandidacy["notes"], "Too old for it");
       expect(otherCandidacy["isDeleted"], isFalse);
+
+      // What they took on is taken back; what somebody else took on stays.
+      expect(rowOf(scrubbed.payload, "taskAssignees", "assignee-1")["isDeleted"], isTrue);
+      expect(rowOf(scrubbed.payload, "taskAssignees", "assignee-2")["isDeleted"], isFalse);
     });
 
     test("blanks the path and the label of their assets, and leaves a location's alone", () {

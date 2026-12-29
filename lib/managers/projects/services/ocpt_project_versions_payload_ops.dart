@@ -83,6 +83,9 @@ abstract final class OcptProjectVersionsPayloadOps {
     'take_scenes',
     'take_tags',
     'on_set_notes',
+    'milestones',
+    'tasks',
+    'task_assignees',
   ];
 
   /// Read the whole state of the project in [database] into a payload, at [pageMargins].
@@ -153,6 +156,9 @@ abstract final class OcptProjectVersionsPayloadOps {
       takeScenes: await database.select(database.ocptTakeScenesTable).get(),
       takeTags: await database.select(database.ocptTakeTagsTable).get(),
       onSetNotes: await database.select(database.ocptOnSetNotesTable).get(),
+      milestones: await database.select(database.ocptMilestonesTable).get(),
+      tasks: await database.select(database.ocptTasksTable).get(),
+      taskAssignees: await database.select(database.ocptTaskAssigneesTable).get(),
       rowFieldVersions: await captureRowFieldVersions(database: database),
       pageSetup: OcptPageSetup(format: info.pageFormat, margins: pageMargins),
       settingsJson: info.settingsJson,
@@ -373,6 +379,13 @@ abstract final class OcptProjectVersionsPayloadOps {
       takeTags: payload.takeTags,
       // A note names a sequence or a shot, and optionally a character: never a person.
       onSetNotes: payload.onSetNotes,
+      // A milestone and a task name no person: who takes a task on is the assignees below.
+      milestones: payload.milestones,
+      tasks: payload.tasks,
+      taskAssignees: [
+        for (final row in payload.taskAssignees)
+          if (erasedPersonIds.contains(row.personId)) row.copyWith(isDeleted: true) else row,
+      ],
       rowFieldVersions: payload.rowFieldVersions,
       pageSetup: payload.pageSetup,
       settingsJson: payload.settingsJson,

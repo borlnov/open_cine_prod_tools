@@ -791,7 +791,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v7, frozen by 0.7.0 (ADR 0029). `onCreate`
+- Persistence: drift schema v8, open on top of v7 (frozen by 0.7.0, ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
@@ -805,6 +805,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   (`budget_postes`, `budget_lines`, `budget_entries`, `budget_commitments`, `budget_resources`,
   `budget_mileage_rates`, `budget_revenues`, `budget_shares`, `budget_allowances`),
   `project_dictionary_words`, `project_names` (the name a person gave the project, schema v7),
+  `milestones`, `tasks` and `task_assignees` (the production's plan, schema v8),
   `row_field_versions`, `project_versions`, `sync_relay_cursors` (the
   changeset engine's per-relay delivery state), `sync_pairings` (a project's relay base URL),
   `sync_parked_changesets` (the changesets received and not yet applied) and
@@ -846,9 +847,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   and `shots.soundOnlyKind`, creates the eleven on-set tables above, `project_names` and the local
   `asset_blob_transfers`, adds `elements.returnDate` and `elements.returnMinute`, and adds the eight
   columns an on-set photo gives `assets`.
-  Two constants govern this: `currentSchemaVersion` (7) and `lastStableSchemaVersion` (7, frozen at
-  0.7.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
-  place; while `current == lastStable` the top step is frozen — the state today — so the next
+  v8 is open — `ocpt_migration_v8.dart`, additive, creates `milestones`, `tasks` and
+  `task_assignees`.
+  Two constants govern this: `currentSchemaVersion` (8) and `lastStableSchemaVersion` (7, frozen at
+  0.7.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending
+  step is rewritten in place; while `current == lastStable` the top step is frozen, so the next
   schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
@@ -857,7 +860,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   number per merge. The migration test is the harness pinning each frozen stable's upgrade path
   (a verbatim DDL fixture for the schema each prior stable shipped, proving `onCreate` == every
   stable upgrade path), so a table declared and forgotten fails there rather than on a user's
-  file; it holds the v1, v2, v3, v4 and v6 fixtures.
+  file; it holds the v1, v2, v3, v4, v6 and v7 fixtures.
   Generated code, drift's `.g.dart` included, sits under `lib/generated/`, which is git-ignored
   (ADR 0033); CI regenerates it with build_runner.
 
@@ -872,14 +875,13 @@ the persistence, the project versions, the sync-ready data model and the read-on
   pointer seen from a card, and the base's card is an ordinary one in every other respect
   (previewable, restorable, deletable).
   `OcptProjectVersionCodec` is the only thing that knows the payload's shape: every row of the
-  fifty-five captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
+  fifty-eight captured tables verbatim (primary keys, tombstones and `row_field_versions` stamps
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
-  `currentPayloadFormat` (5, which carries the two shot columns above, the ten on-set tables and the
-  photo columns of `assets`) advances only at a stable
-  release, `lastStablePayloadFormat` (5) tracks the last one frozen, and a payload written in a
-  newer format than this build knows is **refused**, not half-read. The codec owns `encode`,
-  `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
+  `currentPayloadFormat` (6, which adds the three tables of the production's plan) advances at
+  most once per cycle, `lastStablePayloadFormat` (5) tracks the last one frozen, and a payload
+  written in a newer format than this build knows is **refused**, not half-read. The codec owns
+  `encode`, `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
   failure in one static that `decode` resets on entry and on exit) and each table's row converters
   sit in the `ocpt_version_*` files beside it, so a new synchronised table gets its converter pair
   in the file of its area.

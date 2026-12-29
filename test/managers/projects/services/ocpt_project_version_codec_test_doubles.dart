@@ -89,6 +89,9 @@ OcptProjectVersionPayload buildRichPayload() => OcptProjectVersionPayload(
   takeScenes: richTakeScenes(),
   takeTags: richTakeTags(),
   onSetNotes: richOnSetNotes(),
+  milestones: richMilestones(),
+  tasks: richTasks(),
+  taskAssignees: richTaskAssignees(),
   rowFieldVersions: richRowFieldVersions(),
   pageSetup: const OcptPageSetup(
     format: OcptPageFormat.a4,

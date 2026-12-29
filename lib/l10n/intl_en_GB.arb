@@ -22977,6 +22977,69 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictKindMilestone": "Milestone",
+  "@conflictKindMilestone": {
+    "description": "Name of the kind of object a milestone is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTask": "Task",
+  "@conflictKindTask": {
+    "description": "Name of the kind of object a task is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTaskAssignee": "Task assignment",
+  "@conflictKindTaskAssignee": {
+    "description": "Name of the kind of object a person taking on a task is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDescription": "Description",
+  "@conflictFieldDescription": {
+    "description": "Name of the field holding what a milestone or a task is about, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDeadline": "Deadline",
+  "@conflictFieldDeadline": {
+    "description": "Name of the field holding the day a task has to be finished by, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldMilestone": "Milestone",
+  "@conflictFieldMilestone": {
+    "description": "Name of the field holding the milestone of a task, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusToDo": "To do",
+  "@productionTaskStatusToDo": {
+    "description": "Status of a task nobody has started",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusInProgress": "In progress",
+  "@productionTaskStatusInProgress": {
+    "description": "Status of a task somebody is working on",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusDone": "Done",
+  "@productionTaskStatusDone": {
+    "description": "Status of a finished task",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictFieldTopic": "Topic",
   "@conflictFieldTopic": {
     "description": "Name of the field holding what a continuity note is about, in a sync conflict",

@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_jso
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_production_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_shot_list_json.dart';
@@ -24,13 +25,15 @@ import 'package:open_cine_prod_tools/types/ocpt_screenplay_language.dart';
 abstract final class OcptVersionPayloadJson {
   /// Build the payload described by [json], written at [payloadFormat].
   ///
-  /// [payloadFormat] drives two branches. For `payloadFormat < 3`, `shotCharacters` is read as
-  /// empty rather than through [OcptVersionShotListJson.shotCharacterFromJson] — a pre-3 payload's
-  /// rows are shaped around the retired `characterName` column, not `roleId`, and cannot be parsed
-  /// as format 3's shape at all (`OcptProjectVersionCodec.decode`'s own doc comment). For
-  /// `payloadFormat < 4`, the five storyboard and floor plan lists are read as empty rather than
-  /// through [OcptVersionJsonReader.readRows]: unlike every other field, whose absent keys already
-  /// fall back to the nullable defaults [OcptVersionJsonReader.readNullableString] and its siblings
+  /// [payloadFormat] drives several branches: a list the format of the payload did not know yet is
+  /// read as empty, the milestones, tasks and assignees of a format below 6 among them. For
+  /// `payloadFormat < 3`, `shotCharacters` is read as empty rather than through
+  /// [OcptVersionShotListJson.shotCharacterFromJson] — a pre-3 payload's rows are shaped around the
+  /// retired `characterName` column, not `roleId`, and cannot be parsed as format 3's shape at all
+  /// (`OcptProjectVersionCodec.decode`'s own doc comment). For `payloadFormat < 4`, the five
+  /// storyboard and floor plan lists are read as empty rather than through
+  /// [OcptVersionJsonReader.readRows]: unlike every other field, whose absent keys already fall
+  /// back to the nullable defaults [OcptVersionJsonReader.readNullableString] and its siblings
   /// return, [OcptVersionJsonReader.readRows] itself fails on a missing key (it reads a required
   /// list, not an optional scalar), so a pre-4 payload — which never wrote these five keys at all —
   /// needs this one explicit default rather than reading through unguarded, exactly as
@@ -425,6 +428,33 @@ abstract final class OcptVersionPayloadJson {
                 OcptVersionJsonProductionKeys.onSetNotesKey,
               ))
                 OcptVersionOnSetJson.onSetNoteFromJson(row),
+            ],
+      milestones: payloadFormat < 6
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.milestonesKey,
+              ))
+                OcptVersionProductionJson.milestoneFromJson(row),
+            ],
+      tasks: payloadFormat < 6
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.tasksKey,
+              ))
+                OcptVersionProductionJson.taskFromJson(row),
+            ],
+      taskAssignees: payloadFormat < 6
+          ? const []
+          : [
+              for (final row in OcptVersionJsonReader.readRows(
+                json,
+                OcptVersionJsonProductionKeys.taskAssigneesKey,
+              ))
+                OcptVersionProductionJson.taskAssigneeFromJson(row),
             ],
       rowFieldVersions: [
         for (final row in OcptVersionJsonReader.readRows(

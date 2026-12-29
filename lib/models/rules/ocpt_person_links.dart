@@ -15,6 +15,7 @@ const ocptPersonOwnedColumns = <String, String>{
   'person_unavailabilities': 'person_id',
   'role_candidates': 'person_id',
   'assets': 'person_id',
+  'task_assignees': 'person_id',
 };
 
 /// The columns an erasure empties on the rows of [ocptPersonOwnedColumns], by SQL table name.
@@ -24,4 +25,5 @@ const ocptPersonOwnedBlankedColumns = <String, Map<String, String>>{
   'person_unavailabilities': {'reason': ''},
   'role_candidates': {'notes': ''},
   'assets': {'path': '', 'label': ''},
+  'task_assignees': {},
 };

@@ -61,6 +61,9 @@ const _ocptConflictModeByTable = <String, OcptWorkspaceMode>{
   'budget_resources': OcptWorkspaceMode.budget,
   'budget_revenues': OcptWorkspaceMode.budget,
   'budget_shares': OcptWorkspaceMode.budget,
+  'milestones': OcptWorkspaceMode.production,
+  'tasks': OcptWorkspaceMode.production,
+  'task_assignees': OcptWorkspaceMode.production,
 };
 
 /// The synchronised tables that hold no object a person edits in a mode: history, sync state and

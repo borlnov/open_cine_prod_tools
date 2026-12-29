@@ -67,6 +67,8 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   OcptFieldValueKind.text: {
     'screenplays.title',
     'project_names.name',
+    'milestones.name',
+    'tasks.title',
     'shots.shot_size',
     'shots.abbreviation',
     'shots.lens',
@@ -152,6 +154,9 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   },
   OcptFieldValueKind.decimal: {'locations.latitude', 'locations.longitude'},
   OcptFieldValueKind.date: {
+    'milestones.date',
+    'tasks.start_date',
+    'tasks.deadline',
     'people.birth_date',
     'people.image_rights_date',
     'locations.permit_date',
@@ -227,6 +232,7 @@ const _ocptFieldValueKinds = <OcptFieldValueKind, Set<String>>{
   },
   OcptFieldValueKind.weekdays: {'location_availabilities.weekdays'},
   OcptFieldValueKind.enumeration: {
+    'tasks.status',
     'shots.status',
     'shots.sound_only_kind',
     'takes.result',
@@ -273,6 +279,7 @@ const _ocptFieldReferenceTargets = <String, String>{
   'locations.permit_asset_id': 'assets',
   'sets.location_id': 'locations',
   'elements.owner_person_id': 'people',
+  'tasks.milestone_id': 'milestones',
   'elements.brought_by_person_id': 'people',
   'elements.photo_asset_id': 'assets',
   'shooting_slots.shooting_day_id': 'shooting_days',

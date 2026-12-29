@@ -90,6 +90,7 @@ const _scrubbedChildLists = {
   "personUnavailabilities": _personIdKey,
   "roleCandidates": _personIdKey,
   "assets": _personIdKey,
+  "taskAssignees": _personIdKey,
 };
 
 /// The keys blanked, per list, alongside the tombstone of a child row belonging to an erased
@@ -99,13 +100,15 @@ const _scrubbedChildLists = {
 /// hold something personal (a driving licence, a language, why they were away on a date, what
 /// somebody wrote about them at an audition), so an erasure empties them: it is about what the file
 /// stops holding, not only about what a screen stops showing. A `person_positions` row holds a
-/// position id and nothing personal, so it is only tombstoned.
+/// position id and nothing personal, so it is only tombstoned, as is a `task_assignees` row, which
+/// holds two ids.
 const _scrubbedChildBlankedKeys = {
   "personPositions": <String>{},
   "personSkills": {"label"},
   "personUnavailabilities": {"reason"},
   "roleCandidates": {"notes"},
   "assets": ocptErasedAssetBlankedKeys,
+  "taskAssignees": <String>{},
 };
 
 /// Get [payload] — a project version payload decoded from its stored JSON — with every person of

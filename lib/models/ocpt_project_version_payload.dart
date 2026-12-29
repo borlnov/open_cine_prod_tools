@@ -237,6 +237,16 @@ class OcptProjectVersionPayload extends Equatable {
   /// shots, tombstones included.
   final List<OcptOnSetNoteRow> onSetNotes;
 
+  /// The `milestones` rows of the project: the dates that hold it, tombstones included.
+  final List<OcptMilestoneRow> milestones;
+
+  /// The `tasks` rows of the project: what is left to do and by when, tombstones included.
+  final List<OcptTaskRow> tasks;
+
+  /// The `task_assignees` rows of the project: who takes each task on, one row per person,
+  /// tombstones included.
+  final List<OcptTaskAssigneeRow> taskAssignees;
+
   /// The `row_field_versions` stamps of the rows this payload carries.
   ///
   /// A restore rewinds the data, so it has to rewind the per-column stamps a merge resolves
@@ -373,6 +383,9 @@ class OcptProjectVersionPayload extends Equatable {
     required this.takeScenes,
     required this.takeTags,
     required this.onSetNotes,
+    required this.milestones,
+    required this.tasks,
+    required this.taskAssignees,
     required this.rowFieldVersions,
     required this.pageSetup,
     required this.settingsJson,
@@ -428,6 +441,9 @@ class OcptProjectVersionPayload extends Equatable {
       "takeScenes: ${takeScenes.length}, "
       "takeTags: ${takeTags.length}, "
       "onSetNotes: ${onSetNotes.length}, "
+      "milestones: ${milestones.length}, "
+      "tasks: ${tasks.length}, "
+      "taskAssignees: ${taskAssignees.length}, "
       "rowFieldVersions: ${rowFieldVersions.length}, "
       "pageSetup: $pageSetup, currencyCode: $currencyCode, "
       "minimumRestMinutes: $minimumRestMinutes, screenplayLanguage: $screenplayLanguage, "
@@ -493,6 +509,9 @@ class OcptProjectVersionPayload extends Equatable {
     takeScenes,
     takeTags,
     onSetNotes,
+    milestones,
+    tasks,
+    taskAssignees,
     rowFieldVersions,
     pageSetup,
     settingsJson,

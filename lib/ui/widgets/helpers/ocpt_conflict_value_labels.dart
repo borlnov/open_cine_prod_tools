@@ -31,10 +31,12 @@ import 'package:open_cine_prod_tools/types/ocpt_shooting_slot_anchor_edge.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sound_only_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_breakdown_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_budget_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_on_set_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
@@ -92,6 +94,7 @@ String? _enumLabel(Tr tr, String column, String raw) => switch (column) {
     (v) => ocptFileNumberingLabel(tr, v),
   ),
   'recording_inputs.kind' => _named(OcptMicKind.values, raw, (v) => ocptMicKindLabel(tr, v)),
+  'tasks.status' => _named(OcptTaskStatus.values, raw, (v) => ocptTaskStatusLabel(tr, v)),
   'on_set_notes.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
   'assets.topic' => _named(OcptOnSetTopic.values, raw, (v) => ocptOnSetTopicLabel(tr, v)),
   'shots.status' => _named(OcptShotStatus.values, raw, (v) => ocptShotStatusLabel(tr, v)),

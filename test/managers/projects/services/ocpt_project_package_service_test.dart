@@ -137,6 +137,16 @@ void main() {
       takeScenes: const [],
       takeTags: const [],
       onSetNotes: const [],
+      milestones: const [],
+      tasks: const [],
+      taskAssignees: [
+        OcptTaskAssigneeRow(
+          id: "assignee-1",
+          taskId: "task-1",
+          personId: personId,
+          isDeleted: false,
+        ),
+      ],
       rowFieldVersions: const [],
       pageSetup: const OcptPageSetup(
         format: OcptPageFormat.a4,
@@ -545,6 +555,8 @@ void main() {
       expect(person["isDeleted"], isTrue);
       expect(row["payload"] as String, isNot(contains("Clara")));
       expect(row["payload"] as String, isNot(contains("Peanuts")));
+      final assignment = (payload["taskAssignees"] as List<dynamic>).single as Map<String, dynamic>;
+      expect(assignment["isDeleted"], isTrue);
     });
 
     test("a rewritten version loses its digest, which no longer describes it", () async {

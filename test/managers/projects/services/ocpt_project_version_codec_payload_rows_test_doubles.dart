@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart'
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
 List<OcptSceneBreakdownRow> richSceneBreakdowns() => const [
@@ -923,6 +924,65 @@ List<OcptShootingBlockCandidateRow> richShootingBlockCandidates() => const [
     roleCandidateId: "role-candidate-2",
     sortKey: "k",
     notes: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `milestones` rows of the payload `buildRichPayload` builds.
+List<OcptMilestoneRow> richMilestones() => [
+  OcptMilestoneRow(
+    id: "milestone-1",
+    name: "Casting closed",
+    date: DateTime.utc(2026, 4, 30),
+    description: "Every part is cast.",
+    isDeleted: false,
+  ),
+  // A milestone taken off again, which a task still names.
+  OcptMilestoneRow(
+    id: "milestone-2",
+    name: "Scouting",
+    date: DateTime.utc(2026, 3, 15),
+    description: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `tasks` rows of the payload `buildRichPayload` builds.
+List<OcptTaskRow> richTasks() => [
+  OcptTaskRow(
+    id: "task-1",
+    title: "Book the casting room",
+    description: "Two afternoons.",
+    startDate: DateTime.utc(2026, 4),
+    deadline: DateTime.utc(2026, 4, 12),
+    status: OcptTaskStatus.inProgress,
+    milestoneId: "milestone-1",
+    isDeleted: false,
+  ),
+  // A task of no milestone, finished and taken off.
+  OcptTaskRow(
+    id: "task-2",
+    title: "Call the town hall",
+    description: "",
+    startDate: DateTime.utc(2026, 3),
+    deadline: DateTime.utc(2026, 3, 2),
+    status: OcptTaskStatus.done,
+    isDeleted: true,
+  ),
+];
+
+/// The `task_assignees` rows of the payload `buildRichPayload` builds.
+List<OcptTaskAssigneeRow> richTaskAssignees() => [
+  const OcptTaskAssigneeRow(
+    id: "assignee-1",
+    taskId: "task-1",
+    personId: "person-1",
+    isDeleted: false,
+  ),
+  const OcptTaskAssigneeRow(
+    id: "assignee-2",
+    taskId: "task-2",
+    personId: "person-1",
     isDeleted: true,
   ),
 ];

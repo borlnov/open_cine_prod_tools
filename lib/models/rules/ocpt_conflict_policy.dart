@@ -210,6 +210,19 @@ const _ocptConflictPolicy = <String, _OcptTablePolicy>{
     short: {'topic', 'role_id'},
     ignored: {'id', 'scene_id', 'shot_id', 'created_at', 'sort_key', 'is_deleted'},
   ),
+  'milestones': (longText: {'description'}, short: {'name', 'date'}, ignored: {'id', 'is_deleted'}),
+  'tasks': (
+    longText: {'description'},
+    short: {'title', 'start_date', 'deadline', 'status', 'milestone_id'},
+    ignored: {'id', 'is_deleted'},
+  ),
+  // Who takes a task on is one row per person: two people added by two devices are two rows, and
+  // nothing of a row is edited but its tombstone.
+  'task_assignees': (
+    longText: <String>{},
+    short: <String>{},
+    ignored: {'id', 'task_id', 'person_id', 'is_deleted'},
+  ),
   'scenes': (
     longText: <String>{},
     short: <String>{},
