@@ -18,10 +18,10 @@ import 'package:open_cine_prod_tools/types/ocpt_shot_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_dragged_block.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_minute_field.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_phone_draggable.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_schedule_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_shot_list_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_hold_draggable.dart';
 
 /// The width under which a phone's row sets its title under its hours, in logical pixels at the
 /// default text size.
@@ -335,7 +335,7 @@ class OcptScheduleTimetableRow extends StatelessWidget {
     final rowBody = !canMove
         ? rowTail
         : isPhone
-        ? OcptSchedulePhoneDraggable<OcptScheduleDraggedBlock>(
+        ? OcptHoldDraggable<OcptScheduleDraggedBlock>(
             data: dragData,
             feedback: dragFeedback,
             childWhenDragging: dragPlaceholder,

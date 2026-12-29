@@ -5,9 +5,9 @@
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// A [Draggable] for a screen as narrow as a phone's: a finger drags it after a long press, so that
-/// a swipe scrolls the list under it, and a mouse drags it at once, as it does on a wider window.
-class OcptSchedulePhoneDraggable<T extends Object> extends StatelessWidget {
+/// A [Draggable] a finger moves after a long press, so that a swipe scrolls the list under it, and
+/// a mouse moves at once.
+class OcptHoldDraggable<T extends Object> extends StatelessWidget {
   /// The data a drop target receives.
   final T data;
 
@@ -20,13 +20,21 @@ class OcptSchedulePhoneDraggable<T extends Object> extends StatelessWidget {
   /// The widget that is dragged.
   final Widget child;
 
+  /// Where the preview sits against the pointer, or null to keep the point it was taken by.
+  final DragAnchorStrategy? dragAnchorStrategy;
+
+  /// Called when a drag starts, or null.
+  final VoidCallback? onDragStarted;
+
   /// Class constructor
-  const OcptSchedulePhoneDraggable({
+  const OcptHoldDraggable({
     super.key,
     required this.data,
     required this.feedback,
     required this.childWhenDragging,
     required this.child,
+    this.dragAnchorStrategy,
+    this.onDragStarted,
   });
 
   /// Build the two draggables, each listening to its own pointers.
@@ -35,10 +43,14 @@ class OcptSchedulePhoneDraggable<T extends Object> extends StatelessWidget {
     data: data,
     feedback: feedback,
     childWhenDragging: childWhenDragging,
+    dragAnchorStrategy: dragAnchorStrategy ?? childDragAnchorStrategy,
+    onDragStarted: onDragStarted,
     child: _OcptTouchDraggable<T>(
       data: data,
       feedback: feedback,
       childWhenDragging: childWhenDragging,
+      dragAnchorStrategy: dragAnchorStrategy ?? childDragAnchorStrategy,
+      onDragStarted: onDragStarted,
       child: child,
     ),
   );
@@ -52,6 +64,8 @@ class _OcptMouseDraggable<T extends Object> extends Draggable<T> {
     required super.feedback,
     required super.childWhenDragging,
     required super.child,
+    required super.dragAnchorStrategy,
+    required super.onDragStarted,
   });
 
   /// Create the recognizer of the drag, deaf to everything but a mouse.
@@ -68,6 +82,8 @@ class _OcptTouchDraggable<T extends Object> extends LongPressDraggable<T> {
     required super.feedback,
     required super.childWhenDragging,
     required super.child,
+    required super.dragAnchorStrategy,
+    required super.onDragStarted,
   });
 
   /// Create the recognizer of the drag, deaf to a mouse.
