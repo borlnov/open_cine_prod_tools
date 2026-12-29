@@ -262,6 +262,8 @@
   "editorSyntaxGuideTitlePageDescription": "La page de titre est un bloc de lignes clé : valeur (par exemple Title: et Author:) tout au début du document, qui se termine à la première ligne vide.",
   "workspaceModeScreenplay": "Scénario",
   "workspaceModeBudget": "Budget",
+  "workspaceModeProduction": "Production",
+  "workspaceModeLabelProduction": "Gestion de production",
   "workspaceModeSchedule": "Planning",
   "workspaceModeShotList": "Découpage",
   "workspaceModeOnSet": "Plateau",

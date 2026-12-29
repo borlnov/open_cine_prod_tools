@@ -26,8 +26,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_co
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_empty_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_meter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_entry.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_order_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
@@ -206,6 +208,13 @@ class _WorkspaceActiveMode extends StatelessWidget {
           final OcptObjectRevealRequest request => request,
           _ => null,
         },
+      ),
+      OcptWorkspaceMode.production => OcptWorkspaceEmptyMode(
+        key: key,
+        icon: ocptWorkspaceModeIcon(OcptWorkspaceMode.production),
+        message: Tr.of(context).workspaceModeComingSoonTooltip(
+          ocptWorkspaceModeLabel(Tr.of(context), OcptWorkspaceMode.production),
+        ),
       ),
       OcptWorkspaceMode.schedule => OcptScheduleMode(
         key: key,

@@ -1978,6 +1978,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "workspaceModeProduction": "Production",
+  "@workspaceModeProduction": {
+    "description": "Name of the milestones and tasks production mode",
+    "context": "Displayed under its icon in the workspace's bottom mode switcher, and used as its tooltip",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeLabelProduction": "Production management",
+  "@workspaceModeLabelProduction": {
+    "description": "Full name of the milestones and tasks production mode",
+    "context": "Title of the mode's toolbar",
+    "type": "text",
+    "placeholders": {}
+  },
   "workspaceModeSchedule": "Schedule",
   "@workspaceModeSchedule": {
     "description": "Name of the shooting schedule production mode",

@@ -6,8 +6,9 @@
 ///
 /// Declared in the order the mode switcher displays them wherever it shows them all, a phone having
 /// an order of its own. It is the order the work happens in (write, break down, shoot-list,
-/// resource, schedule, on set), [budget] last since it is the one that reads every other mode's own
-/// figures rather than the one anybody starts from. The active mode is not persisted: opening a
+/// resource, schedule, on set), then [budget], which reads every other mode's own figures rather
+/// than being one anybody starts from, then [production], the plan of the whole project, added
+/// last. The active mode is not persisted: opening a
 /// project always starts on [OcptWorkspaceMode.screenplay] (`OcptWorkspaceBloc.initAsyncBloc`), and
 /// switching between a project's own episodes leaves whichever mode is active untouched.
 enum OcptWorkspaceMode {
@@ -31,14 +32,17 @@ enum OcptWorkspaceMode {
   onSet,
 
   /// The budget tracker: the production's quote, cash journal, financing and revenue sharing.
-  budget;
+  budget,
+
+  /// The production's plan: the milestones that hold the project and the tasks left before each.
+  production;
 
   /// Tell whether this mode has real content today, rather than the shared "coming in a future
   /// version" empty state.
   ///
-  /// Every value answers true today; the getter is kept as an explicit list rather than collapsed
-  /// to a bare `true` so a mode added ahead of its own content (the way [budget] itself once sat
-  /// here) has a single, obvious place to be left out of again.
+  /// Every value answers true but [production], whose content is still to come: the getter is an
+  /// explicit list, so that a mode added ahead of its own content has a single, obvious place to be
+  /// left out of.
   bool get isImplemented =>
       this == OcptWorkspaceMode.screenplay ||
       this == OcptWorkspaceMode.breakdown ||

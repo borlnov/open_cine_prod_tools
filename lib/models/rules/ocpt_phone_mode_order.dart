@@ -12,6 +12,7 @@ const ocptClassicPhoneModeOrder = <OcptWorkspaceMode>[
   OcptWorkspaceMode.screenplay,
   OcptWorkspaceMode.schedule,
   OcptWorkspaceMode.onSet,
+  OcptWorkspaceMode.production,
   OcptWorkspaceMode.breakdown,
   OcptWorkspaceMode.shotList,
   OcptWorkspaceMode.resources,

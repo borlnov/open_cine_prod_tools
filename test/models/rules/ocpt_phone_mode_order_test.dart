@@ -12,6 +12,7 @@ void main() {
     OcptWorkspaceMode.screenplay,
     OcptWorkspaceMode.schedule,
     OcptWorkspaceMode.onSet,
+    OcptWorkspaceMode.production,
     OcptWorkspaceMode.breakdown,
     OcptWorkspaceMode.shotList,
     OcptWorkspaceMode.resources,
@@ -28,10 +29,20 @@ void main() {
       OcptWorkspaceMode.screenplay,
       OcptWorkspaceMode.schedule,
       OcptWorkspaceMode.onSet,
+      OcptWorkspaceMode.production,
       OcptWorkspaceMode.breakdown,
       OcptWorkspaceMode.shotList,
       OcptWorkspaceMode.resources,
     ]);
+  });
+
+  test('an order stored before a mode existed puts that mode with the ones it does not name', () {
+    final before = [
+      for (final mode in OcptWorkspaceMode.values)
+        if (mode != OcptWorkspaceMode.production) mode,
+    ];
+
+    expect(ocptPhoneModeOrderOf(before).last, OcptWorkspaceMode.production);
   });
 
   test('a duplicate counts once, and an empty order is the classic one', () {
