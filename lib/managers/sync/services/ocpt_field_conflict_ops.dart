@@ -615,6 +615,8 @@ class OcptFieldConflictOps {
   /// project version restore tombstones every row the version does not hold in its one tick, and
   /// the rows it lifts are only the row, the rows it belongs to and the rows that belong to it
   /// (transitively) that fell in that tick: whether they can come back depends on that set alone.
+  /// In both, only the row and those it belongs to can refuse the restore: any other row of the
+  /// tick that also belongs to a row which stays deleted is left deleted.
   static Future<Set<(String, String)>?> _planLift(
     OcptProjectDatabase database,
     Map<String, TableInfo<Table, Object?>> tables,
@@ -689,8 +691,8 @@ class OcptFieldConflictOps {
 
     final owned = {for (final key in rows.keys) key: await ownersOf(key)};
     var lifted = rows.keys.toSet();
-    if (conflict.isFromRestore && rows.containsKey(target)) {
-      // The rows it belongs to that fell in the tick, then the rows that belong to it.
+    if (rows.containsKey(target)) {
+      // The rows it belongs to that fell in the tick.
       final ancestors = {target};
       final queue = [target];
       while (queue.isNotEmpty) {
@@ -700,21 +702,26 @@ class OcptFieldConflictOps {
           }
         }
       }
-      final descendants = {target};
-      var grew = true;
-      while (grew) {
-        grew = false;
-        for (final entry in owned.entries) {
-          if (!descendants.contains(entry.key) &&
-              entry.value.any((owner) => descendants.contains(owner.$1))) {
-            descendants.add(entry.key);
-            grew = true;
+
+      // A restore takes the rows that belong to it too, and nothing else of its tick.
+      if (conflict.isFromRestore) {
+        final descendants = {target};
+        var grew = true;
+        while (grew) {
+          grew = false;
+          for (final entry in owned.entries) {
+            if (!descendants.contains(entry.key) &&
+                entry.value.any((owner) => descendants.contains(owner.$1))) {
+              descendants.add(entry.key);
+              grew = true;
+            }
           }
         }
+        lifted = {...ancestors, ...descendants};
       }
 
-      // A row that belongs to this one and to another that stays deleted stays deleted with it.
-      lifted = {...ancestors, ...descendants};
+      // A row that came along and that also belongs to one which stays deleted stays deleted with
+      // it: a link to a person erased since is left behind.
       var dropped = true;
       while (dropped) {
         dropped = false;

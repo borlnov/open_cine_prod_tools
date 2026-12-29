@@ -470,7 +470,9 @@ The per-column merge converges on the stamp that wins; what loses is kept
   value or edits (a stamped write of the column in the same transaction, the decision carrying its
   stamp), restores or leaves deleted. Whether to write is a comparison with the value in place. A
   restore lifts every `isDeleted` stamped by the tick of the deletion, and answers
-  `parentStillDeleted`, writing nothing, when a row it lifts belongs to one another deletion took.
+  `parentStillDeleted`, writing nothing, when the row, or one it belongs to, belongs to a row
+  another deletion took. Another row of the tick in that case stays deleted instead: a task comes
+  back without the assignment of a person erased since, a role without their candidacy.
   Taking back a journal entry is taking the other value, and with it the columns coupled with it
 (`ocptCoupledColumns`) that the **same overwrite** replaced (the same loser device and version): a
 sibling that refuses rolls the whole group back with its outcome. The rows of an edit that met a
@@ -506,17 +508,17 @@ place on every replica and writes no column a newer edit of the card writes. `Oc
   version restore (`sync_conflicts.isFromRestore`, set from the quiet tick that both replicas read
   alike): such a tick tombstones hundreds of unrelated rows, so the card lifts only the row, the
   rows it belongs to that fell in the tick, and the rows that belong to it (transitively) that fell
-  in it; a row that belongs to it and to another that stays deleted stays deleted. Whether it can
-  come back depends on that set alone: a row of it that belongs to a deleted row outside it
-  answers `parentStillDeleted` and nothing is written. Ownership is `ocptOwnershipReferences`, with
-  a guard test over every foreign key of the schema. The edited values the card shows are written
-  where the row does not hold them, **on a live row too**, and every non-ignored value so replaced
-  is recorded under an id derived from the stamp it replaced (the journal, or an open conflict for
-  a long text), so another card of the same row, or an older card of a row restored otherwise,
-  edited and deleted again, never overwrites in silence. Restore is refused (`referenceDeleted`)
-  when a value it writes names a deleted row; taking back or editing a reference is refused the
-  same way. Leaving a row deleted answers `changed` for a live row no standing restore brought
-  back, and puts back exactly the rows a standing restore lifted.
+  in it. In every restore, a row that came along and that also belongs to a row which stays deleted
+  stays deleted; only the row itself and the rows it belongs to answer `parentStillDeleted`, writing
+  nothing, when one of them belongs to a deleted row outside the set. Ownership is
+  `ocptOwnershipReferences`, with a guard test over every foreign key of the schema. The edited
+  values the card shows are written where the row does not hold them, **on a live row too**, and
+  every non-ignored value so replaced is recorded under an id derived from the stamp it replaced
+  (the journal, or an open conflict for a long text), so another card of the same row, or an older
+  card of a row restored otherwise, edited and deleted again, never overwrites in silence. Restore
+  is refused (`referenceDeleted`) when a value it writes names a deleted row; taking back or editing
+  a reference is refused the same way. Leaving a row deleted answers `changed` for a live row no
+  standing restore brought back, and puts back exactly the rows a standing restore lifted.
 - **Cost.** `row_field_versions` is indexed by `(device_id, version)` and by `version`, so the
   highest version of a device, the engine ticks and the stamps of a range are index reads. The
   knowledge is seeded once per open project, quiet ticks are read for the versions a candidate
