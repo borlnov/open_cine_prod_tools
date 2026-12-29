@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_production_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
@@ -107,6 +108,10 @@ class OcptProjectsServices {
   /// The service used for CRUD over the budget mode's defrayals: the `budget_allowances` a
   /// production types for itself, which nothing deduces from the schedule.
   final OcptBudgetAllowancesService budgetAllowancesService;
+
+  /// The service used for CRUD over the production's plan: its milestones, its tasks and who takes
+  /// each of them on.
+  final OcptProductionService productionService;
 
   /// The service used for CRUD over the budget mode's revenue sharing: the `budget_revenues`
   /// takings and the `budget_shares` splitting what they bring in.
@@ -448,6 +453,10 @@ class OcptProjectsServices {
        ),
        budgetAllowancesService = OcptBudgetAllowancesService(
          logger: _sub(logger, 'budget_allowances'),
+         deviceId: _resolveDeviceId(propertiesManager),
+       ),
+       productionService = OcptProductionService(
+         logger: _sub(logger, 'production'),
          deviceId: _resolveDeviceId(propertiesManager),
        ),
        budgetSharingService = OcptBudgetSharingService(

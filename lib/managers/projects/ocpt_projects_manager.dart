@@ -49,6 +49,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_serv
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_sound_only_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_on_set_tags_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_production_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_dictionary_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_file_compatibility_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_name_service.dart';
@@ -200,6 +201,9 @@ class OcptProjectsManager extends AbsWithLifeCycle
 
   /// The service used for CRUD over the budget mode's defrayals, which a production types itself.
   final OcptBudgetAllowancesService budgetAllowancesService;
+
+  /// The service used for CRUD over the production's plan: its milestones and tasks.
+  final OcptProductionService productionService;
 
   /// The service used for CRUD over the budget mode's revenue sharing: its takings and shares.
   final OcptBudgetSharingService budgetSharingService;
@@ -375,6 +379,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
        budgetJournalService = services.budgetJournalService,
        budgetFinancingService = services.budgetFinancingService,
        budgetAllowancesService = services.budgetAllowancesService,
+       productionService = services.productionService,
        budgetSharingService = services.budgetSharingService,
        assetsService = services.assetsService,
        storyboardService = services.storyboardService,
@@ -414,6 +419,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await budgetJournalService.initLifeCycle();
     await budgetFinancingService.initLifeCycle();
     await budgetAllowancesService.initLifeCycle();
+    await productionService.initLifeCycle();
     await budgetSharingService.initLifeCycle();
     await assetsService.initLifeCycle();
     await storyboardService.initLifeCycle();
@@ -956,6 +962,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
     await storyboardService.disposeLifeCycle();
     await assetsService.disposeLifeCycle();
     await budgetSharingService.disposeLifeCycle();
+    await productionService.disposeLifeCycle();
     await budgetAllowancesService.disposeLifeCycle();
     await budgetFinancingService.disposeLifeCycle();
     await budgetJournalService.disposeLifeCycle();
