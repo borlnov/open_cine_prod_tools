@@ -16,7 +16,11 @@ import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
+import 'package:open_cine_prod_tools/models/sync/ocpt_field_stamp.dart';
+import 'package:open_cine_prod_tools/types/ocpt_merge_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_restore_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_sync_conflict_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
@@ -153,5 +157,84 @@ void main() {
     await settle([a, b]);
 
     expect((await report(b)).alerts, isEmpty);
+  });
+
+  test('a task arriving before the milestone it names is applied with it', () async {
+    final (a, b) = await shared();
+    List<OcptFieldStamp> row(String table, String rowId, Map<String, Object?> values) => [
+      for (final MapEntry(key: column, :value) in {'id': rowId, ...values, 'isDeleted': 0}.entries)
+        OcptFieldStamp(
+          tableName: table,
+          rowId: rowId,
+          columnName: column,
+          value: value,
+          version: 100,
+          deviceId: a.deviceId,
+        ),
+    ];
+
+    final applied = await b.changesetService.mergeService.applyChangeset(
+      fileDatabase: b.database,
+      changeset: OcptChangeset(
+        fieldStamps: [
+          ...row('tasks', 'task-2', {
+            'title': '',
+            'description': '',
+            'startDate': stored(DateTime.utc(2026, 4)),
+            'deadline': stored(DateTime.utc(2026, 4, 2)),
+            'status': 'toDo',
+            'milestoneId': 'milestone-1',
+          }),
+          ...row('milestones', 'milestone-1', {
+            'name': 'Casting closed',
+            'date': stored(DateTime.utc(2026, 4, 30)),
+            'description': '',
+          }),
+        ],
+      ),
+    );
+
+    expect(applied.status, OcptMergeStatus.ok);
+    final tasks = await b.database.select(b.database.ocptTasksTable).get();
+    expect(tasks.singleWhere((task) => task.id == 'task-2').milestoneId, 'milestone-1');
+    final milestones = await b.database.select(b.database.ocptMilestonesTable).get();
+    expect(milestones.single.name, 'Casting closed');
+  });
+
+  test('a restored version brings the plan back on the other replica too', () async {
+    final (a, b) = await shared();
+    await a.insertProjectInfo();
+    final version = await a.createVersion('before');
+    await a.setColumns('tasks', 'task-1', {'deadline': stored(DateTime.utc(2026, 3, 30))});
+    await a.insertRow(
+      a.database.ocptMilestonesTable,
+      'milestone-1',
+      OcptMilestonesTableCompanion.insert(id: 'milestone-1', date: DateTime.utc(2026, 4, 30)),
+    );
+    await a.insertRow(
+      a.database.ocptPeopleTable,
+      'person-1',
+      OcptPeopleTableCompanion.insert(id: 'person-1'),
+    );
+    await a.insertRow(
+      a.database.ocptTaskAssigneesTable,
+      'assignee-1',
+      OcptTaskAssigneesTableCompanion.insert(
+        id: 'assignee-1',
+        taskId: 'task-1',
+        personId: 'person-1',
+      ),
+    );
+    await settle([a, b]);
+
+    expect(await a.restoreVersion(version), OcptProjectRestoreStatus.ok);
+    await settle([a, b]);
+
+    final task = (await b.database.select(b.database.ocptTasksTable).get()).single;
+    expect(task.deadline, DateTime.utc(2026, 3, 20));
+    final milestone = (await b.database.select(b.database.ocptMilestonesTable).get()).single;
+    expect(milestone.isDeleted, isTrue);
+    final assignee = (await b.database.select(b.database.ocptTaskAssigneesTable).get()).single;
+    expect(assignee.isDeleted, isTrue);
   });
 }

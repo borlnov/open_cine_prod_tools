@@ -68,6 +68,11 @@ void main() {
 
     expect(find.textContaining(tr.productionStatsLate(1), findRichText: true), findsOneWidget);
     expect(find.textContaining(tr.productionStatsTasks(1), findRichText: true), findsOneWidget);
+    final next = tr.productionStatsNextMilestone(
+      19,
+      "A milestone with a name far too long to hold on one line of a phone",
+    );
+    expect(find.textContaining(next, findRichText: true), findsOneWidget);
   });
 
   modeTest("a read-only preview offers no creation", (tester) async {
