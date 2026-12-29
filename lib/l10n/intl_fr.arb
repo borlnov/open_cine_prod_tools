@@ -3814,5 +3814,10 @@
   "productionTimelineUnfoldTooltip": "Déplier {name}",
   "productionTimelineUnassignedTooltip": "Non attribuée",
   "productionTimelineLegendLate": "En retard",
-  "productionTimelineLegendShooting": "Tournage, lu dans le Planning"
+  "productionTimelineLegendShooting": "Tournage, lu dans le Planning",
+  "productionBoardEmptyColumn": "Aucune tâche",
+  "productionBoardPeopleCount": "{count, plural, one{{count} personne} other{{count} personnes}}",
+  "productionBoardMoveTo": "Passer à « {status} »",
+  "productionBoardCardMenuTooltip": "Actions de {title}",
+  "productionBoardDeadlineSemantics": "Échéance {date}"
 }

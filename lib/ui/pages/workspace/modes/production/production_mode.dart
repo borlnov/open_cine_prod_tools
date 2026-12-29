@@ -16,6 +16,7 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_board_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_inspector_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
@@ -54,6 +55,10 @@ class OcptProductionMode extends StatelessWidget {
         lazy: false,
         create: (context) =>
             OcptProductionInspectorBloc(modeBloc: context.read<OcptProductionBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptProductionBoardBloc(modeBloc: context.read<OcptProductionBloc>()),
       ),
       BlocProvider(
         lazy: false,

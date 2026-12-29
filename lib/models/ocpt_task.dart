@@ -61,6 +61,18 @@ class OcptTask extends Equatable {
     assigneeIds: assigneeIds,
   );
 
+  /// Copy this task standing at [status].
+  OcptTask copyWithStatus(OcptTaskStatus status) => OcptTask(
+    id: id,
+    title: title,
+    description: description,
+    startDate: startDate,
+    deadline: deadline,
+    status: status,
+    milestoneId: milestoneId,
+    assigneeIds: assigneeIds,
+  );
+
   /// Get a string representation of the object, useful for debugging and logging.
   @override
   String toString() =>

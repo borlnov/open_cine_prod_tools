@@ -27128,5 +27128,56 @@
   "@productionTimelineLegendShooting": {
     "description": "Entry of the legend of the timeline",
     "context": "Displayed on the timeline of the production mode"
+  },
+  "productionBoardEmptyColumn": "No task",
+  "@productionBoardEmptyColumn": {
+    "description": "Stands in a column of the board that holds nothing",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionBoardPeopleCount": "{count, plural, one{{count} person} other{{count} people}}",
+  "@productionBoardPeopleCount": {
+    "description": "How many people take a task on, on a card of the board",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionBoardMoveTo": "Move to {status}",
+  "@productionBoardMoveTo": {
+    "description": "Entry of the menu of a card, moving its task to another status",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "productionBoardCardMenuTooltip": "Actions of {title}",
+  "@productionBoardCardMenuTooltip": {
+    "description": "Button opening the menu of a card",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "productionBoardDeadlineSemantics": "Deadline {date}",
+  "@productionBoardDeadlineSemantics": {
+    "description": "What a screen reader says of the date on a card",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }
