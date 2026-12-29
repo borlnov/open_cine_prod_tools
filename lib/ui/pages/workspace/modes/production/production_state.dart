@@ -71,6 +71,9 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
   /// What moved the selection the last time [selectionEpoch] advanced.
   final OcptProductionSelectionCause selectionCause;
 
+  /// Whether a write failed and the person has not been told yet.
+  final bool hasWriteError;
+
   /// {@macro open_cine_prod_tools.MixinOcptModeState.reloadEpoch}
   @override
   final int reloadEpoch;
@@ -177,6 +180,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     required this.todayRequestEpoch,
     required this.selection,
     required this.selectionCause,
+    required this.hasWriteError,
     required this.reloadEpoch,
     required this.selectionEpoch,
     required this.rightDockTab,
@@ -207,6 +211,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
       todayRequestEpoch = 0,
       selection = null,
       selectionCause = OcptProductionSelectionCause.none,
+      hasWriteError = false,
       reloadEpoch = 0,
       selectionEpoch = 0,
       rightDockTab = null,
@@ -243,6 +248,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     bool forceSelectionValue = false,
     OcptProductionSelectionCause? selectionCause,
     int? selectionEpoch,
+    bool? hasWriteError,
     OcptProductionRightDockTab? rightDockTab,
     bool forceRightDockTabValue = false,
     OcptProductionRightDockTab? lastRightDockTab,
@@ -279,6 +285,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     todayRequestEpoch: todayRequestEpoch ?? this.todayRequestEpoch,
     selection: selection ?? (forceSelectionValue ? null : this.selection),
     selectionCause: selectionCause ?? this.selectionCause,
+    hasWriteError: hasWriteError ?? this.hasWriteError,
     reloadEpoch: plan != null || people != null || shootingDays != null
         ? reloadEpoch + 1
         : reloadEpoch,
@@ -383,6 +390,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     todayRequestEpoch,
     selection,
     selectionCause,
+    hasWriteError,
     reloadEpoch,
     selectionEpoch,
     rightDockTab,

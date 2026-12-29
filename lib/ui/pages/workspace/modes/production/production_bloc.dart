@@ -69,6 +69,9 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
         MixinOcptProjectVersionsBloc<OcptProductionState>,
         MixinOcptProjectPackageBloc<OcptProductionState>,
         MixinOcptModeBloc<OcptProductionState, OcptProductionReloadScope> {
+  /// The delay between the last keystroke in a sheet and its write.
+  static const defaultFieldEditDebounce = Duration(seconds: 2);
+
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
 
@@ -128,6 +131,8 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     on<OcptProductionTaskSelectedEvent>(_onTaskSelected);
     on<OcptProductionMilestoneSelectedEvent>(_onMilestoneSelected);
     onAwaited<OcptProductionSelectionCreatedEvent>(_onSelectionCreated);
+    on<OcptProductionWriteFailedEvent>(_onWriteFailed);
+    on<OcptProductionWriteErrorDismissedEvent>(_onWriteErrorDismissed);
   }
 
   /// Have every view write what it holds, then clear the selection, which means nothing once a
@@ -356,6 +361,16 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
       addUnlessClosing(const OcptProductionDayChangedEvent());
     });
   }
+
+  /// Raise the write error a view reported.
+  void _onWriteFailed(OcptProductionWriteFailedEvent event, Emitter<OcptProductionState> emitter) =>
+      emitter(state.copyWith(hasWriteError: true));
+
+  /// Forget the write error, once the person was told.
+  void _onWriteErrorDismissed(
+    OcptProductionWriteErrorDismissedEvent event,
+    Emitter<OcptProductionState> emitter,
+  ) => emitter(state.copyWith(hasWriteError: false));
 
   /// Read today again, and arm the timer for the midnight after.
   void _onDayChanged(OcptProductionDayChangedEvent event, Emitter<OcptProductionState> emitter) {

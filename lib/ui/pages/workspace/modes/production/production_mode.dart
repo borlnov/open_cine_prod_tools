@@ -9,6 +9,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
+import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
+import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
@@ -26,8 +28,10 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_d
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_version_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
+import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// The production mode: the milestones that hold the project and the tasks left before each, on a
 /// timeline or a board, with the sheet of the selection and the versions in the right dock.
@@ -117,7 +121,17 @@ class _ProductionViewState extends State<_ProductionView> {
               : OcptProductionReadOnlyBanner(previewedVersion: previewedVersion),
           rightPanel: rightDockTab == null
               ? null
-              : OcptProductionRightDock(state: state, storedTab: rightDockTab),
+              : OcptProductionRightDock(
+                  state: state,
+                  storedTab: rightDockTab,
+                  onTaskDeletionRequested: isReadOnly
+                      ? null
+                      : (task) => unawaited(_confirmTaskDeletion(context, task)),
+                  onMilestoneDeletionRequested: isReadOnly
+                      ? null
+                      : (milestone) =>
+                            unawaited(_confirmMilestoneDeletion(context, state, milestone)),
+                ),
           centre: OcptProductionCentre(
             state: state,
             isCompact: ocptIsCompactWidth(constraints.maxWidth),
@@ -147,6 +161,63 @@ class _ProductionViewState extends State<_ProductionView> {
     },
   );
 
+  /// Ask whether to delete [task], and delete it when the person confirms.
+  Future<void> _confirmTaskDeletion(BuildContext context, OcptTask task) async {
+    final tr = Tr.of(context);
+    final bloc = context.read<OcptProductionInspectorBloc>();
+    final isConfirmed = await _confirmDeletion(
+      context,
+      title: tr.productionDeleteTaskConfirmTitle,
+      message: tr.productionDeleteTaskConfirmMessage(ocptTaskTitleLabel(tr, task)),
+    );
+    if (isConfirmed) {
+      bloc.add(OcptProductionTaskDeletionConfirmedEvent(taskId: task.id));
+    }
+  }
+
+  /// Ask whether to delete [milestone], saying how many tasks are kept without a milestone, and
+  /// delete it when the person confirms.
+  Future<void> _confirmMilestoneDeletion(
+    BuildContext context,
+    OcptProductionState state,
+    OcptMilestone milestone,
+  ) async {
+    final tr = Tr.of(context);
+    final bloc = context.read<OcptProductionInspectorBloc>();
+    final keptCount = state.plan.tasks.where((task) => task.milestoneId == milestone.id).length;
+    final message = tr.productionDeleteMilestoneConfirmMessage(
+      ocptMilestoneNameLabel(tr, milestone),
+    );
+    final isConfirmed = await _confirmDeletion(
+      context,
+      title: tr.productionDeleteMilestoneConfirmTitle,
+      message: keptCount == 0
+          ? message
+          : "$message ${tr.productionDeleteMilestoneKeptTasksMessage(keptCount)}",
+    );
+    if (isConfirmed) {
+      bloc.add(OcptProductionMilestoneDeletionConfirmedEvent(milestoneId: milestone.id));
+    }
+  }
+
+  /// Ask a destructive question, and answer whether the person confirmed.
+  Future<bool> _confirmDeletion(
+    BuildContext context, {
+    required String title,
+    required String message,
+  }) async {
+    final tr = Tr.of(context);
+    final isConfirmed = await OcptConfirmDialog.show(
+      context,
+      title: title,
+      message: message,
+      cancelLabel: tr.productionDeleteCancelAction,
+      confirmLabel: tr.productionDeleteConfirmAction,
+    );
+
+    return (isConfirmed ?? false) && mounted;
+  }
+
   /// Open the project settings page, then have the workspace read the episodes again if something
   /// changed: nothing the plan shows depends on the settings.
   Future<void> _requestProjectSettings(BuildContext context) async {
@@ -165,6 +236,11 @@ class _ProductionViewState extends State<_ProductionView> {
       leftFraction: OcptWorkspaceDock.leftDefaultFraction,
       rightFraction: state.rightDockFraction,
     );
+
+    if (state.hasWriteError) {
+      ocptShowNotice(context, Tr.of(context).productionWriteError, isError: true);
+      context.read<OcptProductionBloc>().add(const OcptProductionWriteErrorDismissedEvent());
+    }
 
     final notice = state.projectVersionNotice;
     if (notice != null) {

@@ -7,6 +7,7 @@ import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_resources_labels.dart';
 
 /// Get the word of the task status [status].
 String ocptTaskStatusLabel(Tr tr, OcptTaskStatus status) => switch (status) {
@@ -26,3 +27,13 @@ String ocptMilestoneNameLabel(Tr tr, OcptMilestone milestone) =>
 /// Get the name of [person], or what stands for it when they have none.
 String ocptProductionPersonLabel(Tr tr, OcptPerson person) =>
     person.displayName.isEmpty ? tr.resourcesUnnamedPerson : person.displayName;
+
+/// Get the positions of [person], joined, or an empty string when they hold none.
+String ocptProductionPersonPositions(Tr tr, OcptPerson person) => person.positions
+    .map(
+      (position) => position.positionId.isEmpty
+          ? position.customLabel
+          : ocptCrewPositionLabel(tr, position.positionId),
+    )
+    .where((label) => label.isNotEmpty)
+    .join(", ");

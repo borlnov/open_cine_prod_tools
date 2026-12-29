@@ -26819,5 +26819,214 @@
     "context": "Inspector of the production management mode",
     "type": "text",
     "placeholders": {}
+  },
+  "productionWriteError": "The change could not be saved.",
+  "@productionWriteError": {
+    "description": "Error shown when a change to the plan could not be written",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionTaskSheetLabel": "Task",
+  "@productionTaskSheetLabel": {
+    "description": "Heading of a task's sheet",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneSheetLabel": "Milestone",
+  "@productionMilestoneSheetLabel": {
+    "description": "Heading of a milestone's sheet, and label of the milestone of a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionStartDateLabel": "Start",
+  "@productionStartDateLabel": {
+    "description": "Label of the day a task starts",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeadlineLabel": "Deadline",
+  "@productionDeadlineLabel": {
+    "description": "Label of the day a task must be done by",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneDateLabel": "Date",
+  "@productionMilestoneDateLabel": {
+    "description": "Label of the day a milestone falls on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDescriptionLabel": "Description",
+  "@productionDescriptionLabel": {
+    "description": "Label of the description of a task or a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneChoice": "{name} ({date})",
+  "@productionMilestoneChoice": {
+    "description": "A milestone offered to a task, with its day",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTaskLateNote": "{days, plural, one{{days} day late} other{{days} days late}}",
+  "@productionTaskLateNote": {
+    "description": "Note of a task past its deadline",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionTaskAfterMilestoneNote": "{days, plural, one{The deadline falls {days} day after the milestone ({date}).} other{The deadline falls {days} days after the milestone ({date}).}}",
+  "@productionTaskAfterMilestoneNote": {
+    "description": "Note of a task whose deadline is after its milestone",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionAssigneesLabel": "Assigned to",
+  "@productionAssigneesLabel": {
+    "description": "Label of the people taking a task on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionAddPersonAction": "Person",
+  "@productionAddPersonAction": {
+    "description": "Button adding a person to a task, beside a plus icon",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionRemoveAssigneeTooltip": "Remove {name}",
+  "@productionRemoveAssigneeTooltip": {
+    "description": "Tooltip of the button taking a person off a task",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionPersonPickerTitle": "Assign a person from Resources",
+  "@productionPersonPickerTitle": {
+    "description": "Title of the dialog picking who takes a task on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerSearchHint": "Search a name or a position",
+  "@productionPersonPickerSearchHint": {
+    "description": "Placeholder of the search of the person dialog",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerNoResult": "Nobody by that name in Resources.",
+  "@productionPersonPickerNoResult": {
+    "description": "Shown when the search of the person dialog matches nobody",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerCloseAction": "Close",
+  "@productionPersonPickerCloseAction": {
+    "description": "Button closing the person dialog",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneCountdown": "{days, plural, =0{Today} one{In {days} day} other{In {days} days}}",
+  "@productionMilestoneCountdown": {
+    "description": "How far ahead a milestone is",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionMilestoneElapsed": "{days, plural, one{{days} day ago} other{{days} days ago}}",
+  "@productionMilestoneElapsed": {
+    "description": "How long ago a milestone was",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionMilestoneProgress": "{total, plural, =0{No task} one{{done} of {total} task done} other{{done} of {total} tasks done}}",
+  "@productionMilestoneProgress": {
+    "description": "How many tasks of a milestone are done",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "productionTaskForMilestoneAction": "Task for this milestone",
+  "@productionTaskForMilestoneAction": {
+    "description": "Button creating a task under the milestone shown, beside a plus icon",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskAction": "Delete task",
+  "@productionDeleteTaskAction": {
+    "description": "Button deleting a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteMilestoneAction": "Delete milestone",
+  "@productionDeleteMilestoneAction": {
+    "description": "Button deleting a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskConfirmTitle": "Delete this task?",
+  "@productionDeleteTaskConfirmTitle": {
+    "description": "Title of the confirmation before deleting a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteMilestoneConfirmTitle": "Delete this milestone?",
+  "@productionDeleteMilestoneConfirmTitle": {
+    "description": "Title of the confirmation before deleting a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskConfirmMessage": "“{name}” will be deleted.",
+  "@productionDeleteTaskConfirmMessage": {
+    "description": "Message of the confirmation before deleting a task",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionDeleteMilestoneConfirmMessage": "“{name}” will be deleted.",
+  "@productionDeleteMilestoneConfirmMessage": {
+    "description": "Message of the confirmation before deleting a milestone",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionDeleteMilestoneKeptTasksMessage": "{count, plural, one{Its task is kept and moves to “No milestone”.} other{Its {count} tasks are kept and move to “No milestone”.}}",
+  "@productionDeleteMilestoneKeptTasksMessage": {
+    "description": "Added to the confirmation before deleting a milestone that has tasks",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionDeleteCancelAction": "Cancel",
+  "@productionDeleteCancelAction": {
+    "description": "Button giving up a deletion",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteConfirmAction": "Delete",
+  "@productionDeleteConfirmAction": {
+    "description": "Button confirming a deletion",
+    "context": "Displayed in the sheet of the production mode"
   }
 }

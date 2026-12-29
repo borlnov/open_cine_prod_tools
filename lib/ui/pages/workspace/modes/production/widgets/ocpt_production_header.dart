@@ -78,38 +78,45 @@ class OcptProductionHeader extends StatelessWidget {
         children: [
           Expanded(
             child: Wrap(
+              // A switch whose labels do not fit a line of their own is scaled down to it.
               crossAxisAlignment: WrapCrossAlignment.center,
               spacing: 12,
               runSpacing: 8,
               children: [
-                OcptViewSwitch<OcptProductionView>(
-                  segments: [
-                    OcptViewSwitchSegment(
-                      value: OcptProductionView.timeline,
-                      label: tr.productionViewTimeline,
-                    ),
-                    OcptViewSwitchSegment(
-                      value: OcptProductionView.board,
-                      label: tr.productionViewBoard,
-                    ),
-                  ],
-                  value: view,
-                  onChanged: onViewSelected,
-                ),
-                if (view == OcptProductionView.timeline) ...[
-                  OcptViewSwitch<OcptProductionZoom>(
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: OcptViewSwitch<OcptProductionView>(
                     segments: [
                       OcptViewSwitchSegment(
-                        value: OcptProductionZoom.weeks,
-                        label: tr.productionZoomWeeks,
+                        value: OcptProductionView.timeline,
+                        label: tr.productionViewTimeline,
                       ),
                       OcptViewSwitchSegment(
-                        value: OcptProductionZoom.months,
-                        label: tr.productionZoomMonths,
+                        value: OcptProductionView.board,
+                        label: tr.productionViewBoard,
                       ),
                     ],
-                    value: zoom,
-                    onChanged: onZoomSelected,
+                    value: view,
+                    onChanged: onViewSelected,
+                  ),
+                ),
+                if (view == OcptProductionView.timeline) ...[
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: OcptViewSwitch<OcptProductionZoom>(
+                      segments: [
+                        OcptViewSwitchSegment(
+                          value: OcptProductionZoom.weeks,
+                          label: tr.productionZoomWeeks,
+                        ),
+                        OcptViewSwitchSegment(
+                          value: OcptProductionZoom.months,
+                          label: tr.productionZoomMonths,
+                        ),
+                      ],
+                      value: zoom,
+                      onChanged: onZoomSelected,
+                    ),
                   ),
                   OutlinedButton(
                     onPressed: onTodayRequested,

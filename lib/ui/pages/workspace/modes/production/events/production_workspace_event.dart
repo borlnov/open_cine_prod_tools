@@ -109,3 +109,15 @@ class OcptProductionDayChangedEvent extends OcptProductionWorkspaceEvent {
   /// Class constructor
   const OcptProductionDayChangedEvent();
 }
+
+/// Tell the mode that a view could not write a change.
+class OcptProductionWriteFailedEvent extends OcptProductionWorkspaceEvent {
+  /// Class constructor
+  const OcptProductionWriteFailedEvent();
+}
+
+/// Forget the write error, once it was shown.
+class OcptProductionWriteErrorDismissedEvent extends OcptProductionWorkspaceEvent {
+  /// Class constructor
+  const OcptProductionWriteErrorDismissedEvent();
+}

@@ -6,6 +6,12 @@ import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart';
+import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
+import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
@@ -16,18 +22,45 @@ import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 
-/// A router manager that goes nowhere.
+/// The navigator of the mounted mode, which the dialogs are popped through.
+final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+
+/// A router manager that goes nowhere but closes the dialogs of the test's own navigator.
 class ProductionRouterManager extends OcptRouterManager {
-  /// Go nowhere.
+  /// Pop the route of the test's own navigator, when it can pop.
   @override
-  void pop<Y extends Object?>([Y? result]) {}
+  void pop<Y extends Object?>([Y? result]) {
+    final navigator = _navigatorKey.currentState;
+    if (navigator != null && navigator.canPop()) {
+      navigator.pop(result);
+    }
+  }
 }
+
+/// Wrap [child] as the workspace page does, at the text scale [textScale] and in [locale].
+Widget _wrap(Widget child, double textScale, Locale locale) => MaterialApp(
+  navigatorKey: _navigatorKey,
+  theme: ocpt_theme.ocptTheme.lightThemeData,
+  locale: locale,
+  localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
+  supportedLocales: Tr.delegate.supportedLocales,
+  builder: (context, child) => MediaQuery(
+    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+    child: child!,
+  ),
+  home: BlocProvider<OcptWorkspaceBloc>(
+    create: (context) => OcptWorkspaceBloc(),
+    child: Scaffold(body: child),
+  ),
+);
 
 /// The shared set-up of the production mode's tests: the global managers and one temporary project
 /// per test.
@@ -65,6 +98,37 @@ class ProductionHarness {
         OcptExportManager(fileSelectorManager: FileSelectorManager()),
       )
       ..registerSingleton<OcptRouterManager>(ProductionRouterManager());
+  }
+
+  /// Mount the production mode on a surface of [size], today being 12 April 2026.
+  ///
+  /// A test that mounts it ends on [leave].
+  Future<Tr> mount(
+    WidgetTester tester, {
+    Size size = const Size(1400, 900),
+    double textScale = 1,
+    Locale locale = const Locale("en", "GB"),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _wrap(OcptProductionMode(now: () => DateTime(2026, 4, 12, 10)), textScale, locale),
+    );
+    await tester.pumpAndSettle();
+    return Tr.of(tester.element(find.byType(OcptProductionMode)));
+  }
+
+  /// Take the mode down and let what it started finish, so that nothing still reads the project
+  /// when it is closed.
+  Future<void> leave(WidgetTester tester) async {
+    await tester.pumpWidget(const SizedBox());
+    for (var turn = 0; turn < 10; turn++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pumpAndSettle();
+    }
   }
 
   /// Put the preferences back to their defaults and create a fresh project.

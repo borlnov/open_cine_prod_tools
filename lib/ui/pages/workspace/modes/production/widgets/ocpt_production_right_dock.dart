@@ -5,6 +5,8 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
+import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
@@ -28,8 +30,20 @@ class OcptProductionRightDock extends StatelessWidget {
   /// The tab the dock stores, the inspector being drawn for one it does not offer.
   final OcptProductionRightDockTab storedTab;
 
+  /// Called with the task whose deletion is asked for.
+  final ValueChanged<OcptTask>? onTaskDeletionRequested;
+
+  /// Called with the milestone whose deletion is asked for.
+  final ValueChanged<OcptMilestone>? onMilestoneDeletionRequested;
+
   /// Class constructor
-  const OcptProductionRightDock({super.key, required this.state, required this.storedTab});
+  const OcptProductionRightDock({
+    super.key,
+    required this.state,
+    required this.storedTab,
+    required this.onTaskDeletionRequested,
+    required this.onMilestoneDeletionRequested,
+  });
 
   /// Build the dock as an [OcptRightDockFrame].
   @override
@@ -55,7 +69,11 @@ class OcptProductionRightDock extends StatelessWidget {
       onClose: () => bloc.add(const OcptProductionRightDockClosedEvent()),
       body: shownTab == OcptProductionRightDockTab.versions
           ? OcptProductionVersionsView(state: state)
-          : OcptProductionInspectorView(state: state),
+          : OcptProductionInspectorView(
+              state: state,
+              onTaskDeletionRequested: onTaskDeletionRequested,
+              onMilestoneDeletionRequested: onMilestoneDeletionRequested,
+            ),
     );
   }
 }

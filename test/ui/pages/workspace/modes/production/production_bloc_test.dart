@@ -65,7 +65,9 @@ void main() {
   Future<_Bloc> load() async {
     final bloc = _Bloc(now: () => clock);
     addTearDown(bloc.close);
-    await stateWhere(bloc, (state) => !state.isLoading);
+    // The working copy is read once the plan is: waiting for it leaves nothing reading the project
+    // as it is closed.
+    await stateWhere(bloc, (state) => !state.isLoading && state.workingCopy != null);
     return bloc;
   }
 
