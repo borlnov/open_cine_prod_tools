@@ -2,17 +2,39 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_selection_cause.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
-import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_background_painter.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_header.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_label.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_legend.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_row.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
-/// The timeline view of the production mode, so far the plan's rows as a list: the groups by
-/// milestone date, and their tasks.
-class OcptProductionTimelineView extends StatelessWidget {
+/// The timeline view of the production mode: the names of the rows on the left, and on the right
+/// their bars over the days, scrolled both ways.
+///
+/// Both columns are lists of rows of one height, which follow each other. It opens with today at
+/// the first third of the width, and keeps the day at the centre in place through a change of zoom
+/// and the days on screen through a longer axis.
+class OcptProductionTimelineView extends StatefulWidget {
   /// The mode's state.
   final OcptProductionState state;
+
+  /// Whether the centre is at a compact width, the floating button covering the last rows.
+  final bool isCompact;
 
   /// Called with the id of the task tapped.
   final ValueChanged<String> onTaskSelected;
@@ -24,42 +46,363 @@ class OcptProductionTimelineView extends StatelessWidget {
   const OcptProductionTimelineView({
     super.key,
     required this.state,
+    required this.isCompact,
     required this.onTaskSelected,
     required this.onMilestoneSelected,
   });
 
-  /// Build the timeline as a [ListView].
+  /// Create the [_OcptProductionTimelineViewState] holding the scrolls.
   @override
-  Widget build(BuildContext context) {
-    final rows = ocptProductionRows(
-      plan: state.plan,
-      filter: state.filter,
-      collapsedMilestoneIds: const {},
-    );
-    final tr = Tr.of(context);
+  State<OcptProductionTimelineView> createState() => _OcptProductionTimelineViewState();
+}
 
-    return ListView.builder(
-      itemCount: rows.length,
-      itemBuilder: (context, index) => switch (rows[index]) {
-        OcptProductionMilestoneRow(:final milestone) => ListTile(
-          dense: true,
-          title: Text(
-            milestone == null
-                ? tr.productionNoMilestoneGroup
-                : ocptMilestoneNameLabel(tr, milestone),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontWeight: FontWeight.w700),
-          ),
-          onTap: milestone == null ? null : () => onMilestoneSelected(milestone.id),
+/// The state of [OcptProductionTimelineView]: the scroll positions and what they were set from.
+class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView> {
+  /// The width under which the column of names is the narrow one.
+  static const double _narrowWidth = 600;
+
+  /// The vertical scroll of the names.
+  final ScrollController _labels = ScrollController();
+
+  /// The vertical scroll of the bars.
+  final ScrollController _bars = ScrollController();
+
+  /// The horizontal scroll of the days, made at the first layout.
+  ScrollController? _days;
+
+  /// The bloc the gestures are reported to.
+  late final OcptProductionTimelineBloc _timelineBloc;
+
+  /// The axis last laid out, or null before the first layout.
+  OcptProductionScale? _scale;
+
+  /// The request to show today last answered.
+  late int _todayEpoch;
+
+  /// The move of the selection last looked at, or null before the first build.
+  int? _selectionEpoch;
+
+  /// The id of a row just created and not brought into view yet, or null.
+  String? _rowToReveal;
+
+  /// Start following the scrolls and the Escape key.
+  @override
+  void initState() {
+    super.initState();
+    _timelineBloc = context.read<OcptProductionTimelineBloc>();
+    _todayEpoch = widget.state.todayRequestEpoch;
+    _labels.addListener(() => _follow(_labels, _bars));
+    _bars.addListener(() => _follow(_bars, _labels));
+    HardwareKeyboard.instance.addHandler(_onKey);
+  }
+
+  /// Give up a gesture when the view leaves the tree.
+  @override
+  void deactivate() {
+    if (_timelineBloc.state.drag != null && !_timelineBloc.isClosed) {
+      _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    }
+    super.deactivate();
+  }
+
+  /// Build the timeline as a [BlocBuilder].
+  @override
+  Widget build(BuildContext context) =>
+      BlocBuilder<OcptProductionTimelineBloc, OcptProductionTimelineState>(
+        builder: (context, timeline) => LayoutBuilder(
+          builder: (context, constraints) {
+            final theme = Theme.of(context);
+            final scheme = theme.colorScheme;
+            final tr = Tr.of(context);
+            final state = widget.state;
+            final isNarrow = constraints.maxWidth < _narrowWidth;
+            final labelWidth = isNarrow ? 132.0 : 260.0;
+            final viewport = math.max(0, constraints.maxWidth - labelWidth - 1).toDouble();
+            final scaler = MediaQuery.textScalerOf(context);
+            final rowHeight = scaler.scale(isNarrow ? 44 : 32);
+            final headerHeight = scaler.scale(44);
+            final scale = ocptProductionScaleOf(
+              plan: state.plan,
+              shootingDays: state.shootingDays,
+              today: state.today,
+              zoom: state.zoom,
+            );
+            final rows = ocptProductionRows(
+              plan: state.plan,
+              filter: state.filter,
+              collapsedMilestoneIds: timeline.collapsedMilestoneIds,
+            );
+            final keys = [for (final row in rows) _keyOf(row)];
+            final indexes = {for (var index = 0; index < keys.length; index++) keys[index]: index};
+            final days = _syncDays(scale, viewport);
+            _lookForRowToReveal(rows, rowHeight, viewport);
+
+            final listPadding = EdgeInsets.only(bottom: widget.isCompact ? 80 : 0);
+            final behavior = ScrollConfiguration.of(context).copyWith(scrollbars: false);
+            final isDesktop = switch (theme.platform) {
+              TargetPlatform.linux || TargetPlatform.windows || TargetPlatform.macOS => true,
+              TargetPlatform.android || TargetPlatform.iOS || TargetPlatform.fuchsia => false,
+            };
+            final firstDayOfWeek = MaterialLocalizations.of(context).firstDayOfWeekIndex;
+            final spans = ocptShootingSpans(state.shootingDays);
+            OcptProductionTimelineBackgroundPainter painter({required bool isForeground}) =>
+                OcptProductionTimelineBackgroundPainter(
+                  scale: scale,
+                  horizontal: days,
+                  viewport: viewport,
+                  shootingSpans: spans,
+                  today: state.today,
+                  firstDayOfWeek: firstDayOfWeek,
+                  isForeground: isForeground,
+                  lineColor: isForeground
+                      ? scheme.primary
+                      : scheme.outlineVariant.withValues(alpha: 0.4),
+                  shootingColor: ocptWarningColor(context),
+                );
+
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Divider(height: 1, color: scheme.outlineVariant),
+                Expanded(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      SizedBox(
+                        width: labelWidth,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              height: headerHeight,
+                              color: scheme.surfaceContainerLow,
+                              alignment: Alignment.centerLeft,
+                              padding: const EdgeInsets.symmetric(horizontal: 12),
+                              child: Text(
+                                tr.productionTimelineHeader,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: ScrollConfiguration(
+                                behavior: behavior,
+                                child: ListView.builder(
+                                  key: const Key("production-timeline-labels"),
+                                  controller: _labels,
+                                  physics: const ClampingScrollPhysics(),
+                                  padding: listPadding,
+                                  itemExtent: rowHeight,
+                                  itemCount: rows.length,
+                                  findChildIndexCallback: (key) =>
+                                      indexes[(key as ValueKey<String>).value],
+                                  itemBuilder: (context, index) => OcptProductionTimelineLabel(
+                                    key: ValueKey(keys[index]),
+                                    row: rows[index],
+                                    state: state,
+                                    isNarrow: isNarrow,
+                                    onFoldToggled: (milestoneId) => _timelineBloc.add(
+                                      OcptProductionFoldToggledEvent(milestoneId: milestoneId),
+                                    ),
+                                    onTaskSelected: widget.onTaskSelected,
+                                    onMilestoneSelected: widget.onMilestoneSelected,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      VerticalDivider(width: 1, color: scheme.outline),
+                      Expanded(
+                        child: Scrollbar(
+                          controller: _bars,
+                          thumbVisibility: false,
+                          notificationPredicate: (notification) =>
+                              notification.metrics.axis == Axis.vertical,
+                          child: Scrollbar(
+                            controller: days,
+                            thumbVisibility: isDesktop,
+                            notificationPredicate: (notification) =>
+                                notification.metrics.axis == Axis.horizontal,
+                            child: ScrollConfiguration(
+                              behavior: behavior,
+                              child: SingleChildScrollView(
+                                key: const Key("production-timeline-days"),
+                                controller: days,
+                                scrollDirection: Axis.horizontal,
+                                physics: const ClampingScrollPhysics(),
+                                child: SizedBox(
+                                  width: math.max(scale.width, viewport),
+                                  child: CustomPaint(
+                                    painter: painter(isForeground: false),
+                                    foregroundPainter: painter(isForeground: true),
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                                      children: [
+                                        OcptProductionTimelineHeader(
+                                          scale: scale,
+                                          horizontal: days,
+                                          viewport: viewport,
+                                          height: headerHeight,
+                                        ),
+                                        Expanded(
+                                          child: ListView.builder(
+                                            controller: _bars,
+                                            physics: const ClampingScrollPhysics(),
+                                            padding: listPadding,
+                                            itemExtent: rowHeight,
+                                            itemCount: rows.length,
+                                            findChildIndexCallback: (key) =>
+                                                indexes[(key as ValueKey<String>).value],
+                                            itemBuilder: (context, index) =>
+                                                OcptProductionTimelineRow(
+                                                  key: ValueKey(keys[index]),
+                                                  row: rows[index],
+                                                  state: state,
+                                                  timeline: timeline,
+                                                  scale: scale,
+                                                  height: rowHeight,
+                                                  horizontal: days,
+                                                  viewport: viewport,
+                                                  onTaskSelected: widget.onTaskSelected,
+                                                  onMilestoneSelected: widget.onMilestoneSelected,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!isNarrow) const OcptProductionTimelineLegend(),
+              ],
+            );
+          },
         ),
-        OcptProductionTaskRow(:final task) => ListTile(
-          dense: true,
-          contentPadding: const EdgeInsets.only(left: 32, right: 16),
-          title: Text(ocptTaskTitleLabel(tr, task), maxLines: 1, overflow: TextOverflow.ellipsis),
-          onTap: () => onTaskSelected(task.id),
-        ),
-      },
-    );
+      );
+
+  /// Get what identifies [row] in both lists.
+  String _keyOf(OcptProductionRow row) => switch (row) {
+    OcptProductionMilestoneRow(:final milestone) => "milestone:${milestone?.id}",
+    OcptProductionTaskRow(:final task) => "task:${task.id}",
+  };
+
+  /// Get the horizontal scroll, set for [scale] in a [viewport] wide window: at today on the first
+  /// layout and when asked, otherwise where the days on screen stay.
+  ///
+  /// The position is corrected before the days are laid out, so no frame shows them elsewhere.
+  ScrollController _syncDays(OcptProductionScale scale, double viewport) {
+    double today() =>
+        ocptProductionTodayOffset(scale: scale, today: widget.state.today, viewport: viewport);
+    final days = _days ??= ScrollController(initialScrollOffset: today());
+    final previous = _scale;
+    final isTodayAsked = widget.state.todayRequestEpoch != _todayEpoch;
+    _todayEpoch = widget.state.todayRequestEpoch;
+    _scale = scale;
+
+    if (days.hasClients && previous != null && (isTodayAsked || previous != scale)) {
+      final position = days.position;
+      final target = isTodayAsked
+          ? today()
+          : ocptProductionKeptOffset(
+              previous: previous,
+              next: scale,
+              offset: position.pixels,
+              viewport: viewport,
+            );
+      position.correctBy(target - position.pixels);
+    }
+
+    return days;
+  }
+
+  /// Note a row just created, and bring it into view once [rows] hold it.
+  void _lookForRowToReveal(List<OcptProductionRow> rows, double rowHeight, double viewport) {
+    final state = widget.state;
+    if (state.selectionEpoch != _selectionEpoch) {
+      _selectionEpoch = state.selectionEpoch;
+      _rowToReveal = state.selectionCause == OcptProductionSelectionCause.created
+          ? state.selection?.id
+          : null;
+    }
+
+    final rowId = _rowToReveal;
+    if (rowId == null) {
+      return;
+    }
+
+    for (var index = 0; index < rows.length; index++) {
+      final date = switch (rows[index]) {
+        OcptProductionMilestoneRow(:final milestone) when milestone?.id == rowId => milestone?.date,
+        OcptProductionTaskRow(:final task) when task.id == rowId => ocptTaskShownDates(task).start,
+        _ => null,
+      };
+      if (date != null) {
+        _rowToReveal = null;
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _reveal(index * rowHeight, rowHeight, date, viewport),
+        );
+        return;
+      }
+    }
+  }
+
+  /// Scroll to the row at [top], [rowHeight] high, and to its first day [date], unless both show.
+  void _reveal(double top, double rowHeight, DateTime date, double viewport) {
+    final scale = _scale;
+    final days = _days;
+    if (!mounted || scale == null || days == null || !days.hasClients || !_bars.hasClients) {
+      return;
+    }
+
+    final bars = _bars.position;
+    if (top < bars.pixels || top + rowHeight > bars.pixels + bars.viewportDimension) {
+      _bars.jumpTo(math.min(top, bars.maxScrollExtent));
+    }
+
+    final x = scale.xOf(date);
+    if (x < days.offset || x + scale.dayWidth > days.offset + viewport) {
+      days.jumpTo((x - viewport / 3).clamp(0, days.position.maxScrollExtent).toDouble());
+    }
+  }
+
+  /// Bring [follower] where [leader] is.
+  void _follow(ScrollController leader, ScrollController follower) {
+    if (follower.hasClients && follower.offset != leader.offset) {
+      follower.jumpTo(leader.offset);
+    }
+  }
+
+  /// Give up the gesture in progress on Escape.
+  bool _onKey(KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape ||
+        _timelineBloc.state.drag == null) {
+      return false;
+    }
+
+    _timelineBloc.add(const OcptProductionDragCancelledEvent());
+    return true;
+  }
+
+  /// Release the scrolls and the key handler.
+  @override
+  void dispose() {
+    HardwareKeyboard.instance.removeHandler(_onKey);
+    _labels.dispose();
+    _bars.dispose();
+    _days?.dispose();
+    super.dispose();
   }
 }

@@ -19,8 +19,8 @@ import 'package:open_cine_prod_tools/types/ocpt_production_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_text_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/mixin_ocpt_production_plan_writes.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_inspector_state.dart';
@@ -41,12 +41,17 @@ const int _ocptNewMilestoneDelayDays = 30;
 /// (`OcptProductionWriteFailedEvent`). A flush that fails answers `failed` and keeps the typed
 /// texts, which the next flush writes again.
 class OcptProductionInspectorBloc
-    extends AbsOcptViewBloc<OcptProductionInspectorState, OcptProductionState, OcptProductionBloc> {
+    extends AbsOcptViewBloc<OcptProductionInspectorState, OcptProductionState, OcptProductionBloc>
+    with MixinOcptProductionPlanWrites<OcptProductionInspectorState> {
   /// The manager used to access the project currently open.
   final OcptProjectsManager _projectsManager;
 
   /// The delay between the last keystroke and its write.
   final Duration _fieldEditDebounce;
+
+  /// Get the manager used to access the project currently open.
+  @override
+  OcptProjectsManager get projectsManager => _projectsManager;
 
   /// {@macro open_cine_prod_tools.viewBlocConstructorWithDebounce}
   OcptProductionInspectorBloc({
@@ -134,7 +139,7 @@ class OcptProductionInspectorBloc
         ),
       ),
     );
-    _refreshWorkingCopy();
+    refreshWorkingCopy();
 
     return OcptPendingWritesStatus.ok;
   }
@@ -319,7 +324,7 @@ class OcptProductionInspectorBloc
     }
 
     await addToModeAndWait(OcptProductionSelectionCreatedEvent(selection: selection));
-    _refreshWorkingCopy();
+    refreshWorkingCopy();
   }
 
   /// Set the status of a task, written at once.
@@ -465,29 +470,11 @@ class OcptProductionInspectorBloc
   }
 
   /// Write a change of the plan through [action] at once, then have the mode read the plan again.
-  /// Answers whether the write landed and was read: a failure raises the mode's write error.
+  /// Answers whether the write landed and was read.
   Future<bool> _write({
     required Future<OcptDatabaseOutcome> Function(OcptProjectDatabase database) action,
     OcptEditBases editBases = const {},
-  }) async {
-    final project = _projectsManager.currentProject;
-    if (project == null) {
-      return false;
-    }
-
-    final written = await writeImmediately(
-      () => ocptRunWithEditBases(editBases, () => action(project.database)),
-    );
-    if (written.isError) {
-      addToMode(const OcptProductionWriteFailedEvent());
-      return false;
-    }
-
-    final isRead = await modeBloc.reload({OcptProductionReloadScope.plan});
-    _refreshWorkingCopy();
-
-    return isRead;
-  }
+  }) async => (await writePlan(action: action, editBases: editBases)).isRead;
 
   /// Get the task [taskId] as the plan holds it, or null when it is gone.
   OcptTask? _taskOf(String taskId) =>
@@ -506,12 +493,5 @@ class OcptProductionInspectorBloc
           'milestoneId': task.milestoneId,
         },
     };
-  }
-
-  /// Ask for the working copy's card to be read again while the tab showing it is open.
-  void _refreshWorkingCopy() {
-    if (modeBloc.state.rightDockTab == OcptProductionRightDockTab.versions) {
-      addToMode(const OcptProjectWorkingCopyRefreshRequestedEvent());
-    }
   }
 }

@@ -4,6 +4,7 @@
 
 import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_drag_handle.dart';
 import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 
 /// The days a task runs over: from `start` to `deadline`, both included.
@@ -88,3 +89,11 @@ OcptTaskDates ocptNewTaskDates({required DateTime today, OcptMilestone? mileston
 
   return (start: start, deadline: deadline);
 }
+
+/// Get what [dates] become when [handle] is dragged by [days] days.
+OcptTaskDates ocptDraggedDates(OcptTaskDates dates, OcptProductionDragHandle handle, int days) =>
+    switch (handle) {
+      OcptProductionDragHandle.move => ocptMoveTask(dates, days),
+      OcptProductionDragHandle.start => ocptResizeTaskStart(dates, days),
+      OcptProductionDragHandle.deadline => ocptResizeTaskDeadline(dates, days),
+    };

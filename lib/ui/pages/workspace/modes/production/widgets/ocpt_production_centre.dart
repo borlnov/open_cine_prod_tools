@@ -90,6 +90,7 @@ class OcptProductionCentre extends StatelessWidget {
                 : switch (state.view) {
                     OcptProductionView.timeline => OcptProductionTimelineView(
                       state: state,
+                      isCompact: isCompact,
                       onTaskSelected: selectTask,
                       onMilestoneSelected: (milestoneId) =>
                           bloc.add(OcptProductionMilestoneSelectedEvent(milestoneId: milestoneId)),

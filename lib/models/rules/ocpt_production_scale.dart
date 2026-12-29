@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:math' as math;
+
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
@@ -92,3 +94,45 @@ List<OcptTaskDates> ocptShootingSpans(Iterable<OcptShootingDay> shootingDays) {
 
   return spans;
 }
+
+/// Get how far the timeline is scrolled to show [today] at the first third of a [viewport] wide
+/// window on [scale].
+double ocptProductionTodayOffset({
+  required OcptProductionScale scale,
+  required DateTime today,
+  required double viewport,
+}) => _withinAxis(scale, viewport, scale.xOf(today) - viewport / 3);
+
+/// Get how far the timeline is scrolled once [previous] became [next]: a change of zoom keeps the
+/// day at the centre of the [viewport] in place, and a change of the first day keeps the days on
+/// screen where they are.
+double ocptProductionKeptOffset({
+  required OcptProductionScale previous,
+  required OcptProductionScale next,
+  required double offset,
+  required double viewport,
+}) {
+  final shift = ocptDaysBetween(next.firstDay, previous.firstDay);
+  if (previous.dayWidth == next.dayWidth) {
+    return _withinAxis(next, viewport, offset + shift * next.dayWidth);
+  }
+
+  final centre = (offset + viewport / 2) / previous.dayWidth + shift;
+  return _withinAxis(next, viewport, centre * next.dayWidth - viewport / 2);
+}
+
+/// Get the first and last days of [scale] seen through a [viewport] wide window scrolled by
+/// [offset].
+OcptTaskDates ocptProductionVisibleDays({
+  required OcptProductionScale scale,
+  required double offset,
+  required double viewport,
+}) {
+  final first = scale.dayAt(offset.clamp(0, scale.width));
+  final last = scale.dayAt((offset + viewport).clamp(0, scale.width));
+  return (start: first, deadline: last.isAfter(scale.lastDay) ? scale.lastDay : last);
+}
+
+/// Get [offset] brought within what [scale] can be scrolled by in a [viewport] wide window.
+double _withinAxis(OcptProductionScale scale, double viewport, double offset) =>
+    offset.clamp(0, math.max(0, scale.width - viewport)).toDouble();

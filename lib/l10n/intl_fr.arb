@@ -3803,5 +3803,16 @@
   "productionDeleteMilestoneConfirmMessage": "« {name} » sera supprimé.",
   "productionDeleteMilestoneKeptTasksMessage": "{count, plural, one{Sa tâche est gardée et passe dans « Sans jalon ».} other{Ses {count} tâches sont gardées et passent dans « Sans jalon ».}}",
   "productionDeleteCancelAction": "Annuler",
-  "productionDeleteConfirmAction": "Supprimer"
+  "productionDeleteConfirmAction": "Supprimer",
+  "productionTimelineHeader": "Jalons et tâches",
+  "productionTimelineDateRange": "{start} → {end}",
+  "productionTimelineBarSemantics": "{title}, du {start} au {end}, {status}",
+  "productionTimelineMilestoneSemantics": "Jalon {name}, {date}",
+  "productionTimelineLatePill": "Retard",
+  "productionTimelineAfterMilestonePill": "Après le jalon",
+  "productionTimelineFoldTooltip": "Replier {name}",
+  "productionTimelineUnfoldTooltip": "Déplier {name}",
+  "productionTimelineUnassignedTooltip": "Non attribuée",
+  "productionTimelineLegendLate": "En retard",
+  "productionTimelineLegendShooting": "Tournage, lu dans le Planning"
 }

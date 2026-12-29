@@ -27028,5 +27028,105 @@
   "@productionDeleteConfirmAction": {
     "description": "Button confirming a deletion",
     "context": "Displayed in the sheet of the production mode"
+  },
+  "productionTimelineHeader": "Milestones and tasks",
+  "@productionTimelineHeader": {
+    "description": "Heading of the column naming the rows of the timeline",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineDateRange": "{start} → {end}",
+  "@productionTimelineDateRange": {
+    "description": "First and last day of a bar being dragged",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineBarSemantics": "{title}, {start} to {end}, {status}",
+  "@productionTimelineBarSemantics": {
+    "description": "What a screen reader says of the bar of a task",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineMilestoneSemantics": "Milestone {name}, {date}",
+  "@productionTimelineMilestoneSemantics": {
+    "description": "What a screen reader says of a milestone on the timeline",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineLatePill": "Late",
+  "@productionTimelineLatePill": {
+    "description": "Short mark of a late task, beside its title",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineAfterMilestonePill": "After milestone",
+  "@productionTimelineAfterMilestonePill": {
+    "description": "Short mark of a task due after its milestone",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineFoldTooltip": "Collapse {name}",
+  "@productionTimelineFoldTooltip": {
+    "description": "Button folding the tasks of a group",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineUnfoldTooltip": "Expand {name}",
+  "@productionTimelineUnfoldTooltip": {
+    "description": "Button unfolding the tasks of a group",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineUnassignedTooltip": "Unassigned",
+  "@productionTimelineUnassignedTooltip": {
+    "description": "Tooltip of a task nobody takes on",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineLegendLate": "Late",
+  "@productionTimelineLegendLate": {
+    "description": "Entry of the legend of the timeline",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineLegendShooting": "Shooting, read from the Schedule",
+  "@productionTimelineLegendShooting": {
+    "description": "Entry of the legend of the timeline",
+    "context": "Displayed on the timeline of the production mode"
   }
 }

@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_task_sheet.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'production_test_doubles.dart';
@@ -52,6 +53,10 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  /// Find [text] in the sheet of a task, the legend of the timeline writing the statuses too.
+  Finder inSheet(String text) =>
+      find.descendant(of: find.byType(OcptProductionTaskSheet), matching: find.text(text));
 
   /// Get the text field of the sheet showing [text].
   TextField fieldShowing(WidgetTester tester, String text) => tester
@@ -131,7 +136,7 @@ void main() {
     final tr = await harness.mount(tester);
     await tap(tester, find.text("Scout"));
 
-    await tap(tester, find.text(tr.productionTaskStatusDone));
+    await tap(tester, inSheet(tr.productionTaskStatusDone));
     await tap(tester, find.byTooltip(tr.productionRemoveAssigneeTooltip("Ada")));
     await tap(tester, find.text(tr.productionAddPersonAction));
     await tester.enterText(
@@ -154,7 +159,11 @@ void main() {
     await tap(tester, find.text("Scout"));
 
     await tap(tester, find.text("11 Apr 2026"));
-    await tap(tester, find.text("20"));
+    // The timeline behind the picker writes days of the month too.
+    await tap(
+      tester,
+      find.descendant(of: find.byType(DatePickerDialog), matching: find.text("20")),
+    );
     await tap(tester, find.text("OK"));
     await tap(tester, find.byType(DropdownButton<String>));
     await tap(tester, find.text(tr.productionNoMilestoneGroup).last);
@@ -231,7 +240,7 @@ void main() {
     expect(find.text(tr.productionDeleteTaskAction), findsNothing);
     expect(find.byTooltip(tr.productionRemoveAssigneeTooltip("Ada")), findsNothing);
     expect(find.byType(DropdownButton<String>), findsNothing);
-    expect(find.text(tr.productionTaskStatusDone), findsNothing);
+    expect(inSheet(tr.productionTaskStatusDone), findsNothing);
 
     await tap(tester, find.text("Shoot").first);
     expect(find.text(tr.productionTaskForMilestoneAction), findsNothing);
