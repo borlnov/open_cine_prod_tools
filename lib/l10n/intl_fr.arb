@@ -3819,5 +3819,220 @@
   "productionBoardPeopleCount": "{count, plural, one{{count} personne} other{{count} personnes}}",
   "productionBoardMoveTo": "Passer à « {status} »",
   "productionBoardCardMenuTooltip": "Actions de {title}",
-  "productionBoardDeadlineSemantics": "Échéance {date}"
+  "productionBoardDeadlineSemantics": "Échéance {date}",
+  "productionExportPanelTitle": "Exporter la production",
+  "@productionExportPanelTitle": {
+    "description": "Title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPanelMessage": "Le plan sur une chronologie imprimée, ou ses tâches en tableur.",
+  "@productionExportPanelMessage": {
+    "description": "Sentence under the title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineTitle": "Chronologie de production",
+  "@productionExportTimelineTitle": {
+    "description": "Title of the timeline document",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDescription": "Les jalons, les tâches et les jours de tournage sur des pages en paysage.",
+  "@productionExportTimelineDescription": {
+    "description": "What the timeline document holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookTitle": "Classeur des tâches",
+  "@productionExportWorkbookTitle": {
+    "description": "Title of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDescription": "Une ligne par tâche : jalon, dates, statut et personnes, sous forme de tableur.",
+  "@productionExportWorkbookDescription": {
+    "description": "What the tasks spreadsheet holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDialogTitle": "Exporter la chronologie",
+  "@productionExportTimelineDialogTitle": {
+    "description": "Title of the options of the timeline export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDialogTitle": "Exporter le classeur des tâches",
+  "@productionExportWorkbookDialogTitle": {
+    "description": "Title of the options of the workbook export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPersonLabel": "Tâches de",
+  "@productionExportPersonLabel": {
+    "description": "Field choosing whose tasks are exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportIncludeDone": "Inclure les tâches terminées",
+  "@productionExportIncludeDone": {
+    "description": "Checkbox keeping the finished tasks in the export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportAsOf": "au {date}",
+  "@productionExportAsOf": {
+    "description": "Day the printed timeline tells the plan as of",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTaskHeader": "Tâche",
+  "@productionExportTaskHeader": {
+    "description": "Column of the task titles",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStatusHeader": "Statut",
+  "@productionExportStatusHeader": {
+    "description": "Column of the statuses",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStartHeader": "Début",
+  "@productionExportStartHeader": {
+    "description": "Column of the start dates",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportDeadlineHeader": "Échéance",
+  "@productionExportDeadlineHeader": {
+    "description": "Column of the deadlines",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportMilestoneHeader": "Jalon",
+  "@productionExportMilestoneHeader": {
+    "description": "Column of the milestones, and legend of their mark",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPeopleHeader": "Personnes",
+  "@productionExportPeopleHeader": {
+    "description": "Column of the people on a task",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendShooting": "Tournage",
+  "@productionExportLegendShooting": {
+    "description": "Legend of the shooting days",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendToday": "Aujourd’hui",
+  "@productionExportLegendToday": {
+    "description": "Legend of the line of today",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportEmptyNote": "Aucun jalon ni tâche à montrer.",
+  "@productionExportEmptyNote": {
+    "description": "Printed when the document has nothing to show",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportSheetName": "Tâches",
+  "@productionExportSheetName": {
+    "description": "Name of the sheet of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineFileNameSuffix": "chronologie de production",
+  "@productionExportTimelineFileNameSuffix": {
+    "description": "End of the suggested file name of the timeline",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookFileNameSuffix": "tâches",
+  "@productionExportWorkbookFileNameSuffix": {
+    "description": "End of the suggested file name of the spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPdfFileTypeLabel": "Document PDF",
+  "@productionExportPdfFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportXlsxFileTypeLabel": "Classeur Excel",
+  "@productionExportXlsxFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineSuccess": "Exporté vers {path}",
+  "@productionExportTimelineSuccess": {
+    "description": "Notice after the timeline was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportWorkbookSuccess": "Exporté vers {path}",
+  "@productionExportWorkbookSuccess": {
+    "description": "Notice after the spreadsheet was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTimelineError": "La chronologie n'a pas pu être exportée. Vérifiez que le fichier n'est pas ouvert dans une autre application.",
+  "@productionExportTimelineError": {
+    "description": "Error when the timeline export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookError": "Les tâches n'ont pas pu être exportées. Vérifiez que le fichier n'est pas ouvert dans une autre application.",
+  "@productionExportWorkbookError": {
+    "description": "Error when the spreadsheet export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  }
 }

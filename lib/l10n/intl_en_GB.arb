@@ -27179,5 +27179,220 @@
         "type": "String"
       }
     }
+  },
+  "productionExportPanelTitle": "Export the production",
+  "@productionExportPanelTitle": {
+    "description": "Title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPanelMessage": "The plan on a printed timeline, or its tasks as a spreadsheet.",
+  "@productionExportPanelMessage": {
+    "description": "Sentence under the title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineTitle": "Production timeline",
+  "@productionExportTimelineTitle": {
+    "description": "Title of the timeline document",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDescription": "The milestones, the tasks and the shooting days on landscape pages.",
+  "@productionExportTimelineDescription": {
+    "description": "What the timeline document holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookTitle": "Tasks workbook",
+  "@productionExportWorkbookTitle": {
+    "description": "Title of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDescription": "One row per task: milestone, dates, status and people, as a spreadsheet.",
+  "@productionExportWorkbookDescription": {
+    "description": "What the tasks spreadsheet holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDialogTitle": "Export the timeline",
+  "@productionExportTimelineDialogTitle": {
+    "description": "Title of the options of the timeline export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDialogTitle": "Export the tasks workbook",
+  "@productionExportWorkbookDialogTitle": {
+    "description": "Title of the options of the workbook export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPersonLabel": "Tasks of",
+  "@productionExportPersonLabel": {
+    "description": "Field choosing whose tasks are exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportIncludeDone": "Include the finished tasks",
+  "@productionExportIncludeDone": {
+    "description": "Checkbox keeping the finished tasks in the export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportAsOf": "as of {date}",
+  "@productionExportAsOf": {
+    "description": "Day the printed timeline tells the plan as of",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTaskHeader": "Task",
+  "@productionExportTaskHeader": {
+    "description": "Column of the task titles",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStatusHeader": "Status",
+  "@productionExportStatusHeader": {
+    "description": "Column of the statuses",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStartHeader": "Start",
+  "@productionExportStartHeader": {
+    "description": "Column of the start dates",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportDeadlineHeader": "Deadline",
+  "@productionExportDeadlineHeader": {
+    "description": "Column of the deadlines",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportMilestoneHeader": "Milestone",
+  "@productionExportMilestoneHeader": {
+    "description": "Column of the milestones, and legend of their mark",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPeopleHeader": "People",
+  "@productionExportPeopleHeader": {
+    "description": "Column of the people on a task",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendShooting": "Shooting",
+  "@productionExportLegendShooting": {
+    "description": "Legend of the shooting days",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendToday": "Today",
+  "@productionExportLegendToday": {
+    "description": "Legend of the line of today",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportEmptyNote": "No milestone or task to show.",
+  "@productionExportEmptyNote": {
+    "description": "Printed when the document has nothing to show",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportSheetName": "Tasks",
+  "@productionExportSheetName": {
+    "description": "Name of the sheet of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineFileNameSuffix": "production timeline",
+  "@productionExportTimelineFileNameSuffix": {
+    "description": "End of the suggested file name of the timeline",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookFileNameSuffix": "tasks",
+  "@productionExportWorkbookFileNameSuffix": {
+    "description": "End of the suggested file name of the spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPdfFileTypeLabel": "PDF document",
+  "@productionExportPdfFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportXlsxFileTypeLabel": "Excel workbook",
+  "@productionExportXlsxFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineSuccess": "Exported to {path}",
+  "@productionExportTimelineSuccess": {
+    "description": "Notice after the timeline was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportWorkbookSuccess": "Exported to {path}",
+  "@productionExportWorkbookSuccess": {
+    "description": "Notice after the spreadsheet was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTimelineError": "The timeline could not be exported. Check that the file isn't open in another application.",
+  "@productionExportTimelineError": {
+    "description": "Error when the timeline export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookError": "The tasks could not be exported. Check that the file isn't open in another application.",
+  "@productionExportWorkbookError": {
+    "description": "Error when the spreadsheet export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

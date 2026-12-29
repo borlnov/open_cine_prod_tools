@@ -10,27 +10,40 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
+import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_export_document.dart';
+import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_board_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_export_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_export_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_inspector_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_export_options_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_shell.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_export_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_missing_files_confirm.dart';
+import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_package_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_project_version_notice_message.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
@@ -55,6 +68,10 @@ class OcptProductionMode extends StatelessWidget {
         lazy: false,
         create: (context) =>
             OcptProductionInspectorBloc(modeBloc: context.read<OcptProductionBloc>()),
+      ),
+      BlocProvider(
+        lazy: false,
+        create: (context) => OcptProductionExportBloc(modeBloc: context.read<OcptProductionBloc>()),
       ),
       BlocProvider(
         lazy: false,
@@ -101,76 +118,213 @@ class _ProductionViewState extends State<_ProductionView> {
 
   /// Build the production view as a [BlocConsumer].
   @override
-  Widget build(BuildContext context) => BlocConsumer<OcptProductionBloc, OcptProductionState>(
-    listener: _onStateChanged,
-    builder: (context, state) {
-      if (state.isLoading) {
-        return const Center(child: CircularProgressIndicator());
-      }
-
-      final bloc = context.read<OcptProductionBloc>();
-      final inspectorBloc = context.read<OcptProductionInspectorBloc>();
-      final tr = Tr.of(context);
-      final previewedVersion = state.previewedVersion;
-      final rightDockTab = state.rightDockTab;
-      final isReadOnly = state.isPreviewingVersion;
-
-      return LayoutBuilder(
-        builder: (context, constraints) => OcptWorkspaceShell(
-          title: state.title,
-          isDirty: false,
-          isReadOnly: isReadOnly,
-          onBack: () => bloc.add(const OcptProductionBackRequestedEvent()),
-          modeLabel: tr.workspaceModeLabelProduction,
-          isRightDockOpen: rightDockTab != null,
-          onToggleRightDock: () => bloc.add(const OcptProductionRightDockToggledEvent()),
-          onProjectSettingsRequested: isReadOnly
-              ? null
-              : () => unawaited(_requestProjectSettings(context)),
-          banner: previewedVersion == null
-              ? null
-              : OcptProductionReadOnlyBanner(previewedVersion: previewedVersion),
-          rightPanel: rightDockTab == null
-              ? null
-              : OcptProductionRightDock(
-                  state: state,
-                  storedTab: rightDockTab,
-                  onTaskDeletionRequested: isReadOnly
-                      ? null
-                      : (task) => unawaited(_confirmTaskDeletion(context, task)),
-                  onMilestoneDeletionRequested: isReadOnly
-                      ? null
-                      : (milestone) =>
-                            unawaited(_confirmMilestoneDeletion(context, state, milestone)),
-                ),
-          centre: OcptProductionCentre(
-            state: state,
-            isCompact: ocptIsCompactWidth(constraints.maxWidth),
-            onTaskCreationRequested: isReadOnly
-                ? null
-                : () => inspectorBloc.add(
-                    OcptProductionTaskCreationRequestedEvent(title: tr.productionDefaultTaskName),
-                  ),
-            onMilestoneCreationRequested: isReadOnly
-                ? null
-                : () => inspectorBloc.add(
-                    OcptProductionMilestoneCreationRequestedEvent(
-                      name: tr.productionDefaultMilestoneName,
-                    ),
-                  ),
-          ),
-          statusBar: OcptProductionStatusBar(state: state),
-          dockLayoutController: _dockLayoutController,
-          onDockFractionsChanged: (fractions) {
-            final right = fractions.right;
-            if (right != null) {
-              bloc.add(OcptProductionRightDockFractionChangedEvent(fraction: right));
+  Widget build(BuildContext context) =>
+      BlocListener<OcptProductionExportBloc, OcptProductionExportState>(
+        listener: _onExportStateChanged,
+        child: BlocConsumer<OcptProductionBloc, OcptProductionState>(
+          listener: _onStateChanged,
+          builder: (context, state) {
+            if (state.isLoading) {
+              return const Center(child: CircularProgressIndicator());
             }
+
+            final bloc = context.read<OcptProductionBloc>();
+            final inspectorBloc = context.read<OcptProductionInspectorBloc>();
+            final tr = Tr.of(context);
+            final previewedVersion = state.previewedVersion;
+            final rightDockTab = state.rightDockTab;
+            final isReadOnly = state.isPreviewingVersion;
+
+            return LayoutBuilder(
+              builder: (context, constraints) => OcptWorkspaceShell(
+                title: state.title,
+                isDirty: false,
+                isReadOnly: isReadOnly,
+                onBack: () => bloc.add(const OcptProductionBackRequestedEvent()),
+                modeLabel: tr.workspaceModeLabelProduction,
+                isRightDockOpen: rightDockTab != null,
+                onToggleRightDock: () => bloc.add(const OcptProductionRightDockToggledEvent()),
+                onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+                onProjectSettingsRequested: isReadOnly
+                    ? null
+                    : () => unawaited(_requestProjectSettings(context)),
+                banner: previewedVersion == null
+                    ? null
+                    : OcptProductionReadOnlyBanner(previewedVersion: previewedVersion),
+                rightPanel: rightDockTab == null
+                    ? null
+                    : OcptProductionRightDock(
+                        state: state,
+                        storedTab: rightDockTab,
+                        onTaskDeletionRequested: isReadOnly
+                            ? null
+                            : (task) => unawaited(_confirmTaskDeletion(context, task)),
+                        onMilestoneDeletionRequested: isReadOnly
+                            ? null
+                            : (milestone) =>
+                                  unawaited(_confirmMilestoneDeletion(context, state, milestone)),
+                      ),
+                centre: OcptProductionCentre(
+                  state: state,
+                  isCompact: ocptIsCompactWidth(constraints.maxWidth),
+                  onTaskCreationRequested: isReadOnly
+                      ? null
+                      : () => inspectorBloc.add(
+                          OcptProductionTaskCreationRequestedEvent(
+                            title: tr.productionDefaultTaskName,
+                          ),
+                        ),
+                  onMilestoneCreationRequested: isReadOnly
+                      ? null
+                      : () => inspectorBloc.add(
+                          OcptProductionMilestoneCreationRequestedEvent(
+                            name: tr.productionDefaultMilestoneName,
+                          ),
+                        ),
+                ),
+                statusBar: OcptProductionStatusBar(state: state),
+                dockLayoutController: _dockLayoutController,
+                onDockFractionsChanged: (fractions) {
+                  final right = fractions.right;
+                  if (right != null) {
+                    bloc.add(OcptProductionRightDockFractionChangedEvent(fraction: right));
+                  }
+                },
+              ),
+            );
           },
         ),
       );
-    },
-  );
+
+  /// Open the export panel, then the options of the picked document, then export it.
+  Future<void> _requestExport(
+    BuildContext context,
+    OcptProductionState state,
+    Rect? shareAnchor,
+  ) async {
+    final tr = Tr.of(context);
+    final picked = await OcptWorkspaceExportDialog.show<OcptProductionExportDocument>(
+      context,
+      title: tr.productionExportPanelTitle,
+      message: tr.productionExportPanelMessage,
+      entries: [
+        OcptWorkspaceExportEntry<OcptProductionExportDocument>(
+          value: OcptProductionExportDocument.timeline,
+          title: tr.productionExportTimelineTitle,
+          description: tr.productionExportTimelineDescription,
+          formatLabel: "PDF",
+        ),
+        OcptWorkspaceExportEntry<OcptProductionExportDocument>(
+          value: OcptProductionExportDocument.workbook,
+          title: tr.productionExportWorkbookTitle,
+          description: tr.productionExportWorkbookDescription,
+          formatLabel: "XLSX",
+        ),
+      ],
+      isPreviewingVersion: state.isPreviewingVersion,
+    );
+    if (picked == null || !context.mounted) {
+      return;
+    }
+
+    switch (picked) {
+      case OcptWorkspaceExportDocumentPick<OcptProductionExportDocument>(:final document):
+        await _requestDocumentExport(context, state, document, shareAnchor);
+      case OcptWorkspaceExportProjectPackagePick<OcptProductionExportDocument>():
+        context.read<OcptProductionBloc>().add(
+          OcptProjectPackageExportRequestedEvent(fileTypeLabel: tr.projectPackageFileTypeLabel),
+        );
+    }
+  }
+
+  /// Ask what [document] is limited to, then export it.
+  Future<void> _requestDocumentExport(
+    BuildContext context,
+    OcptProductionState state,
+    OcptProductionExportDocument document,
+    Rect? shareAnchor,
+  ) async {
+    final tr = Tr.of(context);
+    final exportBloc = context.read<OcptProductionExportBloc>();
+    final options = await OcptProductionExportOptionsDialog.show(
+      context,
+      title: switch (document) {
+        OcptProductionExportDocument.timeline => tr.productionExportTimelineDialogTitle,
+        OcptProductionExportDocument.workbook => tr.productionExportWorkbookDialogTitle,
+      },
+      people: state.assignees,
+    );
+    if (options == null || !context.mounted) {
+      return;
+    }
+
+    switch (document) {
+      case OcptProductionExportDocument.timeline:
+        final person = state.people.where((person) => person.id == options.personId).firstOrNull;
+        exportBloc.add(
+          OcptProductionTimelineExportRequestedEvent(
+            options: options,
+            labels: ocptProductionTimelineLabelsOf(
+              context,
+              today: state.today,
+              personName: person == null ? null : ocptProductionPersonLabel(tr, person),
+            ),
+            fileTypeLabel: tr.productionExportPdfFileTypeLabel,
+            shareAnchor: shareAnchor,
+          ),
+        );
+      case OcptProductionExportDocument.workbook:
+        exportBloc.add(
+          OcptProductionWorkbookExportRequestedEvent(
+            options: options,
+            labels: ocptProductionXlsxLabelsOf(context),
+            fileTypeLabel: tr.productionExportXlsxFileTypeLabel,
+            shareAnchor: shareAnchor,
+          ),
+        );
+    }
+  }
+
+  /// Tell how an export ended.
+  void _onExportStateChanged(BuildContext context, OcptProductionExportState state) {
+    final notice = state.ioNotice;
+    if (notice == null) {
+      return;
+    }
+
+    final tr = Tr.of(context);
+    final path = notice.path ?? "";
+    final success = notice.wasSavedOnDevice
+        ? tr.exportSavedOnDeviceMessage
+        : (notice.wasShared ? tr.exportSharedMessage : null);
+    ocptShowNotice(context, switch (notice.kind) {
+      OcptProductionIoNoticeKind.timelineExportSucceeded =>
+        success ?? tr.productionExportTimelineSuccess(path),
+      OcptProductionIoNoticeKind.workbookExportSucceeded =>
+        success ?? tr.productionExportWorkbookSuccess(path),
+      OcptProductionIoNoticeKind.timelineExportFailed => tr.productionExportTimelineError,
+      OcptProductionIoNoticeKind.workbookExportFailed => tr.productionExportWorkbookError,
+    }, isError: notice.kind.isFailure);
+    context.read<OcptProductionExportBloc>().add(const OcptProductionIoNoticeDismissedEvent());
+  }
+
+  /// Ask about the files a project package would be missing, then export it when confirmed.
+  Future<void> _askAboutMissingPackagedFiles(
+    BuildContext context,
+    OcptProjectPackagePreflight preflight,
+  ) async {
+    final bloc = context.read<OcptProductionBloc>();
+    final confirmed = await ocptAskAboutMissingPackagedFiles(context, preflight);
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+
+    bloc.add(
+      OcptProjectPackageExportConfirmedEvent(
+        fileTypeLabel: Tr.of(context).projectPackageFileTypeLabel,
+      ),
+    );
+  }
 
   /// Ask whether to delete [task], and delete it when the person confirms.
   Future<void> _confirmTaskDeletion(BuildContext context, OcptTask task) async {
@@ -251,6 +405,24 @@ class _ProductionViewState extends State<_ProductionView> {
     if (state.hasWriteError) {
       ocptShowNotice(context, Tr.of(context).productionWriteError, isError: true);
       context.read<OcptProductionBloc>().add(const OcptProductionWriteErrorDismissedEvent());
+    }
+
+    final packagePendingExport = state.projectPackagePendingExport;
+    if (packagePendingExport != null) {
+      context.read<OcptProductionBloc>().add(
+        const OcptProjectPackageMissingFilesAskDismissedEvent(),
+      );
+      unawaited(_askAboutMissingPackagedFiles(context, packagePendingExport));
+    }
+
+    final packageNotice = state.projectPackageNotice;
+    if (packageNotice != null) {
+      ocptShowNotice(
+        context,
+        ocptProjectPackageNoticeMessage(context, packageNotice),
+        isError: packageNotice.kind.isFailure,
+      );
+      context.read<OcptProductionBloc>().add(const OcptProjectPackageNoticeDismissedEvent());
     }
 
     final notice = state.projectVersionNotice;

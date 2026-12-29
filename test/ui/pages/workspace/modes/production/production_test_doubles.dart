@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_localizations_delegates.dart
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
+import 'package:open_cine_prod_tools/managers/export/services/ocpt_save_location_service.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
@@ -74,8 +75,14 @@ class ProductionHarness {
   /// The folder holding the current test's project file.
   late Directory tempDir;
 
+  /// The stand-in of the native save dialog, null for the real one, which no test may reach.
+  final OcptSaveLocationService? saveLocationService;
+
   /// The database of the open project.
   OcptProjectDatabase get database => projectsManager.currentProject!.database;
+
+  /// Class constructor
+  ProductionHarness({this.saveLocationService});
 
   /// Register the global managers once for the whole file.
   Future<void> setUpAll() async {
@@ -95,7 +102,10 @@ class ProductionHarness {
       ..registerSingleton<OcptPropertiesManager>(propertiesManager)
       ..registerSingleton<OcptProjectsManager>(projectsManager)
       ..registerSingleton<OcptExportManager>(
-        OcptExportManager(fileSelectorManager: FileSelectorManager()),
+        OcptExportManager(
+          fileSelectorManager: FileSelectorManager(),
+          saveLocationService: saveLocationService,
+        ),
       )
       ..registerSingleton<OcptRouterManager>(ProductionRouterManager());
   }

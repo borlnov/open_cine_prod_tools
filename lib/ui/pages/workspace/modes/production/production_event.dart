@@ -8,6 +8,7 @@ library;
 
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_base_event.dart';
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_board_event.dart';
+export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_export_event.dart';
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_inspector_event.dart';
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_selection_event.dart';
 export 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_timeline_event.dart';
