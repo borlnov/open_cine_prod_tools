@@ -26,12 +26,17 @@ class OcptViewSwitch<T> extends StatelessWidget {
   /// Called with the segment's value just clicked, when it differs from [value].
   final ValueChanged<T> onChanged;
 
+  /// Whether the segments share the whole width evenly, a label too long for its share wrapping,
+  /// instead of each being as wide as its label.
+  final bool isExpanded;
+
   /// Class constructor
   const OcptViewSwitch({
     super.key,
     required this.segments,
     required this.value,
     required this.onChanged,
+    this.isExpanded = false,
   });
 
   /// Build the view switch as a [Container].
@@ -46,14 +51,23 @@ class OcptViewSwitch<T> extends StatelessWidget {
         borderRadius: BorderRadius.circular(ocpt_theme.ocptRadiusMedium),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
+        mainAxisSize: isExpanded ? MainAxisSize.max : MainAxisSize.min,
         children: [
           for (final segment in segments)
-            _OcptViewSwitchSegmentButton<T>(
-              segment: segment,
-              isActive: value == segment.value,
-              onChanged: onChanged,
-            ),
+            if (isExpanded)
+              Expanded(
+                child: _OcptViewSwitchSegmentButton<T>(
+                  segment: segment,
+                  isActive: value == segment.value,
+                  onChanged: onChanged,
+                ),
+              )
+            else
+              _OcptViewSwitchSegmentButton<T>(
+                segment: segment,
+                isActive: value == segment.value,
+                onChanged: onChanged,
+              ),
         ],
       ),
     );
@@ -97,6 +111,7 @@ class _OcptViewSwitchSegmentButton<T> extends StatelessWidget {
         ),
         child: Text(
           segment.label,
+          textAlign: TextAlign.center,
           style: theme.textTheme.labelMedium?.copyWith(
             color: isActive ? theme.colorScheme.primary : theme.colorScheme.onSurfaceVariant,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.normal,
