@@ -625,23 +625,25 @@ person wrote.**
   locations of one name and town, sets of one location and name, elements of one category and
   name, roles of one name and one origin: added by hand, or introduced by the text) and
   contradictions only a merge produces (a cash entry
-  with a debit and a credit, a window ending before it starts, a commitment on a line of another
-  poste). Nothing on codes, day dates or the placement of a slot. A report is read again only when
-  its fingerprint (the count, the sum and the highest version of the stamps of the tables the
-  rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
+  with a debit and a credit, a window ending before it starts (an unavailability, an availability,
+  an allowance or a task, whose days are read and compared as the `yyyy-MM-dd` start of the stored
+  text, since two devices may write one day with different offsets), a commitment on a line of
+  another poste). Nothing on codes, day dates or the placement of a slot. A report is read again
+  only when its fingerprint (the count, the sum and the highest version of the stamps of the tables
+  the rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
   (synchronised, grow-only, out of the payload): a digest of the rule, the rows and the values
-  compared, so nothing of the project is in it in clear and the alert comes back when a row
-  changes. It also keeps a digest of each person the alert compared (`person_tags`), so that
-  erasing a person tombstones the dismissals about them on every replica
-  (`OcptErasureScrub`): a key made of what an alert compared must not outlive the person, and a
-  plain digest of a name and a row id could otherwise be tried against a guess.
-  The only other action is merging two roles of one origin through `mergeRole`.
+  compared, so nothing of the project is in it in clear and the alert comes back when a row changes.
+  It also keeps a digest of each person the alert compared (`person_tags`), so that erasing a person
+  tombstones the dismissals about them on every replica (`OcptErasureScrub`): a key made of what an
+  alert compared must not outlive the person, and a plain digest of a name and a row id could
+  otherwise be tried against a guess. The only other action is merging two roles of one origin
+  through `mergeRole`.
 
 The invariants a service keeps, and what a merge does to each:
 
 | Invariant | Can a merge break it? | Decision |
 | --- | --- | --- |
-| One live row per pair (the eight link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
+| One live row per pair (the nine link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
 | One role per character of the text | Yes: a new cue read apart; different deleted generations | Deterministic role id and link; two generations are an alert, merged by hand |
 | One scene per heading occurrence | Yes: two replicas mint a scene | Scene ids of the text, fold recorded as a fact |
 | A row under a live scene | Yes: written under a scene folded away | Follows the survivor through `scene_folds` |
@@ -649,14 +651,14 @@ The invariants a service keeps, and what a merge does to each:
 | A child of a live owner | Yes: work inside a deleted owner | Edit versus delete card on the owner |
 | A line of a poste holds its commitments | Yes: two writes of the references | Alert |
 | An entry is a debit or a credit | Yes: two writes of its sides | Alert |
-| A window ends after it starts | Yes: two writes of its bounds | Alert |
+| A window ends after it starts, a task's deadline included | Yes: two writes of its bounds | Alert |
 | Two hand-made objects of one name are one | Yes: two devices add it | Alert, dismissable; roles can be merged |
 | Codes, day dates, a slot's set and location | Yes, and meant to be changed freely | Nothing |
 
 ### What the user sees of conflicts
 
 `OcptConflictsBloc` is provided **once, by the workspace page**, above every mode: the conflicts
-of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the six modes
+of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the seven modes
 (one shared `OcptConflictsPanel`), the dots on the mode switcher (`ocptConflictModeOfTable` maps a
 table to the mode where its rows are edited), the count and the line of the sync panel, and the
 notices all read the same state. (This departs from ADR 0034's view bloc, which takes the bloc of

@@ -139,8 +139,9 @@ the persistence, the project versions, the sync-ready data model and the read-on
   A rendering of the same data with neither (a recap, a read-only table) has no bloc, and a mode
   whose surfaces are cut by function rather than by central view follows the same definition. The
   shot list is the reference (`shot-list.md`); the schedule, the resources, the breakdown, the
-  budget and the screenplay editor are split the same way (`schedule.md`, `resources.md`,
-  `breakdown.md`, `budget.md`, `screenplay.md`), so no mode owns a single bloc any more.
+  budget, the screenplay editor and the production mode are split the same way (`schedule.md`,
+  `resources.md`, `breakdown.md`, `budget.md`, `screenplay.md`, `production.md`), so no mode owns a
+  single bloc any more.
   - **The mode bloc** (`OcptShotListBloc`, mixing in `MixinOcptModeBloc<State, Scope>` beside the
     two project mixins) owns **all the data** — every snapshot, the title, the page setup, the
     catalogues — and loads it; the **shared selection** (the chain a sequence, a shot and a set
@@ -155,7 +156,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
     **It never references a sibling, and the mode bloc never references a view bloc** except as the
     `OcptPendingWritesFlusher` the view registered. If two views need to coordinate, the mode's
     state carries it (a selection cause, an epoch), never one view reading the other.
-    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by the six modes
+    **One view is not a view of one mode**: the `Conflicts` dock tab is hosted by the seven modes
     that have docks (every mode but the on-set one, which has none), and its
     bloc (`OcptConflictsBloc`, `lib/ui/pages/workspace/conflicts/`) is provided by the workspace
     page instead, takes no mode bloc, and is read by the tab of every mode, the mode switcher's
@@ -164,27 +165,27 @@ the persistence, the project versions, the sync-ready data model and the read-on
     that shows an object a conflict can be about mounts `OcptConflictRowMark` on its rows and
     `OcptConflictInspectorGroup` at the top of the content its inspector or sheet scrolls, both read
     from the state by `openFor(table, rowId[, column])`.
-    **The `Alerts` dock tab is the same case.** The shot list, breakdown, resources and budget docks
-    gain an `alerts` value in their `…RightDockTab` enum (before `versions`, as in the schedule),
-    hosting `OcptConsistencyPanel`; the schedule keeps its own `Alerts` tab and gets an
-    `OcptConsistencySection` below its own alerts, which change in nothing (a `footer` of
+    **The `Alerts` dock tab is the same case.** The shot list, breakdown, resources, budget and
+    production docks gain an `alerts` value in their `…RightDockTab` enum (before `versions`, as in
+    the schedule), hosting `OcptConsistencyPanel`; the schedule keeps its own `Alerts` tab and gets
+    an `OcptConsistencySection` below its own alerts, which change in nothing (a `footer` of
     `OcptScheduleAlertsPanel`). Their bloc, `OcptConsistencyBloc`
-    (`lib/ui/pages/workspace/consistency/`), is provided by the workspace page beside the
-    conflicts bloc for the same reason: one list of alerts, filtered by mode when read
-    (`alertsOf(mode)`). It reads `OcptConsistencyService.load` with the fingerprint of the last
-    report, so a sync, a save or the project opening costs one aggregate query and no computation
-    unless a row the rules read moved (`alone`/`paired` is part of the fingerprint, so a sharing
-    session starting reads again); nothing is read while a person types. The tab is **offered only
-    while the project is paired and some rule can raise an alert in the mode**
-    (`ocptModeHasConsistencyAlerts`, a pure function over `ocptConsistencyRuleTables`, an
-    exhaustive switch on the rules, and `ocpt_conflict_mode.dart`: today the resources and the
-    budget; a new rule brings its mode's tab by itself, and the other docks and the schedule's
-    footer draw nothing), and a tab remembered from a shared project falls
-    back to `versions`. Its count is neutral (`OcptRightDockTabLabel.neutralBadgeCount`): never the
-    conflict amber, never added to a conflict count, with no dot on the mode switcher and no
-    notice. A merge of roles is asked of the page (`OcptConsistencyMergeConfirmation`,
-    `ocptConfirmConsistencyMerge`, an `OcptConfirmDialog`) and a read-only preview withholds both
-    actions. The widgets mount without the bloc (`OcptConsistencyBuilder`) and then show nothing.
+    (`lib/ui/pages/workspace/consistency/`), is provided by the workspace page beside the conflicts
+    bloc for the same reason: one list of alerts, filtered by mode when read (`alertsOf(mode)`). It
+    reads `OcptConsistencyService.load` with the fingerprint of the last report, so a sync, a save
+    or the project opening costs one aggregate query and no computation unless a row the rules read
+    moved (`alone`/`paired` is part of the fingerprint, so a sharing session starting reads again);
+    nothing is read while a person types. The tab is **offered only while the project is paired and
+    some rule can raise an alert in the mode** (`ocptModeHasConsistencyAlerts`, a pure function over
+    `ocptConsistencyRuleTables`, an exhaustive switch on the rules, and `ocpt_conflict_mode.dart`:
+    today the resources, the budget and the production mode; a new rule brings its mode's tab by
+    itself, and the other docks and the schedule's footer draw nothing), and a tab remembered from a
+    shared project falls back to `versions`. Its count is neutral
+    (`OcptRightDockTabLabel.neutralBadgeCount`): never the conflict amber, never added to a conflict
+    count, with no dot on the mode switcher and no notice. A merge of roles is asked of the page
+    (`OcptConsistencyMergeConfirmation`, `ocptConfirmConsistencyMerge`, an `OcptConfirmDialog`) and
+    a read-only preview withholds both actions. The widgets mount without the bloc
+    (`OcptConsistencyBuilder`) and then show nothing.
   - **The epochs.** `MixinOcptModeState` makes the mode's state carry `reloadEpoch`, moved by every
     emit that replaces data a view can read, and `selectionEpoch`, moved by every emit that
     changes the selection **even to the same row** (selecting the shown sequence again must still
@@ -329,46 +330,50 @@ the persistence, the project versions, the sync-ready data model and the read-on
   state is `{ OcptWorkspaceMode mode, bool isLoading, OcptWorkspaceRevealRequest? revealRequest,
   List<OcptEpisode> episodes, String? selectedEpisodeId }` — it owns *which* production mode is
   active and *which episode* it shows, nothing about that mode's own content.
-  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, onSet, budget }` is
-  ordered by the order the work happens in (write, break down, shoot-list, resource, schedule,
-  shoot) with `budget` last since it is the one mode that reads every other mode's own figures
-  rather than one anybody starts from, and is never persisted: a fresh `OcptWorkspaceBloc` is built
+  `OcptWorkspaceMode { screenplay, breakdown, shotList, resources, schedule, onSet, budget,
+  production }` is ordered by the order the work happens in (write, break down, shoot-list,
+  resource, schedule, shoot), then `budget`, the one mode that reads every other mode's own figures
+  rather than one anybody starts from, then `production`, which holds the dates and tasks around the
+  whole film; it is never persisted: a fresh `OcptWorkspaceBloc` is built
   each time a project opens and always starts on `screenplay`. The modes are `OcptEditorPage`
   (screenplay, under `lib/ui/pages/editor/`), `OcptBreakdownMode`, `OcptShotListMode`,
-  `OcptResourcesMode`, `OcptScheduleMode`, `OcptOnSetMode` and `OcptBudgetMode` (each under
+  `OcptResourcesMode`, `OcptScheduleMode`, `OcptOnSetMode`, `OcptBudgetMode` and
+  `OcptProductionMode` (each under
   `lib/ui/pages/workspace/modes/<mode>/`, each owning its own bloc, which is a mode bloc and its
   view blocs once the mode is split, ADR 0034; the shot list, the schedule, the resources, the
-  breakdown, the on-set mode and the budget are) — `OcptWorkspaceMode.isImplemented` is true of
-  all seven today, kept as an explicit list rather than a bare `true` so a mode shipped ahead of
-  its own content (the way `budget` itself once sat here, rendering the shared "coming in a future
-  version" empty state) has a single, obvious place to be left out of again.
-  `OcptWorkspaceShell` is a stateless slot widget (title, toolbar actions, overflow entries, left
-  panel, right panel, centre, status bar, dock controller) built by whichever mode is active. The
-  end of the toolbar is the shell's own chrome rather than a mode's actions, so its order can't
-  drift from one mode to the next: the mode label, the `Export` control (`onExportRequested`), the
-  two dock toggles (`isLeftDockOpen`/`onToggleLeftDock`, same pair for the right), the save control
+  breakdown, the on-set mode, the budget and the production mode are) —
+  `OcptWorkspaceMode.isImplemented` is true of all eight today, kept as an explicit list rather than
+  a bare `true` so a mode shipped ahead of its own content (the way `budget` itself once sat here,
+  rendering the shared "coming in a future version" empty state) has a single, obvious place to be
+  left out of again. `OcptWorkspaceShell` is a stateless slot widget (title, toolbar actions,
+  overflow entries, left panel, right panel, centre, status bar, dock controller) built by whichever
+  mode is active. The status bar is the shared `OcptWorkspaceStatusBar`, whose optional
+  `alertCounter` is a figure that needs attention, drawn in the error colour ahead of the counters
+  and never dropped (the late tasks of the production mode). The end of the toolbar is the shell's
+  own chrome rather than a mode's actions, so its order can't drift from one mode to the next: the
+  mode label, the `Export` control (`onExportRequested`), the two dock toggles
+  (`isLeftDockOpen`/`onToggleLeftDock`, same pair for the right), the save control
   (`onSave`/`isSaving`, spinner while in flight), the project settings action
   (`onProjectSettingsRequested`), the `Help` action (`onHelpRequested`), then the `⋮` menu — each
   rendered only when the mode wired it, so a mode with no dock, nothing to save, nothing to open
   there, or no help panel of its own simply shows fewer of them. `onHelpRequested` is never withheld
-  under a version preview the way `onProjectSettingsRequested` is: only the budget mode wires it in
-  today, opening its own right dock onto a `Help` tab that only ever reads (`budget.md`), which also
-  holds the button that opens the help pages of the mode, so a preview has nothing about it to
-  protect. A mode's own
-  `toolbarActions` sit before that group, and the **episode selector** is the shell's own chrome at
-  the *other* end, right after the project title, for the same reason (below). Two further slots
-  serve the read-only preview of a project version: `isReadOnly`, which swaps the unsaved-changes
-  dot for the `Read only` pill, and `banner`, a full-width widget between the toolbar and the docks
-  row (`OcptWorkspaceReadOnlyBanner` fills
-  it) — everything else a preview withholds is each mode's own job, since only a mode knows what its
+  under a version preview the way `onProjectSettingsRequested` is: the budget and production modes
+  wire it, each opening its own right dock onto a `Help` tab that only ever reads (`budget.md`,
+  `production.md`), which also holds the button that opens the help pages of the mode, so a preview
+  has nothing about it to protect. A mode's own `toolbarActions` sit before that group, and the
+  **episode selector** is the shell's own chrome at the *other* end, right after the project title,
+  for the same reason (below). Two further slots serve the read-only preview of a project version:
+  `isReadOnly`, which swaps the unsaved-changes dot for the `Read only` pill, and `banner`, a
+  full-width widget between the toolbar and the docks row (`OcptWorkspaceReadOnlyBanner` fills it) —
+  everything else a preview withholds is each mode's own job, since only a mode knows what its
   affordances are. `OcptWorkspaceDock`/`OcptWorkspaceDockDivider`/
   `OcptWorkspaceDockLayoutController` (`lib/ui/pages/workspace/widgets/`) are the dock geometry
   primitives every mode's shell reuses; `OcptWorkspaceModeSwitcher` is the bottom band that selects
   the mode (all entries always selectable, unimplemented ones only discreetly marked). See
   `docs/adr/` for why this is a slot widget plus a mode-only bloc rather than a mode-aware god-bloc.
-  Its own compact-width reductions — the side docks as edge drawers, the mode switcher's phone
-  bar, the toolbar's phone overflow fold — are described below, beside the width-breakpoint seam
-  that drives them.
+  Its own compact-width reductions — the side docks as edge drawers, the mode switcher's phone bar,
+  the toolbar's phone overflow fold — are described below, beside the width-breakpoint seam that
+  drives them.
 
 - One project, several episodes (ADR 0019): a series, a mini-series and a feature shot in two parts
   are one production with several screenplays — one crew, one address book, one set of locations,
@@ -698,6 +703,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   `OcptWorkspaceState`: **it belongs to the device**, is never written in the project and never
   synchronised. `ocptPhoneModeOrderOf` (`lib/models/rules/ocpt_phone_mode_order.dart`) completes
   what is stored, so a mode the stored order does not know lands at its end and none can be lost.
+- While no order was chosen, a phone takes `ocptClassicPhoneModeOrder`: screenplay, schedule, on
+  set and production in the bar, then breakdown, shot list, resources and budget behind `More`.
 - Wider than a phone, the bar shows every mode in the enum's order, whatever the phone order says.
   It drops its labels for icons alone, each keeping its label as its tooltip, once the row is
   narrower than its own labelled band (`OcptWorkspaceMode.values.length * _entryWidth`).
@@ -1118,6 +1125,8 @@ the persistence, the project versions, the sync-ready data model and the read-on
   erasing a person blanks it and tombstones the row, in all three implementations
   (`eraseCandidaciesOfPerson`, `scrubErasedPeople`, `ocptScrubErasedPeopleFromPayload`) — and the
   test walking every key the codec writes for a person is what catches a miss.
+  **`task_assignees` joins it too** (`ocptPersonOwnedColumns`): the row is the person's, so erasing
+  them tombstones it, and it holds nothing to blank.
   `shooting_block_candidates` does **not** join it: the link carries no `personId`, pointing at a
   candidacy rather than at a person, and it drops out on its own once that candidacy is tombstoned.
   A row belonging to a location or an element is nobody's personal data and is left alone by both.
@@ -1449,9 +1458,10 @@ also clears the seen modes, so each mode shows its help again at its next openin
 sentence says. A mode with no pages mounts no bloc, no host and no menu entry. A mode wires its
 pages by handing the host a `pagesBuilder` and an entry `Help for this mode` among its
 `overflowEntries` (the workspace's `⋮` menu, on the phone layout as well as on the wide one). The
-budget is the one exception, since it adds no entry of its own to the `⋮` menu: it asks for its
-pages by a button at the top of the `Help` tab of its right dock (the tab `onHelpRequested` opens,
-which a read-only preview leaves offered), and mounts the bloc and the host all the same.
+budget and production modes are the exceptions, since they add no entry of their own to the `⋮`
+menu: each asks for its pages by a button at the top of the `Help` tab of its right dock (the tab
+`onHelpRequested` opens, which a read-only preview leaves offered), and mounts the bloc and the host
+all the same.
 
 Four small widgets serve the drawings of every mode (`lib/ui/pages/workspace/widgets/`):
 `OcptModeHelpKeyCap` draws a key of the keyboard, `OcptModeHelpPopup` a menu surface for popup menu

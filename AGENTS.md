@@ -23,9 +23,9 @@ github.com/borlnov/open_cine_prod_tools). The MVP is a **Fountain screenplay edi
 découpage technique (shot lists), the scenario coverage per shot, the resources catalogue (the
 people, the cast, the locations and the physical elements), the script breakdown (*dépouillement*),
 the casting candidates, the shooting schedule with its call sheets, the on-set mode (the takes, the
-recording devices, the continuity and the script supervisor's report), the budget and the
-storyboard ship alongside it; what comes next is in the roadmap issues (see "Development plan &
-status").
+recording devices, the continuity and the script supervisor's report), the budget, the storyboard
+and the production mode (the milestones and the tasks) ship alongside it; what comes next is in the
+roadmap issues (see "Development plan & status").
 
 - Target platforms: **Linux + Windows first**, then macOS, Android, iOS. macOS is built and
   released by the CI (see `docs/architecture/foundations.md`) but has never been run on a Mac —
@@ -93,7 +93,8 @@ so has the shot list's board and floor plans (ordered storyboard panels with the
 floor plan per Resources set across its three scopes, and their two documents,
 `docs/architecture/shot-list.md`); and the on-set mode (the shot being shot, its takes, the
 recording devices and cards, the continuity notes and photos, the script supervisor's report,
-`docs/architecture/on-set.md`).
+`docs/architecture/on-set.md`); and the production mode (the milestones, the tasks and who takes
+them on, on a timeline and a board, and their two documents, `docs/architecture/production.md`).
 
 **The roadmap is the open issues labelled `roadmap`** (`gh issue list --label roadmap`). The
 maintainer sets their order: `priority: next` marks the one to work on next, `priority: soon` the
@@ -212,6 +213,7 @@ file in `docs/architecture/` says what the code does because of it.
 | [`schedule.md`](docs/architecture/schedule.md) | `lib/ui/pages/workspace/modes/schedule/` |
 | [`on-set.md`](docs/architecture/on-set.md) | `lib/ui/pages/workspace/modes/on_set/`, `lib/models/rules/ocpt_on_set_*.dart`, `lib/models/rules/ocpt_script_report*.dart`, `lib/models/rules/ocpt_take_*.dart`, `lib/models/rules/ocpt_media_*.dart`, `lib/managers/projects/services/ocpt_on_set_*.dart`, `lib/managers/projects/services/ocpt_take_*.dart` |
 | [`budget.md`](docs/architecture/budget.md) | `lib/ui/pages/workspace/modes/budget/`, `lib/models/rules/ocpt_budget_*.dart` |
+| [`production.md`](docs/architecture/production.md) | `lib/ui/pages/workspace/modes/production/`, `lib/models/rules/ocpt_production_*.dart`, `lib/managers/projects/services/ocpt_production_service.dart`, `lib/managers/export/mixin_ocpt_production_exports.dart` |
 | [`sync.md`](docs/architecture/sync.md) | `packages/ocpt_sync_protocol/`, `packages/ocpt_sync_relay/`, `lib/managers/sync/`, `lib/ui/pages/sharing/`, `lib/ui/pages/joining/`, the sync status indicator |
 
 What follows is the short list of rules that hold **everywhere**, and that a file in
@@ -223,9 +225,9 @@ What follows is the short list of rules that hold **everywhere**, and that a fil
   registered with builder factories (`dependsOn` ordering) and resolved via `globalGetIt()`.
 - BLoC: the ACT pattern (`BlocForMixin`, `BlocStateForMixin`, sealed events registered with
   `registerMixinEvents()` / `on<>`), pages split UI/bloc/state/event files. A page owns one bloc; a
-  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all seven modes are
-  split: the shot list, the schedule, the on-set mode, the resources, the breakdown, the budget and
-  the screenplay editor). A *view* is a
+  **production mode owns a mode bloc and one bloc per view** (ADR 0034; all eight modes are
+  split: the shot list, the schedule, the on-set mode, the resources, the breakdown, the budget, the
+  screenplay editor and the production mode). A *view* is a
   surface with its own selection or its own writes: a central view, a dock tab, a group of the
   inspector, the export panel, a function that cuts across views; a rendering of the same data with
   neither has no bloc. The mode bloc holds the mode's data, its shared selection, its chrome and
