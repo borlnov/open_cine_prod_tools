@@ -132,6 +132,15 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
     final contentWidth = pageFormat.width - 2 * _marginPt;
     final chartWidth = contentWidth - _nameWidthPt - _statusWidthPt;
     final axis = ocptProductionPrintAxis(plan: plan, width: chartWidth);
+    final monthLabels = axis == null
+        ? const <OcptProductionMonthLabel>[]
+        : ocptProductionMonthLabels(
+            scale: axis,
+            monthLabel: labels.monthLabel,
+            charWidth: _smallFontSizePt * _charWidthEm,
+            width: chartWidth,
+          );
+    final labelledMonths = {for (final label in monthLabels) label.month};
     final document = pw.Document();
 
     final rows = ocptProductionRows(
@@ -147,6 +156,7 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
         labels: labels,
         milestone: milestone,
         axis: axis!,
+        labelledMonths: labelledMonths,
         chartWidth: chartWidth,
         spans: spans,
         today: today,
@@ -158,6 +168,7 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
         milestone: milestone,
         initialsById: initialsById,
         axis: axis!,
+        labelledMonths: labelledMonths,
         chartWidth: chartWidth,
         spans: spans,
         today: today,
@@ -188,6 +199,7 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
           contentWidth: contentWidth,
           chartWidth: chartWidth,
           axis: axis,
+          monthLabels: monthLabels,
         ),
         footer: (context) =>
             _footer(fonts: fonts, labels: labels, context: context, width: contentWidth),
@@ -213,7 +225,8 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
     required String projectName,
     required double contentWidth,
     required double chartWidth,
-    required OcptProductionPrintAxis? axis,
+    required OcptProductionScale? axis,
+    required List<OcptProductionMonthLabel> monthLabels,
   }) {
     final small = pw.TextStyle(font: fonts.bold, fontSize: _smallFontSizePt, color: _mutedColor);
     final subtitle = [labels.documentTitle, ?labels.personName, labels.asOf].join(" · ");
@@ -248,11 +261,11 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
                   height: _scaleHeightPt,
                   child: pw.Stack(
                     children: [
-                      for (final (x, label) in _monthLabelsOf(axis, labels, chartWidth))
+                      for (final month in monthLabels)
                         pw.Positioned(
-                          left: x + 2,
+                          left: month.x + ocptProductionMonthLabelInset,
                           bottom: 1,
-                          child: pw.Text(label, style: small),
+                          child: pw.Text(month.text, style: small),
                         ),
                     ],
                   ),
@@ -270,59 +283,13 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
     child: pw.Text(label, style: style),
   );
 
-  /// Get the month labels of [axis] with their places, each far enough from the next and from the
-  /// right edge to be read.
-  List<(double, String)> _monthLabelsOf(
-    OcptProductionPrintAxis axis,
-    OcptProductionTimelineLabels labels,
-    double chartWidth,
-  ) {
-    final (:scale, :monthStep) = axis;
-    final found = <(double, String)>[];
-    for (final month in _monthsOf(scale)) {
-      final isFirst = month == scale.firstDay;
-      if (!isFirst && !_isOnStep(month, monthStep)) {
-        continue;
-      }
-
-      final label = monthStep >= 12 ? "${month.year}" : labels.monthLabel(month);
-      final x = scale.xOf(month);
-      final needed = label.length * _smallFontSizePt * _charWidthEm + 6;
-      if (x + needed > chartWidth && !isFirst) {
-        continue;
-      }
-
-      // The first label gives way to a labelled month too close to it.
-      if (found.isNotEmpty && x - found.last.$1 < needed) {
-        found.removeLast();
-      }
-      found.add((x, label));
-    }
-
-    return found;
-  }
-
-  /// Get the first day of every month of [scale].
-  Iterable<DateTime> _monthsOf(OcptProductionScale scale) sync* {
-    for (
-      var month = scale.firstDay;
-      !month.isAfter(scale.lastDay);
-      month = DateTime(month.year, month.month + 1)
-    ) {
-      yield month;
-    }
-  }
-
-  /// Tell whether [month] is one of those labelled every [monthStep] months.
-  bool _isOnStep(DateTime month, int monthStep) =>
-      (month.year * 12 + month.month - 1) % monthStep == 0;
-
   /// Build the row heading the tasks of [milestone], or of none.
   pw.Widget _milestoneRow({
     required OcptCourierPrimeFonts fonts,
     required OcptProductionTimelineLabels labels,
     required OcptMilestone? milestone,
-    required OcptProductionPrintAxis axis,
+    required OcptProductionScale axis,
+    required Set<DateTime> labelledMonths,
     required double chartWidth,
     required List<OcptTaskDates> spans,
     required DateTime today,
@@ -352,13 +319,9 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
           pw.CustomPaint(
             size: PdfPoint(chartWidth, _rowHeightPt),
             painter: (canvas, size) {
-              _paintBackground(canvas, size, axis, spans, today);
+              _paintBackground(canvas, size, axis, labelledMonths, spans, today);
               if (milestone != null) {
-                _paintDiamond(
-                  canvas,
-                  axis.scale.xOf(milestone.date) + axis.scale.dayWidth / 2,
-                  size.y / 2,
-                );
+                _paintDiamond(canvas, axis.xOf(milestone.date) + axis.dayWidth / 2, size.y / 2);
               }
             },
           ),
@@ -374,7 +337,8 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
     required OcptTask task,
     required OcptMilestone? milestone,
     required Map<String, String> initialsById,
-    required OcptProductionPrintAxis axis,
+    required OcptProductionScale axis,
+    required Set<DateTime> labelledMonths,
     required double chartWidth,
     required List<OcptTaskDates> spans,
     required DateTime today,
@@ -430,11 +394,11 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
           pw.CustomPaint(
             size: PdfPoint(chartWidth, _rowHeightPt),
             painter: (canvas, size) {
-              _paintBackground(canvas, size, axis, spans, today);
+              _paintBackground(canvas, size, axis, labelledMonths, spans, today);
               if (milestone != null) {
-                _paintMilestoneLine(canvas, size, axis.scale, milestone.date);
+                _paintMilestoneLine(canvas, size, axis, milestone.date);
               }
-              _paintBar(canvas, size, axis.scale, task, isLate: isLate, isAfter: isAfter);
+              _paintBar(canvas, size, axis, task, isLate: isLate, isAfter: isAfter);
             },
           ),
         ],
@@ -451,17 +415,18 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
     return [...all.take(3), if (all.length > 3) "+${all.length - 3}"].join(" ");
   }
 
-  /// Paint what lies behind a row: the shooting days, the months and today.
+  /// Paint what lies behind a row: the shooting days, the months and today. Where the months are
+  /// too narrow to be all ruled, the [labelledMonths] alone are.
   ///
   /// The origin of a canvas is at its bottom left.
   void _paintBackground(
     PdfGraphics canvas,
     PdfPoint size,
-    OcptProductionPrintAxis axis,
+    OcptProductionScale scale,
+    Set<DateTime> labelledMonths,
     List<OcptTaskDates> spans,
     DateTime today,
   ) {
-    final (:scale, :monthStep) = axis;
     for (final span in spans) {
       final left = math.max<double>(0, scale.xOf(span.start));
       final right = math.min(size.x, scale.xOf(ocptAddDays(span.deadline, 1)));
@@ -475,7 +440,7 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
 
     final isEveryMonthDrawn = scale.dayWidth * 30 >= 8;
     for (final month in _monthsOf(scale)) {
-      if (isEveryMonthDrawn || _isOnStep(month, monthStep)) {
+      if (isEveryMonthDrawn || labelledMonths.contains(month)) {
         final x = scale.xOf(month);
         canvas
           ..setStrokeColor(_ruleColor)
@@ -492,6 +457,17 @@ class OcptProductionTimelinePdfService extends AbsOcptService {
         ..setLineWidth(1)
         ..drawLine(x, 0, x, size.y)
         ..strokePath();
+    }
+  }
+
+  /// Get the first day of every month of [scale].
+  Iterable<DateTime> _monthsOf(OcptProductionScale scale) sync* {
+    for (
+      var month = scale.firstDay;
+      !month.isAfter(scale.lastDay);
+      month = DateTime(month.year, month.month + 1)
+    ) {
+      yield month;
     }
   }
 

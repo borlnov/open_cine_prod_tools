@@ -86,25 +86,14 @@ void main() {
     },
   );
 
-  test("the axis holds whole months, labelled no closer than they can be read", () {
-    final day = ocptProductionPrintAxis(
+  test("the axis holds whole months over the width", () {
+    final axis = ocptProductionPrintAxis(
       plan: OcptProductionPlan(milestones: [buildMilestone("m1")], tasks: const []),
       width: 480,
     )!;
-    expect(day.scale.firstDay, DateTime(2026, 4));
-    expect(day.scale.lastDay, DateTime(2026, 4, 30));
-    expect(day.scale.width, closeTo(480, 0.001));
-    expect(day.monthStep, 1);
-
-    final years = ocptProductionPrintAxis(
-      plan: OcptProductionPlan(
-        milestones: const [],
-        tasks: [buildTask("a", start: DateTime(2026), deadline: DateTime(2036, 12))],
-      ),
-      width: 480,
-    )!;
-    expect(years.monthStep, greaterThanOrEqualTo(12));
-    expect(years.monthStep * years.scale.dayWidth * 30, greaterThanOrEqualTo(40));
+    expect(axis.firstDay, DateTime(2026, 4));
+    expect(axis.lastDay, DateTime(2026, 4, 30));
+    expect(axis.width, closeTo(480, 0.001));
 
     expect(
       ocptProductionPrintAxis(

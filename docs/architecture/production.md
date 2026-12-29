@@ -149,6 +149,10 @@ The mode is split as ADR 0034 describes:
 - With everyone's tasks every milestone stays, even one without a task; limited to one person, only
   the milestones holding one of theirs do. The export bloc flushes the pending edits first and
   exports nothing if one cannot be written.
+- The PDF's axis spreads whole months over the page. Its month labels
+  (`ocptProductionMonthLabels`, in `lib/models/rules/`) are one every so many months, the fewest
+  that leaves each label clear of the next, years replacing months from a step of twelve on. The
+  first month is labelled even off the step, unless the next label would squeeze it.
 - The words are resolved by the mode and handed in (`OcptProductionTimelineLabels`,
   `OcptProductionXlsxLabels`).
 
