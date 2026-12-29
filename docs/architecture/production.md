@@ -57,8 +57,10 @@ the tasks left to do before them.
   deadline before the start pulls the start, and a resize never goes below one day.
 - A new task runs seven days from today, stopping at a milestone that is still to come. A new
   milestone falls thirty days from today.
-- **Today** comes from a clock the mode bloc is given, is read again with every reload and by
-  `Today`, and a timer armed for the next midnight reads it while the mode stays open.
+- **Today** comes from a clock the mode bloc is given, is read again with every reload, by `Today`
+  and before a creation, and a timer armed for the next midnight reads it while the mode stays open.
+  A timer does not count the time a device sleeps, so the app resumed (`AppLifeCycleManager`) reads
+  today and arms it again.
 
 ## Rows, columns and the person filter
 

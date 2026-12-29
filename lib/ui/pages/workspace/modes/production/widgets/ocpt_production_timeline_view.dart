@@ -299,32 +299,50 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   };
 
   /// Get the horizontal scroll, set for [scale] in a [viewport] wide window: at today on the first
-  /// layout and when asked, otherwise where the days on screen stay.
+  /// layout, otherwise where the days on screen stay. A request for today is answered once the
+  /// frame is over.
   ///
-  /// The position is corrected before the days are laid out, so no frame shows them elsewhere.
+  /// The position is corrected before the days are laid out, so no frame shows them elsewhere, and
+  /// the layout starts a running scroll again from there.
   ScrollController _syncDays(OcptProductionScale scale, double viewport) {
-    double today() =>
-        ocptProductionTodayOffset(scale: scale, today: widget.state.today, viewport: viewport);
-    final days = _days ??= ScrollController(initialScrollOffset: today());
+    final days = _days ??= ScrollController(initialScrollOffset: _todayOffset(scale, viewport));
     final previous = _scale;
     final isTodayAsked = widget.state.todayRequestEpoch != _todayEpoch;
     _todayEpoch = widget.state.todayRequestEpoch;
     _scale = scale;
 
-    if (days.hasClients && previous != null && (isTodayAsked || previous != scale)) {
+    if (days.hasClients && previous != null && previous != scale) {
       final position = days.position;
-      final target = isTodayAsked
-          ? today()
-          : ocptProductionKeptOffset(
-              previous: previous,
-              next: scale,
-              offset: position.pixels,
-              viewport: viewport,
-            );
-      position.correctBy(target - position.pixels);
+      final kept = ocptProductionKeptOffset(
+        previous: previous,
+        next: scale,
+        offset: position.pixels,
+        viewport: viewport,
+      );
+      position.correctBy(kept - position.pixels);
+    }
+
+    if (isTodayAsked) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _showToday(viewport));
     }
 
     return days;
+  }
+
+  /// Get the offset showing today in a [viewport] wide window over [scale].
+  double _todayOffset(OcptProductionScale scale, double viewport) =>
+      ocptProductionTodayOffset(scale: scale, today: widget.state.today, viewport: viewport);
+
+  /// Jump to today, which stops a running scroll and tells what follows it, the scrollbar among
+  /// them.
+  void _showToday(double viewport) {
+    final scale = _scale;
+    final days = _days;
+    if (!mounted || scale == null || days == null || !days.hasClients) {
+      return;
+    }
+
+    days.jumpTo(_todayOffset(scale, viewport).clamp(0, days.position.maxScrollExtent).toDouble());
   }
 
   /// Note a row to bring into view, and bring it there once [rows] hold it.

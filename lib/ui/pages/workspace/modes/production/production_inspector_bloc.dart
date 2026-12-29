@@ -256,7 +256,7 @@ class OcptProductionInspectorBloc
     final milestone = modeBloc.state.plan.milestones
         .where((milestone) => milestone.id == event.milestoneId)
         .firstOrNull;
-    final dates = ocptNewTaskDates(today: modeBloc.state.today, milestone: milestone);
+    final dates = ocptNewTaskDates(today: modeBloc.readToday(), milestone: milestone);
     final created = await _projectsManager.productionService.createTask(
       database: project.database,
       title: event.title,
@@ -293,7 +293,7 @@ class OcptProductionInspectorBloc
     final created = await _projectsManager.productionService.createMilestone(
       database: project.database,
       name: event.name,
-      date: ocptAddDays(modeBloc.state.today, _ocptNewMilestoneDelayDays),
+      date: ocptAddDays(modeBloc.readToday(), _ocptNewMilestoneDelayDays),
     );
     if (created.isError) {
       addToMode(const OcptProductionWriteFailedEvent());

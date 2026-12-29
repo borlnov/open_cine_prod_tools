@@ -4,9 +4,11 @@
 
 import 'dart:async';
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:act_global_manager/act_global_manager.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/export/ocpt_export_manager.dart';
@@ -61,8 +63,10 @@ typedef _OcptProductionRead = ({
 /// Writes belong to the view blocs, which write through the services, have the plan read again
 /// ([reload]) and then move the selection.
 ///
-/// **Today** comes from a clock the bloc is given, is read again with every read, and a timer armed
-/// for the next midnight reads it again while the mode stays open. The timer goes with the bloc.
+/// **Today** comes from a clock the bloc is given, is read again with every read and before a
+/// creation, and a timer armed for the next midnight reads it again while the mode stays open. That
+/// timer does not count the time the device sleeps, so the app resumed reads today and arms it
+/// again. The timer goes with the bloc.
 class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     with
         MixinAsyncInitBloc<OcptProductionState>,
@@ -90,6 +94,9 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
   /// The timer armed for the next midnight, or null before the first read.
   Timer? _midnightTimer;
 
+  /// The subscription to the app's life cycle, or null when there is no manager of it.
+  StreamSubscription<AppLifecycleState?>? _lifeCycleSubscription;
+
   /// {@macro open_cine_prod_tools.MixinOcptProjectVersionsBloc.projectsManager}
   @protected
   @override
@@ -106,13 +113,27 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     OcptPropertiesManager? propertiesManager,
     OcptRouterManager? routerManager,
     OcptExportManager? exportManager,
+    AppLifeCycleManager? appLifeCycleManager,
     DateTime Function()? now,
   }) : _projectsManager = projectsManager ?? globalGetIt().get<OcptProjectsManager>(),
        _propertiesManager = propertiesManager ?? globalGetIt().get<OcptPropertiesManager>(),
        _routerManager = routerManager ?? globalGetIt().get<OcptRouterManager>(),
        _exportManager = exportManager ?? globalGetIt().get<OcptExportManager>(),
        _now = now ?? DateTime.now,
-       super(OcptProductionState.init(today: ocptDayOf((now ?? DateTime.now)())));
+       super(OcptProductionState.init(today: ocptDayOf((now ?? DateTime.now)()))) {
+    _lifeCycleSubscription = (appLifeCycleManager ?? _registeredLifeCycleManager())?.lifeCycleStream
+        .listen(_onLifeCycleChanged);
+  }
+
+  /// Get the calendar day it is now, having the mode told when it is another than the one shown.
+  DateTime readToday() {
+    final today = ocptDayOf(_now());
+    if (today != state.today) {
+      addUnlessClosing(const OcptProductionDayChangedEvent());
+    }
+
+    return today;
+  }
 
   /// {@macro act_flutter_utility.BlocForMixin.registerMixinEvents}
   @override
@@ -207,6 +228,15 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
   Future<void> initAsyncBloc({required Emitter<OcptProductionState> emit}) async {
     await super.initAsyncBloc(emit: emit);
     final _ = await _load(emit);
+  }
+
+  /// Read today again when the app is resumed: a device that slept left the midnight timer behind.
+  /// A desktop resumes its window each time it takes the focus back, which costs one read of the
+  /// clock.
+  void _onLifeCycleChanged(AppLifecycleState? lifeCycleState) {
+    if (lifeCycleState == AppLifecycleState.resumed) {
+      addUnlessClosing(const OcptProductionDayChangedEvent());
+    }
   }
 
   /// Ask every view to write what it holds, and answer whether they all could.
@@ -564,10 +594,18 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     );
   }
 
-  /// Cancel the midnight timer, then close the bloc.
+  /// Get the registered [AppLifeCycleManager], or null when there is none, as in a test that
+  /// registers none.
+  static AppLifeCycleManager? _registeredLifeCycleManager() =>
+      AbsGlobalManager.instance != null && globalGetIt().isRegistered<AppLifeCycleManager>()
+      ? globalGetIt().get<AppLifeCycleManager>()
+      : null;
+
+  /// Stop following the app's life cycle and cancel the midnight timer, then close the bloc.
   @override
-  Future<void> close() {
+  Future<void> close() async {
     _midnightTimer?.cancel();
+    await _lifeCycleSubscription?.cancel();
     return super.close();
   }
 }

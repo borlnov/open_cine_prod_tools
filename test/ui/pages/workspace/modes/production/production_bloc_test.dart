@@ -4,6 +4,8 @@
 
 import 'dart:async';
 
+import 'package:act_app_life_cycle_manager/act_app_life_cycle_manager.dart';
+import 'package:flutter/widgets.dart' show AppLifecycleState;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_person_filter.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_selection.dart';
@@ -31,7 +33,7 @@ class _Bloc extends OcptProductionBloc {
   Stream<OcptAppliedChanges>? get appliedChangesSource => applied.stream;
 
   /// Class constructor
-  _Bloc({super.now});
+  _Bloc({super.now, super.appLifeCycleManager});
 
   /// Close the stream, then the bloc.
   @override
@@ -39,6 +41,19 @@ class _Bloc extends OcptProductionBloc {
     await applied.close();
     return super.close();
   }
+}
+
+/// An app life cycle manager whose states a test pushes through [emit].
+class _LifeCycle extends AppLifeCycleManager {
+  /// The controller [lifeCycleStream] comes from.
+  final StreamController<AppLifecycleState?> _controller = StreamController.broadcast();
+
+  /// Get the test's own stream.
+  @override
+  Stream<AppLifecycleState?> get lifeCycleStream => _controller.stream;
+
+  /// Tell the listeners the app is now in [state].
+  void emit(AppLifecycleState state) => _controller.add(state);
 }
 
 /// Run the tests of the production mode's bloc.
@@ -62,8 +77,8 @@ void main() {
       : await bloc.stream.firstWhere(test).timeout(const Duration(seconds: 10));
 
   /// Build a bloc and wait for it to be loaded.
-  Future<_Bloc> load() async {
-    final bloc = _Bloc(now: () => clock);
+  Future<_Bloc> load({AppLifeCycleManager? lifeCycle}) async {
+    final bloc = _Bloc(now: () => clock, appLifeCycleManager: lifeCycle);
     addTearDown(bloc.close);
     // The working copy is read once the plan is: waiting for it leaves nothing reading the project
     // as it is closed.
@@ -198,5 +213,37 @@ void main() {
     expect(state.selection, OcptProductionMilestoneSelection(milestone.id));
     expect(state.selectedMilestone!.name, "New milestone");
     expect(milestone.date, DateTime(2026, 5, 12));
+  });
+
+  test("the app resumed reads today again, and waits for the midnight after anew", () async {
+    final lifeCycle = _LifeCycle();
+    final bloc = await load(lifeCycle: lifeCycle);
+
+    // The device slept past midnights the timer did not count, and wakes just before the next.
+    clock = DateTime(2026, 4, 15, 23, 59, 59, 900);
+    lifeCycle.emit(AppLifecycleState.resumed);
+    await stateWhere(bloc, (state) => state.today == DateTime(2026, 4, 15));
+
+    clock = DateTime(2026, 4, 16, 0, 0, 1);
+    final state = await stateWhere(bloc, (state) => state.today == DateTime(2026, 4, 16));
+    expect(state.today, DateTime(2026, 4, 16));
+  });
+
+  test("a task and a milestone are created from the day it really is", () async {
+    final bloc = await load();
+    final inspector = OcptProductionInspectorBloc(modeBloc: bloc);
+    addTearDown(inspector.close);
+
+    // Nothing told the mode that the day changed.
+    clock = DateTime(2026, 4, 20, 9);
+    inspector.add(const OcptProductionTaskCreationRequestedEvent(title: "New task"));
+    final created = await stateWhere(bloc, (state) => state.selection != null);
+    expect(created.today, DateTime(2026, 4, 20));
+    expect((await harness.readPlan()).tasks.single.startDate, DateTime(2026, 4, 20));
+
+    clock = DateTime(2026, 4, 21, 9);
+    inspector.add(const OcptProductionMilestoneCreationRequestedEvent(name: "New milestone"));
+    await stateWhere(bloc, (state) => state.selectedMilestone != null);
+    expect((await harness.readPlan()).milestones.single.date, DateTime(2026, 5, 21));
   });
 }

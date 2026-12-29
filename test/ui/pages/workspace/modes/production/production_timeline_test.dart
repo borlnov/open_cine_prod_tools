@@ -677,4 +677,73 @@ void main() {
       expect(await readDates(tester), (DateTime(2026, 4, 16), DateTime(2026, 4, 17 + dayCount)));
     });
   }
+
+  modeTest("Today stops a running scroll and tells the scrollbar", (tester) async {
+    await harness.seedTask("Old", DateTime(2026), DateTime(2026, 1, 2));
+    await harness.seedTask("Far", DateTime(2026, 8), DateTime(2026, 8, 2));
+    final tr = await harness.mount(tester);
+    final days = daysOf(tester);
+    final expected = days.offset;
+    final told = <double>[];
+    days.addListener(() => told.add(days.offset));
+
+    await tester.fling(
+      find.byKey(const Key("production-timeline-days")),
+      const Offset(-300, 0),
+      2000,
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(days.position.isScrollingNotifier.value, isTrue);
+    await tester.tap(find.text(tr.productionTodayAction).first);
+    await tester.pump();
+    await tester.pumpAndSettle();
+
+    expect(days.offset, closeTo(expected, 1));
+    expect(told.last, closeTo(expected, 1));
+  });
+
+  modeTest("Today tells the scrollbar of a scroll that stands still", (tester) async {
+    await harness.seedTask("Old", DateTime(2026), DateTime(2026, 1, 2));
+    await harness.seedTask("Far", DateTime(2026, 8), DateTime(2026, 8, 2));
+    final tr = await harness.mount(tester);
+    final days = daysOf(tester);
+    final expected = days.offset;
+    days.jumpTo(0);
+    await tester.pumpAndSettle();
+    final told = <double>[];
+    days.addListener(() => told.add(days.offset));
+
+    await tester.tap(find.text(tr.productionTodayAction).first);
+    await tester.pumpAndSettle();
+
+    expect(told, isNotEmpty);
+    expect(told.last, closeTo(expected, 1));
+  });
+
+  modeTest("a change of zoom is not undone by a running scroll", (tester) async {
+    await harness.seedTask("Old", DateTime(2026), DateTime(2026, 1, 2));
+    await harness.seedTask("Far", DateTime(2027, 8), DateTime(2027, 8, 2));
+    final tr = await harness.mount(tester);
+    final days = daysOf(tester);
+    final viewport = days.position.viewportDimension;
+
+    await tester.fling(
+      find.byKey(const Key("production-timeline-days")),
+      const Offset(-300, 0),
+      2000,
+    );
+    await tester.pump(const Duration(milliseconds: 50));
+    final centre = (days.offset + viewport / 2) / 22;
+    await tester.tap(find.text(tr.productionZoomMonths));
+    for (var frame = 0; frame < 10; frame++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 10)));
+      await tester.pump(const Duration(milliseconds: 1));
+    }
+
+    // The scroll may go on from the day at the centre, never from its old place in pixels.
+    expect((days.offset + viewport / 2) / 7, closeTo(centre, 40));
+    await tester.pumpAndSettle();
+    expect((days.offset + viewport / 2) / 7, greaterThan(centre - 2));
+    expect((days.offset + viewport / 2) / 7, lessThan(centre + 150));
+  });
 }
