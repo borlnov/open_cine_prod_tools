@@ -54,6 +54,16 @@ void main() {
     });
   }
 
+  testWidgets('marks the active mode and the one holding conflicts', (tester) async {
+    await open(tester, phoneSize);
+
+    final entries = tester
+        .widgetList<OcptWorkspaceModeEntry>(find.byType(OcptWorkspaceModeEntry))
+        .toList();
+    expect([for (final entry in entries) entry.isActive], [false, false, true]);
+    expect([for (final entry in entries) entry.openConflictCount], [0, 2, 0]);
+  });
+
   testWidgets('answers the picked mode', (tester) async {
     await open(tester, phoneSize);
     final tr = Tr.of(tester.element(find.byType(OcptWorkspaceMoreModesSheet)));

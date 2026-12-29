@@ -96,6 +96,7 @@ class OcptWorkspaceModeSwitcher extends StatelessWidget {
                   child: OcptWorkspaceModeEntry(
                     mode: isActiveHidden ? activeMode : null,
                     isActive: isActiveHidden,
+                    opensOtherModes: true,
                     openConflictCount: otherModes.fold(
                       0,
                       (count, mode) => count + (openConflictCounts[mode] ?? 0),

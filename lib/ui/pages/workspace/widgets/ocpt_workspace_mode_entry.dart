@@ -36,6 +36,10 @@ class OcptWorkspaceModeEntry extends StatelessWidget {
   /// Whether the entry is the currently active one.
   final bool isActive;
 
+  /// Whether tapping the entry opens the other modes rather than [mode]. Its tooltip says so when
+  /// it carries the name of a mode.
+  final bool opensOtherModes;
+
   /// Whether the entry shows its label under the icon. When false the entry is icon-only, its label
   /// carried by the tooltip alone.
   final bool showLabel;
@@ -53,6 +57,7 @@ class OcptWorkspaceModeEntry extends StatelessWidget {
     required this.mode,
     required this.isActive,
     required this.onTap,
+    this.opensOtherModes = false,
     this.showLabel = true,
     this.openConflictCount = 0,
   });
@@ -68,9 +73,11 @@ class OcptWorkspaceModeEntry extends StatelessWidget {
     final baseTooltip = (mode?.isImplemented ?? true)
         ? label
         : tr.workspaceModeComingSoonTooltip(label);
-    final tooltip = openConflictCount > 0
-        ? '$baseTooltip · ${tr.conflictsModeDotTooltip(openConflictCount)}'
-        : baseTooltip;
+    final tooltip = [
+      baseTooltip,
+      if (opensOtherModes && mode != null) tr.workspaceModeOtherModesTitle,
+      if (openConflictCount > 0) tr.conflictsModeDotTooltip(openConflictCount),
+    ].join(' · ');
 
     return Tooltip(
       message: tooltip,

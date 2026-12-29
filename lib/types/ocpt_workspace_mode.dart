@@ -4,12 +4,12 @@
 
 /// A production mode the workspace shell can host, selected through its bottom mode switcher.
 ///
-/// Declared in the order the mode switcher displays them — the order the work happens in (write,
-/// break down, shoot-list, resource, schedule, on set), [budget] last since it is the one that
-/// reads every other mode's own figures rather than the one anybody starts from. Not persisted:
-/// opening a project always starts on [OcptWorkspaceMode.screenplay]
-/// (`OcptWorkspaceBloc.initAsyncBloc`), and switching between a project's own episodes leaves
-/// whichever mode is active untouched.
+/// Declared in the order the mode switcher displays them wherever it shows them all, a phone having
+/// an order of its own. It is the order the work happens in (write, break down, shoot-list,
+/// resource, schedule, on set), [budget] last since it is the one that reads every other mode's own
+/// figures rather than the one anybody starts from. The active mode is not persisted: opening a
+/// project always starts on [OcptWorkspaceMode.screenplay] (`OcptWorkspaceBloc.initAsyncBloc`), and
+/// switching between a project's own episodes leaves whichever mode is active untouched.
 enum OcptWorkspaceMode {
   /// The Fountain screenplay editor, the app's founding feature.
   screenplay,

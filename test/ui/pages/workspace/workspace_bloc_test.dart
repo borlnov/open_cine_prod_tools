@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
@@ -298,6 +299,17 @@ Future<void> _until(bool Function() condition) async {
   expect(condition(), isTrue);
 }
 
+/// Wait until [manager] holds [order] as the order of the modes on a phone, null for none.
+Future<void> _untilStored(OcptPropertiesManager manager, List<OcptWorkspaceMode>? order) async {
+  for (var attempt = 0; attempt < 500; attempt++) {
+    if (listEquals(await manager.phoneModeOrder.loadOrNull(), order)) {
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('The order of the modes on a phone never became $order');
+}
+
 /// Run the tests of [OcptWorkspaceBloc].
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -442,7 +454,7 @@ void main() {
         bloc,
         (state) => state.phoneModeOrder.first == OcptWorkspaceMode.resources,
       );
-      expect(await propertiesManager.phoneModeOrder.loadOrNull(), chosen);
+      await _untilStored(propertiesManager, chosen);
 
       bloc.add(const OcptWorkspacePhoneModeOrderChangedEvent(order: null));
       final state = await waitForState(
@@ -450,7 +462,7 @@ void main() {
         (state) => state.phoneModeOrder.first == OcptWorkspaceMode.screenplay,
       );
       expect(state.phoneModeOrder, ocptClassicPhoneModeOrder);
-      expect(await propertiesManager.phoneModeOrder.loadOrNull(), isNull);
+      await _untilStored(propertiesManager, null);
       await bloc.close();
     });
   });

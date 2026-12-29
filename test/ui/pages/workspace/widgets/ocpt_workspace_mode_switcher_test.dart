@@ -211,6 +211,39 @@ void main() {
       expect(find.byType(OcptWorkspaceMoreModesSheet), findsOneWidget);
     });
 
+    testWidgets('says that a hidden active mode opens the others, whose conflicts it counts', (
+      tester,
+    ) async {
+      setWindow(tester, const Size(390, 844));
+
+      await tester.pumpWidget(
+        _wrapInApp(
+          _switcher(
+            activeMode: OcptWorkspaceMode.budget,
+            openConflictCounts: const {OcptWorkspaceMode.resources: 2},
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final tr = Tr.of(tester.element(find.byType(OcptWorkspaceModeSwitcher)));
+      final tooltips = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.message);
+      expect(
+        tooltips.last,
+        '${tr.workspaceModeBudget} · ${tr.workspaceModeOtherModesTitle} · '
+        '${tr.conflictsModeDotTooltip(2)}',
+      );
+    });
+
+    testWidgets('is still the bar of a phone at 600 px', (tester) async {
+      setWindow(tester, const Size(600, 844));
+
+      await tester.pumpWidget(_wrapInApp(_switcher()));
+      await tester.pumpAndSettle();
+
+      expect(_entries, findsNWidgets(5));
+    });
+
     testWidgets('puts the conflicts of the hidden modes on More', (tester) async {
       setWindow(tester, const Size(390, 844));
 

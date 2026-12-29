@@ -132,6 +132,20 @@ void main() {
     );
   });
 
+  testWidgets('moving a mode back to the classic order reports that none is chosen', (
+    tester,
+  ) async {
+    await open(tester);
+
+    await move(tester, 1, 2);
+    await move(tester, 2, 1);
+
+    expect(changes, [
+      [schedule, screenplay, onSet, breakdown, shotList, resources, budget],
+      null,
+    ]);
+  });
+
   testWidgets('Done only closes the sheet', (tester) async {
     await open(tester);
     final tr = trOf(tester);

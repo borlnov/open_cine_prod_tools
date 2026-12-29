@@ -187,17 +187,17 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     await super.initAsyncBloc(emit: emit);
 
     const mode = OcptWorkspaceMode.screenplay;
+    // Read before the episodes, so that nothing is awaited between reading those and showing them.
+    final phoneModeOrder = ocptPhoneModeOrderOf(
+      await _propertiesManager.phoneModeOrder.loadOrNull(),
+    );
     final episodesRead = await _loadEpisodes();
     if (episodesRead.isError) {
       return;
     }
 
     emit(
-      state.copyToLoaded(
-        mode: mode,
-        episodes: episodesRead.value!,
-        phoneModeOrder: ocptPhoneModeOrderOf(await _propertiesManager.phoneModeOrder.loadOrNull()),
-      ),
+      state.copyToLoaded(mode: mode, episodes: episodesRead.value!, phoneModeOrder: phoneModeOrder),
     );
 
     // Re-host first: a *fresh* host start's own self-seed has already started the sync session (and
@@ -350,22 +350,23 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     emitter(state.copyWithSelectedEpisode(selectedEpisodeId: event.episodeId));
   }
 
-  /// Keep the chosen order of the modes on a phone, and show it.
+  /// Show the chosen order of the modes on a phone, and keep it.
   ///
-  /// The order is shown for the session even when it could not be written.
+  /// It is shown first: moves made in a row then show in the order they were made, and one that
+  /// could not be written still holds for the session.
   Future<void> _onPhoneModeOrderChanged(
     OcptWorkspacePhoneModeOrderChangedEvent event,
     Emitter<OcptWorkspaceState> emitter,
   ) async {
     final order = event.order;
+    emitter(state.copyWithPhoneModeOrder(phoneModeOrder: ocptPhoneModeOrderOf(order)));
+
     final isStored = order == null
         ? await _propertiesManager.phoneModeOrder.delete()
         : await _propertiesManager.phoneModeOrder.store(order);
     if (!isStored) {
       _logger.w("The order of the modes on a phone couldn't be written");
     }
-
-    emitter(state.copyWithPhoneModeOrder(phoneModeOrder: ocptPhoneModeOrderOf(order)));
   }
 
   /// Get the open project's live episodes, in `sortKey` order, or empty while no project is open.

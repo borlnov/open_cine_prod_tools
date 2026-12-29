@@ -22,7 +22,7 @@ class OcptWorkspaceModeOrderSheet extends StatefulWidget {
   /// The order shown when the sheet opens, naming every mode once.
   final List<OcptWorkspaceMode> order;
 
-  /// Called with each new order, or with null to go back to the classic one.
+  /// Called with each new order, or with null when it is the classic one again.
   final ValueChanged<List<OcptWorkspaceMode>?> onChanged;
 
   /// Class constructor
@@ -145,7 +145,7 @@ class _OcptWorkspaceModeOrderSheetState extends State<OcptWorkspaceModeOrderShee
     }
 
     setState(() => _order = order);
-    widget.onChanged(order);
+    widget.onChanged(listEquals(order, ocptClassicPhoneModeOrder) ? null : order);
   }
 
   /// Show the classic order again, and report that no order is chosen.
