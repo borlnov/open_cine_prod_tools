@@ -436,3 +436,130 @@ const _v4FloorPlanArrowsDdl =
     '(id), "to_symbol_id" TEXT NOT NULL REFERENCES floor_plan_symbols (id), "label" TEXT '
     'NOT NULL DEFAULT \'\', "ctrl_x_m" REAL NULL, "ctrl_y_m" REAL NULL, "is_deleted" '
     'INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The verbatim schema version 6 `CREATE` statements — the shape the 0.6.0 release froze, the one a
+/// real 0.6.0 or 0.6.1 `.ocpt` file is left with. It is [v4Ddl] (schema version 5 reshaped no
+/// table) plus exactly what schema version 6's `ocptMigrateToSchemaV6` step adds and nothing else:
+/// the thirteen sync history, conflict and device tables and the two indexes on
+/// `row_field_versions` below. Their text was captured from the `sqlite_master` of a database the
+/// 0.6.1 release itself created, never from the current definitions.
+final v6Ddl = <String>[
+  ...v4Ddl,
+  _v6SyncParkedChangesetsDdl,
+  _v6ScreenplayRevisionsDdl,
+  _v6ScreenplaySyncHeadsDdl,
+  _v6ScreenplayTextCheckpointsDdl,
+  _v6SyncConflictsDdl,
+  _v6SyncConflictDecisionsDdl,
+  _v6SyncDevicesDdl,
+  _v6SyncDeviceKnowledgeDdl,
+  _v6SyncQuietTicksDdl,
+  _v6PersonErasuresDdl,
+  _v6SceneFoldsDdl,
+  _v6DismissedAlertsDdl,
+  _v6FoldTypistsDdl,
+  _v6RowFieldVersionsDeviceVersionIndexDdl,
+  _v6RowFieldVersionsVersionIndexDdl,
+];
+
+/// The `sync_parked_changesets` table schema version 6's `onUpgrade` creates.
+const _v6SyncParkedChangesetsDdl =
+    'CREATE TABLE "sync_parked_changesets" ("relay_id" TEXT NOT NULL, "sequence" INTEGER '
+    'NOT NULL, "changeset_id" TEXT NOT NULL, "origin_device_id" TEXT NOT NULL, "payload" '
+    'BLOB NOT NULL, "reason" TEXT NOT NULL, "parked_at" TEXT NOT NULL, PRIMARY KEY '
+    '("relay_id", "sequence"))';
+
+/// The `screenplay_revisions` table schema version 6's `onUpgrade` creates.
+const _v6ScreenplayRevisionsDdl =
+    'CREATE TABLE "screenplay_revisions" ("id" TEXT NOT NULL, "screenplay_id" TEXT NOT '
+    'NULL REFERENCES screenplays (id), "parent_id" TEXT NULL, "merged_parent_ids" TEXT '
+    'NULL, "delta" TEXT NOT NULL, "text_digest" TEXT NOT NULL, "author_version" INTEGER '
+    'NOT NULL, "author_device_id" TEXT NOT NULL, "created_at" TEXT NOT NULL, "is_deleted" '
+    'INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `screenplay_sync_heads` table schema version 6's `onUpgrade` creates.
+const _v6ScreenplaySyncHeadsDdl =
+    'CREATE TABLE "screenplay_sync_heads" ("screenplay_id" TEXT NOT NULL REFERENCES '
+    'screenplays (id), "head_revision_ids" TEXT NOT NULL, "head_text" TEXT NOT NULL, '
+    'PRIMARY KEY ("screenplay_id"))';
+
+/// The `screenplay_text_checkpoints` table schema version 6's `onUpgrade` creates.
+const _v6ScreenplayTextCheckpointsDdl =
+    'CREATE TABLE "screenplay_text_checkpoints" ("revision_id" TEXT NOT NULL, '
+    '"screenplay_id" TEXT NOT NULL REFERENCES screenplays (id), "depth" INTEGER NOT NULL, '
+    '"checkpoint_text" TEXT NOT NULL, PRIMARY KEY ("revision_id"))';
+
+/// The `sync_conflicts` table schema version 6's `onUpgrade` creates.
+const _v6SyncConflictsDdl =
+    'CREATE TABLE "sync_conflicts" ("id" TEXT NOT NULL, "kind" TEXT NOT NULL, '
+    '"target_table_name" TEXT NOT NULL, "row_id" TEXT NOT NULL, "column_name" TEXT NOT '
+    'NULL DEFAULT \'\', "screenplay_id" TEXT NOT NULL DEFAULT \'\', "revision_id" TEXT NOT '
+    'NULL DEFAULT \'\', "step_id" TEXT NOT NULL DEFAULT \'\', "start_line" INTEGER NOT '
+    'NULL DEFAULT 0, "base_text" TEXT NOT NULL DEFAULT \'\', "winner_text" TEXT NOT NULL '
+    'DEFAULT \'\', "loser_text" TEXT NOT NULL DEFAULT \'\', "context_before" TEXT NOT NULL '
+    'DEFAULT \'\', "context_after" TEXT NOT NULL DEFAULT \'\', "winner_device_id" TEXT NOT '
+    'NULL DEFAULT \'\', "winner_version" INTEGER NOT NULL DEFAULT 0, "loser_device_id" '
+    'TEXT NOT NULL DEFAULT \'\', "loser_version" INTEGER NOT NULL DEFAULT 0, '
+    '"is_from_restore" INTEGER NOT NULL DEFAULT 0 CHECK ("is_from_restore" IN (0, 1)), '
+    '"detected_at" TEXT NOT NULL, "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK '
+    '("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `sync_conflict_decisions` table schema version 6's `onUpgrade` creates.
+const _v6SyncConflictDecisionsDdl =
+    'CREATE TABLE "sync_conflict_decisions" ("id" TEXT NOT NULL, "conflict_id" TEXT NOT '
+    'NULL, "choice" TEXT NOT NULL, "outcome_text" TEXT NOT NULL DEFAULT \'\', '
+    '"outcome_digest" TEXT NOT NULL, "discarded_text" TEXT NOT NULL DEFAULT \'\', '
+    '"device_id" TEXT NOT NULL, "decided_at" TEXT NOT NULL, "revision_id" TEXT NOT NULL '
+    'DEFAULT \'\', "replaced_ids" TEXT NOT NULL DEFAULT \'\', "write_device_id" TEXT NOT '
+    'NULL DEFAULT \'\', "write_version" INTEGER NOT NULL DEFAULT 0, "is_deleted" INTEGER '
+    'NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("id"))';
+
+/// The `sync_devices` table schema version 6's `onUpgrade` creates.
+const _v6SyncDevicesDdl =
+    'CREATE TABLE "sync_devices" ("device_id" TEXT NOT NULL, "display_name" TEXT NOT NULL '
+    'DEFAULT \'\', "is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), '
+    'PRIMARY KEY ("device_id"))';
+
+/// The `sync_device_knowledge` table schema version 6's `onUpgrade` creates.
+const _v6SyncDeviceKnowledgeDdl =
+    'CREATE TABLE "sync_device_knowledge" ("device_id" TEXT NOT NULL, "prefix" INTEGER NOT '
+    'NULL DEFAULT 0, "ranges" TEXT NOT NULL DEFAULT \'\', PRIMARY KEY ("device_id"))';
+
+/// The `sync_quiet_ticks` table schema version 6's `onUpgrade` creates.
+const _v6SyncQuietTicksDdl =
+    'CREATE TABLE "sync_quiet_ticks" ("device_id" TEXT NOT NULL, "version" INTEGER NOT '
+    'NULL, "kind" TEXT NOT NULL, PRIMARY KEY ("device_id", "version"))';
+
+/// The `person_erasures` table schema version 6's `onUpgrade` creates.
+const _v6PersonErasuresDdl =
+    'CREATE TABLE "person_erasures" ("person_id" TEXT NOT NULL, "erased_at" TEXT NOT NULL, '
+    '"is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY '
+    '("person_id"))';
+
+/// The `scene_folds` table schema version 6's `onUpgrade` creates.
+const _v6SceneFoldsDdl =
+    'CREATE TABLE "scene_folds" ("scene_id" TEXT NOT NULL, "survivor_id" TEXT NOT NULL, '
+    '"is_deleted" INTEGER NOT NULL DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY '
+    '("scene_id"))';
+
+/// The `dismissed_alerts` table schema version 6's `onUpgrade` creates.
+const _v6DismissedAlertsDdl =
+    'CREATE TABLE "dismissed_alerts" ("alert_key" TEXT NOT NULL, "person_tags" TEXT NOT '
+    'NULL DEFAULT \'\', "dismissed_at" TEXT NOT NULL, "is_deleted" INTEGER NOT NULL '
+    'DEFAULT 0 CHECK ("is_deleted" IN (0, 1)), PRIMARY KEY ("alert_key"))';
+
+/// The `fold_typists` table schema version 6's `onUpgrade` creates.
+const _v6FoldTypistsDdl =
+    'CREATE TABLE "fold_typists" ("device_id" TEXT NOT NULL, "version" INTEGER NOT NULL, '
+    '"target_table_name" TEXT NOT NULL, "row_id" TEXT NOT NULL, "column_name" TEXT NOT '
+    'NULL, "typist_device_id" TEXT NOT NULL, PRIMARY KEY ("device_id", "version", '
+    '"target_table_name", "row_id", "column_name"))';
+
+/// The `row_field_versions_device_version` index schema version 6's `onUpgrade` creates.
+const _v6RowFieldVersionsDeviceVersionIndexDdl =
+    'CREATE INDEX row_field_versions_device_version ON row_field_versions (device_id, '
+    'version)';
+
+/// The `row_field_versions_version` index schema version 6's `onUpgrade` creates.
+const _v6RowFieldVersionsVersionIndexDdl =
+    'CREATE INDEX row_field_versions_version ON row_field_versions (version)';

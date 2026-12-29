@@ -363,7 +363,7 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   ///
   /// See [currentSchemaVersion]'s own doc comment for the overwrite-vs-create rule these two
   /// constants drive together.
-  static const lastStableSchemaVersion = 6;
+  static const lastStableSchemaVersion = 7;
 
   /// The category this class logs under.
   static const _loggerCategory = "project_database";
@@ -397,7 +397,8 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// shipped before schema version 1, so that version itself carries no pre-stable migration
   /// history — no real `.ocpt` file is ever found below it. Each stable release then froze the next
   /// number in turn: 0.1.0 froze [lastStableSchemaVersion] at 1, 0.2.0 froze it at 2, 0.2.1 froze
-  /// it at 3, 0.3.0 froze it at 4, 0.3.1 froze it at 5, and 0.6.0 froze it at 6.
+  /// it at 3, 0.3.0 froze it at 4, 0.3.1 froze it at 5, 0.6.0 froze it at 6, and 0.7.0 froze it
+  /// at 7.
   /// Every `onUpgrade` step below follows the additive-only guidance
   /// `docs/adr/0007-schema-migration-policy.md` gives, except v3's,
   /// called out where it runs, and v5's, which rewrites stamps and no table.
@@ -434,8 +435,9 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   /// text and the snapshots.
   ///
   /// From 6 to 7, `onUpgrade` delegates to `ocptMigrateToSchemaV7`
-  /// (`lib/models/database/migrations/ocpt_migration_v7.dart`): it adds the columns the shot list
-  /// gains to `shots` — additive, nothing else touched.
+  /// (`lib/models/database/migrations/ocpt_migration_v7.dart`): it adds the columns `shots`,
+  /// `elements` and `assets` gain and creates the tables of the on-set mode, `project_names` and
+  /// the local `asset_blob_transfers` — additive, nothing else touched.
   ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise

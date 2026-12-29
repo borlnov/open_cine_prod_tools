@@ -45,11 +45,11 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// every plan except its shot list's cast (this class's own [decode] doc comment, and the ADR's
 /// "Consequences" section, spell out why remapping was turned down). The 0.3.0 release froze format
 /// 4, which adds the storyboard and floor plan tables — additive, so a pre-4 payload decodes with
-/// its five new lists empty. Format 5, still open, adds the columns of the shot list to the `shots`
-/// rows and the `takes`, `recording_devices`, `recording_inputs`, `media_cards`, `on_set_settings`,
-/// `media_loads`, `take_media`, `take_scenes`, `take_tags` and `on_set_notes` tables — additive, so
-/// a pre-5 payload decodes with each of the columns at its default and the ten tables empty. The
-/// retired format-1, format-2 and format-3 shapes are pinned
+/// its five new lists empty. The 0.7.0 release froze format 5, which adds columns to the `shots`,
+/// `elements` and `assets` rows and the `takes`, `recording_devices`, `recording_inputs`,
+/// `media_cards`, `on_set_settings`, `media_loads`, `take_media`, `take_scenes`, `take_tags` and
+/// `on_set_notes` tables — additive, so a pre-5 payload decodes with each of the columns at its
+/// default and the ten tables empty. The retired format-1, format-2 and format-3 shapes are pinned
 /// in the digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
@@ -84,7 +84,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///
   /// See [currentPayloadFormat]'s own doc comment for the overwrite-vs-create rule these two
   /// constants drive together.
-  static const lastStablePayloadFormat = 4;
+  static const lastStablePayloadFormat = 5;
 
   /// Class constructor
   const OcptProjectVersionCodec({required super.logger});

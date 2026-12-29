@@ -6,6 +6,65 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## 0.7.0
+
+An On set mode follows the shoot, and every file belongs to the project.
+
+- On set: a seventh mode follows a shooting day from the set, on a phone, a
+  tablet or a desktop. It shows what is next from the schedule and the shot
+  being shot, the same for the whole crew, and records its takes: a timer, a
+  verdict, the circled take and ready-made notes. Seven roles (script
+  supervisor, director / 1st AD, DoP, sound, production, hair-makeup-costume,
+  set / props / effects) each see what their trade needs, storyboard panels
+  and floor plans included.
+- On set, equipment: each camera and recorder keeps its reels and its file
+  numbers, filled in ahead and verified with the crew, and each camera its
+  body and its lens, take by take. Tracking the cards and their offload is an
+  option for the whole crew.
+- On set, continuity: notes and photos per sequence or per shot, shared with
+  the crew, and the script supervisor's report as a PDF, in shooting or script
+  order.
+- Shot list: a shot can be planned without sound, and sound-only takes are
+  planned and scheduled like shots. A shot that has takes can no longer be
+  deleted.
+- Resources: a rented or borrowed element has a day to go back, in amber on
+  the day and in red once overdue. Colourist joins the crew positions.
+- Files: photos, storyboard images, floor plan underlays, signed releases,
+  permits and receipts are copied into the project when they are added, up to
+  20 MB for a document, and the original is never touched. Those a project
+  already pointed at are copied when it opens. A photo opens large on a tap,
+  Open hands a document to the system, and removing one in the resources asks
+  first.
+- Shared files: everyone sharing a project sees its images. Storyboard frames,
+  underlays and thumbnails are downloaded ahead, a large photo when it is
+  opened and a document with its Download button.
+- Deleting a person: their photo, their signed release and their details are
+  erased from every device at its next synchronisation, and from the relay,
+  the history it keeps included. A backup or a package already made still
+  holds them.
+- Phones: every mode is usable on a phone. The inspector rises from the bottom
+  as a sheet, lists and popovers become sheets too, and the storyboard and the
+  floor plans can be read there.
+- Help: each mode opens a few illustrated pages the first time it is reached,
+  and again from Help for this mode in the ⋮ menu (the Help tab in the
+  budget).
+- Projects: a project can be renamed, and its settings open from its card on
+  the home page. A move or an import that fails takes back only what it wrote,
+  and importing into an empty folder already named after the project no longer
+  nests a second one.
+- Sync: coming back to the app after a locked screen or a minimised window
+  reconnects to the relay at once.
+- Exports and pickers: a file that cannot be written, such as a PDF still open
+  in a reader on Windows, now says so instead of passing for a success. Files
+  with an upper-case extension (`.JPG`) can be picked.
+- Relays: a relay of your own has to be updated for files and deletions to go
+  through it, its database backed up first. An older one keeps synchronising
+  the rest, but carries no file and keeps the history of a deleted person.
+- Project files move to format 7: opening an earlier project upgrades it after
+  a confirmation, keeping a copy of the original, and 0.6.1 and earlier can no
+  longer open the upgraded file. Every device sharing a project should move to
+  0.7.0.
+
 ## 0.6.1
 
 A fix for the page breaks of the styled editor.
