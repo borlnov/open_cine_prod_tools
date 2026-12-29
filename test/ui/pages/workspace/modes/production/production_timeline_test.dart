@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_label.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_shapes.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_initials_avatar.dart';
 
 import '../../../../../ocpt_result_expectations.dart';
 import 'production_test_doubles.dart';
@@ -537,11 +539,27 @@ void main() {
     );
     expect(
       find.descendant(
-        of: find.byType(OcptProductionTimelinePill),
+        of: find.byType(OcptProductionPill),
         matching: find.text(tr.productionTimelineLatePill),
       ),
       findsOneWidget,
     );
+  });
+
+  modeTest("a fourth round counts the people beyond three", (tester) async {
+    final taskId = await seedScout();
+    for (final name in ["Ada", "Bea", "Cleo", "Dan"]) {
+      final person = await harness.seedPerson(name);
+      await tester.runAsync(
+        () => harness.projectsManager.productionService
+            .assignPerson(database: harness.database, taskId: taskId, personId: person)
+            .okOrFail,
+      );
+    }
+    await harness.mount(tester);
+
+    expect(find.byType(OcptPersonInitialsAvatar), findsNWidgets(3));
+    expect(find.text("+1"), findsOneWidget);
   });
 
   for (final locale in const [Locale("en", "GB"), Locale("fr")]) {

@@ -5,11 +5,11 @@
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
-import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_initials_avatar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_people.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -154,7 +154,7 @@ class OcptProductionTimelineLabel extends StatelessWidget {
                       semanticLabel: mark,
                     )
                   else
-                    OcptProductionTimelinePill(label: mark, color: color),
+                    OcptProductionPill(label: mark, color: color),
                 ],
                 if (!isNarrow) ...[
                   const SizedBox(width: 6),
@@ -168,7 +168,7 @@ class OcptProductionTimelineLabel extends StatelessWidget {
                       ),
                     )
                   else
-                    OcptProductionTimelinePeople(people: people),
+                    OcptProductionPeople(people: people),
                 ],
               ],
             ),
@@ -185,75 +185,6 @@ class OcptProductionTimelineLabel extends StatelessWidget {
           border: Border(bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.5))),
         ),
         child: content,
-      ),
-    );
-  }
-}
-
-/// The words marking a task late, or due after its milestone.
-class OcptProductionTimelinePill extends StatelessWidget {
-  /// The words.
-  final String label;
-
-  /// The colour of the outline and the tint.
-  final Color color;
-
-  /// Class constructor
-  const OcptProductionTimelinePill({super.key, required this.label, required this.color});
-
-  /// Build the pill as a [Container].
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 104),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.14),
-        border: Border.all(color: color),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurface),
-      ),
-    );
-  }
-}
-
-/// The initials of the people on a task, three at most, overlapping.
-class OcptProductionTimelinePeople extends StatelessWidget {
-  /// The people.
-  final List<OcptPerson> people;
-
-  /// Class constructor
-  const OcptProductionTimelinePeople({super.key, required this.people});
-
-  /// Build the people as a [Tooltip] over a [Stack].
-  @override
-  Widget build(BuildContext context) {
-    final tr = Tr.of(context);
-    final shown = people.take(3).toList();
-
-    return Tooltip(
-      message: people.map((person) => ocptProductionPersonLabel(tr, person)).join(", "),
-      child: MediaQuery.withNoTextScaling(
-        child: SizedBox(
-          width: 20.0 + (shown.length - 1) * 14,
-          height: 20,
-          child: Stack(
-            children: [
-              for (var index = 0; index < shown.length; index++)
-                Positioned(
-                  left: index * 14,
-                  child: OcptPersonInitialsAvatar(person: shown[index], radius: 10),
-                ),
-            ],
-          ),
-        ),
       ),
     );
   }
