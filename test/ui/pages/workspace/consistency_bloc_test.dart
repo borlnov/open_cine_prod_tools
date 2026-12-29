@@ -192,6 +192,32 @@ void main() {
     await bloc.close();
   });
 
+  test('a sync of tasks alone, their dates crossed, brings the alert of the window', () async {
+    await pair();
+    final bloc = buildBloc();
+    await waitFor(bloc, (state) => state.report != null);
+    expect(bloc.state.countOf(OcptWorkspaceMode.production), 0);
+
+    await database()
+        .into(database().ocptTasksTable)
+        .insert(
+          OcptTasksTableCompanion.insert(
+            id: 't-a',
+            startDate: DateTime(2026, 5, 4),
+            deadline: DateTime(2026, 5),
+          ),
+        );
+    await stampCreator('tasks', 't-a', 'device-b');
+    announce({'tasks'});
+    final state = await waitFor(bloc, (state) => state.countOf(OcptWorkspaceMode.production) == 1);
+
+    expect(
+      state.alertsOf(OcptWorkspaceMode.production).single.rule,
+      OcptConsistencyRule.windowEndsBeforeStart,
+    );
+    await bloc.close();
+  });
+
   test('a sync of rows no rule reads does not read again', () async {
     await pair();
     await addPerson('p-a', 'device-a');
