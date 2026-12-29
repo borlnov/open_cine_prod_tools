@@ -66,6 +66,9 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// The separator joining the [OcptWorkspaceMode] names stored for [modeHelpSeenModes].
   static const _modeHelpSeparator = ",";
 
+  /// The separator joining the [OcptWorkspaceMode] names stored for [phoneModeOrder].
+  static const _phoneModeOrderSeparator = ",";
+
   /// This is the key used to stringify or parse the [FountainPageMargins.leftInches] from/to the
   /// JSON object stored for [pageMargins].
   static const _marginLeftKey = "leftInches";
@@ -124,6 +127,14 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// matching any [OcptWorkspaceMode] is dropped, so removing a mode in a later version can never
   /// make this preference unreadable.
   final SharedPrefsItemWithParser<Set<OcptWorkspaceMode>, String> modeHelpSeenModes;
+
+  /// This is the key used to store the order of the modes in the bottom bar of a phone, on this
+  /// device only.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to the classic
+  /// order. A stored name no longer matching any [OcptWorkspaceMode] is dropped, and so is a
+  /// repeated one.
+  final SharedPrefsItemWithParser<List<OcptWorkspaceMode>, String> phoneModeOrder;
 
   /// This is the key used to store which day a week starts on, app-wide.
   ///
@@ -356,6 +367,11 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         "MODE_HELP_SEEN_MODES",
         parser: _parseModeHelpSeenModes,
         castTo: _castModeHelpSeenModes,
+      ),
+      phoneModeOrder = const SharedPrefsItemWithParser<List<OcptWorkspaceMode>, String>(
+        "PHONE_MODE_ORDER",
+        parser: _parsePhoneModeOrder,
+        castTo: _castPhoneModeOrder,
       ),
       firstWeekday = SharedPrefsItemWithParser<OcptFirstWeekday, String>(
         "FIRST_WEEKDAY",
@@ -701,6 +717,27 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// Cast the modes whose help was shown to the string representation stored in the local storage.
   static String? _castModeHelpSeenModes(Set<OcptWorkspaceMode> value) =>
       value.map((mode) => mode.name).join(_modeHelpSeparator);
+
+  /// Parse the [value] stored in the local storage to the order of the modes on a phone.
+  ///
+  /// Never returns null: an unknown or repeated name is simply skipped.
+  static List<OcptWorkspaceMode>? _parsePhoneModeOrder(String value) {
+    final modes = <OcptWorkspaceMode>{};
+    for (final name in value.split(_phoneModeOrderSeparator)) {
+      for (final mode in OcptWorkspaceMode.values) {
+        if (mode.name == name) {
+          modes.add(mode);
+        }
+      }
+    }
+
+    return modes.toList(growable: false);
+  }
+
+  /// Cast the order of the modes on a phone to the string representation stored in the local
+  /// storage.
+  static String? _castPhoneModeOrder(List<OcptWorkspaceMode> value) =>
+      value.map((mode) => mode.name).join(_phoneModeOrderSeparator);
 
   /// Parse the [value] stored in the local storage to the visible shot list table columns.
   ///

@@ -35,6 +35,7 @@ class _RecordingWorkspaceBloc extends Fake implements OcptWorkspaceBloc {
     revealRequest: null,
     episodes: [],
     selectedEpisodeId: null,
+    phoneModeOrder: OcptWorkspaceMode.values,
   );
 
   /// Record [event] instead of handling it.

@@ -5,6 +5,7 @@
 import 'package:act_flutter_utility/act_flutter_utility.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_phone_mode_order.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 
 /// The state of `OcptWorkspaceBloc`.
@@ -38,6 +39,9 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
   /// later without weighing that cost again.
   final String? selectedEpisodeId;
 
+  /// The order of the modes in the bottom bar of a phone, always naming every mode once.
+  final List<OcptWorkspaceMode> phoneModeOrder;
+
   /// Class constructor
   const OcptWorkspaceState({
     required this.isLoading,
@@ -45,6 +49,7 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
     required this.revealRequest,
     required this.episodes,
     required this.selectedEpisodeId,
+    required this.phoneModeOrder,
   });
 
   /// Init class constructor
@@ -53,7 +58,8 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
       mode = OcptWorkspaceMode.screenplay,
       revealRequest = null,
       episodes = const [],
-      selectedEpisodeId = null;
+      selectedEpisodeId = null,
+      phoneModeOrder = ocptClassicPhoneModeOrder;
 
   /// {@macro act_flutter_utility.BlocStateForMixin.copyWith}
   ///
@@ -70,6 +76,7 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
     List<OcptEpisode>? episodes,
     String? selectedEpisodeId,
     bool forceSelectedEpisodeIdValue = false,
+    List<OcptWorkspaceMode>? phoneModeOrder,
   }) => OcptWorkspaceState(
     isLoading: isLoading ?? this.isLoading,
     mode: mode ?? this.mode,
@@ -77,16 +84,19 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
     episodes: episodes ?? this.episodes,
     selectedEpisodeId:
         selectedEpisodeId ?? (forceSelectedEpisodeIdValue ? null : this.selectedEpisodeId),
+    phoneModeOrder: phoneModeOrder ?? this.phoneModeOrder,
   );
 
   /// Copy this state as loaded in [mode] with the project's [episodes], the first one selected
-  /// (none when there is none).
+  /// (none when there is none), and the device's [phoneModeOrder].
   OcptWorkspaceState copyToLoaded({
     required OcptWorkspaceMode mode,
     required List<OcptEpisode> episodes,
+    required List<OcptWorkspaceMode> phoneModeOrder,
   }) => copyWith(
     isLoading: false,
     mode: mode,
+    phoneModeOrder: phoneModeOrder,
     episodes: episodes,
     selectedEpisodeId: episodes.isEmpty ? null : episodes.first.id,
     forceSelectedEpisodeIdValue: episodes.isEmpty,
@@ -120,6 +130,10 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
     selectedEpisodeId: episodeId,
   );
 
+  /// Copy this state with the modes of a phone in [phoneModeOrder].
+  OcptWorkspaceState copyWithPhoneModeOrder({required List<OcptWorkspaceMode> phoneModeOrder}) =>
+      copyWith(phoneModeOrder: phoneModeOrder);
+
   /// Copy this state with the reveal request cleared.
   OcptWorkspaceState copyWithRevealRequestConsumed() => copyWith(forceRevealRequestValue: true);
 
@@ -132,5 +146,6 @@ class OcptWorkspaceState extends BlocStateForMixin<OcptWorkspaceState> {
     revealRequest,
     episodes,
     selectedEpisodeId,
+    phoneModeOrder,
   ];
 }
