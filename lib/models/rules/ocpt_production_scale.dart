@@ -1,0 +1,94 @@
+// SPDX-FileCopyrightText: 2026 Benoit Rolandeau <borlnov.obsessio@gmail.com>
+//
+// SPDX-License-Identifier: Apache-2.0
+
+import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
+import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
+import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
+
+/// The time axis of the production's timeline: where each calendar day sits, from [firstDay] to
+/// [lastDay].
+class OcptProductionScale extends Equatable {
+  /// The first day of the axis.
+  final DateTime firstDay;
+
+  /// The last day of the axis, included.
+  final DateTime lastDay;
+
+  /// The width of one day, in logical pixels.
+  final double dayWidth;
+
+  /// Get the width of the whole axis.
+  double get width => (ocptDaysBetween(firstDay, lastDay) + 1) * dayWidth;
+
+  /// Class constructor
+  const OcptProductionScale({
+    required this.firstDay,
+    required this.lastDay,
+    required this.dayWidth,
+  });
+
+  /// Get the place where [day] starts.
+  double xOf(DateTime day) => ocptDaysBetween(firstDay, day) * dayWidth;
+
+  /// Get the day the place [x] falls on.
+  DateTime dayAt(double x) => ocptAddDays(firstDay, (x / dayWidth).floor());
+
+  /// List the fields that decide equality.
+  @override
+  List<Object?> get props => [firstDay, lastDay, dayWidth];
+}
+
+/// Get the axis of a timeline showing [plan] and [shootingDays] at [zoom]: from the first day of
+/// the month of the earliest date to the end of the month following the latest one, [today]
+/// included.
+OcptProductionScale ocptProductionScaleOf({
+  required OcptProductionPlan plan,
+  required List<OcptShootingDay> shootingDays,
+  required DateTime today,
+  required OcptProductionZoom zoom,
+}) {
+  var earliest = today;
+  var latest = today;
+  for (final date in [
+    for (final milestone in plan.milestones) milestone.date,
+    for (final task in plan.tasks) ...[task.startDate, task.deadline],
+    for (final span in ocptShootingSpans(shootingDays)) ...[span.start, span.deadline],
+  ]) {
+    if (date.isBefore(earliest)) {
+      earliest = date;
+    }
+    if (date.isAfter(latest)) {
+      latest = date;
+    }
+  }
+
+  return OcptProductionScale(
+    firstDay: DateTime(earliest.year, earliest.month),
+    lastDay: DateTime(latest.year, latest.month + 2, 0),
+    dayWidth: zoom.dayWidth,
+  );
+}
+
+/// Get the spans of the days of [shootingDays] that are not cancelled, days following each other
+/// making one span, the earliest span first.
+List<OcptTaskDates> ocptShootingSpans(Iterable<OcptShootingDay> shootingDays) {
+  final dates = [
+    for (final day in shootingDays)
+      if (day.status != OcptShootingDayStatus.cancelled) ocptDayOf(day.date),
+  ]..sort();
+
+  final spans = <OcptTaskDates>[];
+  for (final date in dates) {
+    if (spans.isNotEmpty && ocptDaysBetween(spans.last.deadline, date) <= 1) {
+      spans.last = (start: spans.last.start, deadline: date);
+    } else {
+      spans.add((start: date, deadline: date));
+    }
+  }
+
+  return spans;
+}
