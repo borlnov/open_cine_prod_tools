@@ -90,21 +90,22 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
             return Row(
               children: [
                 Expanded(
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        if (alert != null)
+                  child: alert == null
+                      ? Text(summary, style: style, maxLines: 1, overflow: TextOverflow.ellipsis)
+                      : Text.rich(
                           TextSpan(
-                            text: alert,
-                            style: TextStyle(color: theme.colorScheme.error),
+                            children: [
+                              TextSpan(
+                                text: alert,
+                                style: TextStyle(color: theme.colorScheme.error),
+                              ),
+                              TextSpan(text: summary),
+                            ],
                           ),
-                        TextSpan(text: summary),
-                      ],
-                    ),
-                    style: style,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+                          style: style,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
                 ),
                 if (control != null)
                   SizedBox(

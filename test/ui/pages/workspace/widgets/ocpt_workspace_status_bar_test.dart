@@ -26,6 +26,7 @@ Future<void> _pumpStatusBar(
   WidgetTester tester, {
   required double width,
   int nonDroppableCount = 3,
+  String? alertCounter,
 }) async {
   tester.view.physicalSize = Size(width + 200, 600);
   tester.view.devicePixelRatio = 1.0;
@@ -43,6 +44,7 @@ Future<void> _pumpStatusBar(
               counters: _counters,
               nonDroppableCount: nonDroppableCount,
               trailingText: _trailingText,
+              alertCounter: alertCounter,
               trailing: Text(_trailingText, style: Theme.of(context).textTheme.labelSmall),
             ),
           ),
@@ -55,6 +57,24 @@ Future<void> _pumpStatusBar(
 
 /// Run the tests of [OcptWorkspaceStatusBar].
 void main() {
+  testWidgets("without an alert the summary is one plain text", (tester) async {
+    await _pumpStatusBar(tester, width: 1100);
+
+    final summary = tester.widget<Text>(find.textContaining("42 pages"));
+    expect(summary.data, _counters.join(" · "));
+  });
+
+  testWidgets("an alert leads the summary in the error colour", (tester) async {
+    await _pumpStatusBar(tester, width: 1100, alertCounter: "2 late");
+
+    final summary = tester.widget<Text>(find.textContaining("42 pages"));
+    final spans = (summary.textSpan! as TextSpan).children!.cast<TextSpan>();
+    final error = Theme.of(tester.element(find.byType(OcptWorkspaceStatusBar))).colorScheme.error;
+    expect(spans.first.text, "2 late · ");
+    expect(spans.first.style?.color, error);
+    expect(spans.last.text, _counters.join(" · "));
+  });
+
   testWidgets("a wide status bar shows every counter and the trailing widget", (tester) async {
     await _pumpStatusBar(tester, width: 1100);
 
