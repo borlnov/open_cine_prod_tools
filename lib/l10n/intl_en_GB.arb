@@ -26604,5 +26604,220 @@
     "context": "Sheet choosing the order of the modes of a phone's bottom bar",
     "type": "text",
     "placeholders": {}
+  },
+  "productionNewAction": "New",
+  "@productionNewAction": {
+    "description": "Button creating a task or a milestone",
+    "context": "Header of the production management mode and its floating button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewTaskAction": "Task",
+  "@productionNewTaskAction": {
+    "description": "Menu entry creating a task",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewMilestoneAction": "Milestone",
+  "@productionNewMilestoneAction": {
+    "description": "Menu entry creating a milestone",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultTaskName": "New task",
+  "@productionDefaultTaskName": {
+    "description": "Title a task is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultMilestoneName": "New milestone",
+  "@productionDefaultMilestoneName": {
+    "description": "Name a milestone is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewTimeline": "Timeline",
+  "@productionViewTimeline": {
+    "description": "Segment showing the plan on a timeline",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewBoard": "Board",
+  "@productionViewBoard": {
+    "description": "Segment showing the tasks on a board",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomWeeks": "Weeks",
+  "@productionZoomWeeks": {
+    "description": "Segment zooming the timeline to weeks",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomMonths": "Months",
+  "@productionZoomMonths": {
+    "description": "Segment zooming the timeline to months",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTodayAction": "Today",
+  "@productionTodayAction": {
+    "description": "Button bringing the timeline back to today",
+    "context": "Header of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterTooltip": "Filter by person",
+  "@productionFilterTooltip": {
+    "description": "Tooltip of the person filter",
+    "context": "Header of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterEveryone": "Everyone",
+  "@productionFilterEveryone": {
+    "description": "Filter entry showing every task",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterUnassigned": "Unassigned",
+  "@productionFilterUnassigned": {
+    "description": "Filter entry showing the tasks nobody takes on",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMessage": "No milestone or task yet. Add a date the project hangs on, or something left to do.",
+  "@productionEmptyMessage": {
+    "description": "Sentence of a plan holding nothing",
+    "context": "Centre of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyTaskAction": "New task",
+  "@productionEmptyTaskAction": {
+    "description": "Button creating the first task",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMilestoneAction": "New milestone",
+  "@productionEmptyMilestoneAction": {
+    "description": "Button creating the first milestone",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNoMilestoneGroup": "No milestone",
+  "@productionNoMilestoneGroup": {
+    "description": "Heading of the tasks that have no milestone",
+    "context": "Timeline of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedTask": "Untitled task",
+  "@productionUnnamedTask": {
+    "description": "Stands for the title of a task that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedMilestone": "Unnamed milestone",
+  "@productionUnnamedMilestone": {
+    "description": "Stands for the name of a milestone that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionStatsLate": "{count} late",
+  "@productionStatsLate": {
+    "description": "Number of late tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsTasks": "{count, plural, one{{count} task} other{{count} tasks}}",
+  "@productionStatsTasks": {
+    "description": "Number of tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsDone": "{count} done",
+  "@productionStatsDone": {
+    "description": "Number of finished tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsNextMilestone": "{days, plural, =0{{name}: today} one{{name} in {days} day} other{{name} in {days} days}}",
+  "@productionStatsNextMilestone": {
+    "description": "Next milestone and how far it is",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionStatsNoNextMilestone": "No milestone ahead",
+  "@productionStatsNoNextMilestone": {
+    "description": "Said when no milestone is still to come",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockInspectorTabLabel": "Inspector",
+  "@productionRightDockInspectorTabLabel": {
+    "description": "Tab of the right dock showing the sheet of the selection",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockVersionsTabLabel": "Versions",
+  "@productionRightDockVersionsTabLabel": {
+    "description": "Tab of the right dock listing the project versions",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockCloseTooltip": "Close panel",
+  "@productionRightDockCloseTooltip": {
+    "description": "Tooltip of the button closing the right dock",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionInspectorEmptyMessage": "Choose a task or a milestone to see its sheet.",
+  "@productionInspectorEmptyMessage": {
+    "description": "Said while nothing is selected",
+    "context": "Inspector of the production management mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

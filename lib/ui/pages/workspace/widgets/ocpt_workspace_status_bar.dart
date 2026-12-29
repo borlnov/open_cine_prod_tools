@@ -50,6 +50,10 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
   /// It is laid out in [controlSlotWidth].
   final Widget? control;
 
+  /// A figure that needs attention, drawn in the error colour ahead of [counters] and never
+  /// dropped, or null when the mode has none.
+  final String? alertCounter;
+
   /// Class constructor
   const OcptWorkspaceStatusBar({
     super.key,
@@ -58,6 +62,7 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
     required this.trailingText,
     required this.trailing,
     this.control,
+    this.alertCounter,
   });
 
   /// Build the workspace status bar as a [ColoredBox].
@@ -73,8 +78,11 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
         child: LayoutBuilder(
           builder: (context, constraints) {
+            final alert = alertCounter == null ? null : "$alertCounter · ";
             final summary = _fittingSummary(
-              constraints.maxWidth - (control == null ? 0 : controlSlotWidth),
+              constraints.maxWidth -
+                  (control == null ? 0 : controlSlotWidth) -
+                  (alert == null ? 0 : _widthOf(alert, style, direction)),
               style,
               direction,
             );
@@ -82,7 +90,21 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
             return Row(
               children: [
                 Expanded(
-                  child: Text(summary, style: style, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        if (alert != null)
+                          TextSpan(
+                            text: alert,
+                            style: TextStyle(color: theme.colorScheme.error),
+                          ),
+                        TextSpan(text: summary),
+                      ],
+                    ),
+                    style: style,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
                 if (control != null)
                   SizedBox(
@@ -117,6 +139,11 @@ class OcptWorkspaceStatusBar extends StatelessWidget {
   /// with [style] in [direction] — used to decide how many counters still fit.
   double _joinedWidth(List<String> visibleCounters, TextStyle? style, TextDirection direction) {
     final text = "${visibleCounters.join(" · ")} · $trailingText";
+    return _widthOf(text, style, direction);
+  }
+
+  /// Get the laid-out width of [text], under [style] and [direction].
+  double _widthOf(String text, TextStyle? style, TextDirection direction) {
     final painter = TextPainter(
       text: TextSpan(text: text, style: style),
       textDirection: direction,

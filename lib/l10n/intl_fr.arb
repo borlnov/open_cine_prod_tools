@@ -3558,5 +3558,220 @@
     "context": "Sheet choosing the order of the modes of a phone's bottom bar",
     "type": "text",
     "placeholders": {}
+  },
+  "productionNewAction": "Nouveau",
+  "@productionNewAction": {
+    "description": "Button creating a task or a milestone",
+    "context": "Header of the production management mode and its floating button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewTaskAction": "Tâche",
+  "@productionNewTaskAction": {
+    "description": "Menu entry creating a task",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewMilestoneAction": "Jalon",
+  "@productionNewMilestoneAction": {
+    "description": "Menu entry creating a milestone",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultTaskName": "Nouvelle tâche",
+  "@productionDefaultTaskName": {
+    "description": "Title a task is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultMilestoneName": "Nouveau jalon",
+  "@productionDefaultMilestoneName": {
+    "description": "Name a milestone is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewTimeline": "Chronologie",
+  "@productionViewTimeline": {
+    "description": "Segment showing the plan on a timeline",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewBoard": "Tableau",
+  "@productionViewBoard": {
+    "description": "Segment showing the tasks on a board",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomWeeks": "Semaines",
+  "@productionZoomWeeks": {
+    "description": "Segment zooming the timeline to weeks",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomMonths": "Mois",
+  "@productionZoomMonths": {
+    "description": "Segment zooming the timeline to months",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTodayAction": "Aujourd’hui",
+  "@productionTodayAction": {
+    "description": "Button bringing the timeline back to today",
+    "context": "Header of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterTooltip": "Filtrer par personne",
+  "@productionFilterTooltip": {
+    "description": "Tooltip of the person filter",
+    "context": "Header of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterEveryone": "Toutes les personnes",
+  "@productionFilterEveryone": {
+    "description": "Filter entry showing every task",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterUnassigned": "Non attribuées",
+  "@productionFilterUnassigned": {
+    "description": "Filter entry showing the tasks nobody takes on",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMessage": "Pas encore de jalon ni de tâche. Ajoutez une date qui tient le projet, ou une chose à faire.",
+  "@productionEmptyMessage": {
+    "description": "Sentence of a plan holding nothing",
+    "context": "Centre of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyTaskAction": "Nouvelle tâche",
+  "@productionEmptyTaskAction": {
+    "description": "Button creating the first task",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMilestoneAction": "Nouveau jalon",
+  "@productionEmptyMilestoneAction": {
+    "description": "Button creating the first milestone",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNoMilestoneGroup": "Sans jalon",
+  "@productionNoMilestoneGroup": {
+    "description": "Heading of the tasks that have no milestone",
+    "context": "Timeline of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedTask": "Tâche sans titre",
+  "@productionUnnamedTask": {
+    "description": "Stands for the title of a task that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedMilestone": "Jalon sans nom",
+  "@productionUnnamedMilestone": {
+    "description": "Stands for the name of a milestone that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionStatsLate": "{count} en retard",
+  "@productionStatsLate": {
+    "description": "Number of late tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsTasks": "{count, plural, one{{count} tâche} other{{count} tâches}}",
+  "@productionStatsTasks": {
+    "description": "Number of tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsDone": "{count, plural, one{{count} terminée} other{{count} terminées}}",
+  "@productionStatsDone": {
+    "description": "Number of finished tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsNextMilestone": "{days, plural, =0{{name} : aujourd’hui} one{{name} dans {days} jour} other{{name} dans {days} jours}}",
+  "@productionStatsNextMilestone": {
+    "description": "Next milestone and how far it is",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionStatsNoNextMilestone": "Aucun jalon à venir",
+  "@productionStatsNoNextMilestone": {
+    "description": "Said when no milestone is still to come",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockInspectorTabLabel": "Inspecteur",
+  "@productionRightDockInspectorTabLabel": {
+    "description": "Tab of the right dock showing the sheet of the selection",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockVersionsTabLabel": "Versions",
+  "@productionRightDockVersionsTabLabel": {
+    "description": "Tab of the right dock listing the project versions",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockCloseTooltip": "Fermer le panneau",
+  "@productionRightDockCloseTooltip": {
+    "description": "Tooltip of the button closing the right dock",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionInspectorEmptyMessage": "Choisissez une tâche ou un jalon pour voir sa fiche.",
+  "@productionInspectorEmptyMessage": {
+    "description": "Said while nothing is selected",
+    "context": "Inspector of the production management mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

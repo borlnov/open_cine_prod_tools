@@ -40,9 +40,8 @@ enum OcptWorkspaceMode {
   /// Tell whether this mode has real content today, rather than the shared "coming in a future
   /// version" empty state.
   ///
-  /// Every value answers true but [production], whose content is still to come: the getter is an
-  /// explicit list, so that a mode added ahead of its own content has a single, obvious place to be
-  /// left out of.
+  /// Every value answers true today: the getter is an explicit list, so that a mode added ahead of
+  /// its own content has a single, obvious place to be left out of.
   bool get isImplemented =>
       this == OcptWorkspaceMode.screenplay ||
       this == OcptWorkspaceMode.breakdown ||
@@ -50,5 +49,6 @@ enum OcptWorkspaceMode {
       this == OcptWorkspaceMode.resources ||
       this == OcptWorkspaceMode.schedule ||
       this == OcptWorkspaceMode.onSet ||
-      this == OcptWorkspaceMode.budget;
+      this == OcptWorkspaceMode.budget ||
+      this == OcptWorkspaceMode.production;
 }
