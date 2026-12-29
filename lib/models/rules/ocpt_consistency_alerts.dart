@@ -68,7 +68,7 @@ List<OcptConsistencyAlert> ocptComputeConsistencyAlerts(OcptConsistencySnapshot 
     for (final window in snapshot.windows)
       if (window.fields['end'] != null &&
           window.fields['end']!.isNotEmpty &&
-          _integer(window.fields['end']) < _integer(window.fields['start']))
+          _day(window.fields['end']).compareTo(_day(window.fields['start'])) < 0)
         _alert(OcptConsistencyRule.windowEndsBeforeStart, [window], const ['start', 'end']),
     for (final commitment in snapshot.commitments)
       if (commitment.fields['linePosteId'] != commitment.fields['posteId'])
@@ -154,6 +154,13 @@ String _normalised(String? value) =>
 
 /// Get [value] as a whole number, 0 for a text that is none.
 int _integer(String? value) => int.tryParse(value ?? '') ?? 0;
+
+/// Get the calendar day of the stored date [value], its `yyyy-MM-dd` start.
+String _day(String? value) {
+  final text = value ?? '';
+
+  return text.length > 10 ? text.substring(0, 10) : text;
+}
 
 /// Tell whether the rows [first] and [second] both carry a value for [field] and the two differ.
 bool _differs(OcptAlertRow first, OcptAlertRow second, String field) {
