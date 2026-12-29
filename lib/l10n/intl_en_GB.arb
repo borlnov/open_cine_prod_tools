@@ -26485,5 +26485,47 @@
     "context": "Workspace's bottom mode switcher on a phone",
     "type": "text",
     "placeholders": {}
+  },
+  "workspaceModeOrderTitle": "Mode order",
+  "@workspaceModeOrderTitle": {
+    "description": "Title of the sheet",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOrderExplanation": "The first four stay in the bar. This choice applies to this device only.",
+  "@workspaceModeOrderExplanation": {
+    "description": "Sentence saying what the order does",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOrderInBarHeading": "In the bar",
+  "@workspaceModeOrderInBarHeading": {
+    "description": "Heading of the modes the bar shows",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOrderInMoreHeading": "In “More”",
+  "@workspaceModeOrderInMoreHeading": {
+    "description": "Heading of the modes reached through the More entry",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOrderClassicAction": "Classic order",
+  "@workspaceModeOrderClassicAction": {
+    "description": "Button going back to the default order",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOrderDoneAction": "Done",
+  "@workspaceModeOrderDoneAction": {
+    "description": "Button closing the sheet",
+    "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
   }
 }

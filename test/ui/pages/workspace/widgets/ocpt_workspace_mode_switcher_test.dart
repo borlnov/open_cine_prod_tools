@@ -162,6 +162,11 @@ void main() {
           tr.workspaceModeMore,
         ]);
         expect(_entries, findsNWidgets(5));
+        // A label that shrinks does not move its icon out of line with the others.
+        final icons = find.descendant(of: _entries, matching: find.byType(Icon));
+        expect({
+          for (var index = 0; index < 5; index++) tester.getTopLeft(icons.at(index)).dy,
+        }, hasLength(1));
         for (var index = 0; index < 5; index++) {
           final size = tester.getSize(_entries.at(index));
           expect(size.width, greaterThanOrEqualTo(48));

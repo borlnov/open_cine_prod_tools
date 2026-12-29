@@ -308,4 +308,37 @@ void main() {
       expect(find.byType(OcptWorkspaceStatusBar), findsOneWidget);
     });
   }
+
+  testWidgets('at 390 px the chosen mode order shows in the bar and is kept', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
+    await tester.pumpAndSettle();
+    final tr = Tr.of(tester.element(find.byType(OcptWorkspacePage)));
+    final firstEntry = find
+        .descendant(of: find.byType(OcptWorkspaceModeSwitcher), matching: find.byType(Text))
+        .first;
+
+    await tester.tap(find.byTooltip(tr.workspaceModeMore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr.workspaceModeChooseOrderAction));
+    await tester.pumpAndSettle();
+    // The last row is the budget, the second one the head of the bar, under its heading.
+    tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(8, 1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr.workspaceModeOrderDoneAction));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(firstEntry).data, tr.workspaceModeBudget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(firstEntry).data, tr.workspaceModeBudget);
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -21,6 +21,9 @@ String ocptWorkspaceModeLabel(Tr tr, OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.budget => tr.workspaceModeBudget,
 };
 
+/// The height given to the label of an entry at the system's usual text size.
+const _labelHeight = 16.0;
+
 /// One clickable entry choosing a mode, or `More`: icon over label, the active one tinted
 /// `primary` over a soft wash, the others `onSurfaceVariant` over transparent.
 ///
@@ -94,13 +97,17 @@ class OcptWorkspaceModeEntry extends StatelessWidget {
               ),
               if (showLabel) ...[
                 const SizedBox(height: 4),
+                // As high for every entry, so that a shrunk label leaves its icon in line.
                 Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      label,
-                      maxLines: 1,
-                      style: theme.textTheme.labelSmall?.copyWith(color: color),
+                  child: SizedBox(
+                    height: MediaQuery.textScalerOf(context).scale(_labelHeight),
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(color: color),
+                      ),
                     ),
                   ),
                 ),
@@ -114,7 +121,7 @@ class OcptWorkspaceModeEntry extends StatelessWidget {
 }
 
 /// Get the icon shown above [mode]'s label.
-IconData _iconFor(OcptWorkspaceMode mode) => switch (mode) {
+IconData ocptWorkspaceModeIcon(OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.screenplay => Icons.description_outlined,
   OcptWorkspaceMode.breakdown => Icons.fact_check_outlined,
   OcptWorkspaceMode.shotList => Icons.movie_filter_outlined,
@@ -148,7 +155,11 @@ class _OcptWorkspaceModeIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final mode = this.mode;
     final isImplemented = mode?.isImplemented ?? true;
-    final icon = Icon(mode == null ? Icons.more_horiz : _iconFor(mode), size: 22, color: color);
+    final icon = Icon(
+      mode == null ? Icons.more_horiz : ocptWorkspaceModeIcon(mode),
+      size: 22,
+      color: color,
+    );
     if (isImplemented && !hasOpenConflicts) {
       return icon;
     }
