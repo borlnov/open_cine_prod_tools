@@ -281,7 +281,7 @@ The shots of the scene follow one another, each under a one-line header: its cod
 then the shot size and the camera move. Tap a header to open the shot in the inspector. The panels
 of a shot sit side by side below, with their arrows and labels.
 
-![The board on a phone, each shot's header over its panels](/img/screenshots/phone-board.png)
+![The board on a phone, each shot's header over its panels](/img/screenshots/phone-storyboard.png)
 
 Tap an image to see it full screen. A swipe, or the **Previous image** and **Next image** arrows,
 goes through every image of the scene; the top line gives the shot and the rank of the image
@@ -298,7 +298,7 @@ again.
 of view and the underlay. A scene with no linked set says so; link one in the
 [breakdown](breakdown.md), or here on a wide window.
 
-![A floor plan on a phone, with its shot chips](/img/screenshots/phone-floor-plan.png)
+![A floor plan on a phone, with its shot chips](/img/screenshots/phone-floor-plan-shots.png)
 
 ## What this mode exports
 

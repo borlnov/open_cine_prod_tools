@@ -37,8 +37,11 @@ work flows:
 6. **On set** (follow the shoot day by day);
 7. **Budget** (which reads every other mode's figures, so it comes last).
 
-Click an entry to change mode; all are always available. The application **remembers the last
-mode used** and returns to it when you reopen the project.
+Click an entry to change mode; all are always available. A project always opens on
+**Screenplay**.
+
+On a phone the band shows four modes and **More**, in an order you choose: see
+[Working on a tablet or phone](../collaboration/tablet-and-phone.md#the-modes-on-a-phone).
 
 ## The episode selector
 

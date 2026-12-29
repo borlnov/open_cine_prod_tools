@@ -131,4 +131,11 @@ void main() {
     preferences.isFailing = false;
     expect(await manager.modeHelpSeenModes.loadOrNull(), {OcptWorkspaceMode.onSet});
   });
+
+  test('a failed read of the phone mode order gives nothing', () async {
+    await manager.phoneModeOrder.store([OcptWorkspaceMode.budget]);
+    preferences.isFailing = true;
+
+    expect(await manager.phoneModeOrder.loadOrNull(), isNull);
+  });
 }

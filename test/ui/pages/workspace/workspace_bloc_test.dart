@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:act_dart_result/act_dart_result.dart';
 import 'package:act_test_utility/act_test_utility.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:ocpt_sync_protocol/ocpt_sync_protocol.dart';
@@ -13,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/ocpt_config_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_global_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_secrets_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
@@ -27,6 +29,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/ocpt_conflict_go_to_request.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_asset_local_path.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_phone_mode_order.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
@@ -296,6 +299,17 @@ Future<void> _until(bool Function() condition) async {
   expect(condition(), isTrue);
 }
 
+/// Wait until [manager] holds [order] as the order of the modes on a phone, null for none.
+Future<void> _untilStored(OcptPropertiesManager manager, List<OcptWorkspaceMode>? order) async {
+  for (var attempt = 0; attempt < 500; attempt++) {
+    if (listEquals(await manager.phoneModeOrder.loadOrNull(), order)) {
+      return;
+    }
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+  fail('The order of the modes on a phone never became $order');
+}
+
 /// Run the tests of [OcptWorkspaceBloc].
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -406,6 +420,51 @@ void main() {
     expect(syncManager.announcedAssetIds, ['asset-1']);
     expect(changes.single.tableNames, {'assets'});
     await bloc.close();
+  });
+
+  group('phone mode order', () {
+    tearDown(() => propertiesManager.phoneModeOrder.delete());
+
+    test('is the classic one while nothing is stored', () async {
+      final bloc = buildBloc();
+
+      final state = await waitForState(bloc, (state) => !state.isLoading);
+
+      expect(state.phoneModeOrder, ocptClassicPhoneModeOrder);
+      await bloc.close();
+    });
+
+    test('is the stored one, completed, once loaded', () async {
+      await propertiesManager.phoneModeOrder.store([OcptWorkspaceMode.budget]);
+      final bloc = buildBloc();
+
+      final state = await waitForState(bloc, (state) => !state.isLoading);
+
+      expect(state.phoneModeOrder, ocptPhoneModeOrderOf([OcptWorkspaceMode.budget]));
+      await bloc.close();
+    });
+
+    test('is stored and shown when changed, and forgotten when set back to null', () async {
+      final bloc = buildBloc();
+      await waitForState(bloc, (state) => !state.isLoading);
+      final chosen = ocptPhoneModeOrderOf([OcptWorkspaceMode.resources]);
+
+      bloc.add(OcptWorkspacePhoneModeOrderChangedEvent(order: chosen));
+      await waitForState(
+        bloc,
+        (state) => state.phoneModeOrder.first == OcptWorkspaceMode.resources,
+      );
+      await _untilStored(propertiesManager, chosen);
+
+      bloc.add(const OcptWorkspacePhoneModeOrderChangedEvent(order: null));
+      final state = await waitForState(
+        bloc,
+        (state) => state.phoneModeOrder.first == OcptWorkspaceMode.screenplay,
+      );
+      expect(state.phoneModeOrder, ocptClassicPhoneModeOrder);
+      await _untilStored(propertiesManager, null);
+      await bloc.close();
+    });
   });
 
   test('always starts on the screenplay mode, freshly loaded', () async {

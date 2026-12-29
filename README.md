@@ -50,7 +50,7 @@ What the app does today, in broad strokes - the
 detail:
 
 - A workspace shell around the open project, with a bottom mode switcher between the production
-  tools; dock sizes and the last mode come back with the project.
+  tools; dock sizes come back with the project.
 - One project, several episodes: a series is one `.ocpt` file, sharing one address book, one set
   of locations and one schedule across its episodes.
 - A screenplay mode, styled WYSIWYG or raw Fountain with a paper-simulated preview, with a scene

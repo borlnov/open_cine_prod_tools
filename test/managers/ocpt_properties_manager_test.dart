@@ -219,4 +219,32 @@ void main() {
       expect(await manager.modeHelpSeenModes.loadOrNull(), isEmpty);
     });
   });
+
+  group('phone mode order', () {
+    test('nothing is read until an order is stored', () async {
+      expect(await manager.phoneModeOrder.loadOrNull(), isNull);
+    });
+
+    test('the order round-trips', () async {
+      await manager.phoneModeOrder.store([OcptWorkspaceMode.budget, OcptWorkspaceMode.screenplay]);
+
+      expect(await manager.phoneModeOrder.loadOrNull(), [
+        OcptWorkspaceMode.budget,
+        OcptWorkspaceMode.screenplay,
+      ]);
+    });
+
+    test('an unknown name and a duplicate are dropped, the order kept', () async {
+      await SharedPreferencesAsyncPlatform.instance!.setString(
+        'PHONE_MODE_ORDER',
+        'budget,aModeOfTheFuture,screenplay,budget',
+        const SharedPreferencesOptions(),
+      );
+
+      expect(await manager.phoneModeOrder.loadOrNull(), [
+        OcptWorkspaceMode.budget,
+        OcptWorkspaceMode.screenplay,
+      ]);
+    });
+  });
 }

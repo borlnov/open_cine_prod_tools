@@ -71,7 +71,8 @@ Un panneau qui couvre l'écran s'efface aussi de lui-même :
 
 Certaines fenêtres montent elles aussi du bas de l'écran en feuilles : étiqueter un passage, choisir
 un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une note, un conflit, ce qu'un
-plan au sol montre (**Affichage**), et choisir quoi exporter ou importer. Glissez-en une vers le
+plan au sol montre (**Affichage**), les autres modes et leur ordre, et choisir quoi exporter ou
+importer. Glissez-en une vers le
 bas, touchez au-dessus ou utilisez le bouton retour pour la fermer. Les autres, dont les options
 d'un export, restent au milieu de l'écran.
 
@@ -80,7 +81,24 @@ Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans 
 seulement](../modes/shot-list.md#lire-sur-une-fenêtre-étroite), comme sur une tablette en
 disposition compacte : pour les dessiner et les modifier, il faut une fenêtre large.
 
-![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-sheet.png)
+![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-half.png)
+
+### Les modes sur un téléphone
+
+La bande du bas montre **quatre modes et Plus**, chacun avec son nom. **Plus** ouvre une feuille avec
+les autres modes ; choisissez-en un, et la bande affiche son icône et son nom à la place de **Plus**
+jusqu'à ce que vous le quittiez. Touchez-le de nouveau pour atteindre les autres.
+
+![La bande, la feuille des autres modes, et le choix de leur ordre](/img/screenshots/phone-mode-order.png)
+
+Pour choisir les modes qui restent dans la bande, touchez **Plus**, puis **Choisir l'ordre des
+modes**. Glissez un mode par sa poignée : les quatre premiers sont dans la bande, les autres dans
+**Plus**. Chaque déplacement est gardé aussitôt. **Ordre classique** remet tout en place ; il ne
+paraît qu'une fois l'ordre modifié.
+
+Cet ordre ne vaut que pour l'appareil où vous l'avez choisi : il n'est partagé ni avec le projet ni
+avec vos autres appareils. Il ne compte que si la fenêtre est aussi étroite qu'un téléphone tenu à la
+verticale ; plus large, elle montre tous les modes, dans l'ordre habituel.
 
 ## Exporter depuis un téléphone
 

@@ -39,7 +39,8 @@ On vous signale un conflit à quatre endroits, jamais par une boîte de dialogue
 interrompt :
 
 - le nombre sur l'onglet Conflits ;
-- une petite pastille sur l'icône de chaque mode qui a un conflit, dans la barre du bas ;
+- une petite pastille sur l'icône de chaque mode qui a un conflit, dans la barre du bas (sur un
+  téléphone, les modes que la barre ne montre pas mettent la leur sur **Plus**) ;
 - un nombre dans le panneau de l'indicateur de synchronisation, avec une action **Voir** qui ouvre
   l'onglet ;
 - un bref avis quand arrive un conflit qui touche quelque chose que **vous** avez modifié, disant

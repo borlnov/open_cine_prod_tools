@@ -12,11 +12,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:meta/meta.dart' show useResult;
 import 'package:open_cine_prod_tools/managers/logging/ocpt_logs_helper_builder.dart';
 import 'package:open_cine_prod_tools/managers/ocpt_properties_manager.dart';
+import 'package:open_cine_prod_tools/managers/ocpt_storage_item_extension.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_relay_host_manager.dart';
 import 'package:open_cine_prod_tools/managers/sync/ocpt_sync_manager.dart';
 import 'package:open_cine_prod_tools/models/ocpt_episode.dart';
 import 'package:open_cine_prod_tools/models/ocpt_open_project_model.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_phone_mode_order.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_relay_host_state.dart';
 import 'package:open_cine_prod_tools/types/ocpt_database_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
@@ -26,11 +28,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 
 /// This is the bloc class for the workspace page.
 ///
-/// It owns two things: which production mode is active, and which of the open project's episodes
-/// is selected. Each mode keeps its own bloc and state (including its own dock geometry); this
-/// bloc never reaches into them. The active mode always starts on [OcptWorkspaceMode.screenplay]
-/// when a project opens — a fresh [OcptWorkspaceBloc] is built every time
-/// (`workspace_page.dart`), so there is no "last mode" to resume — while switching between the
+/// It owns three things: which production mode is active, which of the open project's episodes is
+/// selected, and the order of the modes in the bottom bar of a phone, a preference of this device
+/// that is never written in the project. Each mode keeps its own bloc and state (including its own
+/// dock geometry); this bloc never reaches into them. The active mode always starts on
+/// [OcptWorkspaceMode.screenplay] when a project opens — a fresh [OcptWorkspaceBloc] is built every
+/// time (`workspace_page.dart`), so there is no "last mode" to resume — while switching between the
 /// open project's own episodes leaves whichever mode is active untouched: the selected episode is
 /// not persisted either (see [OcptWorkspaceState.selectedEpisodeId]).
 ///
@@ -74,8 +77,8 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
   /// The logger this BLoC writes to.
   final LogsHelper _logger;
 
-  /// The manager used to read this replica's own device id (see [_startSyncSessionIfPaired]) — the
-  /// active workspace mode is not persisted, so this bloc no longer reaches into it for that.
+  /// The manager used to read this replica's own device id (see [_startSyncSessionIfPaired]) and
+  /// to keep the order of the modes on a phone. The active workspace mode is not persisted.
   final OcptPropertiesManager _propertiesManager;
 
   /// The manager used to read the open project and its episodes, and to watch it change.
@@ -161,6 +164,7 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     on<OcptWorkspaceRevealRequestConsumedEvent>(_onRevealRequestConsumed);
     on<OcptWorkspaceEpisodeSelectedEvent>(_onEpisodeSelected);
     on<OcptWorkspaceEpisodesReloadRequestedEvent>(_onEpisodesReloadRequested);
+    on<OcptWorkspacePhoneModeOrderChangedEvent>(_onPhoneModeOrderChanged);
 
     _currentProjectSubscription = _projectsManager.currentProjectStream.listen(
       (_) => add(const OcptWorkspaceEpisodesReloadRequestedEvent()),
@@ -183,12 +187,18 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     await super.initAsyncBloc(emit: emit);
 
     const mode = OcptWorkspaceMode.screenplay;
+    // Read before the episodes, so that nothing is awaited between reading those and showing them.
+    final phoneModeOrder = ocptPhoneModeOrderOf(
+      await _propertiesManager.phoneModeOrder.loadOrNull(),
+    );
     final episodesRead = await _loadEpisodes();
     if (episodesRead.isError) {
       return;
     }
 
-    emit(state.copyToLoaded(mode: mode, episodes: episodesRead.value!));
+    emit(
+      state.copyToLoaded(mode: mode, episodes: episodesRead.value!, phoneModeOrder: phoneModeOrder),
+    );
 
     // Re-host first: a *fresh* host start's own self-seed has already started the sync session (and
     // presence) against this machine's hosted relay, so the ordinary paired-project start is
@@ -338,6 +348,25 @@ class OcptWorkspaceBloc extends BlocForMixin<OcptWorkspaceState>
     Emitter<OcptWorkspaceState> emitter,
   ) async {
     emitter(state.copyWithSelectedEpisode(selectedEpisodeId: event.episodeId));
+  }
+
+  /// Show the chosen order of the modes on a phone, and keep it.
+  ///
+  /// It is shown first: moves made in a row then show in the order they were made, and one that
+  /// could not be written still holds for the session.
+  Future<void> _onPhoneModeOrderChanged(
+    OcptWorkspacePhoneModeOrderChangedEvent event,
+    Emitter<OcptWorkspaceState> emitter,
+  ) async {
+    final order = event.order;
+    emitter(state.copyWithPhoneModeOrder(phoneModeOrder: ocptPhoneModeOrderOf(order)));
+
+    final isStored = order == null
+        ? await _propertiesManager.phoneModeOrder.delete()
+        : await _propertiesManager.phoneModeOrder.store(order);
+    if (!isStored) {
+      _logger.w("The order of the modes on a phone couldn't be written");
+    }
   }
 
   /// Get the open project's live episodes, in `sortKey` order, or empty while no project is open.

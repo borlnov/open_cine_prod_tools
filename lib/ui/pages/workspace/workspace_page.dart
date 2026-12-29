@@ -2,6 +2,8 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
@@ -26,6 +28,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_b
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_confirmation.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_meter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_keyboard_scope.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_order_sheet.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_event.dart';
@@ -95,6 +98,10 @@ class _WorkspaceView extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final bloc = context.read<OcptWorkspaceBloc>();
+          // The bar may leave the tree while a sheet it opened is still up.
+          final orderContext = context;
+
           return Column(
             children: [
               Expanded(child: _WorkspaceActiveMode(state: state)),
@@ -108,8 +115,15 @@ class _WorkspaceView extends StatelessWidget {
                       for (final mode in OcptWorkspaceMode.values)
                         mode: conflicts.openCountOf(mode),
                     },
-                    onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
-                      OcptWorkspaceModeSelectedEvent(mode: mode),
+                    onModeSelected: (mode) => bloc.add(OcptWorkspaceModeSelectedEvent(mode: mode)),
+                    phoneModeOrder: state.phoneModeOrder,
+                    onPhoneModeOrderRequested: () => unawaited(
+                      OcptWorkspaceModeOrderSheet.show(
+                        orderContext,
+                        order: state.phoneModeOrder,
+                        onChanged: (order) =>
+                            bloc.add(OcptWorkspacePhoneModeOrderChangedEvent(order: order)),
+                      ),
                     ),
                   ),
                 ),

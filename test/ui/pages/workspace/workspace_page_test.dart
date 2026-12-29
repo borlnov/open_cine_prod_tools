@@ -30,16 +30,25 @@ import 'package:super_editor/super_editor.dart';
 
 import '../../../ocpt_result_expectations.dart';
 
-/// A router manager whose [pop] only records that it was called: these page tests pump the
-/// workspace page directly, without a real GoRouter for it to operate on.
+/// A router manager whose [pop] records that it was called and closes a dialog or a sheet over the
+/// page: these page tests pump the workspace page directly, without a real GoRouter for it to
+/// operate on.
 class _RecordingRouterManager extends OcptRouterManager {
-  /// Whether [pop] was called.
+  /// The navigator of the app under test.
+  final GlobalKey<NavigatorState> navigator = GlobalKey<NavigatorState>();
+
+  /// Whether [pop] was called with nothing over the page, hence to leave it.
   bool popped = false;
 
-  /// Record that a pop happened, without navigating.
+  /// Close what is over the page, or record that the page was left.
   @override
   void pop<Y extends Object?>([Y? result]) {
-    popped = true;
+    final state = navigator.currentState!;
+    if (state.canPop()) {
+      state.pop(result);
+    } else {
+      popped = true;
+    }
   }
 }
 
@@ -47,6 +56,9 @@ class _RecordingRouterManager extends OcptRouterManager {
 /// [ocpt_theme.ocptTheme]'s light theme so widgets reading its `OcptSpecificColors` extension
 /// resolve one, just like the real app always does.
 Widget _wrapWithLocalization(Widget child) => MaterialApp(
+  navigatorKey:
+      (OcptGlobalManager.instance.managers.get<OcptRouterManager>() as _RecordingRouterManager)
+          .navigator,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
@@ -258,6 +270,11 @@ void main() {
       await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
       await tester.pumpAndSettle();
       final tr = Tr.of(tester.element(find.byType(OcptWorkspacePage)));
+      // A phone's bar keeps the resources behind `More`.
+      if (width <= 600) {
+        await tester.tap(find.byTooltip(tr.workspaceModeMore));
+        await tester.pumpAndSettle();
+      }
       await tester.tap(find.byTooltip(tr.workspaceModeResources));
       await tester.pumpAndSettle();
       // A wider window starts with the list shut, a phone opens on it.
@@ -291,4 +308,37 @@ void main() {
       expect(find.byType(OcptWorkspaceStatusBar), findsOneWidget);
     });
   }
+
+  testWidgets('at 390 px the chosen mode order shows in the bar and is kept', (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
+    await tester.pumpAndSettle();
+    final tr = Tr.of(tester.element(find.byType(OcptWorkspacePage)));
+    final firstEntry = find
+        .descendant(of: find.byType(OcptWorkspaceModeSwitcher), matching: find.byType(Text))
+        .first;
+
+    await tester.tap(find.byTooltip(tr.workspaceModeMore));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr.workspaceModeChooseOrderAction));
+    await tester.pumpAndSettle();
+    // The last row is the budget, the second one the head of the bar, under its heading.
+    tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(8, 1);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(tr.workspaceModeOrderDoneAction));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(firstEntry).data, tr.workspaceModeBudget);
+
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(_wrapWithLocalization(const OcptWorkspacePage()));
+    await tester.pumpAndSettle();
+
+    expect(tester.widget<Text>(firstEntry).data, tr.workspaceModeBudget);
+    expect(tester.takeException(), isNull);
+  });
 }

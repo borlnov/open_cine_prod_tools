@@ -83,3 +83,16 @@ class OcptWorkspaceEpisodesReloadRequestedEvent extends OcptWorkspaceEvent {
   /// Class constructor
   const OcptWorkspaceEpisodesReloadRequestedEvent();
 }
+
+/// Change the order of the modes in the bottom bar of a phone, and keep it on this device.
+class OcptWorkspacePhoneModeOrderChangedEvent extends OcptWorkspaceEvent {
+  /// The chosen order, or null to go back to the classic one.
+  final List<OcptWorkspaceMode>? order;
+
+  /// Class constructor
+  const OcptWorkspacePhoneModeOrderChangedEvent({required this.order});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, order];
+}
