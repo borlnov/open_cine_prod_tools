@@ -27,20 +27,22 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // release froze v4 — the five storyboard and floor plan tables; the 0.3.1 release froze v5 — no
 // table reshaped, the `labelText` stamps of `storyboard_annotations` renamed to `text`; the 0.6.0
 // release froze v6 — the sync history, conflict and device tables, two indexes on
-// `row_field_versions`, and the stamps of what is now local to a replica dropped. Schema version 7
-// is still open: the columns the shot list gains, which no stable release has shipped yet.
+// `row_field_versions`, and the stamps of what is now local to a replica dropped; the 0.7.0 release
+// froze v7 — the tables of the on-set mode, `project_names` and the local `asset_blob_transfers`,
+// and the columns `shots`, `elements` and `assets` gain.
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
-// checked against `onCreate`. [v1Ddl] is the v1 fixture (a real 0.1.0 file), added when 0.2.0
-// froze v2; [v2Ddl] is the v2 fixture (a real 0.2.0 file), added when 0.2.1 froze v3; [v3Ddl] is
-// the v3 fixture (a real 0.2.1 file), added while v4 was still open, so that cycle's upgrade path
-// was exercised before 0.3.0 froze it; [v4Ddl] is the v4 fixture (a real 0.3.0 file), added while
-// v5 was still open, for the same reason, and v5 reshaped no table, so it is also the shape a real
-// 0.3.1, 0.4.0, 0.5.0 or 0.5.1 file holds, the one 0.6.0 migrates forward. Each is a hand-held
-// copy of the real `CREATE TABLE` statements, never built through drift, so the test proves
-// `onCreate` still reproduces migrating that real file forward rather than merely rewriting the
-// same "undo the last upgrade" trick the schema's own `onUpgrade` doc comment already describes.
+// checked against `onCreate`. [v1Ddl] is the v1 fixture (a real 0.1.0 file), added when 0.2.0 froze
+// v2; [v2Ddl] is the v2 fixture (a real 0.2.0 file), added when 0.2.1 froze v3; [v3Ddl] is the v3
+// fixture (a real 0.2.1 file), added while v4 was still open, so that cycle's upgrade path was
+// exercised before 0.3.0 froze it; [v4Ddl] is the v4 fixture (a real 0.3.0 file), added while v5
+// was still open, for the same reason, and v5 reshaped no table, so it is also the shape a real
+// 0.3.1, 0.4.0, 0.5.0 or 0.5.1 file holds, the one 0.6.0 migrates forward; [v6Ddl] is the v6
+// fixture (a real 0.6.0 or 0.6.1 file), added when 0.7.0 froze v7. Each is a hand-held copy of the
+// real `CREATE TABLE` statements, never built through drift, so the test proves `onCreate` still
+// reproduces migrating that real file forward rather than merely rewriting the same "undo the last
+// upgrade" trick the schema's own `onUpgrade` doc comment already describes.
 
 /// Run the tests of the project database migration.
 void main() {
@@ -547,7 +549,7 @@ void main() {
   );
 
   test(
-    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v6 produces',
+    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v7 produces',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v4_fixture_test_');
       addTearDown(() => tempDir.delete(recursive: true));
@@ -577,8 +579,8 @@ void main() {
       final freshShape = _schemaShape(await _tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the earlier fixtures: the v4 to v5 step
-      // reshapes no table and the v5 to v6 step only creates tables and indexes, whose shape must
-      // match what `onCreate` builds for them.
+      // reshapes no table, the v5 to v6 step only creates tables and indexes and the v6 to v7 one
+      // only creates tables and adds columns, whose shape must match what `onCreate` builds.
       expect(migratedShape, freshShape);
 
       final stamp = await migrated
@@ -588,6 +590,50 @@ void main() {
           )
           .getSingle();
       expect(stamp.data['column_name'], 'text', reason: 'the v5 step renamed the stamp');
+      final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+      expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+    },
+  );
+
+  test(
+    'onCreate reproduces exactly what migrating the verbatim v6 fixture forward to v7 produces',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v6_fixture_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+      // [v6Ddl] is created with the raw sqlite3 binding, deliberately never through drift or
+      // `OcptProjectDatabase`: that is what makes it a fixture of the frozen v6 shape a real 0.6.0
+      // or 0.6.1 file was left with, rather than just another way of asking drift to build the
+      // current one.
+      final raw = sqlite3.open(filePath);
+      for (final statement in v6Ddl) {
+        raw.execute(statement);
+      }
+      raw
+        ..execute(
+          'INSERT INTO assets (id, kind, path, added_at) '
+          "VALUES ('asset1', 'locationPhoto', '/photos/kitchen.jpg', '2026-12-06T00:00:00.000Z')",
+        )
+        ..execute('PRAGMA user_version = 6')
+        ..dispose();
+
+      final migrated = OcptProjectDatabase(File(filePath));
+      addTearDown(migrated.close);
+      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+
+      final fresh = OcptProjectDatabase.memory();
+      addTearDown(fresh.close);
+      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+
+      // Compared clause by clause, table by table, as with the earlier fixtures: `ALTER TABLE`
+      // puts a column the v6 to v7 step adds at the end of its table, where `onCreate` lists it in
+      // the order the table declares it.
+      expect(migratedShape, freshShape);
+
+      final asset = await migrated.select(migrated.ocptAssetsTable).getSingle();
+      expect(asset.path, '/photos/kitchen.jpg', reason: 'the step touches no row');
+      expect(asset.contentDigest, isNull);
       final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
       expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
     },
