@@ -10,7 +10,6 @@ import 'package:open_cine_prod_tools/models/ocpt_production_drag.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/mixin_ocpt_production_plan_writes.dart';
@@ -52,7 +51,7 @@ class OcptProductionTimelineBloc
     on<OcptProductionNudgedEvent>(_onNudged);
   }
 
-  /// Drop what the plan read again no longer holds, and unfold the group of a task just created.
+  /// Drop what the plan no longer holds, and unfold the group of a task to bring into view.
   @override
   Future<void> onModeStateChanged(
     OcptViewModeStateChangedEvent<OcptProductionState> event,
@@ -75,7 +74,7 @@ class OcptProductionTimelineBloc
     var collapsed = state.collapsedMilestoneIds;
     final selection = event.modeState.selection;
     if (event.hasSelectionMoved &&
-        event.modeState.selectionCause == OcptProductionSelectionCause.created &&
+        event.modeState.selectionCause.bringsIntoView &&
         selection is OcptProductionTaskSelection) {
       collapsed = {...collapsed}..remove(_groupOf(plan, selection.id));
     }

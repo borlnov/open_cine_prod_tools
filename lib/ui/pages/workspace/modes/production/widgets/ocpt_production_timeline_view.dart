@@ -11,7 +11,6 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_selection_cause.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_bloc.dart';
@@ -82,7 +81,7 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// The move of the selection last looked at, or null before the first build.
   int? _selectionEpoch;
 
-  /// The id of a row just created and not brought into view yet, or null.
+  /// The id of a row to bring into view and not brought there yet, or null.
   String? _rowToReveal;
 
   /// Start following the scrolls and the Escape key.
@@ -327,14 +326,12 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     return days;
   }
 
-  /// Note a row just created, and bring it into view once [rows] hold it.
+  /// Note a row to bring into view, and bring it there once [rows] hold it.
   void _lookForRowToReveal(List<OcptProductionRow> rows, double rowHeight, double viewport) {
     final state = widget.state;
     if (state.selectionEpoch != _selectionEpoch) {
       _selectionEpoch = state.selectionEpoch;
-      _rowToReveal = state.selectionCause == OcptProductionSelectionCause.created
-          ? state.selection?.id
-          : null;
+      _rowToReveal = state.selectionCause.bringsIntoView ? state.selection?.id : null;
     }
 
     final rowId = _rowToReveal;

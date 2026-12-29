@@ -8,21 +8,21 @@ import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_inspector_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_versions_view.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_panel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency_panel.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
-/// The tabs the dock offers today, those with something to show.
-const List<OcptProductionRightDockTab> _ocptProductionDockTabs = [
-  OcptProductionRightDockTab.inspector,
-  OcptProductionRightDockTab.versions,
-];
-
-/// The right dock of the production mode: the `Inspector` and `Versions` tabs.
+/// The right dock of the production mode: the `Inspector`, `Alerts`, `Versions` and `Conflicts`
+/// tabs, the alerts only while the project is shared.
 class OcptProductionRightDock extends StatelessWidget {
   /// The mode's state.
   final OcptProductionState state;
@@ -50,30 +50,60 @@ class OcptProductionRightDock extends StatelessWidget {
   Widget build(BuildContext context) {
     final tr = Tr.of(context);
     final bloc = context.read<OcptProductionBloc>();
-    final shownTab = _ocptProductionDockTabs.contains(storedTab)
-        ? storedTab
-        : OcptProductionRightDockTab.inspector;
 
-    return OcptRightDockFrame(
-      tabs: [
-        for (final tab in _ocptProductionDockTabs)
-          OcptRightDockTabLabel(
-            label: tab == OcptProductionRightDockTab.versions
-                ? tr.productionRightDockVersionsTabLabel
-                : tr.productionRightDockInspectorTabLabel,
-            isActive: shownTab == tab,
-            onTap: () => bloc.add(OcptProductionRightDockTabSelectedEvent(tab: tab)),
-          ),
-      ],
-      closeTooltip: tr.productionRightDockCloseTooltip,
-      onClose: () => bloc.add(const OcptProductionRightDockClosedEvent()),
-      body: shownTab == OcptProductionRightDockTab.versions
-          ? OcptProductionVersionsView(state: state)
-          : OcptProductionInspectorView(
-              state: state,
-              onTaskDeletionRequested: onTaskDeletionRequested,
-              onMilestoneDeletionRequested: onMilestoneDeletionRequested,
-            ),
+    return OcptConsistencyBuilder(
+      builder: (context, consistency) => OcptConflictsBuilder(
+        builder: (context, conflicts) {
+          final tabs = [
+            OcptProductionRightDockTab.inspector,
+            if (consistency.hasTabIn(OcptWorkspaceMode.production))
+              OcptProductionRightDockTab.alerts,
+            OcptProductionRightDockTab.versions,
+            OcptProductionRightDockTab.conflicts,
+          ];
+          final shownTab = tabs.contains(storedTab)
+              ? storedTab
+              : OcptProductionRightDockTab.inspector;
+
+          return OcptRightDockFrame(
+            tabs: [
+              for (final tab in tabs)
+                OcptRightDockTabLabel(
+                  label: switch (tab) {
+                    OcptProductionRightDockTab.alerts => tr.consistencyDockTabLabel,
+                    OcptProductionRightDockTab.versions => tr.productionRightDockVersionsTabLabel,
+                    OcptProductionRightDockTab.conflicts => tr.conflictsDockTabLabel,
+                    OcptProductionRightDockTab.inspector ||
+                    OcptProductionRightDockTab.help => tr.productionRightDockInspectorTabLabel,
+                  },
+                  isActive: shownTab == tab,
+                  onTap: () => bloc.add(OcptProductionRightDockTabSelectedEvent(tab: tab)),
+                  badgeCount: tab == OcptProductionRightDockTab.conflicts ? conflicts.openCount : 0,
+                  neutralBadgeCount: tab == OcptProductionRightDockTab.alerts
+                      ? consistency.countOf(OcptWorkspaceMode.production)
+                      : 0,
+                ),
+            ],
+            closeTooltip: tr.productionRightDockCloseTooltip,
+            onClose: () => bloc.add(const OcptProductionRightDockClosedEvent()),
+            body: switch (shownTab) {
+              OcptProductionRightDockTab.alerts => const OcptConsistencyPanel(
+                mode: OcptWorkspaceMode.production,
+              ),
+              OcptProductionRightDockTab.versions => OcptProductionVersionsView(state: state),
+              OcptProductionRightDockTab.conflicts => const OcptConflictsPanel(
+                mode: OcptWorkspaceMode.production,
+              ),
+              OcptProductionRightDockTab.inspector ||
+              OcptProductionRightDockTab.help => OcptProductionInspectorView(
+                state: state,
+                onTaskDeletionRequested: onTaskDeletionRequested,
+                onMilestoneDeletionRequested: onMilestoneDeletionRequested,
+              ),
+            },
+          );
+        },
+      ),
     );
   }
 }

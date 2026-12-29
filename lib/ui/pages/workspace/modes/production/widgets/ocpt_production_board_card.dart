@@ -10,8 +10,10 @@ import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_people.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -98,11 +100,23 @@ class OcptProductionBoardCard extends StatelessWidget {
             children: [
               Padding(
                 padding: EdgeInsets.only(right: hasMenu ? 28 : 0),
-                child: Text(
-                  ocptTaskTitleLabel(tr, task),
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        ocptTaskTitleLabel(tr, task),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                    OcptConflictRowMark(
+                      tableName: "tasks",
+                      rowId: task.id,
+                      mode: OcptWorkspaceMode.production,
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 4),

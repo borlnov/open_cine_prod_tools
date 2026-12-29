@@ -21,6 +21,9 @@ class OcptProductionMilestoneField extends StatelessWidget {
   /// The id of the milestone of the task, or null for none.
   final String? milestoneId;
 
+  /// The id of the task, which a conflict about its milestone names.
+  final String taskId;
+
   /// Called with the id picked, null for none; null itself withholds the drop-down.
   final ValueChanged<String?>? onChanged;
 
@@ -29,6 +32,7 @@ class OcptProductionMilestoneField extends StatelessWidget {
     super.key,
     required this.milestones,
     required this.milestoneId,
+    required this.taskId,
     required this.onChanged,
   });
 
@@ -51,6 +55,8 @@ class OcptProductionMilestoneField extends StatelessWidget {
 
     return OcptProductionSheetSection(
       label: tr.productionMilestoneSheetLabel,
+      conflictField: (tableName: "tasks", rowId: taskId, columnName: "milestoneId"),
+      isOutlinedInConflict: onChanged == null,
       child: onChanged == null
           ? Text(entries[value]!, style: theme.textTheme.bodySmall)
           : InputDecorator(

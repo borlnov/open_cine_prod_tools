@@ -53,6 +53,7 @@ class OcptConsistencyBloc extends BlocForMixin<OcptConsistencyState>
     'person_unavailabilities',
     'location_availabilities',
     'budget_allowances',
+    'tasks',
     'dismissed_alerts',
     'sync_devices',
   };

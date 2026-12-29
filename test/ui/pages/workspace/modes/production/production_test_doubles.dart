@@ -20,11 +20,13 @@ import 'package:open_cine_prod_tools/managers/ocpt_router_manager.dart';
 import 'package:open_cine_prod_tools/managers/projects/ocpt_projects_manager.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
 import 'package:path/path.dart' as p;
 import 'package:shared_preferences_platform_interface/in_memory_shared_preferences_async.dart';
 import 'package:shared_preferences_platform_interface/shared_preferences_async_platform_interface.dart';
@@ -112,21 +114,34 @@ class ProductionHarness {
 
   /// Mount the production mode on a surface of [size], today being 12 April 2026.
   ///
-  /// A test that mounts it ends on [leave].
+  /// A test that mounts it ends on [leave]. [around] wraps the mode in what the workspace page
+  /// provides above it, and the object [reveal] names is handed to the mode as the page hands the
+  /// workspace's request, which is followed when [reveal] is null. Mounting again keeps the mode.
   Future<Tr> mount(
     WidgetTester tester, {
     Size size = const Size(1400, 900),
     double textScale = 1,
     Locale locale = const Locale("en", "GB"),
+    Widget Function(Widget mode)? around,
+    OcptObjectRevealRequest? reveal,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      _wrap(OcptProductionMode(now: () => DateTime(2026, 4, 12, 10)), textScale, locale),
+    final mode = BlocBuilder<OcptWorkspaceBloc, OcptWorkspaceState>(
+      builder: (context, workspace) => OcptProductionMode(
+        now: () => DateTime(2026, 4, 12, 10),
+        objectRevealRequest:
+            reveal ??
+            switch (workspace.revealRequest) {
+              final OcptObjectRevealRequest request => request,
+              _ => null,
+            },
+      ),
     );
+    await tester.pumpWidget(_wrap(around?.call(mode) ?? mode, textScale, locale));
     await tester.pumpAndSettle();
     return Tr.of(tester.element(find.byType(OcptProductionMode)));
   }

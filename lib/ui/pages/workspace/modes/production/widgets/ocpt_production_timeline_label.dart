@@ -7,9 +7,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_people.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pill.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart';
 
@@ -104,6 +106,12 @@ class OcptProductionTimelineLabel extends StatelessWidget {
                 ),
               ),
             ),
+            if (milestone != null)
+              OcptConflictRowMark(
+                tableName: "milestones",
+                rowId: milestone.id,
+                mode: OcptWorkspaceMode.production,
+              ),
             if (!isNarrow) ...[
               const SizedBox(width: 6),
               ConstrainedBox(
@@ -143,6 +151,11 @@ class OcptProductionTimelineLabel extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: style,
                   ),
+                ),
+                OcptConflictRowMark(
+                  tableName: "tasks",
+                  rowId: task.id,
+                  mode: OcptWorkspaceMode.production,
                 ),
                 if (mark != null) ...[
                   const SizedBox(width: 6),

@@ -51,3 +51,17 @@ class OcptProductionSelectionCreatedEvent extends OcptProductionSelectionEvent {
   @override
   List<Object?> get props => [...super.props, selection];
 }
+
+/// Select the task or the milestone an object of a conflict or of an alert stands for, lifting a
+/// filter that would hide it and showing the view that holds it.
+class OcptProductionObjectRevealedEvent extends OcptProductionSelectionEvent {
+  /// What to bring into view.
+  final OcptProductionSelection selection;
+
+  /// Class constructor
+  const OcptProductionObjectRevealedEvent({required this.selection});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, selection];
+}

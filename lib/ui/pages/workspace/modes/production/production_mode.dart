@@ -14,8 +14,10 @@ import 'package:open_cine_prod_tools/models/ocpt_project_package_report.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_entry.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_export_pick.dart';
+import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_export_document.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
@@ -30,10 +32,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/product
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_centre.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_export_options_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_status_bar.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
@@ -49,15 +53,19 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 
 /// The production mode: the milestones that hold the project and the tasks left before each, on a
-/// timeline or a board, with the sheet of the selection and the versions in the right dock.
+/// timeline or a board, with the sheet of the selection, the alerts, the versions and the conflicts
+/// in the right dock.
 ///
 /// It has no left dock and no episode selector: one plan serves the whole project.
 class OcptProductionMode extends StatelessWidget {
   /// Asks what time it is, or null for the wall clock of the device.
   final DateTime Function()? now;
 
+  /// The task or milestone a conflict or an alert asks to bring into view, or null.
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Create the production mode.
-  const OcptProductionMode({super.key, this.now});
+  const OcptProductionMode({super.key, this.now, this.objectRevealRequest});
 
   /// Build the production mode as a [MultiBlocProvider].
   @override
@@ -83,7 +91,7 @@ class OcptProductionMode extends StatelessWidget {
             OcptProductionTimelineBloc(modeBloc: context.read<OcptProductionBloc>()),
       ),
     ],
-    child: const _ProductionView(),
+    child: _ProductionView(objectRevealRequest: objectRevealRequest),
   );
 }
 
@@ -92,8 +100,11 @@ class OcptProductionMode extends StatelessWidget {
 ///
 /// A StatefulWidget (the documented exception) because it owns the dock layout controller.
 class _ProductionView extends StatefulWidget {
+  /// See [OcptProductionMode.objectRevealRequest].
+  final OcptObjectRevealRequest? objectRevealRequest;
+
   /// Class constructor
-  const _ProductionView();
+  const _ProductionView({required this.objectRevealRequest});
 
   /// Create the [_ProductionViewState] holding the state of the view.
   @override
@@ -116,10 +127,15 @@ class _ProductionViewState extends State<_ProductionView> {
     super.deactivate();
   }
 
-  /// Build the production view as a [BlocConsumer].
+  /// Build the production view as a [BlocConsumer], tied to the conflicts of its objects.
   @override
-  Widget build(BuildContext context) =>
-      BlocListener<OcptProductionExportBloc, OcptProductionExportState>(
+  Widget build(BuildContext context) => OcptProductionConflictHost(
+    request: widget.objectRevealRequest,
+    child: OcptConflictsTabRequestListener(
+      onRequested: () => context.read<OcptProductionBloc>().add(
+        const OcptProductionRightDockTabSelectedEvent(tab: OcptProductionRightDockTab.conflicts),
+      ),
+      child: BlocListener<OcptProductionExportBloc, OcptProductionExportState>(
         listener: _onExportStateChanged,
         child: BlocConsumer<OcptProductionBloc, OcptProductionState>(
           listener: _onStateChanged,
@@ -194,7 +210,9 @@ class _ProductionViewState extends State<_ProductionView> {
             );
           },
         ),
-      );
+      ),
+    ),
+  );
 
   /// Open the export panel, then the options of the picked document, then export it.
   Future<void> _requestExport(

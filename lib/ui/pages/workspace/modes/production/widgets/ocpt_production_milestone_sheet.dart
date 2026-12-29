@@ -8,6 +8,8 @@ import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 
 /// The sheet of a milestone. Every callback is null when the plan may not be written to, and what
@@ -89,8 +91,11 @@ class OcptProductionMilestoneSheet extends StatelessWidget {
           tr.productionMilestoneSheetLabel,
           style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
+        OcptConflictInspectorGroup(tableName: "milestones", rowId: milestone.id),
         OcptResourcesSheetField(
           ownerId: milestone.id,
+          conflictTableName: "milestones",
+          conflictColumnName: "name",
           label: "",
           value: name,
           hintText: tr.productionUnnamedMilestone,
@@ -99,17 +104,22 @@ class OcptProductionMilestoneSheet extends StatelessWidget {
           focusRequest: nameFocusRequest,
           onFocusRequestTaken: onNameFocused,
         ),
-        OcptPersonSheetDateField(
-          label: tr.productionMilestoneDateLabel,
-          value: milestone.date,
-          isClearable: false,
-          onChanged: onDateChanged == null
-              ? null
-              : (date) {
-                  if (date != null) {
-                    onDateChanged(date);
-                  }
-                },
+        OcptConflictFieldTint(
+          tableName: "milestones",
+          rowId: milestone.id,
+          columnName: "date",
+          child: OcptPersonSheetDateField(
+            label: tr.productionMilestoneDateLabel,
+            value: milestone.date,
+            isClearable: false,
+            onChanged: onDateChanged == null
+                ? null
+                : (date) {
+                    if (date != null) {
+                      onDateChanged(date);
+                    }
+                  },
+          ),
         ),
         Text(
           [
@@ -123,6 +133,8 @@ class OcptProductionMilestoneSheet extends StatelessWidget {
         ),
         OcptResourcesSheetField(
           ownerId: milestone.id,
+          conflictTableName: "milestones",
+          conflictColumnName: "description",
           label: tr.productionDescriptionLabel,
           value: description,
           multiline: true,

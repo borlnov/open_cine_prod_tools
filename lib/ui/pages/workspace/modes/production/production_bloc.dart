@@ -130,6 +130,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     on<OcptProductionDayChangedEvent>(_onDayChanged);
     on<OcptProductionTaskSelectedEvent>(_onTaskSelected);
     on<OcptProductionMilestoneSelectedEvent>(_onMilestoneSelected);
+    on<OcptProductionObjectRevealedEvent>(_onObjectRevealed);
     onAwaited<OcptProductionSelectionCreatedEvent>(_onSelectionCreated);
     on<OcptProductionWriteFailedEvent>(_onWriteFailed);
     on<OcptProductionWriteErrorDismissedEvent>(_onWriteErrorDismissed);
@@ -508,6 +509,36 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
         emitter,
       );
     }
+  }
+
+  /// Bring into view what a conflict or an alert is about, once what is pending is written. A
+  /// milestone only shows on the timeline. A row the plan does not hold is ignored.
+  Future<void> _onObjectRevealed(
+    OcptProductionObjectRevealedEvent event,
+    Emitter<OcptProductionState> emitter,
+  ) async {
+    if (!await _flushAllPendingWrites()) {
+      return;
+    }
+
+    final selection = event.selection;
+    final isHeld = switch (selection) {
+      OcptProductionTaskSelection() => state.plan.tasks.any((task) => task.id == selection.id),
+      OcptProductionMilestoneSelection() => state.plan.milestones.any(
+        (milestone) => milestone.id == selection.id,
+      ),
+    };
+    if (!isHeld) {
+      return;
+    }
+
+    if (selection is OcptProductionMilestoneSelection &&
+        state.view != OcptProductionView.timeline) {
+      await _propertiesManager.productionLastView.store(OcptProductionView.timeline);
+      emitter(state.copyWithView(view: OcptProductionView.timeline));
+    }
+
+    await _inspect(selection, OcptProductionSelectionCause.revealed, emitter);
   }
 
   /// Select what a view created, without writing what is pending: the view did so.

@@ -9,10 +9,14 @@ import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/conflicts/conflicts_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_bar_style.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_row_mark.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 
 /// The part of one row of the production's timeline drawn over the days: the bar of a task, or the
@@ -117,23 +121,31 @@ class OcptProductionTimelineRow extends StatelessWidget {
           final dates = preview ?? (start: milestone.date, deadline: milestone.date);
           children.add(
             Positioned.fill(
-              child: OcptProductionTimelineBar(
-                rowId: milestone.id,
-                isMilestone: true,
-                scale: scale,
-                dates: dates,
-                style: null,
-                semanticsLabel: tr.productionTimelineMilestoneSemantics(
-                  ocptMilestoneNameLabel(tr, milestone),
-                  DateFormat.yMMMd(locale).format(dates.deadline),
+              child: OcptConflictsBuilder(
+                builder: (context, conflicts) => OcptProductionTimelineBar(
+                  rowId: milestone.id,
+                  isMilestone: true,
+                  scale: scale,
+                  dates: dates,
+                  style: null,
+                  semanticsLabel: _withConflicts(
+                    tr,
+                    conflicts,
+                    "milestones",
+                    milestone.id,
+                    tr.productionTimelineMilestoneSemantics(
+                      ocptMilestoneNameLabel(tr, milestone),
+                      DateFormat.yMMMd(locale).format(dates.deadline),
+                    ),
+                  ),
+                  dragLabel: dragLabelOf(milestone.id, dates, isMilestone: true),
+                  isSelected: isSelected,
+                  isEditable: !state.isPreviewingVersion,
+                  rowHeight: height,
+                  horizontal: horizontal,
+                  viewport: viewport,
+                  onSelected: () => onMilestoneSelected(milestone.id),
                 ),
-                dragLabel: dragLabelOf(milestone.id, dates, isMilestone: true),
-                isSelected: isSelected,
-                isEditable: !state.isPreviewingVersion,
-                rowHeight: height,
-                horizontal: horizontal,
-                viewport: viewport,
-                onSelected: () => onMilestoneSelected(milestone.id),
               ),
             ),
           );
@@ -172,34 +184,42 @@ class OcptProductionTimelineRow extends StatelessWidget {
         children.add(
           Positioned.fill(
             key: const ValueKey("task"),
-            child: OcptProductionTimelineBar(
-              rowId: task.id,
-              isMilestone: false,
-              scale: scale,
-              dates: dates,
-              style: OcptProductionTimelineBarStyle.of(
-                context,
-                status: task.status,
-                isLate: daysLate > 0,
-                isAfterMilestone: isAfter,
-              ),
-              semanticsLabel: [
-                tr.productionTimelineBarSemantics(
-                  ocptTaskTitleLabel(tr, task),
-                  dateFormat.format(dates.start),
-                  dateFormat.format(dates.deadline),
-                  ocptTaskStatusLabel(tr, task.status),
+            child: OcptConflictsBuilder(
+              builder: (context, conflicts) => OcptProductionTimelineBar(
+                rowId: task.id,
+                isMilestone: false,
+                scale: scale,
+                dates: dates,
+                style: OcptProductionTimelineBarStyle.of(
+                  context,
+                  status: task.status,
+                  isLate: daysLate > 0,
+                  isAfterMilestone: isAfter,
                 ),
-                if (daysLate > 0) tr.productionTaskLateNote(daysLate),
-                if (isAfter) tr.productionTimelineAfterMilestonePill,
-              ].join(", "),
-              dragLabel: dragLabelOf(task.id, dates, isMilestone: false),
-              isSelected: isSelected,
-              isEditable: !state.isPreviewingVersion,
-              rowHeight: height,
-              horizontal: horizontal,
-              viewport: viewport,
-              onSelected: () => onTaskSelected(task.id),
+                semanticsLabel: _withConflicts(
+                  tr,
+                  conflicts,
+                  "tasks",
+                  task.id,
+                  [
+                    tr.productionTimelineBarSemantics(
+                      ocptTaskTitleLabel(tr, task),
+                      dateFormat.format(dates.start),
+                      dateFormat.format(dates.deadline),
+                      ocptTaskStatusLabel(tr, task.status),
+                    ),
+                    if (daysLate > 0) tr.productionTaskLateNote(daysLate),
+                    if (isAfter) tr.productionTimelineAfterMilestonePill,
+                  ].join(", "),
+                ),
+                dragLabel: dragLabelOf(task.id, dates, isMilestone: false),
+                isSelected: isSelected,
+                isEditable: !state.isPreviewingVersion,
+                rowHeight: height,
+                horizontal: horizontal,
+                viewport: viewport,
+                onSelected: () => onTaskSelected(task.id),
+              ),
             ),
           ),
         );
@@ -216,6 +236,26 @@ class OcptProductionTimelineRow extends StatelessWidget {
       ),
       child: Stack(clipBehavior: Clip.none, children: children),
     );
+  }
+
+  /// Get [label] followed by the words of the conflict mark of the row [rowId] of [tableName],
+  /// when it has one.
+  String _withConflicts(
+    Tr tr,
+    OcptConflictsState conflicts,
+    String tableName,
+    String rowId,
+    String label,
+  ) {
+    final count = ocptConflictMarkCount(
+      conflicts,
+      tableName,
+      rowId,
+      null,
+      OcptWorkspaceMode.production,
+    );
+
+    return count == 0 ? label : "$label, ${tr.conflictRowMarkTooltip(count)}";
   }
 }
 

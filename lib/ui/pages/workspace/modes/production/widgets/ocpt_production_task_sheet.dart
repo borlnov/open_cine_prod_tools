@@ -10,12 +10,15 @@ import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_assignees.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_milestone_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_sheet_note.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_sheet_section.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_person_sheet_date_field.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_sheet_field.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_tint.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_inspector_group.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_production_labels.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_delete_action.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_view_switch.dart';
@@ -112,17 +115,27 @@ class OcptProductionTaskSheet extends StatelessWidget {
     final milestone = milestones.where((milestone) => milestone.id == task.milestoneId).firstOrNull;
     final daysLate = ocptTaskDaysLate(task, today);
 
-    final start = OcptPersonSheetDateField(
-      label: tr.productionStartDateLabel,
-      value: task.startDate,
-      isClearable: false,
-      onChanged: onStartChanged == null ? null : (date) => _report(date, onStartChanged),
+    final start = OcptConflictFieldTint(
+      tableName: "tasks",
+      rowId: task.id,
+      columnName: "startDate",
+      child: OcptPersonSheetDateField(
+        label: tr.productionStartDateLabel,
+        value: task.startDate,
+        isClearable: false,
+        onChanged: onStartChanged == null ? null : (date) => _report(date, onStartChanged),
+      ),
     );
-    final deadline = OcptPersonSheetDateField(
-      label: tr.productionDeadlineLabel,
-      value: task.deadline,
-      isClearable: false,
-      onChanged: onDeadlineChanged == null ? null : (date) => _report(date, onDeadlineChanged),
+    final deadline = OcptConflictFieldTint(
+      tableName: "tasks",
+      rowId: task.id,
+      columnName: "deadline",
+      child: OcptPersonSheetDateField(
+        label: tr.productionDeadlineLabel,
+        value: task.deadline,
+        isClearable: false,
+        onChanged: onDeadlineChanged == null ? null : (date) => _report(date, onDeadlineChanged),
+      ),
     );
 
     return Column(
@@ -133,8 +146,15 @@ class OcptProductionTaskSheet extends StatelessWidget {
           tr.productionTaskSheetLabel,
           style: theme.textTheme.labelMedium?.copyWith(color: theme.colorScheme.onSurfaceVariant),
         ),
+        OcptConflictInspectorGroup(
+          tableName: "tasks",
+          rowId: task.id,
+          mode: OcptWorkspaceMode.production,
+        ),
         OcptResourcesSheetField(
           ownerId: task.id,
+          conflictTableName: "tasks",
+          conflictColumnName: "title",
           label: "",
           value: title,
           hintText: tr.productionUnnamedTask,
@@ -153,18 +173,22 @@ class OcptProductionTaskSheet extends StatelessWidget {
             ),
             isError: false,
           ),
-        if (onStatusChanged == null)
-          Text(ocptTaskStatusLabel(tr, task.status), style: theme.textTheme.bodySmall)
-        else
-          OcptViewSwitch<OcptTaskStatus>(
-            isExpanded: true,
-            segments: [
-              for (final status in OcptTaskStatus.values)
-                OcptViewSwitchSegment(value: status, label: ocptTaskStatusLabel(tr, status)),
-            ],
-            value: task.status,
-            onChanged: onStatusChanged,
-          ),
+        OcptProductionSheetSection(
+          label: null,
+          conflictField: (tableName: "tasks", rowId: task.id, columnName: "status"),
+          isOutlinedInConflict: true,
+          child: onStatusChanged == null
+              ? Text(ocptTaskStatusLabel(tr, task.status), style: theme.textTheme.bodySmall)
+              : OcptViewSwitch<OcptTaskStatus>(
+                  isExpanded: true,
+                  segments: [
+                    for (final status in OcptTaskStatus.values)
+                      OcptViewSwitchSegment(value: status, label: ocptTaskStatusLabel(tr, status)),
+                  ],
+                  value: task.status,
+                  onChanged: onStatusChanged,
+                ),
+        ),
         LayoutBuilder(
           builder: (context, constraints) =>
               constraints.maxWidth < MediaQuery.textScalerOf(context).scale(_ocptDatesStackWidth)
@@ -185,6 +209,7 @@ class OcptProductionTaskSheet extends StatelessWidget {
         OcptProductionMilestoneField(
           milestones: milestones,
           milestoneId: task.milestoneId,
+          taskId: task.id,
           onChanged: onMilestoneChanged,
         ),
         OcptProductionSheetSection(
@@ -198,6 +223,8 @@ class OcptProductionTaskSheet extends StatelessWidget {
         ),
         OcptResourcesSheetField(
           ownerId: task.id,
+          conflictTableName: "tasks",
+          conflictColumnName: "description",
           label: tr.productionDescriptionLabel,
           value: description,
           multiline: true,

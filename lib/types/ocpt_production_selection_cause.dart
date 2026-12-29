@@ -13,6 +13,12 @@ enum OcptProductionSelectionCause {
   /// A task or a milestone was just created and is selected.
   created,
 
+  /// A task or a milestone was asked to be brought into view, from a conflict or an alert.
+  revealed,
+
   /// The selection was dropped: what it named is gone, or the data was replaced.
-  reconciled,
+  reconciled;
+
+  /// Tell whether the views unfold and scroll to what was selected.
+  bool get bringsIntoView => this == created || this == revealed;
 }

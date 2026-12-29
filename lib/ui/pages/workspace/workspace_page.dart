@@ -208,7 +208,13 @@ class _WorkspaceActiveMode extends StatelessWidget {
           _ => null,
         },
       ),
-      OcptWorkspaceMode.production => OcptProductionMode(key: key),
+      OcptWorkspaceMode.production => OcptProductionMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
       OcptWorkspaceMode.schedule => OcptScheduleMode(
         key: key,
         objectRevealRequest: switch (state.revealRequest) {

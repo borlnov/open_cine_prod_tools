@@ -16,7 +16,6 @@ import 'package:open_cine_prod_tools/models/ocpt_production_selection.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_board_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_board_state.dart';
@@ -113,7 +112,7 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
   /// The move of the selection last looked at, or null before the first build.
   int? _selectionEpoch;
 
-  /// The id of a task just created and not brought into view yet, or null.
+  /// The id of a task to bring into view and not brought there yet, or null.
   String? _taskToReveal;
 
   /// Start following the scroll and the Escape key.
@@ -222,15 +221,14 @@ class _OcptProductionBoardViewState extends State<OcptProductionBoardView> {
         ),
       );
 
-  /// Note a task just created, and bring its column into view once [columns] hold it.
+  /// Note a task to bring into view, and bring its column there once [columns] hold it.
   void _lookForTaskToReveal(Map<OcptTaskStatus, List<OcptTask>> columns) {
     final state = widget.state;
     if (state.selectionEpoch != _selectionEpoch) {
       _selectionEpoch = state.selectionEpoch;
       final selection = state.selection;
       _taskToReveal =
-          state.selectionCause == OcptProductionSelectionCause.created &&
-              selection is OcptProductionTaskSelection
+          state.selectionCause.bringsIntoView && selection is OcptProductionTaskSelection
           ? selection.id
           : null;
     }

@@ -20,6 +20,7 @@ const _readTables = [
   'person_unavailabilities',
   'location_availabilities',
   'budget_allowances',
+  'tasks',
   'dismissed_alerts',
 ];
 
@@ -131,6 +132,7 @@ abstract final class OcptConsistencySnapshotOps {
       ('person_unavailabilities', 'start_date', 'end_date'),
       ('location_availabilities', 'start_date', 'end_date'),
       ('budget_allowances', 'date', 'end_date'),
+      ('tasks', 'start_date', 'deadline'),
     ]) {
       final rows = await database
           .customSelect(
