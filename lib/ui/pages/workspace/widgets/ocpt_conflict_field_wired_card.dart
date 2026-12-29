@@ -16,7 +16,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_fi
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_field_texts.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflict_wired_card.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
-import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_entry.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_field_labels.dart';
 
 /// Get the request to bring the object [card] is about into view, or null when the object is

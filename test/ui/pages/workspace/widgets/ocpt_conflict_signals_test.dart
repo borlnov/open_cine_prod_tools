@@ -5,6 +5,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_phone_mode_order.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_mode_switcher.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
@@ -26,8 +27,11 @@ void main() {
         OcptWorkspaceModeSwitcher(
           activeMode: OcptWorkspaceMode.screenplay,
           onModeSelected: (_) {},
+          phoneModeOrder: ocptClassicPhoneModeOrder,
+          onPhoneModeOrderRequested: () {},
           openConflictCounts: const {OcptWorkspaceMode.screenplay: 2, OcptWorkspaceMode.budget: 0},
         ),
+        width: 1200,
       ),
     );
 
@@ -52,8 +56,11 @@ void main() {
         OcptWorkspaceModeSwitcher(
           activeMode: OcptWorkspaceMode.screenplay,
           onModeSelected: (_) {},
+          phoneModeOrder: ocptClassicPhoneModeOrder,
+          onPhoneModeOrderRequested: () {},
           openConflictCounts: const {OcptWorkspaceMode.shotList: 3},
         ),
+        width: 1200,
       ),
     );
 

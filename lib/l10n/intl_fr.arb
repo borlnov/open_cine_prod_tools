@@ -3484,5 +3484,26 @@
   "resourcesOpenPhotoTooltip": "Voir la photo",
   "photoViewerUnreachable": "La photo complète n'a pas pu être téléchargée. Vérifiez votre connexion.",
   "photoViewerNotOnDevice": "La photo complète n'est pas sur cet appareil.",
-  "fileNotWrittenOnDevice": "Le fichier ne peut pas être écrit sur cet appareil. Vérifiez l'espace libre."
+  "fileNotWrittenOnDevice": "Le fichier ne peut pas être écrit sur cet appareil. Vérifiez l'espace libre.",
+  "workspaceModeMore": "Plus",
+  "@workspaceModeMore": {
+    "description": "Entry of the mode switcher that opens the modes the bar has no room for",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOtherModesTitle": "Autres modes",
+  "@workspaceModeOtherModesTitle": {
+    "description": "Title of the sheet listing the modes the bar has no room for",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeChooseOrderAction": "Choisir l'ordre des modes",
+  "@workspaceModeChooseOrderAction": {
+    "description": "Button opening the choice of the order of the modes",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
+  }
 }

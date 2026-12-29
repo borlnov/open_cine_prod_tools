@@ -95,6 +95,8 @@ class _WorkspaceView extends StatelessWidget {
             return const Center(child: CircularProgressIndicator());
           }
 
+          final bloc = context.read<OcptWorkspaceBloc>();
+
           return Column(
             children: [
               Expanded(child: _WorkspaceActiveMode(state: state)),
@@ -108,9 +110,9 @@ class _WorkspaceView extends StatelessWidget {
                       for (final mode in OcptWorkspaceMode.values)
                         mode: conflicts.openCountOf(mode),
                     },
-                    onModeSelected: (mode) => context.read<OcptWorkspaceBloc>().add(
-                      OcptWorkspaceModeSelectedEvent(mode: mode),
-                    ),
+                    onModeSelected: (mode) => bloc.add(OcptWorkspaceModeSelectedEvent(mode: mode)),
+                    phoneModeOrder: state.phoneModeOrder,
+                    onPhoneModeOrderRequested: () {},
                   ),
                 ),
             ],

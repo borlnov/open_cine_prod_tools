@@ -26464,5 +26464,26 @@
   "fileNotWrittenOnDevice": "The file cannot be written on this device. Check the free space.",
   "@fileNotWrittenOnDevice": {
     "description": "A downloaded photo or document that this device could not save, as on a full disk"
+  },
+  "workspaceModeMore": "More",
+  "@workspaceModeMore": {
+    "description": "Entry of the mode switcher that opens the modes the bar has no room for",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeOtherModesTitle": "Other modes",
+  "@workspaceModeOtherModesTitle": {
+    "description": "Title of the sheet listing the modes the bar has no room for",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeChooseOrderAction": "Choose the mode order",
+  "@workspaceModeChooseOrderAction": {
+    "description": "Button opening the choice of the order of the modes",
+    "context": "Workspace's bottom mode switcher on a phone",
+    "type": "text",
+    "placeholders": {}
   }
 }
