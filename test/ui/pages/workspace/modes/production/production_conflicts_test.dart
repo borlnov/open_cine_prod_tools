@@ -130,11 +130,11 @@ void main() {
         testAlert(OcptConsistencyRule.windowEndsBeforeStart, [('tasks', taskId)]),
       ],
       places: {'tasks/$taskId': testPlace('tasks', taskId, 'Book the van')},
-      // The dates as the project file stores them.
+      // The days of the two dates, as the alerts are read.
       details: {
         'tasks/$taskId': const OcptConsistencyRowDetail(
           creatorDeviceId: '',
-          fields: {'start': '2026-04-18T00:00:00.000', 'end': '2026-04-15T00:00:00.000'},
+          fields: {'start': '2026-04-18', 'end': '2026-04-15'},
         ),
       },
     ),

@@ -124,8 +124,9 @@ abstract final class OcptConsistencySnapshotOps {
 
   /// Read the live rows that hold a window that ends before it starts.
   ///
-  /// The dates are stored as text, and compared and reported by their day alone: two devices may
-  /// write the same day with different time zone suffixes.
+  /// The dates are stored as text, and compared and reported by their day alone (`yyyy-MM-dd`):
+  /// two devices may write the same day with different time zone suffixes, and both must key the
+  /// one alert alike.
   static Future<List<OcptAlertRow>> _windows(OcptProjectDatabase database) async {
     final windows = <OcptAlertRow>[];
     for (final (table, start, end) in const [
@@ -136,7 +137,8 @@ abstract final class OcptConsistencySnapshotOps {
     ]) {
       final rows = await database
           .customSelect(
-            'SELECT id, "$start" AS start_value, "$end" AS end_value FROM "$table" '
+            'SELECT id, substr("$start", 1, 10) AS start_value, '
+            'substr("$end", 1, 10) AS end_value FROM "$table" '
             'WHERE is_deleted = 0 AND "$start" IS NOT NULL AND "$end" IS NOT NULL '
             'AND substr("$end", 1, 10) < substr("$start", 1, 10)',
           )
