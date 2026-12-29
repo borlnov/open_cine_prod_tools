@@ -45,6 +45,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/widgets/ocp
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_script_report_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/widgets/ocpt_on_set_skip_take_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_mode_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_contact_list_export_dialog.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/widgets/ocpt_resources_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/widgets/ocpt_schedule_call_sheets_export_dialog.dart';
@@ -315,6 +316,11 @@ final Map<String, WidgetBuilder> _dialogs = {
   ),
   'shot list help': (context) => OcptModeHelpDialog(
     pages: ocptShotListHelpPagesOf(context),
+    isAutomatic: true,
+    onAutomaticChanged: (_) {},
+  ),
+  'production help': (context) => OcptModeHelpDialog(
+    pages: ocptProductionHelpPagesOf(context),
     isAutomatic: true,
     onAutomaticChanged: (_) {},
   ),

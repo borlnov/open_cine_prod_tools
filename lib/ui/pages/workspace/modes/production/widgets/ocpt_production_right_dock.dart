@@ -9,9 +9,12 @@ import 'package:open_cine_prod_tools/models/ocpt_milestone.dart';
 import 'package:open_cine_prod_tools/models/ocpt_task.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_help.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_inspector_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_versions_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
@@ -21,8 +24,8 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_consistency
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_frame.dart';
 import 'package:open_cine_prod_tools/ui/widgets/ocpt_right_dock_tab_label.dart';
 
-/// The right dock of the production mode: the `Inspector`, `Alerts`, `Versions` and `Conflicts`
-/// tabs, the alerts only while the project is shared.
+/// The right dock of the production mode: the `Inspector`, `Alerts`, `Versions`, `Help` and
+/// `Conflicts` tabs, the alerts only while the project is shared.
 class OcptProductionRightDock extends StatelessWidget {
   /// The mode's state.
   final OcptProductionState state;
@@ -59,6 +62,7 @@ class OcptProductionRightDock extends StatelessWidget {
             if (consistency.hasTabIn(OcptWorkspaceMode.production))
               OcptProductionRightDockTab.alerts,
             OcptProductionRightDockTab.versions,
+            OcptProductionRightDockTab.help,
             OcptProductionRightDockTab.conflicts,
           ];
           final shownTab = tabs.contains(storedTab)
@@ -73,8 +77,8 @@ class OcptProductionRightDock extends StatelessWidget {
                     OcptProductionRightDockTab.alerts => tr.consistencyDockTabLabel,
                     OcptProductionRightDockTab.versions => tr.productionRightDockVersionsTabLabel,
                     OcptProductionRightDockTab.conflicts => tr.conflictsDockTabLabel,
-                    OcptProductionRightDockTab.inspector ||
-                    OcptProductionRightDockTab.help => tr.productionRightDockInspectorTabLabel,
+                    OcptProductionRightDockTab.inspector => tr.productionRightDockInspectorTabLabel,
+                    OcptProductionRightDockTab.help => tr.productionRightDockHelpTabLabel,
                   },
                   isActive: shownTab == tab,
                   onTap: () => bloc.add(OcptProductionRightDockTabSelectedEvent(tab: tab)),
@@ -94,8 +98,12 @@ class OcptProductionRightDock extends StatelessWidget {
               OcptProductionRightDockTab.conflicts => const OcptConflictsPanel(
                 mode: OcptWorkspaceMode.production,
               ),
-              OcptProductionRightDockTab.inspector ||
-              OcptProductionRightDockTab.help => OcptProductionInspectorView(
+              OcptProductionRightDockTab.help => OcptProductionHelp(
+                view: state.view,
+                onModeHelpRequested: () =>
+                    context.read<OcptModeHelpBloc>().add(const OcptModeHelpRequestedEvent()),
+              ),
+              OcptProductionRightDockTab.inspector => OcptProductionInspectorView(
                 state: state,
                 onTaskDeletionRequested: onTaskDeletionRequested,
                 onMilestoneDeletionRequested: onMilestoneDeletionRequested,

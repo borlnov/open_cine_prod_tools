@@ -21,6 +21,8 @@ import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_package_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_project_version_notice_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_route.dart';
+import 'package:open_cine_prod_tools/types/ocpt_workspace_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/mode_help_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_package_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_project_versions_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
@@ -34,10 +36,12 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/product
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_centre.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_conflict_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_export_options_dialog.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_mode_help_pages.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_read_only_banner.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_right_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_status_bar.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_conflicts_builder.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_mode_help_host.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_dock_layout_controller.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_export_dialog.dart';
@@ -57,6 +61,9 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_confirm_dialog.dart';
 /// in the right dock.
 ///
 /// It has no left dock and no episode selector: one plan serves the whole project.
+///
+/// **The help of the mode** opens by itself the first time (`ocptProductionCanOpenHelp`), and is
+/// asked for again from the Help tab of the right dock, which the toolbar's help action opens.
 class OcptProductionMode extends StatelessWidget {
   /// Asks what time it is, or null for the wall clock of the device.
   final DateTime Function()? now;
@@ -71,6 +78,7 @@ class OcptProductionMode extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MultiBlocProvider(
     providers: [
+      BlocProvider(create: (context) => OcptModeHelpBloc(mode: OcptWorkspaceMode.production)),
       BlocProvider(create: (context) => OcptProductionBloc(now: now)),
       BlocProvider(
         lazy: false,
@@ -120,6 +128,18 @@ class _ProductionViewState extends State<_ProductionView> {
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
 
+  /// Whether the mode was reached to reveal an object, kept from its first build: the workspace
+  /// clears the request at once and rebuilds the mode with none, while the help still has a place
+  /// to leave alone.
+  late final bool _hasRevealRequest;
+
+  /// Remember whether the mode was reached by a request to reveal an object.
+  @override
+  void initState() {
+    super.initState();
+    _hasRevealRequest = widget.objectRevealRequest != null;
+  }
+
   /// Write the pending edits before the view leaves the tree.
   @override
   void deactivate() {
@@ -151,61 +171,74 @@ class _ProductionViewState extends State<_ProductionView> {
             final rightDockTab = state.rightDockTab;
             final isReadOnly = state.isPreviewingVersion;
 
-            return LayoutBuilder(
-              builder: (context, constraints) => OcptWorkspaceShell(
-                title: state.title,
-                isDirty: false,
+            return OcptModeHelpHost(
+              canOpenAutomatically: ocptProductionCanOpenHelp(
                 isReadOnly: isReadOnly,
-                onBack: () => bloc.add(const OcptProductionBackRequestedEvent()),
-                modeLabel: tr.workspaceModeLabelProduction,
-                isRightDockOpen: rightDockTab != null,
-                onToggleRightDock: () => bloc.add(const OcptProductionRightDockToggledEvent()),
-                onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
-                onProjectSettingsRequested: isReadOnly
-                    ? null
-                    : () => unawaited(_requestProjectSettings(context)),
-                banner: previewedVersion == null
-                    ? null
-                    : OcptProductionReadOnlyBanner(previewedVersion: previewedVersion),
-                rightPanel: rightDockTab == null
-                    ? null
-                    : OcptProductionRightDock(
-                        state: state,
-                        storedTab: rightDockTab,
-                        onTaskDeletionRequested: isReadOnly
-                            ? null
-                            : (task) => unawaited(_confirmTaskDeletion(context, task)),
-                        onMilestoneDeletionRequested: isReadOnly
-                            ? null
-                            : (milestone) =>
-                                  unawaited(_confirmMilestoneDeletion(context, state, milestone)),
-                      ),
-                centre: OcptProductionCentre(
-                  state: state,
-                  isCompact: ocptIsCompactWidth(constraints.maxWidth),
-                  onTaskCreationRequested: isReadOnly
+                hasRevealRequest: _hasRevealRequest,
+              ),
+              pagesBuilder: ocptProductionHelpPagesOf,
+              child: LayoutBuilder(
+                builder: (context, constraints) => OcptWorkspaceShell(
+                  title: state.title,
+                  isDirty: false,
+                  isReadOnly: isReadOnly,
+                  onBack: () => bloc.add(const OcptProductionBackRequestedEvent()),
+                  modeLabel: tr.workspaceModeLabelProduction,
+                  isRightDockOpen: rightDockTab != null,
+                  onToggleRightDock: () => bloc.add(const OcptProductionRightDockToggledEvent()),
+                  onExportRequested: (anchor) => unawaited(_requestExport(context, state, anchor)),
+                  onProjectSettingsRequested: isReadOnly
                       ? null
-                      : () => inspectorBloc.add(
-                          OcptProductionTaskCreationRequestedEvent(
-                            title: tr.productionDefaultTaskName,
-                          ),
-                        ),
-                  onMilestoneCreationRequested: isReadOnly
+                      : () => unawaited(_requestProjectSettings(context)),
+                  // Never withheld under a preview: the help only reads.
+                  onHelpRequested: () => bloc.add(
+                    const OcptProductionRightDockTabSelectedEvent(
+                      tab: OcptProductionRightDockTab.help,
+                    ),
+                  ),
+                  banner: previewedVersion == null
                       ? null
-                      : () => inspectorBloc.add(
-                          OcptProductionMilestoneCreationRequestedEvent(
-                            name: tr.productionDefaultMilestoneName,
-                          ),
+                      : OcptProductionReadOnlyBanner(previewedVersion: previewedVersion),
+                  rightPanel: rightDockTab == null
+                      ? null
+                      : OcptProductionRightDock(
+                          state: state,
+                          storedTab: rightDockTab,
+                          onTaskDeletionRequested: isReadOnly
+                              ? null
+                              : (task) => unawaited(_confirmTaskDeletion(context, task)),
+                          onMilestoneDeletionRequested: isReadOnly
+                              ? null
+                              : (milestone) =>
+                                    unawaited(_confirmMilestoneDeletion(context, state, milestone)),
                         ),
+                  centre: OcptProductionCentre(
+                    state: state,
+                    isCompact: ocptIsCompactWidth(constraints.maxWidth),
+                    onTaskCreationRequested: isReadOnly
+                        ? null
+                        : () => inspectorBloc.add(
+                            OcptProductionTaskCreationRequestedEvent(
+                              title: tr.productionDefaultTaskName,
+                            ),
+                          ),
+                    onMilestoneCreationRequested: isReadOnly
+                        ? null
+                        : () => inspectorBloc.add(
+                            OcptProductionMilestoneCreationRequestedEvent(
+                              name: tr.productionDefaultMilestoneName,
+                            ),
+                          ),
+                  ),
+                  statusBar: OcptProductionStatusBar(state: state),
+                  dockLayoutController: _dockLayoutController,
+                  onDockFractionsChanged: (fractions) {
+                    final right = fractions.right;
+                    if (right != null) {
+                      bloc.add(OcptProductionRightDockFractionChangedEvent(fraction: right));
+                    }
+                  },
                 ),
-                statusBar: OcptProductionStatusBar(state: state),
-                dockLayoutController: _dockLayoutController,
-                onDockFractionsChanged: (fractions) {
-                  final right = fractions.right;
-                  if (right != null) {
-                    bloc.add(OcptProductionRightDockFractionChangedEvent(fraction: right));
-                  }
-                },
               ),
             );
           },

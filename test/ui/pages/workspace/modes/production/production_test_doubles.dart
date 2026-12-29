@@ -158,6 +158,8 @@ class ProductionHarness {
 
   /// Put the preferences back to their defaults and create a fresh project.
   Future<void> setUp() async {
+    await propertiesManager.modeHelpAutomatic.store(false);
+    await propertiesManager.modeHelpSeenModes.delete();
     await propertiesManager.productionRightDockFraction.delete();
     await propertiesManager.productionLastRightDockTab.store(OcptProductionRightDockTab.inspector);
     await propertiesManager.productionLastView.store(OcptProductionView.timeline);

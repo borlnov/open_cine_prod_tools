@@ -27394,5 +27394,189 @@
     "context": "Export of the production management mode",
     "type": "text",
     "placeholders": {}
+  },
+  "productionRightDockHelpTabLabel": "Help",
+  "@productionRightDockHelpTabLabel": {
+    "description": "Tab of the right dock explaining the view shown",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanTitle": "Milestones and tasks",
+  "@productionHelpPlanTitle": {
+    "description": "Title of the help page on milestones and tasks",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanBody": "A milestone is a date the project hangs on. A task is something left to do, with a start, a deadline, a status and people from Resources, under a milestone or none.",
+  "@productionHelpPlanBody": {
+    "description": "What a milestone and a task are",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewWide": "{newAction} adds one or the other; click one to edit its sheet in the right panel.",
+  "@productionHelpPlanNewWide": {
+    "description": "How to add and edit, on a wide window",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "newAction": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpPlanNewCompact": "The round button at the bottom adds one or the other; select one to edit its sheet.",
+  "@productionHelpPlanNewCompact": {
+    "description": "How to add and edit, on a narrow window that is no phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewPhone": "The round button at the bottom adds one or the other; tap one and its sheet opens over the lower half of the screen.",
+  "@productionHelpPlanNewPhone": {
+    "description": "How to add and edit, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTitle": "The timeline",
+  "@productionHelpTimelineTitle": {
+    "description": "Title of the help page on the timeline",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineBody": "Each bar is a task and each diamond a milestone, with the shooting days of the Schedule shaded behind. {weeks} and {months} change the scale, {today} comes back to the present.",
+  "@productionHelpTimelineBody": {
+    "description": "What the timeline shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpTimelineMouse": "Drag a bar to move it, or one of its ends to change its start or deadline; nothing is saved until you let go, and Esc gives up. With a bar clicked, ← and → move it by a day, and Shift with them moves its deadline. A milestone moves the same way, without its tasks.",
+  "@productionHelpTimelineMouse": {
+    "description": "Moving the bars with a mouse and the keys",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTouch": "Swipe to scroll. Hold a bar, then drag it to move it; tap a bar, then drag the grips at its ends to change its start or deadline. A milestone moves the same way, without its tasks.",
+  "@productionHelpTimelineTouch": {
+    "description": "Moving the bars with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTitle": "The board and the exports",
+  "@productionHelpBoardTitle": {
+    "description": "Title of the help page on the board and the exports",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardBody": "{board} sorts the tasks by status, the closest deadline first, except the finished ones, the latest first. The list of people at the top keeps the tasks of one person, or the unassigned ones.",
+  "@productionHelpBoardBody": {
+    "description": "What the board shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpBoardMouse": "Drag a card to another column to change its status, or use the menu of the card.",
+  "@productionHelpBoardMouse": {
+    "description": "Changing a status with a mouse",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTouch": "Hold a card, then drag it to another column to change its status, or use the menu of the card.",
+  "@productionHelpBoardTouch": {
+    "description": "Changing a status with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardSwipe": "Swipe to reach the other columns.",
+  "@productionHelpBoardSwipe": {
+    "description": "Reaching the other columns on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpExportBody": "{export} gives the timeline as a PDF or the tasks as a spreadsheet, for everyone or one person, with or without the finished ones.",
+  "@productionHelpExportBody": {
+    "description": "What the exports of the mode give",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpExportPhoneBody": "{export}, in the ⋮ menu, gives the timeline as a PDF or the tasks as a spreadsheet, for everyone or one person, with or without the finished ones.",
+  "@productionHelpExportPhoneBody": {
+    "description": "What the exports of the mode give, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpLateBody": "A task is late once its deadline has passed without it being done: the bar at the bottom counts them in red. One due after its milestone is marked “{afterMilestone}”.",
+  "@productionHelpLateBody": {
+    "description": "When a task counts as late",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "afterMilestone": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpSampleMilestone": "Shoot begins",
+  "@productionHelpSampleMilestone": {
+    "description": "Name of the milestone drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskPermit": "Ask for the filming permit",
+  "@productionHelpSampleTaskPermit": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCamera": "Book the camera",
+  "@productionHelpSampleTaskCamera": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCafe": "Find the café",
+  "@productionHelpSampleTaskCafe": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
   }
 }

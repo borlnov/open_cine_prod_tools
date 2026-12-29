@@ -4034,5 +4034,189 @@
     "context": "Export of the production management mode",
     "type": "text",
     "placeholders": {}
+  },
+  "productionRightDockHelpTabLabel": "Aide",
+  "@productionRightDockHelpTabLabel": {
+    "description": "Tab of the right dock explaining the view shown",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanTitle": "Jalons et tâches",
+  "@productionHelpPlanTitle": {
+    "description": "Title of the help page on milestones and tasks",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanBody": "Un jalon est une date qui tient le projet. Une tâche est une chose à faire, avec un début, une échéance, un statut et des personnes des Ressources, rangée sous un jalon ou sans jalon.",
+  "@productionHelpPlanBody": {
+    "description": "What a milestone and a task are",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewWide": "« {newAction} » ajoute l'un ou l'autre ; cliquez dessus pour modifier sa fiche dans le panneau de droite.",
+  "@productionHelpPlanNewWide": {
+    "description": "How to add and edit, on a wide window",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "newAction": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpPlanNewCompact": "Le bouton rond en bas ajoute l'un ou l'autre ; choisissez-en un pour modifier sa fiche.",
+  "@productionHelpPlanNewCompact": {
+    "description": "How to add and edit, on a narrow window that is no phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewPhone": "Le bouton rond en bas ajoute l'un ou l'autre ; touchez-en un et sa fiche s'ouvre sur la moitié basse de l'écran.",
+  "@productionHelpPlanNewPhone": {
+    "description": "How to add and edit, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTitle": "La chronologie",
+  "@productionHelpTimelineTitle": {
+    "description": "Title of the help page on the timeline",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineBody": "Chaque barre est une tâche et chaque losange un jalon, avec les jours de tournage du Planning en fond. « {weeks} » et « {months} » changent l'échelle, « {today} » revient au présent.",
+  "@productionHelpTimelineBody": {
+    "description": "What the timeline shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpTimelineMouse": "Faites glisser une barre pour la déplacer, ou l'un de ses bords pour changer son début ou son échéance ; rien n'est enregistré avant que vous lâchiez, et Échap annule. Après un clic sur une barre, ← et → la déplacent d'un jour, et avec Maj changent son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "@productionHelpTimelineMouse": {
+    "description": "Moving the bars with a mouse and the keys",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTouch": "Balayez pour faire défiler. Maintenez une barre, puis faites-la glisser pour la déplacer ; touchez une barre, puis tirez les poignées de ses bords pour changer son début ou son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "@productionHelpTimelineTouch": {
+    "description": "Moving the bars with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTitle": "Le tableau et les exports",
+  "@productionHelpBoardTitle": {
+    "description": "Title of the help page on the board and the exports",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardBody": "« {board} » range les tâches par statut, l'échéance la plus proche en premier, sauf les terminées, les plus récentes en premier. La liste des personnes, en haut, garde les tâches d'une seule personne, ou les non attribuées.",
+  "@productionHelpBoardBody": {
+    "description": "What the board shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpBoardMouse": "Faites glisser une carte dans une autre colonne pour changer son statut, ou utilisez le menu de la carte.",
+  "@productionHelpBoardMouse": {
+    "description": "Changing a status with a mouse",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTouch": "Maintenez une carte, puis faites-la glisser dans une autre colonne pour changer son statut, ou utilisez le menu de la carte.",
+  "@productionHelpBoardTouch": {
+    "description": "Changing a status with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardSwipe": "Balayez pour atteindre les autres colonnes.",
+  "@productionHelpBoardSwipe": {
+    "description": "Reaching the other columns on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpExportBody": "« {export} » donne la chronologie en PDF ou les tâches en tableur, pour tout le monde ou une personne, avec ou sans les terminées.",
+  "@productionHelpExportBody": {
+    "description": "What the exports of the mode give",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpExportPhoneBody": "« {export} », dans le menu ⋮, donne la chronologie en PDF ou les tâches en tableur, pour tout le monde ou une personne, avec ou sans les terminées.",
+  "@productionHelpExportPhoneBody": {
+    "description": "What the exports of the mode give, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpLateBody": "Une tâche est en retard quand son échéance est passée sans qu'elle soit terminée : la barre du bas les compte en rouge. Celle dont l'échéance suit son jalon est marquée « {afterMilestone} ».",
+  "@productionHelpLateBody": {
+    "description": "When a task counts as late",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "afterMilestone": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpSampleMilestone": "Début du tournage",
+  "@productionHelpSampleMilestone": {
+    "description": "Name of the milestone drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskPermit": "Demander l'autorisation de tournage",
+  "@productionHelpSampleTaskPermit": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCamera": "Réserver la caméra",
+  "@productionHelpSampleTaskCamera": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCafe": "Trouver le café",
+  "@productionHelpSampleTaskCafe": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
   }
 }
