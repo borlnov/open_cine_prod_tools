@@ -67,6 +67,12 @@ class OcptProductionTimelineView extends StatefulWidget {
 
 /// The state of [OcptProductionTimelineView]: the scroll positions and what they were set from.
 class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView> {
+  /// The width of the floating button's column, with its margin, at the right of the days.
+  static const double _floatingButtonRoom = 88;
+
+  /// The width of a knob's target beyond the end of its bar.
+  static const double _knobRoom = 32;
+
   /// The width under which the column of names is the narrow one.
   static const double _narrowWidth = 600;
 
@@ -138,6 +144,9 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
 
   /// The id of a row to bring into view and not brought there yet, or null.
   String? _rowToReveal;
+
+  /// The height the list of bars had at the last frame, or null before the first.
+  double? _listHeight;
 
   /// Get the width of a day on screen.
   double get _dayWidth => _liveDayWidth ?? widget.state.dayWidth;
@@ -217,6 +226,15 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
             _lookForRowToReveal(rows, rowHeight, viewport);
 
             final listPadding = EdgeInsets.only(bottom: widget.isCompact ? 80 : 0);
+            final selectedIndex = _indexOfSelection(rows);
+            WidgetsBinding.instance.addPostFrameCallback(
+              (_) => _keepSelectionInView(
+                selectedIndex,
+                rowHeight,
+                viewport: viewport,
+                reserve: listPadding.bottom,
+              ),
+            );
             final behavior = ScrollConfiguration.of(context).copyWith(scrollbars: false);
             final isDesktop = switch (theme.platform) {
               TargetPlatform.linux || TargetPlatform.windows || TargetPlatform.macOS => true,
@@ -580,6 +598,70 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
             ..onEnded = _onPinchEnded,
         ),
   };
+
+  /// Get the place of the selected row in [rows], or null when none holds it.
+  int? _indexOfSelection(List<OcptProductionRow> rows) {
+    final selectionId = widget.state.selection?.id;
+    final index = selectionId == null
+        ? -1
+        : rows.indexWhere(
+            (row) => switch (row) {
+              OcptProductionMilestoneRow(:final milestone) => milestone?.id == selectionId,
+              OcptProductionTaskRow(:final task) => task.id == selectionId,
+            },
+          );
+    return index < 0 ? null : index;
+  }
+
+  /// Scroll the rows just enough for the selected one, at [index], to stay in view when the list
+  /// got shorter, as it does above the sheet of a phone. It also clears the floating button, which
+  /// covers [reserve] at the bottom, when the knob of its bar would be under it.
+  void _keepSelectionInView(
+    int? index,
+    double rowHeight, {
+    required double viewport,
+    required double reserve,
+  }) {
+    if (!mounted || !_bars.hasClients) {
+      return;
+    }
+
+    final position = _bars.position;
+    final height = position.viewportDimension;
+    final previous = _listHeight;
+    _listHeight = height;
+    if (previous == null || height >= previous || index == null) {
+      return;
+    }
+
+    final top = index * rowHeight;
+    final bottom = top + rowHeight;
+    if (top < position.pixels || bottom > position.pixels + previous) {
+      return;
+    }
+
+    final covered = _isSelectionUnderButton(viewport)
+        ? math.min(reserve, math.max(0, height - rowHeight))
+        : 0;
+    if (bottom > position.pixels + height - covered) {
+      _bars.jumpTo(math.min(bottom - height + covered, position.maxScrollExtent));
+    }
+  }
+
+  /// Tell whether the deadline knob of the selected task is under the floating button's column, in
+  /// a [viewport] wide window.
+  bool _isSelectionUnderButton(double viewport) {
+    final task = widget.state.selectedTask;
+    final scale = _scale;
+    final days = _days;
+    if (task == null || scale == null || days == null || !days.hasClients) {
+      return false;
+    }
+
+    final end =
+        scale.xOf(ocptTaskShownDates(task).deadline) + scale.dayWidth - days.offset + _knobRoom;
+    return end > viewport - _floatingButtonRoom && end - _knobRoom < viewport;
+  }
 
   /// Get what identifies [row] in both lists.
   String _keyOf(OcptProductionRow row) => switch (row) {

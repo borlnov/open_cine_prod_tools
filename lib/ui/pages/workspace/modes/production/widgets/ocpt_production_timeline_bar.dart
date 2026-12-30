@@ -24,7 +24,9 @@ enum _BarGesture { bar, startHandle, deadlineHandle }
 /// gestures and keys that move it. It fills its row.
 ///
 /// With a mouse, dragging the bar moves it and dragging an edge resizes it. With a finger or a pen,
-/// a swipe scrolls, a long press then a drag moves, and the edges of the selected bar are dragged.
+/// a swipe scrolls and a long press then a drag moves. The selected bar has a round knob at each
+/// end, which a finger or a mouse drags to resize it, taking the pointer at once. What is held is
+/// drawn see-through and raised.
 /// Focused and selected, the left and right arrows move it by a day, and with Shift move the
 /// deadline. A click or a tap selects it.
 class OcptProductionTimelineBar extends StatefulWidget {
@@ -116,6 +118,21 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
   /// The width under which a bar is too narrow to hold both edges and a middle that moves it.
   static const double _narrowBarWidth = 3 * _mouseEdgeInside;
 
+  /// The width of the touch target of a knob.
+  static const double _knobTarget = 40;
+
+  /// The part of the target of a knob that lies on the bar.
+  static const double _knobTargetInside = 8;
+
+  /// The space between a bar too short and the knobs that stay outside it.
+  static const double _knobGap = 1;
+
+  /// The width under which the targets of the knobs stay off the bar, to leave it a middle.
+  static const double _knobsOutsideWidth = 40;
+
+  /// The opacity of what is held.
+  static const double _heldOpacity = 0.6;
+
   /// The focus of the bar, for the keyboard.
   final FocusNode _focusNode = FocusNode(debugLabel: "production timeline bar");
 
@@ -173,6 +190,13 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
     final barHeight = widget.rowHeight * 0.6;
     final hasHandles = widget.isSelected && widget.isEditable && !widget.isMilestone;
     final dragLabel = widget.dragLabel;
+    // The dates show beside a bar exactly while it is held.
+    final isHeld = dragLabel != null;
+    final knobsInside = width < _knobsOutsideWidth ? 0.0 : _knobTargetInside;
+    // Where the knob is, counted from the end of the bar towards the outside.
+    final knobOutside = width < _knobsOutsideWidth
+        ? OcptProductionTimelineKnob.size / 2 + _knobGap
+        : 0.0;
     // Before the bar when it would leave the screen after it.
     final offset = widget.horizontal.hasClients ? widget.horizontal.offset : 0.0;
     // The room the dates take, which a year or a larger text makes longer.
@@ -204,7 +228,11 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
                 onPointerCancel: (_) => _cancel(_BarGesture.bar),
                 child: RawGestureDetector(
                   behavior: HitTestBehavior.opaque,
-                  gestures: _barGestures(boxWidth, edge),
+                  gestures: _barGestures(
+                    boxWidth,
+                    edge,
+                    MediaQuery.maybeGestureSettingsOf(context),
+                  ),
                   child: MouseRegion(
                     cursor: !widget.isEditable
                         ? SystemMouseCursors.click
@@ -218,12 +246,19 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
                           width: width,
                           top: (widget.rowHeight - (widget.isMilestone ? width : barHeight)) / 2,
                           height: widget.isMilestone ? width : barHeight,
-                          child: widget.isMilestone
-                              ? OcptProductionTimelineDiamond(isHighlighted: _focusNode.hasFocus)
-                              : OcptProductionTimelineBarShape(
-                                  style: widget.style!,
-                                  isHighlighted: _focusNode.hasFocus || widget.isSelected,
-                                ),
+                          child: Opacity(
+                            opacity: isHeld ? _heldOpacity : 1,
+                            child: widget.isMilestone
+                                ? OcptProductionTimelineDiamond(
+                                    isHighlighted: _focusNode.hasFocus,
+                                    isHeld: isHeld,
+                                  )
+                                : OcptProductionTimelineBarShape(
+                                    style: widget.style!,
+                                    isHighlighted: _focusNode.hasFocus || widget.isSelected,
+                                    isHeld: isHeld,
+                                  ),
+                          ),
                         ),
                         if (widget.isEditable && !widget.isMilestone) ...[
                           Positioned(
@@ -252,12 +287,12 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
         if (hasHandles) ...[
           Positioned(
             key: const ValueKey("start-handle"),
-            left: left - 24,
-            width: 32,
+            left: left - _knobTarget + knobsInside,
+            width: _knobTarget,
             top: 0,
             bottom: 0,
-            child: _TouchHandle(
-              alignment: Alignment.centerRight,
+            child: _KnobHandle(
+              centre: _knobTarget - knobsInside - knobOutside,
               onStarted: (position) =>
                   _begin(_BarGesture.startHandle, position, OcptProductionDragHandle.start),
               onMoved: (position) => _move(_BarGesture.startHandle, position),
@@ -267,12 +302,12 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
           ),
           Positioned(
             key: const ValueKey("deadline-handle"),
-            left: left + width - 8,
-            width: 32,
+            left: left + width - knobsInside,
+            width: _knobTarget,
             top: 0,
             bottom: 0,
-            child: _TouchHandle(
-              alignment: Alignment.centerLeft,
+            child: _KnobHandle(
+              centre: knobsInside + knobOutside,
               onStarted: (position) =>
                   _begin(_BarGesture.deadlineHandle, position, OcptProductionDragHandle.deadline),
               onMoved: (position) => _move(_BarGesture.deadlineHandle, position),
@@ -294,16 +329,23 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
   }
 
   /// Get the gestures of the bar, [boxWidth] wide with its edges [edge] wide.
-  Map<Type, GestureRecognizerFactory> _barGestures(double boxWidth, double edge) => {
+  Map<Type, GestureRecognizerFactory> _barGestures(
+    double boxWidth,
+    double edge,
+    DeviceGestureSettings? settings,
+  ) => {
     TapGestureRecognizer: GestureRecognizerFactoryWithHandlers<TapGestureRecognizer>(
       TapGestureRecognizer.new,
-      (recognizer) => recognizer.onTap = _select,
+      (recognizer) => recognizer
+        ..gestureSettings = settings
+        ..onTap = _select,
     ),
     if (widget.isEditable) ...{
       HorizontalDragGestureRecognizer:
           GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
             () => HorizontalDragGestureRecognizer(supportedDevices: {PointerDeviceKind.mouse}),
             (recognizer) => recognizer
+              ..gestureSettings = settings
               ..dragStartBehavior = DragStartBehavior.down
               ..onStart = (details) {
                 final x = details.localPosition.dx;
@@ -324,6 +366,7 @@ class _OcptProductionTimelineBarState extends State<OcptProductionTimelineBar>
       LongPressGestureRecognizer: GestureRecognizerFactoryWithHandlers<LongPressGestureRecognizer>(
         () => LongPressGestureRecognizer(supportedDevices: OcptProductionTimelineBar._touchDevices),
         (recognizer) => recognizer
+          ..gestureSettings = settings
           ..onLongPressStart = (details) {
             unawaited(HapticFeedback.selectionClick());
             _begin(_BarGesture.bar, details.globalPosition, OcptProductionDragHandle.move);
@@ -503,55 +546,89 @@ class _DragLabel extends StatelessWidget {
   }
 }
 
-/// The zone a finger drags an edge of the selected bar by, its grip on the side of [alignment].
-class _TouchHandle extends StatelessWidget {
-  /// Which side of the zone the grip is on.
-  final Alignment alignment;
+/// The touch target of a knob of the selected bar, which takes a finger or a mouse as soon as it
+/// presses, so that no scroll can.
+class _KnobHandle extends StatelessWidget {
+  /// Where the middle of the knob is, from the left of the target.
+  final double centre;
 
-  /// Called with where the finger took the edge.
+  /// Called with where the pointer took the end.
   final ValueChanged<Offset> onStarted;
 
-  /// Called with where the finger is.
+  /// Called with where the pointer is.
   final ValueChanged<Offset> onMoved;
 
-  /// Called when the finger lets go.
+  /// Called when the pointer lets go.
   final VoidCallback onDropped;
 
   /// Called when the gesture is given up.
   final VoidCallback onCancelled;
 
   /// Class constructor
-  const _TouchHandle({
-    required this.alignment,
+  const _KnobHandle({
+    required this.centre,
     required this.onStarted,
     required this.onMoved,
     required this.onDropped,
     required this.onCancelled,
   });
 
-  /// Build the zone as a [Listener].
+  /// Build the target as a [Listener].
   @override
-  Widget build(BuildContext context) => Listener(
-    behavior: HitTestBehavior.translucent,
-    onPointerCancel: (_) => onCancelled(),
-    child: RawGestureDetector(
-      behavior: HitTestBehavior.translucent,
-      excludeFromSemantics: true,
-      gestures: {
-        HorizontalDragGestureRecognizer:
-            GestureRecognizerFactoryWithHandlers<HorizontalDragGestureRecognizer>(
-              () => HorizontalDragGestureRecognizer(
-                supportedDevices: OcptProductionTimelineBar._touchDevices,
-              ),
-              (recognizer) => recognizer
-                ..dragStartBehavior = DragStartBehavior.down
-                ..onStart = ((details) => onStarted(details.globalPosition))
-                ..onUpdate = ((details) => onMoved(details.globalPosition))
-                ..onEnd = ((_) => onDropped())
-                ..onCancel = onCancelled,
+  Widget build(BuildContext context) {
+    final settings = MediaQuery.maybeGestureSettingsOf(context);
+
+    return Listener(
+      behavior: HitTestBehavior.opaque,
+      onPointerCancel: (_) => onCancelled(),
+      child: RawGestureDetector(
+        behavior: HitTestBehavior.opaque,
+        excludeFromSemantics: true,
+        gestures: {
+          _EagerDragRecognizer: GestureRecognizerFactoryWithHandlers<_EagerDragRecognizer>(
+            () => _EagerDragRecognizer(
+              supportedDevices: {
+                ...OcptProductionTimelineBar._touchDevices,
+                PointerDeviceKind.mouse,
+              },
             ),
-      },
-      child: OcptProductionTimelineGrip(alignment: alignment, inset: 10),
-    ),
-  );
+            (recognizer) => recognizer
+              ..gestureSettings = settings
+              ..dragStartBehavior = DragStartBehavior.down
+              ..onStart = ((details) => onStarted(details.globalPosition))
+              ..onUpdate = ((details) => onMoved(details.globalPosition))
+              ..onEnd = ((_) => onDropped())
+              ..onCancel = onCancelled,
+          ),
+        },
+        child: MouseRegion(
+          cursor: SystemMouseCursors.resizeLeftRight,
+          child: Stack(
+            children: [
+              Positioned(
+                left: centre - OcptProductionTimelineKnob.size / 2,
+                top: 0,
+                bottom: 0,
+                child: const Center(child: OcptProductionTimelineKnob()),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A horizontal drag that claims its pointer as it lands, rather than after the slop a scroll
+/// would win first.
+class _EagerDragRecognizer extends HorizontalDragGestureRecognizer {
+  /// Class constructor
+  _EagerDragRecognizer({super.supportedDevices});
+
+  /// Follow the pointer and claim it at once.
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
+  }
 }

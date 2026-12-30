@@ -21,8 +21,8 @@ const double _labelWidth = 170;
 const double _rowHeight = 32;
 
 /// The drawing of the second page of the production help: a milestone and three tasks as bars over
-/// a shooting day and the line of today, one of them selected, with the grips a finger drags or the
-/// keys that move it.
+/// a shooting day and the line of today, one of them selected with its knobs, and the keys that
+/// move it on a computer.
 class OcptProductionHelpTimelineDrawing extends StatelessWidget {
   /// Class constructor
   const OcptProductionHelpTimelineDrawing({super.key});
@@ -135,28 +135,15 @@ class OcptProductionHelpTimelineDrawing extends StatelessWidget {
                                     isHighlighted: index == 1,
                                   ),
                                 ),
-                                if (isTouch && index == 1) ...[
-                                  Positioned(
-                                    left: row.left - 12,
-                                    width: 8,
-                                    top: 0,
-                                    bottom: 0,
-                                    child: const OcptProductionTimelineGrip(
-                                      alignment: Alignment.center,
-                                      inset: 0,
+                                if (index == 1)
+                                  for (final end in [row.left, row.left + row.width])
+                                    Positioned(
+                                      left: end - OcptProductionTimelineKnob.size / 2,
+                                      width: OcptProductionTimelineKnob.size,
+                                      top: 0,
+                                      bottom: 0,
+                                      child: const Center(child: OcptProductionTimelineKnob()),
                                     ),
-                                  ),
-                                  Positioned(
-                                    left: row.left + row.width + 4,
-                                    width: 8,
-                                    top: 0,
-                                    bottom: 0,
-                                    child: const OcptProductionTimelineGrip(
-                                      alignment: Alignment.center,
-                                      inset: 0,
-                                    ),
-                                  ),
-                                ],
                               ],
                             ),
                           ),

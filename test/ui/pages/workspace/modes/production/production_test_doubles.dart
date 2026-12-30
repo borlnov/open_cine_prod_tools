@@ -6,6 +6,7 @@ import 'dart:io';
 
 import 'package:act_file_transfer_manager/act_file_transfer_manager.dart';
 import 'package:drift/drift.dart' show Value;
+import 'package:flutter/gestures.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -47,15 +48,19 @@ class ProductionRouterManager extends OcptRouterManager {
   }
 }
 
-/// Wrap [child] as the workspace page does, at the text scale [textScale] and in [locale].
-Widget _wrap(Widget child, double textScale, Locale locale) => MaterialApp(
+/// Wrap [child] as the workspace page does, at the text scale [textScale] and in [locale], a finger
+/// having to travel [touchSlop] before it drags when a device says so.
+Widget _wrap(Widget child, double textScale, Locale locale, double? touchSlop) => MaterialApp(
   navigatorKey: _navigatorKey,
   theme: ocpt_theme.ocptTheme.lightThemeData,
   locale: locale,
   localizationsDelegates: const [Tr.delegate, ...ocptDesignLocalizationsDelegates],
   supportedLocales: Tr.delegate.supportedLocales,
   builder: (context, child) => MediaQuery(
-    data: MediaQuery.of(context).copyWith(textScaler: TextScaler.linear(textScale)),
+    data: MediaQuery.of(context).copyWith(
+      textScaler: TextScaler.linear(textScale),
+      gestureSettings: touchSlop == null ? null : DeviceGestureSettings(touchSlop: touchSlop),
+    ),
     child: child!,
   ),
   home: BlocProvider<OcptWorkspaceBloc>(
@@ -123,6 +128,7 @@ class ProductionHarness {
     Locale locale = const Locale("en", "GB"),
     Widget Function(Widget mode)? around,
     OcptObjectRevealRequest? reveal,
+    double? touchSlop,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -140,7 +146,7 @@ class ProductionHarness {
             },
       ),
     );
-    await tester.pumpWidget(_wrap(around?.call(mode) ?? mode, textScale, locale));
+    await tester.pumpWidget(_wrap(around?.call(mode) ?? mode, textScale, locale, touchSlop));
     await tester.pumpAndSettle();
     return Tr.of(tester.element(find.byType(OcptProductionMode)));
   }

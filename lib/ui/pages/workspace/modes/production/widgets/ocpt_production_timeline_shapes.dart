@@ -13,19 +13,22 @@ class OcptProductionTimelineBarShape extends StatelessWidget {
   /// Whether it is drawn with the outline of the selection.
   final bool isHighlighted;
 
+  /// Whether it is drawn raised, being held.
+  final bool isHeld;
+
   /// Class constructor
   const OcptProductionTimelineBarShape({
     super.key,
     required this.style,
     required this.isHighlighted,
+    this.isHeld = false,
   });
 
   /// Build the bar as a [DecoratedBox].
   @override
   Widget build(BuildContext context) {
     final after = style.afterMilestone;
-
-    return DecoratedBox(
+    final body = DecoratedBox(
       position: DecorationPosition.foreground,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(5),
@@ -50,8 +53,25 @@ class OcptProductionTimelineBarShape extends StatelessWidget {
         ),
       ),
     );
+
+    return isHeld
+        ? DecoratedBox(
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(5),
+              boxShadow: [_heldShadow(context)],
+            ),
+            child: body,
+          )
+        : body;
   }
 }
+
+/// Get the shadow of what is held and may be moved.
+BoxShadow _heldShadow(BuildContext context) => BoxShadow(
+  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.5),
+  blurRadius: 8,
+  offset: const Offset(0, 3),
+);
 
 /// Paint the inside of a bar, striped when [stripes] is given.
 class _BarPainter extends CustomPainter {
@@ -92,8 +112,15 @@ class OcptProductionTimelineDiamond extends StatelessWidget {
   /// Whether it is drawn as focused.
   final bool isHighlighted;
 
+  /// Whether it is drawn raised, being held.
+  final bool isHeld;
+
   /// Class constructor
-  const OcptProductionTimelineDiamond({super.key, required this.isHighlighted});
+  const OcptProductionTimelineDiamond({
+    super.key,
+    required this.isHighlighted,
+    this.isHeld = false,
+  });
 
   /// Build the diamond as a [Transform].
   @override
@@ -107,43 +134,36 @@ class OcptProductionTimelineDiamond extends StatelessWidget {
           color: scheme.onSurface,
           border: isHighlighted ? Border.all(color: scheme.primary, width: 3) : null,
           borderRadius: BorderRadius.circular(2),
+          boxShadow: isHeld ? [_heldShadow(context)] : null,
         ),
       ),
     );
   }
 }
 
-/// The grip a finger sees at an end of the selected bar.
-class OcptProductionTimelineGrip extends StatelessWidget {
-  /// Which side of its zone the grip is on.
-  final Alignment alignment;
-
-  /// The distance from that side.
-  final double inset;
+/// The round knob a finger or a mouse drags an end of the selected bar by.
+class OcptProductionTimelineKnob extends StatelessWidget {
+  /// Its diameter, in logical pixels.
+  static const double size = 16;
 
   /// Class constructor
-  const OcptProductionTimelineGrip({super.key, required this.alignment, required this.inset});
+  const OcptProductionTimelineKnob({super.key});
 
-  /// Build the grip as an [IgnorePointer].
+  /// Build the knob as a [DecoratedBox].
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: Padding(
-      padding: EdgeInsets.symmetric(horizontal: inset),
-      child: Align(
-        alignment: alignment,
-        child: FractionallySizedBox(
-          heightFactor: 0.6,
-          child: SizedBox(
-            width: 4,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.onSurface,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+
+    return SizedBox.square(
+      dimension: size,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          shape: BoxShape.circle,
+          border: Border.all(color: scheme.primary, width: 3),
+          boxShadow: [BoxShadow(color: scheme.shadow.withValues(alpha: 0.4), blurRadius: 3)],
         ),
       ),
-    ),
-  );
+    );
+  }
 }

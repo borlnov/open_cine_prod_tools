@@ -109,7 +109,8 @@ The mode is split as ADR 0034 describes:
 - The timeline is two lists of rows of one height that scroll together, under a header of months and
   days, with the spans of the shooting days drawn behind (read from the schedule, never edited
   here, cancelled days left out) and today's line. The axis starts on the first day of the month of
-  the earliest date and ends on the last day of the month following the latest one, today included.
+  the earliest date (see the knobs below for the room kept before a task) and ends on the last day
+  of the month following the latest one, today included.
   It opens with today at the first third of the width, keeps the day at the centre through a change
   of zoom and the days on screen through a longer axis, and does not scroll by itself at the edge
   while something is dragged.
@@ -135,8 +136,16 @@ The mode is split as ADR 0034 describes:
   milestone, alone. A bar too narrow for two edges and a middle (under 18 px, a day or two in
   `Months`) is moved by the whole of it, and resized just outside it. A selected bar, focused, moves
   a day with the arrows and its deadline with Shift; Enter or Space selects. A diamond has no resize.
-- **Touch**: a swipe scrolls; a long press, with a haptic tap, takes a bar; the handles that resize
-  are drawn only on the selected, editable task bar, with targets of their own.
+- **Touch**: a swipe scrolls; a long press, with a haptic tap, takes a bar.
+- **Knobs**: the selected, editable task bar has a round knob of 16 px at each end, which a finger
+  or a mouse drags to resize it. Its target is 40 px wide and the row's height, 8 of them on the bar,
+  and it claims the pointer as it lands, so that no scroll can take it. Under 40 px of bar, knobs and
+  targets stay outside, and the bar is moved by its middle. The axis starts at least 40 px before the
+  earliest start of a task, so that its knob is reached.
+- **What is held** (long press, mouse drag or knob) is drawn at 0.6 of opacity over a shadow.
+- **A list that gets shorter keeps the selected row in view**, scrolling just enough, which is what
+  brings it above the half sheet of a phone; higher still when the floating button would cover the
+  deadline knob.
 - **The narrow layout** (the centre under 600 px) narrows the names column, raises the rows, drops
   the legend and the people, dates and counts of the labels, keeping them as semantic labels. At a
   compact width `New` is the floating button, and the right dock is a drawer, or on a phone the

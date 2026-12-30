@@ -18,6 +18,10 @@ const double ocptProductionMinDayWidth = 2.5;
 /// The widest a day of the timeline can be, in logical pixels.
 const double ocptProductionMaxDayWidth = 60;
 
+/// The room the axis keeps before the earliest start of a task, for the knob of its bar, in logical
+/// pixels.
+const double _ocptProductionLeadRoom = 40;
+
 /// What a press on a zoom button, or a notch of the wheel, multiplies or divides the width of a
 /// day by.
 const double ocptProductionZoomStep = 1.25;
@@ -61,8 +65,8 @@ class OcptProductionScale extends Equatable {
 }
 
 /// Get the axis of a timeline showing [plan] and [shootingDays], a day being [dayWidth] wide: from
-/// the first day of the month of the earliest date to the end of the month following the latest
-/// one, [today] included.
+/// the first day of the month of the earliest date, a little before the earliest start of a task,
+/// to the end of the month following the latest one, [today] included.
 OcptProductionScale ocptProductionScaleOf({
   required OcptProductionPlan plan,
   required List<OcptShootingDay> shootingDays,
@@ -71,6 +75,13 @@ OcptProductionScale ocptProductionScaleOf({
 }) {
   var earliest = today;
   var latest = today;
+  final leadDays = (_ocptProductionLeadRoom / dayWidth).ceil();
+  for (final task in plan.tasks) {
+    final lead = ocptAddDays(task.startDate, -leadDays);
+    if (lead.isBefore(earliest)) {
+      earliest = lead;
+    }
+  }
   for (final date in [
     for (final milestone in plan.milestones) milestone.date,
     for (final task in plan.tasks) ...[task.startDate, task.deadline],

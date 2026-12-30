@@ -112,8 +112,10 @@ jour, et **Maj** avec elles déplace l'échéance d'une tâche. **Entrée** ou *
 celui qui a le focus.
 
 Au doigt, un balayage fait défiler. **Maintenez** une barre, puis faites-la glisser pour la
-déplacer. **Touchez** la barre d'une tâche, puis tirez les poignées de ses bords pour changer son
-début ou son échéance.
+déplacer. **Touchez** la barre d'une tâche, puis tirez l'une des **poignées rondes** à ses
+extrémités pour changer son début ou son échéance. La souris peut aussi tirer les poignées. Tant
+qu'un élément est tenu, il est légèrement transparent, avec une ombre. Sur un téléphone, les lignes
+défilent au besoin pour garder au-dessus du volet la barre que vous avez touchée.
 
 ## Le tableau
 

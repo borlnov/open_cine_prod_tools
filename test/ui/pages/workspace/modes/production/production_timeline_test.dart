@@ -114,7 +114,7 @@ void main() {
   }
 
   modeTest("today opens at the first third, and Today brings it back", (tester) async {
-    await harness.seedTask("Old", DateTime(2026), DateTime(2026, 1, 2));
+    await harness.seedTask("Old", DateTime(2026, 1, 20), DateTime(2026, 1, 21));
     await harness.seedTask("Far", DateTime(2026, 8), DateTime(2026, 8, 2));
     final tr = await harness.mount(tester);
     final days = daysOf(tester);

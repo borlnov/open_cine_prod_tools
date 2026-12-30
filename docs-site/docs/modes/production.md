@@ -103,7 +103,9 @@ With the keyboard, on a bar or diamond you have clicked: **←** and **→** mov
 focus.
 
 With a finger, a swipe scrolls. **Hold** a bar, then drag it to move it. **Tap** a task's bar, then
-drag the grips at its ends to change its start or deadline.
+drag one of the round **knobs** at its ends to change its start or deadline. A mouse can drag the
+knobs too. While something is held, it is drawn slightly see-through, with a shadow. On a phone,
+the rows scroll if need be to keep the bar you tapped above the sheet.
 
 ## The board
 
