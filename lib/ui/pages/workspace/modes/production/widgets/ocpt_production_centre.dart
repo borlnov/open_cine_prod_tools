@@ -69,11 +69,12 @@ class OcptProductionCentre extends StatelessWidget {
         children: [
           OcptProductionHeader(
             view: state.view,
-            zoom: state.zoom,
+            dayWidth: state.dayWidth,
             filter: state.filter,
             assignees: state.assignees,
             onViewSelected: (view) => bloc.add(OcptProductionViewSelectedEvent(view: view)),
-            onZoomSelected: (zoom) => bloc.add(OcptProductionZoomSelectedEvent(zoom: zoom)),
+            onDayWidthSelected: (dayWidth) =>
+                bloc.add(OcptProductionDayWidthSelectedEvent(dayWidth: dayWidth)),
             onTodayRequested: () => bloc.add(const OcptProductionTodayRequestedEvent()),
             onFilterSelected: (filter) =>
                 bloc.add(OcptProductionFilterSelectedEvent(filter: filter)),

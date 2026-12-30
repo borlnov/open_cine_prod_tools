@@ -81,7 +81,7 @@ The mode is split as ADR 0034 describes:
 
 | Bloc | Holds |
 | --- | --- |
-| `OcptProductionBloc` (mode) | the plan, the people and the shooting days, today, the view, the zoom, the filter, the shared selection and its cause, the right dock, the write error |
+| `OcptProductionBloc` (mode) | the plan, the people and the shooting days, today, the view, the width of a day, the filter, the shared selection and its cause, the right dock, the write error |
 | `OcptProductionInspectorBloc` | the creations, the sheets' picks and the texts typed and not written |
 | `OcptProductionTimelineBloc` | the folded groups, the drag in progress, the dates held after a drop, where the view was left |
 | `OcptProductionBoardBloc` | the card held and the statuses held after a drop |
@@ -110,9 +110,20 @@ The mode is split as ADR 0034 describes:
   days, with the spans of the shooting days drawn behind (read from the schedule, never edited
   here, cancelled days left out) and today's line. The axis starts on the first day of the month of
   the earliest date and ends on the last day of the month following the latest one, today included.
-  `Weeks` and `Months` change the width of a day. It opens with today at the first third of the
-  width, keeps the day at the centre through a change of zoom and the days on screen through a longer
-  axis, and does not scroll by itself at the edge while something is dragged.
+  It opens with today at the first third of the width, keeps the day at the centre through a change
+  of zoom and the days on screen through a longer axis, and does not scroll by itself at the edge
+  while something is dragged.
+- **The width of a day is continuous**, from 2.5 to 60 px, and kept on the device. `Weeks` and
+  `Months` set 22 and 7 px, and are highlighted at those widths only; the two buttons beside them
+  multiply or divide it by 1.25 around the centre, and are withheld on a phone. A pinch of two
+  fingers (`OcptProductionPinchRecognizer`, which claims both fingers from the scrolls and the long
+  press, and starts nothing once a bar is held), a trackpad pinch, and Ctrl (Cmd on macOS) with the
+  wheel zoom around where they are. A gesture holds the width in the view and hands it to the mode,
+  which writes it, when it ends.
+- **The header and the lines behind follow one rule**
+  (`ocptProductionTimelineMarksOf`): each day is numbered and separated when its number fits,
+  otherwise the weeks are, one in two or four when they are too close, and the months likewise.
+  The PDF has its own axis.
 - **The timeline keeps its place** across a switch of view, as long as the mode lives: the view
   tells the bloc, as it leaves the tree, the day at its left edge with the part of it already gone
   past (never a number of pixels, the axis may grow meanwhile) and how far down the rows are, and

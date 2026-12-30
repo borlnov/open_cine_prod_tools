@@ -2,10 +2,14 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
-/// How wide a day is on the production's timeline, one value per step of its zoom.
+/// The width of a day in the weeks, in logical pixels: the width the timeline opens at.
+const double ocptProductionWeeksDayWidth = 22;
+
+/// The widths of a day the header of the production's timeline offers by name. A pinch, the wheel
+/// and the zoom buttons set any width in between.
 enum OcptProductionZoom {
   /// Wide enough to read a week day by day.
-  weeks(dayWidth: 22),
+  weeks(dayWidth: ocptProductionWeeksDayWidth),
 
   /// Narrow enough to see several months at once.
   months(dayWidth: 7);

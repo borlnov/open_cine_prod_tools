@@ -644,7 +644,7 @@ void main() {
 
   for (final dayCount in [1, 2]) {
     modeTest("in Months a bar of $dayCount days is moved by its middle", (tester) async {
-      await harness.propertiesManager.productionZoom.store(OcptProductionZoom.months);
+      await harness.propertiesManager.productionDayWidth.store(OcptProductionZoom.months.dayWidth);
       final taskId = await harness.seedTask(
         "Short",
         DateTime(2026, 4, 13),

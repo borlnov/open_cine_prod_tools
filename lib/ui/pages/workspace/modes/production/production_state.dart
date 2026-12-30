@@ -57,7 +57,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
   final OcptProductionView view;
 
   /// How wide a day of the timeline is.
-  final OcptProductionZoom zoom;
+  final double dayWidth;
 
   /// Whose tasks are shown.
   final OcptProductionPersonFilter filter;
@@ -175,7 +175,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     required this.shootingDays,
     required this.today,
     required this.view,
-    required this.zoom,
+    required this.dayWidth,
     required this.filter,
     required this.todayRequestEpoch,
     required this.selection,
@@ -206,7 +206,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
       people = const [],
       shootingDays = const [],
       view = OcptProductionView.timeline,
-      zoom = OcptProductionZoom.weeks,
+      dayWidth = ocptProductionWeeksDayWidth,
       filter = const OcptProductionEveryoneFilter(),
       todayRequestEpoch = 0,
       selection = null,
@@ -241,7 +241,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     List<OcptShootingDay>? shootingDays,
     DateTime? today,
     OcptProductionView? view,
-    OcptProductionZoom? zoom,
+    double? dayWidth,
     OcptProductionPersonFilter? filter,
     int? todayRequestEpoch,
     OcptProductionSelection? selection,
@@ -280,7 +280,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     shootingDays: shootingDays ?? this.shootingDays,
     today: today ?? this.today,
     view: view ?? this.view,
-    zoom: zoom ?? this.zoom,
+    dayWidth: dayWidth ?? this.dayWidth,
     filter: filter ?? this.filter,
     todayRequestEpoch: todayRequestEpoch ?? this.todayRequestEpoch,
     selection: selection ?? (forceSelectionValue ? null : this.selection),
@@ -346,13 +346,13 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     required double rightDockFraction,
     required OcptProductionRightDockTab lastRightDockTab,
     required OcptProductionView view,
-    required OcptProductionZoom zoom,
+    required double dayWidth,
   }) => copyWith(
     isLoading: false,
     rightDockFraction: rightDockFraction,
     lastRightDockTab: lastRightDockTab,
     view: view,
-    zoom: zoom,
+    dayWidth: dayWidth,
   );
 
   /// Copy this state with the chrome and what names the project read, [previewedVersionId] being
@@ -363,7 +363,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     required double rightDockFraction,
     required OcptProductionRightDockTab lastRightDockTab,
     required OcptProductionView view,
-    required OcptProductionZoom zoom,
+    required double dayWidth,
   }) => copyWith(
     isLoading: false,
     title: title,
@@ -372,7 +372,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     rightDockFraction: rightDockFraction,
     lastRightDockTab: lastRightDockTab,
     view: view,
-    zoom: zoom,
+    dayWidth: dayWidth,
   );
 
   /// Copy this state with nothing selected.
@@ -427,8 +427,8 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
   /// Copy this state with [view] as the central view.
   OcptProductionState copyWithView({required OcptProductionView view}) => copyWith(view: view);
 
-  /// Copy this state with the timeline at [zoom].
-  OcptProductionState copyWithZoom({required OcptProductionZoom zoom}) => copyWith(zoom: zoom);
+  /// Copy this state with a day of the timeline [dayWidth] wide.
+  OcptProductionState copyWithDayWidth({required double dayWidth}) => copyWith(dayWidth: dayWidth);
 
   /// Copy this state showing the tasks [filter] keeps.
   OcptProductionState copyWithFilter({required OcptProductionPersonFilter filter}) =>
@@ -499,7 +499,7 @@ class OcptProductionState extends BlocStateForMixin<OcptProductionState>
     shootingDays,
     today,
     view,
-    zoom,
+    dayWidth,
     filter,
     todayRequestEpoch,
     selection,

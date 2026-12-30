@@ -23,7 +23,6 @@ import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/models/ocpt_workspace_reveal_request.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/workspace_state.dart';
@@ -163,7 +162,7 @@ class ProductionHarness {
     await propertiesManager.productionRightDockFraction.delete();
     await propertiesManager.productionLastRightDockTab.store(OcptProductionRightDockTab.inspector);
     await propertiesManager.productionLastView.store(OcptProductionView.timeline);
-    await propertiesManager.productionZoom.store(OcptProductionZoom.weeks);
+    await propertiesManager.productionDayWidth.delete();
 
     tempDir = await Directory.systemTemp.createTemp("ocpt_production_");
     final result = await projectsManager.createProject(

@@ -78,8 +78,12 @@ The days of shooting are shaded behind: they are read from the [Schedule](schedu
 days left out, and cannot be changed here. A legend under the timeline explains the colours, and the
 orange end of a bar due after its milestone. A date of another year than today's carries its year.
 
-**Weeks** and **Months** change the width of a day, and **Today** brings the present back into
-view. Scroll in both directions; on a computer, **Shift** and the mouse wheel scroll sideways, as
+**Weeks** and **Months** set two widths of a day, the buttons beside them zoom out and in, and
+**Today** brings the present back into view. To zoom freely, pinch with two fingers on a touch
+screen or a trackpad, or hold **Ctrl** (**Cmd** on a Mac) and turn the mouse wheel: what is under
+the fingers or the pointer stays there. A phone has no zoom buttons. The width is remembered on the
+device, and the header numbers every day, or only some weeks and months, as room allows. Scroll in
+both directions; on a computer, **Shift** and the mouse wheel scroll sideways, as
 does the scrollbar. Going to the board and back shows the same days and the same rows.
 
 ### Moving dates on the timeline

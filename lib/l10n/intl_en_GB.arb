@@ -26668,6 +26668,14 @@
     "type": "text",
     "placeholders": {}
   },
+  "productionZoomInAction": "Zoom in",
+  "@productionZoomInAction": {
+    "description": "Button zooming the timeline in"
+  },
+  "productionZoomOutAction": "Zoom out",
+  "@productionZoomOutAction": {
+    "description": "Button zooming the timeline out"
+  },
   "productionTodayAction": "Today",
   "@productionTodayAction": {
     "description": "Button bringing the timeline back to today",
@@ -27475,14 +27483,14 @@
       }
     }
   },
-  "productionHelpTimelineMouse": "Drag a bar to move it, or one of its ends to change its start or deadline; nothing is saved until you let go, and Esc gives up. With a bar clicked, ← and → move it by a day, and Shift with them moves its deadline. A milestone moves the same way, without its tasks.",
+  "productionHelpTimelineMouse": "Drag a bar to move it, or one of its ends to change its start or deadline; nothing is saved until you let go, and Esc gives up. Ctrl with the wheel (Cmd on a Mac) zooms. With a bar clicked, ← and → move it by a day, and Shift with them moves its deadline. A milestone moves the same way, without its tasks.",
   "@productionHelpTimelineMouse": {
     "description": "Moving the bars with a mouse and the keys",
     "context": "Help of the production management mode",
     "type": "text",
     "placeholders": {}
   },
-  "productionHelpTimelineTouch": "Swipe to scroll. Hold a bar, then drag it to move it; tap a bar, then drag the grips at its ends to change its start or deadline. A milestone moves the same way, without its tasks.",
+  "productionHelpTimelineTouch": "Swipe to scroll, pinch with two fingers to zoom. Hold a bar, then drag it to move it; tap a bar, then drag the grips at its ends to change its start or deadline. A milestone moves the same way, without its tasks.",
   "@productionHelpTimelineTouch": {
     "description": "Moving the bars with a finger",
     "context": "Help of the production management mode",

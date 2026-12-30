@@ -5,7 +5,6 @@
 import 'package:open_cine_prod_tools/models/ocpt_production_person_filter.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_base_event.dart';
 
 /// The events of the production mode about the workspace shell, the dock and the header.
@@ -72,17 +71,17 @@ class OcptProductionViewSelectedEvent extends OcptProductionWorkspaceEvent {
   List<Object?> get props => [...super.props, view];
 }
 
-/// Select how wide a day of the timeline is, and remember it.
-class OcptProductionZoomSelectedEvent extends OcptProductionWorkspaceEvent {
-  /// The zoom to apply.
-  final OcptProductionZoom zoom;
+/// Zoom the timeline to a width of a day, and remember it.
+class OcptProductionDayWidthSelectedEvent extends OcptProductionWorkspaceEvent {
+  /// The width of a day, in logical pixels.
+  final double dayWidth;
 
   /// Class constructor
-  const OcptProductionZoomSelectedEvent({required this.zoom});
+  const OcptProductionDayWidthSelectedEvent({required this.dayWidth});
 
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
-  List<Object?> get props => [...super.props, zoom];
+  List<Object?> get props => [...super.props, dayWidth];
 }
 
 /// Select whose tasks are shown.

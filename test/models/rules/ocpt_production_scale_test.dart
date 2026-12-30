@@ -36,7 +36,7 @@ void main() {
       plan: const OcptProductionPlan(milestones: [], tasks: []),
       shootingDays: const [],
       today: today,
-      zoom: OcptProductionZoom.weeks,
+      dayWidth: OcptProductionZoom.weeks.dayWidth,
     );
 
     expect(scale.firstDay, DateTime(2026, 4));
@@ -66,7 +66,7 @@ void main() {
       ),
       shootingDays: [_day(DateTime(2027, 1, 3))],
       today: today,
-      zoom: OcptProductionZoom.months,
+      dayWidth: OcptProductionZoom.months.dayWidth,
     );
 
     expect(scale.firstDay, DateTime(2026, 2));

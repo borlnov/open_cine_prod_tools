@@ -3622,6 +3622,14 @@
     "type": "text",
     "placeholders": {}
   },
+  "productionZoomInAction": "Zoom avant",
+  "@productionZoomInAction": {
+    "description": "Button zooming the timeline in"
+  },
+  "productionZoomOutAction": "Zoom arrière",
+  "@productionZoomOutAction": {
+    "description": "Button zooming the timeline out"
+  },
   "productionTodayAction": "Aujourd’hui",
   "@productionTodayAction": {
     "description": "Button bringing the timeline back to today",
@@ -4107,14 +4115,14 @@
       }
     }
   },
-  "productionHelpTimelineMouse": "Faites glisser une barre pour la déplacer, ou l'un de ses bords pour changer son début ou son échéance ; rien n'est enregistré avant que vous lâchiez, et Échap annule. Après un clic sur une barre, ← et → la déplacent d'un jour, et avec Maj changent son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "productionHelpTimelineMouse": "Faites glisser une barre pour la déplacer, ou l'un de ses bords pour changer son début ou son échéance ; rien n'est enregistré avant que vous lâchiez, et Échap annule. Ctrl avec la molette (Cmd sur un Mac) zoome. Après un clic sur une barre, ← et → la déplacent d'un jour, et avec Maj changent son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
   "@productionHelpTimelineMouse": {
     "description": "Moving the bars with a mouse and the keys",
     "context": "Help of the production management mode",
     "type": "text",
     "placeholders": {}
   },
-  "productionHelpTimelineTouch": "Balayez pour faire défiler. Maintenez une barre, puis faites-la glisser pour la déplacer ; touchez une barre, puis tirez les poignées de ses bords pour changer son début ou son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "productionHelpTimelineTouch": "Balayez pour faire défiler, pincez à deux doigts pour zoomer. Maintenez une barre, puis faites-la glisser pour la déplacer ; touchez une barre, puis tirez les poignées de ses bords pour changer son début ou son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
   "@productionHelpTimelineTouch": {
     "description": "Moving the bars with a finger",
     "context": "Help of the production management mode",

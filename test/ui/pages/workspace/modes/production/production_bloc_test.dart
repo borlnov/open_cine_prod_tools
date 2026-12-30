@@ -14,7 +14,6 @@ import 'package:open_cine_prod_tools/types/ocpt_production_reload_scope.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_selection_cause.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_inspector_bloc.dart';
@@ -112,12 +111,12 @@ void main() {
 
     bloc
       ..add(const OcptProductionViewSelectedEvent(view: OcptProductionView.board))
-      ..add(const OcptProductionZoomSelectedEvent(zoom: OcptProductionZoom.months));
-    await stateWhere(bloc, (state) => state.zoom == OcptProductionZoom.months);
+      ..add(const OcptProductionDayWidthSelectedEvent(dayWidth: 7));
+    await stateWhere(bloc, (state) => state.dayWidth == 7);
     final again = await load();
 
     expect(again.state.view, OcptProductionView.board);
-    expect(again.state.zoom, OcptProductionZoom.months);
+    expect(again.state.dayWidth, 7);
   });
 
   test("a change from another device is read", () async {

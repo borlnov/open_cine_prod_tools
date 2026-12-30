@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_person_filter.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_responsive.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_new_menu.dart';
@@ -19,8 +21,8 @@ class OcptProductionHeader extends StatelessWidget {
   /// The central view shown.
   final OcptProductionView view;
 
-  /// How wide a day of the timeline is.
-  final OcptProductionZoom zoom;
+  /// How wide a day of the timeline is, in logical pixels.
+  final double dayWidth;
 
   /// Whose tasks are shown.
   final OcptProductionPersonFilter filter;
@@ -31,8 +33,8 @@ class OcptProductionHeader extends StatelessWidget {
   /// Called with the view picked.
   final ValueChanged<OcptProductionView> onViewSelected;
 
-  /// Called with the zoom picked.
-  final ValueChanged<OcptProductionZoom> onZoomSelected;
+  /// Called with the width of a day picked.
+  final ValueChanged<double> onDayWidthSelected;
 
   /// Called when `Today` is pressed.
   final VoidCallback onTodayRequested;
@@ -53,11 +55,11 @@ class OcptProductionHeader extends StatelessWidget {
   const OcptProductionHeader({
     super.key,
     required this.view,
-    required this.zoom,
+    required this.dayWidth,
     required this.filter,
     required this.assignees,
     required this.onViewSelected,
-    required this.onZoomSelected,
+    required this.onDayWidthSelected,
     required this.onTodayRequested,
     required this.onFilterSelected,
     required this.onTaskCreationRequested,
@@ -103,19 +105,45 @@ class OcptProductionHeader extends StatelessWidget {
                 if (view == OcptProductionView.timeline) ...[
                   FittedBox(
                     fit: BoxFit.scaleDown,
-                    child: OcptViewSwitch<OcptProductionZoom>(
-                      segments: [
-                        OcptViewSwitchSegment(
-                          value: OcptProductionZoom.weeks,
-                          label: tr.productionZoomWeeks,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        // Neither is highlighted at a width that is not theirs.
+                        OcptViewSwitch<OcptProductionZoom?>(
+                          segments: [
+                            OcptViewSwitchSegment(
+                              value: OcptProductionZoom.weeks,
+                              label: tr.productionZoomWeeks,
+                            ),
+                            OcptViewSwitchSegment(
+                              value: OcptProductionZoom.months,
+                              label: tr.productionZoomMonths,
+                            ),
+                          ],
+                          value: OcptProductionZoom.values
+                              .where((zoom) => zoom.dayWidth == dayWidth)
+                              .firstOrNull,
+                          onChanged: (zoom) => onDayWidthSelected(zoom!.dayWidth),
                         ),
-                        OcptViewSwitchSegment(
-                          value: OcptProductionZoom.months,
-                          label: tr.productionZoomMonths,
-                        ),
+                        // A pinch zooms on a phone.
+                        if (!ocptIsPhoneWidth(MediaQuery.sizeOf(context).width)) ...[
+                          _ZoomButton(
+                            icon: Icons.remove,
+                            tooltip: tr.productionZoomOutAction,
+                            onPressed: dayWidth <= ocptProductionMinDayWidth
+                                ? null
+                                : () => onDayWidthSelected(dayWidth / ocptProductionZoomStep),
+                          ),
+                          _ZoomButton(
+                            icon: Icons.add,
+                            tooltip: tr.productionZoomInAction,
+                            onPressed: dayWidth >= ocptProductionMaxDayWidth
+                                ? null
+                                : () => onDayWidthSelected(dayWidth * ocptProductionZoomStep),
+                          ),
+                        ],
                       ],
-                      value: zoom,
-                      onChanged: onZoomSelected,
                     ),
                   ),
                   OutlinedButton(
@@ -150,4 +178,30 @@ class OcptProductionHeader extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A button zooming the timeline by one step.
+class _ZoomButton extends StatelessWidget {
+  /// Its icon.
+  final IconData icon;
+
+  /// Its tooltip.
+  final String tooltip;
+
+  /// Called when it is pressed, or null at the limit.
+  final VoidCallback? onPressed;
+
+  /// Class constructor
+  const _ZoomButton({required this.icon, required this.tooltip, required this.onPressed});
+
+  /// Build the button as an [IconButton].
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: tooltip,
+    onPressed: onPressed,
+    icon: Icon(icon, size: 16),
+    padding: EdgeInsets.zero,
+    constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+    visualDensity: VisualDensity.compact,
+  );
 }

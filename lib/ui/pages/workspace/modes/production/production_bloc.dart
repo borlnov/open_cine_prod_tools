@@ -22,6 +22,7 @@ import 'package:open_cine_prod_tools/models/ocpt_production_person_filter.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_selection.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_reload_scope.dart';
@@ -59,7 +60,8 @@ typedef _OcptProductionRead = ({
 /// The bloc class of the production mode: its **mode bloc**.
 ///
 /// It owns the plan (milestones and tasks), the people and the shooting days read with it, the day
-/// it is, the shared selection and the chrome (central view, zoom, person filter, right dock).
+/// it is, the shared selection and the chrome (central view, width of a day, person filter, right
+/// dock).
 /// Writes belong to the view blocs, which write through the services, have the plan read again
 /// ([reload]) and then move the selection.
 ///
@@ -145,7 +147,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
     on<OcptProductionRightDockClosedEvent>(_onRightDockClosed);
     on<OcptProductionRightDockFractionChangedEvent>(_onRightDockFractionChanged);
     on<OcptProductionViewSelectedEvent>(_onViewSelected);
-    on<OcptProductionZoomSelectedEvent>(_onZoomSelected);
+    on<OcptProductionDayWidthSelectedEvent>(_onDayWidthSelected);
     on<OcptProductionFilterSelectedEvent>(_onFilterSelected);
     on<OcptProductionTodayRequestedEvent>(_onTodayRequested);
     on<OcptProductionDayChangedEvent>(_onDayChanged);
@@ -330,7 +332,9 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
       OcptProductionRightDockTab.inspector,
     );
     final view = await _propertiesManager.productionLastView.loadOr(OcptProductionView.timeline);
-    final zoom = await _propertiesManager.productionZoom.loadOr(OcptProductionZoom.weeks);
+    final dayWidth = ocptProductionClampedDayWidth(
+      await _propertiesManager.productionDayWidth.loadOr(ocptProductionWeeksDayWidth),
+    );
 
     final project = _projectsManager.currentProject;
     if (project == null) {
@@ -339,7 +343,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
           rightDockFraction: rightDockFraction,
           lastRightDockTab: lastRightDockTab,
           view: view,
-          zoom: zoom,
+          dayWidth: dayWidth,
         ),
       );
       return true;
@@ -361,7 +365,7 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
           rightDockFraction: rightDockFraction,
           lastRightDockTab: lastRightDockTab,
           view: view,
-          zoom: zoom,
+          dayWidth: dayWidth,
         ),
       );
       _armMidnightTimer();
@@ -485,12 +489,13 @@ class OcptProductionBloc extends BlocForMixin<OcptProductionState>
   }
 
   /// Zoom the timeline, and remember it.
-  Future<void> _onZoomSelected(
-    OcptProductionZoomSelectedEvent event,
+  Future<void> _onDayWidthSelected(
+    OcptProductionDayWidthSelectedEvent event,
     Emitter<OcptProductionState> emitter,
   ) async {
-    await _propertiesManager.productionZoom.store(event.zoom);
-    emitter(state.copyWithZoom(zoom: event.zoom));
+    final dayWidth = ocptProductionClampedDayWidth(event.dayWidth);
+    await _propertiesManager.productionDayWidth.store(dayWidth);
+    emitter(state.copyWithDayWidth(dayWidth: dayWidth));
   }
 
   /// Show the tasks of another person.

@@ -12,6 +12,21 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dar
 import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shooting_day_status.dart';
 
+/// The narrowest a day of the timeline can be, in logical pixels.
+const double ocptProductionMinDayWidth = 2.5;
+
+/// The widest a day of the timeline can be, in logical pixels.
+const double ocptProductionMaxDayWidth = 60;
+
+/// What a press on a zoom button, or a notch of the wheel, multiplies or divides the width of a
+/// day by.
+const double ocptProductionZoomStep = 1.25;
+
+/// Get [width] brought within what a day can be, the width of the weeks when it is no number.
+double ocptProductionClampedDayWidth(double width) => width.isFinite
+    ? width.clamp(ocptProductionMinDayWidth, ocptProductionMaxDayWidth)
+    : ocptProductionWeeksDayWidth;
+
 /// The time axis of the production's timeline: where each calendar day sits, from [firstDay] to
 /// [lastDay].
 class OcptProductionScale extends Equatable {
@@ -45,14 +60,14 @@ class OcptProductionScale extends Equatable {
   List<Object?> get props => [firstDay, lastDay, dayWidth];
 }
 
-/// Get the axis of a timeline showing [plan] and [shootingDays] at [zoom]: from the first day of
-/// the month of the earliest date to the end of the month following the latest one, [today]
-/// included.
+/// Get the axis of a timeline showing [plan] and [shootingDays], a day being [dayWidth] wide: from
+/// the first day of the month of the earliest date to the end of the month following the latest
+/// one, [today] included.
 OcptProductionScale ocptProductionScaleOf({
   required OcptProductionPlan plan,
   required List<OcptShootingDay> shootingDays,
   required DateTime today,
-  required OcptProductionZoom zoom,
+  required double dayWidth,
 }) {
   var earliest = today;
   var latest = today;
@@ -72,7 +87,7 @@ OcptProductionScale ocptProductionScaleOf({
   return OcptProductionScale(
     firstDay: DateTime(earliest.year, earliest.month),
     lastDay: DateTime(latest.year, latest.month + 2, 0),
-    dayWidth: zoom.dayWidth,
+    dayWidth: dayWidth,
   );
 }
 

@@ -24,7 +24,6 @@ import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
-import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
@@ -54,8 +53,8 @@ class OcptPropertiesManagerBuilder extends AbstractPropertiesBuilder<OcptPropert
 /// fractions, visible table columns and last right dock tab, the
 /// resources mode's own dock fractions, the breakdown mode's own dock fractions and last right
 /// dock tab, the schedule mode's own dock fractions and last right dock tab, the budget mode's own
-/// right dock fraction and last right dock tab, the production mode's own dock, view and zoom,
-/// whether a mode's help opens by itself and which
+/// right dock fraction and last right dock tab, the production mode's own dock, view and width of
+/// a day, whether a mode's help opens by itself and which
 /// modes showed it already, the id identifying this replica of the app ([loadOrCreateDeviceId]),
 /// each project's own "host on launch" flag ([loadHostOnLaunch]), and the projects this device
 /// joined ([MixinOcptJoinedProjects]).
@@ -302,11 +301,12 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// [OcptProductionView.timeline].
   final SharedPrefsItemWithParser<OcptProductionView, String> productionLastView;
 
-  /// This is the key used to store the zoom of the production mode's timeline.
+  /// This is the key used to store how wide a day of the production mode's timeline is, in logical
+  /// pixels.
   ///
-  /// Loading it returns null if nothing has been stored yet, which is equivalent to
-  /// [OcptProductionZoom.weeks].
-  final SharedPrefsItemWithParser<OcptProductionZoom, String> productionZoom;
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to the width of
+  /// the weeks.
+  final SharedPreferencesItem<double> productionDayWidth;
 
   /// This is the key used to store which optional columns of the shot list table are visible, as
   /// the [OcptShotListColumn] names joined by [_shotListColumnsSeparator].
@@ -466,11 +466,7 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         parser: (value) => _parseProductionName(OcptProductionView.values, value),
         castTo: (value) => value.name,
       ),
-      productionZoom = SharedPrefsItemWithParser<OcptProductionZoom, String>(
-        "PRODUCTION_ZOOM",
-        parser: (value) => _parseProductionName(OcptProductionZoom.values, value),
-        castTo: (value) => value.name,
-      ),
+      productionDayWidth = const SharedPreferencesItem<double>("PRODUCTION_DAY_WIDTH"),
       shotListVisibleColumns = const SharedPrefsItemWithParser<Set<OcptShotListColumn>, String>(
         "SHOT_LIST_VISIBLE_COLUMNS",
         parser: _parseShotListColumns,

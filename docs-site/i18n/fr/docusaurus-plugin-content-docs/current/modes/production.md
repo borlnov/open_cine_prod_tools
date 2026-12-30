@@ -84,8 +84,13 @@ vertical **aujourd'hui**. Les jours de tournage sont colorés en fond : ils sont
 chronologie explique les couleurs, ainsi que le bout orange d'une barre dont l'échéance suit son
 jalon. Une date d'une autre année que celle d'aujourd'hui porte son année.
 
-**Semaines** et **Mois** changent la largeur d'un jour, et **Aujourd’hui** ramène le présent à
-l'écran. Le défilement se fait dans les deux sens ; sur un ordinateur, **Maj** avec la molette
+**Semaines** et **Mois** fixent deux largeurs de jour, les boutons voisins zooment en arrière et
+en avant, et **Aujourd’hui** ramène le présent à l'écran. Pour zoomer librement, pincez à deux
+doigts sur un écran tactile ou un pavé tactile, ou maintenez **Ctrl** (**Cmd** sur un Mac) en
+tournant la molette : ce qui est sous les doigts ou le pointeur y reste. Un téléphone n'a pas les
+boutons de zoom. La largeur est retenue sur l'appareil, et l'en-tête numérote chaque jour, ou
+seulement certaines semaines et certains mois, selon la place. Le défilement se fait dans les deux
+sens ; sur un ordinateur, **Maj** avec la molette
 défile sur les côtés, comme la barre de défilement. Passer au tableau et revenir montre les mêmes
 jours et les mêmes lignes.
 

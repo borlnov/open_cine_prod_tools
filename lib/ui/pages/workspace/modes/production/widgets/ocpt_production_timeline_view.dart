@@ -2,8 +2,10 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,10 +14,14 @@ import 'package:open_cine_prod_tools/models/ocpt_production_timeline_place.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_timeline_marks.dart';
+import 'package:open_cine_prod_tools/ui/pages/editor/widgets/ocpt_editor_zoom_wheel.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_event.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_state.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_timeline_state.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_pinch_recognizer.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_background_painter.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_header.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/widgets/ocpt_production_timeline_label.dart';
@@ -29,6 +35,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart'
 /// Both columns are lists of rows of one height, which follow each other. It opens with today at
 /// the first third of the width, or where it was last left, and keeps the day at the centre in
 /// place through a change of zoom and the days on screen through a longer axis.
+///
+/// A pinch of two fingers, or of a trackpad, and Ctrl (Cmd on macOS) with the wheel zoom around
+/// where they are.
 class OcptProductionTimelineView extends StatefulWidget {
   /// The mode's state.
   final OcptProductionState state;
@@ -61,6 +70,45 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// The width under which the column of names is the narrow one.
   static const double _narrowWidth = 600;
 
+  /// How long after the last notch of the wheel its width is remembered.
+  static const Duration _wheelSettleDelay = Duration(milliseconds: 400);
+
+  /// The change of scale under which a trackpad gesture only scrolls.
+  static const double _trackpadZoomThreshold = 0.03;
+
+  /// The area of the days, which the gestures are placed in.
+  final GlobalKey _daysArea = GlobalKey();
+
+  /// The width of a day a gesture is at and has not handed to the mode yet, or null.
+  double? _liveDayWidth;
+
+  /// The day to keep at [_anchorX] of the area at the next layout, or null to keep the centre.
+  OcptProductionTimelinePlace? _anchor;
+
+  /// Where [_anchor] is to be kept.
+  double _anchorX = 0;
+
+  /// The width of a day as the pinch or the trackpad gesture started.
+  double _pinchStartWidth = 0;
+
+  /// The distance between the fingers as the pinch started.
+  double _pinchStartSpan = 1;
+
+  /// The day between the fingers, or under the trackpad's pointer, as the gesture started.
+  OcptProductionTimelinePlace? _gestureDay;
+
+  /// How far down the rows were as the gesture started, which it does not move.
+  double _gestureRows = 0;
+
+  /// Whether a pinch of two fingers is going on.
+  bool _isPinching = false;
+
+  /// Whether a trackpad gesture is zooming.
+  bool _isTrackpadZooming = false;
+
+  /// Waits for the wheel to rest before its width is remembered.
+  Timer? _wheelSettleTimer;
+
   /// The vertical scroll of the names.
   late final ScrollController _labels;
 
@@ -76,6 +124,9 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// The bloc the gestures are reported to.
   late final OcptProductionTimelineBloc _timelineBloc;
 
+  /// The bloc of the mode, which the width of a day is handed to.
+  late final OcptProductionBloc _modeBloc;
+
   /// The axis last laid out, or null before the first layout.
   OcptProductionScale? _scale;
 
@@ -88,11 +139,15 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// The id of a row to bring into view and not brought there yet, or null.
   String? _rowToReveal;
 
+  /// Get the width of a day on screen.
+  double get _dayWidth => _liveDayWidth ?? widget.state.dayWidth;
+
   /// Start following the scrolls and the Escape key.
   @override
   void initState() {
     super.initState();
     _timelineBloc = context.read<OcptProductionTimelineBloc>();
+    _modeBloc = context.read<OcptProductionBloc>();
     _todayEpoch = widget.state.todayRequestEpoch;
     _place = _timelineBloc.state.place;
     _selectionEpoch = _timelineBloc.state.answeredSelectionEpoch;
@@ -107,42 +162,26 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     HardwareKeyboard.instance.addHandler(_onKey);
   }
 
+  /// Let go of a width of a gesture the mode caught up with, or replaced.
+  @override
+  void didUpdateWidget(OcptProductionTimelineView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.state.dayWidth != widget.state.dayWidth && !_isPinching && !_isTrackpadZooming) {
+      _wheelSettleTimer?.cancel();
+      _liveDayWidth = null;
+    }
+  }
+
   /// Give up a gesture, and tell where the view was, when it leaves the tree.
   @override
   void deactivate() {
+    _commitDayWidth();
     _keepPlace();
     final drag = _timelineBloc.state.drag;
     if (drag != null && !_timelineBloc.isClosed) {
       _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: drag.rowId));
     }
     super.deactivate();
-  }
-
-  /// Tell the bloc where the view is, unless it was never laid out.
-  void _keepPlace() {
-    final scale = _scale;
-    final days = _days;
-    if (scale == null ||
-        days == null ||
-        !days.hasClients ||
-        !_bars.hasClients ||
-        _timelineBloc.isClosed) {
-      return;
-    }
-
-    _timelineBloc.add(
-      OcptProductionPlaceLeftEvent(
-        place: ocptProductionPlaceAt(scale: scale, x: days.offset, rowsOffset: _bars.offset),
-        answeredSelectionEpoch: _selectionEpoch,
-      ),
-    );
-  }
-
-  /// Bring the rows back within what the list holds, which may be fewer than when they were left.
-  void _clampRows() {
-    if (mounted && _bars.hasClients && _bars.offset > _bars.position.maxScrollExtent) {
-      _bars.jumpTo(_bars.position.maxScrollExtent);
-    }
   }
 
   /// Build the timeline as a [BlocBuilder].
@@ -165,7 +204,7 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
               plan: state.plan,
               shootingDays: state.shootingDays,
               today: state.today,
-              zoom: state.zoom,
+              dayWidth: _dayWidth,
             );
             final rows = ocptProductionRows(
               plan: state.plan,
@@ -193,6 +232,10 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
                   shootingSpans: spans,
                   today: state.today,
                   firstDayOfWeek: firstDayOfWeek,
+                  marks: ocptProductionTimelineMarksOf(
+                    dayWidth: scale.dayWidth,
+                    textScale: scaler.scale(10) / 10,
+                  ),
                   isForeground: isForeground,
                   lineColor: isForeground
                       ? scheme.primary
@@ -258,62 +301,81 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
                       ),
                       VerticalDivider(width: 1, color: scheme.outline),
                       Expanded(
-                        child: Scrollbar(
-                          controller: _bars,
-                          thumbVisibility: false,
-                          notificationPredicate: (notification) =>
-                              notification.metrics.axis == Axis.vertical,
-                          child: Scrollbar(
-                            controller: days,
-                            thumbVisibility: isDesktop,
-                            notificationPredicate: (notification) =>
-                                notification.metrics.axis == Axis.horizontal,
-                            child: ScrollConfiguration(
-                              behavior: behavior,
-                              child: SingleChildScrollView(
-                                key: const Key("production-timeline-days"),
-                                controller: days,
-                                scrollDirection: Axis.horizontal,
-                                physics: const ClampingScrollPhysics(),
-                                child: SizedBox(
-                                  width: math.max(scale.width, viewport),
-                                  child: CustomPaint(
-                                    painter: painter(isForeground: false),
-                                    foregroundPainter: painter(isForeground: true),
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                                      children: [
-                                        OcptProductionTimelineHeader(
-                                          scale: scale,
-                                          horizontal: days,
-                                          viewport: viewport,
-                                          height: headerHeight,
-                                        ),
-                                        Expanded(
-                                          child: ListView.builder(
-                                            controller: _bars,
-                                            physics: const ClampingScrollPhysics(),
-                                            padding: listPadding,
-                                            itemExtent: rowHeight,
-                                            itemCount: rows.length,
-                                            findChildIndexCallback: (key) =>
-                                                indexes[(key as ValueKey<String>).value],
-                                            itemBuilder: (context, index) =>
-                                                OcptProductionTimelineRow(
-                                                  key: ValueKey(keys[index]),
-                                                  row: rows[index],
-                                                  state: state,
-                                                  timeline: timeline,
+                        child: RawGestureDetector(
+                          key: _daysArea,
+                          behavior: HitTestBehavior.translucent,
+                          excludeFromSemantics: true,
+                          gestures: _pinchGestures(),
+                          child: Listener(
+                            onPointerPanZoomStart: _onTrackpadStarted,
+                            onPointerPanZoomUpdate: _onTrackpadMoved,
+                            onPointerPanZoomEnd: _onTrackpadEnded,
+                            child: OcptEditorZoomWheel(
+                              onZoomStepRequested: _onWheelZoom,
+                              child: Scrollbar(
+                                controller: _bars,
+                                thumbVisibility: false,
+                                notificationPredicate: (notification) =>
+                                    notification.metrics.axis == Axis.vertical,
+                                child: Scrollbar(
+                                  controller: days,
+                                  thumbVisibility: isDesktop,
+                                  notificationPredicate: (notification) =>
+                                      notification.metrics.axis == Axis.horizontal,
+                                  // Read below the zoom wheel, whose physics leave it the wheel.
+                                  child: Builder(
+                                    builder: (context) => ScrollConfiguration(
+                                      behavior: ScrollConfiguration.of(context)
+                                          .copyWith(scrollbars: false),
+                                      child: SingleChildScrollView(
+                                        key: const Key("production-timeline-days"),
+                                        controller: days,
+                                        scrollDirection: Axis.horizontal,
+                                        physics: const ClampingScrollPhysics(),
+                                        child: SizedBox(
+                                          width: math.max(scale.width, viewport),
+                                          child: CustomPaint(
+                                            painter: painter(isForeground: false),
+                                            foregroundPainter: painter(isForeground: true),
+                                            child: Column(
+                                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                                              children: [
+                                                OcptProductionTimelineHeader(
                                                   scale: scale,
-                                                  height: rowHeight,
                                                   horizontal: days,
                                                   viewport: viewport,
-                                                  onTaskSelected: widget.onTaskSelected,
-                                                  onMilestoneSelected: widget.onMilestoneSelected,
+                                                  height: headerHeight,
                                                 ),
+                                                Expanded(
+                                                  child: ListView.builder(
+                                                    controller: _bars,
+                                                    physics: const ClampingScrollPhysics(),
+                                                    padding: listPadding,
+                                                    itemExtent: rowHeight,
+                                                    itemCount: rows.length,
+                                                    findChildIndexCallback: (key) =>
+                                                        indexes[(key as ValueKey<String>).value],
+                                                    itemBuilder: (context, index) =>
+                                                        OcptProductionTimelineRow(
+                                                          key: ValueKey(keys[index]),
+                                                          row: rows[index],
+                                                          state: state,
+                                                          timeline: timeline,
+                                                          scale: scale,
+                                                          height: rowHeight,
+                                                          horizontal: days,
+                                                          viewport: viewport,
+                                                          onTaskSelected: widget.onTaskSelected,
+                                                          onMilestoneSelected:
+                                                              widget.onMilestoneSelected,
+                                                        ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
                                         ),
-                                      ],
+                                      ),
                                     ),
                                   ),
                                 ),
@@ -332,6 +394,193 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
         ),
       );
 
+  /// Tell the bloc where the view is, unless it was never laid out.
+  void _keepPlace() {
+    final scale = _scale;
+    final days = _days;
+    if (scale == null ||
+        days == null ||
+        !days.hasClients ||
+        !_bars.hasClients ||
+        _timelineBloc.isClosed) {
+      return;
+    }
+
+    _timelineBloc.add(
+      OcptProductionPlaceLeftEvent(
+        place: ocptProductionPlaceAt(scale: scale, x: days.offset, rowsOffset: _bars.offset),
+        answeredSelectionEpoch: _selectionEpoch,
+      ),
+    );
+  }
+
+  /// Bring the rows back within what the list holds, which may be fewer than when they were left.
+  void _clampRows() {
+    if (mounted && _bars.hasClients && _bars.offset > _bars.position.maxScrollExtent) {
+      _bars.jumpTo(_bars.position.maxScrollExtent);
+    }
+  }
+
+  /// Hand the width a gesture settled on to the mode, which remembers it.
+  void _commitDayWidth() {
+    _wheelSettleTimer?.cancel();
+    final dayWidth = _liveDayWidth;
+    if (dayWidth == null) {
+      return;
+    }
+
+    if (dayWidth == widget.state.dayWidth) {
+      _liveDayWidth = null;
+      return;
+    }
+
+    if (!_modeBloc.isClosed) {
+      _modeBloc.add(OcptProductionDayWidthSelectedEvent(dayWidth: dayWidth));
+    }
+  }
+
+  /// Get the day shown at [x] of the area of the days, or null before the first layout.
+  OcptProductionTimelinePlace? _placeAt(double x) {
+    final scale = _scale;
+    final days = _days;
+    if (scale == null || days == null || !days.hasClients) {
+      return null;
+    }
+
+    return ocptProductionPlaceAt(scale: scale, x: days.offset + x);
+  }
+
+  /// Get [global] counted from the left edge of the area of the days.
+  double _areaX(Offset global) {
+    final box = _daysArea.currentContext?.findRenderObject() as RenderBox?;
+    return box?.globalToLocal(global).dx ?? 0;
+  }
+
+  /// Make a day [dayWidth] wide with [day] at [x] of the area.
+  void _zoomTo(double dayWidth, {required OcptProductionTimelinePlace day, required double x}) {
+    final scale = _scale;
+    final days = _days;
+    if (scale == null || days == null || !days.hasClients) {
+      return;
+    }
+
+    final clamped = ocptProductionClampedDayWidth(dayWidth);
+    if (clamped == _dayWidth && _anchor == null) {
+      // The fingers moved without the width changing: no layout follows.
+      final target = ocptProductionXOfPlace(scale: scale, place: day) - x;
+      days.jumpTo(target.clamp(0, days.position.maxScrollExtent).toDouble());
+      return;
+    }
+
+    setState(() {
+      _liveDayWidth = clamped;
+      _anchor = day;
+      _anchorX = x;
+    });
+  }
+
+  /// Stop the scrolls a finger or a trackpad may have started, leaving them where they are.
+  void _holdScrolls() {
+    final days = _days;
+    if (days != null && days.hasClients) {
+      days.jumpTo(days.offset);
+    }
+    if (_bars.hasClients) {
+      _bars.jumpTo(math.min(_gestureRows, _bars.position.maxScrollExtent));
+    }
+  }
+
+  /// Start a pinch whose fingers are [span] apart around [focal].
+  void _onPinchStarted(Offset focal, double span) {
+    final day = _placeAt(_areaX(focal));
+    if (day == null) {
+      return;
+    }
+
+    _isPinching = true;
+    _gestureDay = day;
+    _gestureRows = _bars.hasClients ? _bars.offset : 0;
+    _pinchStartWidth = _dayWidth;
+    _pinchStartSpan = math.max(span, 1);
+    _holdScrolls();
+  }
+
+  /// Follow the fingers, keeping the day they started on between them.
+  void _onPinchMoved(Offset focal, double span) {
+    final day = _gestureDay;
+    if (!_isPinching || day == null) {
+      return;
+    }
+
+    _holdScrolls();
+    _zoomTo(_pinchStartWidth * span / _pinchStartSpan, day: day, x: _areaX(focal));
+  }
+
+  /// End the pinch and remember its width.
+  void _onPinchEnded() {
+    if (_isPinching) {
+      _isPinching = false;
+      _commitDayWidth();
+    }
+  }
+
+  /// Note where a trackpad gesture starts from.
+  void _onTrackpadStarted(PointerPanZoomStartEvent event) {
+    _isTrackpadZooming = false;
+    _gestureRows = _bars.hasClients ? _bars.offset : 0;
+    _pinchStartWidth = _dayWidth;
+    _gestureDay = _placeAt(event.localPosition.dx);
+  }
+
+  /// Zoom around the pointer once a trackpad gesture pinches, and leave a scroll to the scrolls.
+  void _onTrackpadMoved(PointerPanZoomUpdateEvent event) {
+    final day = _gestureDay;
+    if (day == null ||
+        _timelineBloc.state.drag != null ||
+        (!_isTrackpadZooming && (event.scale - 1).abs() < _trackpadZoomThreshold)) {
+      return;
+    }
+
+    _isTrackpadZooming = true;
+    _holdScrolls();
+    _zoomTo(_pinchStartWidth * event.scale, day: day, x: event.localPosition.dx);
+  }
+
+  /// End a trackpad gesture and remember its width.
+  void _onTrackpadEnded(PointerPanZoomEndEvent event) {
+    if (_isTrackpadZooming) {
+      _isTrackpadZooming = false;
+      _commitDayWidth();
+    }
+  }
+
+  /// Zoom by one notch of the wheel around [position].
+  void _onWheelZoom(int direction, Offset position) {
+    final day = _placeAt(position.dx);
+    if (day == null || _timelineBloc.state.drag != null) {
+      return;
+    }
+
+    _zoomTo(_dayWidth * math.pow(ocptProductionZoomStep, direction), day: day, x: position.dx);
+    _wheelSettleTimer?.cancel();
+    _wheelSettleTimer = Timer(_wheelSettleDelay, _commitDayWidth);
+  }
+
+  /// Get the gestures of two fingers over the days.
+  Map<Type, GestureRecognizerFactory> _pinchGestures() => {
+    OcptProductionPinchRecognizer:
+        GestureRecognizerFactoryWithHandlers<OcptProductionPinchRecognizer>(
+          () => OcptProductionPinchRecognizer(
+            supportedDevices: {PointerDeviceKind.touch, PointerDeviceKind.stylus},
+          ),
+          (recognizer) => recognizer
+            ..canStart = (() => _timelineBloc.state.drag == null)
+            ..onStarted = _onPinchStarted
+            ..onMoved = _onPinchMoved
+            ..onEnded = _onPinchEnded,
+        ),
+  };
+
   /// Get what identifies [row] in both lists.
   String _keyOf(OcptProductionRow row) => switch (row) {
     OcptProductionMilestoneRow(:final milestone) => "milestone:${milestone?.id}",
@@ -339,8 +588,8 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   };
 
   /// Get the horizontal scroll, set for [scale] in a [viewport] wide window: where the view was
-  /// left, or at today, on the first layout, otherwise where the days on screen stay. A request for today is answered once the
-  /// frame is over.
+  /// left, or at today, on the first layout, otherwise where the days on screen stay. A request
+  /// for today is answered once the frame is over.
   ///
   /// The position is corrected before the days are laid out, so no frame shows them elsewhere, and
   /// the layout starts a running scroll again from there.
@@ -351,14 +600,20 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     _todayEpoch = widget.state.todayRequestEpoch;
     _scale = scale;
 
-    if (days.hasClients && previous != null && previous != scale) {
+    final anchor = _anchor;
+    _anchor = null;
+    if (days.hasClients && previous != null && (previous != scale || anchor != null)) {
       final position = days.position;
-      final kept = ocptProductionKeptOffset(
-        previous: previous,
-        next: scale,
-        offset: position.pixels,
-        viewport: viewport,
-      );
+      final kept = anchor == null
+          ? ocptProductionKeptOffset(
+              previous: previous,
+              next: scale,
+              offset: position.pixels,
+              viewport: viewport,
+            )
+          : (ocptProductionXOfPlace(scale: scale, place: anchor) - _anchorX)
+                .clamp(0, math.max(0, scale.width - viewport))
+                .toDouble();
       position.correctBy(kept - position.pixels);
     }
 
@@ -468,6 +723,7 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   @override
   void dispose() {
     HardwareKeyboard.instance.removeHandler(_onKey);
+    _wheelSettleTimer?.cancel();
     _labels.dispose();
     _bars.dispose();
     _days?.dispose();
