@@ -50,9 +50,9 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// `elements` and `assets` rows and the `takes`, `recording_devices`, `recording_inputs`,
 /// `media_cards`, `on_set_settings`, `media_loads`, `take_media`, `take_scenes`, `take_tags` and
 /// `on_set_notes` tables — additive, so a pre-5 payload decodes with each of the columns at its
-/// default and the ten tables empty. Format 6 adds the `milestones`, `tasks` and `task_assignees`
-/// tables — additive, so a pre-6 payload decodes with the three of them empty. The retired
-/// format-1, format-2, format-3 and format-5 shapes are pinned in the
+/// default and the ten tables empty. The 0.8.0 release froze format 6, which adds the `milestones`,
+/// `tasks` and `task_assignees` tables — additive, so a pre-6 payload decodes with the three of
+/// them empty. The retired format-1, format-2, format-3 and format-5 shapes are pinned in the
 /// digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
@@ -87,7 +87,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   ///
   /// See [currentPayloadFormat]'s own doc comment for the overwrite-vs-create rule these two
   /// constants drive together.
-  static const lastStablePayloadFormat = 5;
+  static const lastStablePayloadFormat = 6;
 
   /// Class constructor
   const OcptProjectVersionCodec({required super.logger});

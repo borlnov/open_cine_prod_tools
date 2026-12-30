@@ -798,7 +798,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   devcontainer carries no Android SDK, so the Android build is **CI-verified only**; the local
   verification gate stays `flutter build linux --debug`.
 
-- Persistence: drift schema v8, open on top of v7 (frozen by 0.7.0, ADR 0029). `onCreate`
+- Persistence: drift schema v8, frozen by 0.8.0 (ADR 0029). `onCreate`
   creates the whole
   schema at once — `project_info`, `screenplays`, `screenplay_snapshots`, `scenes`, the three shot
   list tables, the five storyboard and floor plan tables (`storyboard_panels`,
@@ -854,11 +854,11 @@ the persistence, the project versions, the sync-ready data model and the read-on
   and `shots.soundOnlyKind`, creates the eleven on-set tables above, `project_names` and the local
   `asset_blob_transfers`, adds `elements.returnDate` and `elements.returnMinute`, and adds the eight
   columns an on-set photo gives `assets`.
-  v8 is open — `ocpt_migration_v8.dart`, additive, creates `milestones`, `tasks` and
-  `task_assignees`.
-  Two constants govern this: `currentSchemaVersion` (8) and `lastStableSchemaVersion` (7, frozen at
-  0.7.0). While `current == lastStable + 1` a cycle is open — the state today — and the pending
-  step is rewritten in place; while `current == lastStable` the top step is frozen, so the next
+  The 0.8.0 release froze v8 — `ocpt_migration_v8.dart`, which creates `milestones`, `tasks` and
+  `task_assignees`, additive, and rewrites the calendar days in place (see "Calendar days" below).
+  Two constants govern this: `currentSchemaVersion` (8) and `lastStableSchemaVersion` (8, frozen at
+  0.8.0). While `current == lastStable + 1` a cycle is open and the pending step is rewritten in
+  place; while `current == lastStable` the top step is frozen — the state today — so the next
   schema change creates a new one.
   Freezing sets `lastStableSchemaVersion` to `currentSchemaVersion` at release (`docs/RELEASING.md`),
   which a fail-closed CI guard on a stable tag enforces — a forgotten freeze blocks the release,
@@ -897,7 +897,7 @@ the persistence, the project versions, the sync-ready data model and the read-on
   included) plus the page setup, the currency and the minimum rest, in a JSON format versioned by
   `payloadFormat`, which follows the same freeze discipline the schema does (ADR 0029):
   `currentPayloadFormat` (6, which adds the three tables of the production's plan) advances at
-  most once per cycle, `lastStablePayloadFormat` (5) tracks the last one frozen, and a payload
+  most once per cycle, `lastStablePayloadFormat` (6) tracks the last one frozen, and a payload
   written in a newer format than this build knows is **refused**, not half-read. The codec owns
   `encode`, `decode` and `contentDigest`; the JSON keys, the field readers (which record the first read
   failure in one static that `decode` resets on entry and on exit) and each table's row converters

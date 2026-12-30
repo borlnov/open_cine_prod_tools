@@ -6,6 +6,43 @@ SPDX-License-Identifier: Apache-2.0
 
 # Changelog
 
+## 0.8.0
+
+A Production mode holds the milestones of the film and the tasks before them.
+
+- Production: an eighth mode gathers the dates the project cannot move, such as
+  the first day of shooting or a festival, and the tasks left to do before
+  each. A task has a start, a deadline, a status, a description and one or
+  several people of the resources. One plan serves the whole project, series
+  included.
+- Production, timeline: a row per task under its milestone, over the days of
+  shooting read from the schedule. A bar moves with the mouse, the keyboard or
+  a finger that holds it, its ends change the start and the deadline, and the
+  view zooms freely, with two fingers, Ctrl and the mouse wheel or the
+  buttons.
+- Production, board: the same tasks by status, a card dragged from one column
+  to another. Both views can be limited to the tasks of one person, and tell
+  what is late and what is due after its milestone.
+- Production, exports: the timeline as a PDF and the tasks as a spreadsheet,
+  for everyone or for one person.
+- Phones: the bar at the bottom shows four modes with their names, and More
+  lists the others. Their order can be changed, on each device.
+- Dates: a day stays the same day in every time zone. A shooting day entered in
+  Paris was read as the day before in Montreal. Counting days across a change
+  of hour could also move a week of the schedule's agenda.
+- Alerts: on a shared project, a period ending before it starts (an
+  unavailability, a location's availability, an allowance) no longer hides
+  every other alert. An alert of that kind already dismissed may show once
+  more.
+- Shared projects: restoring a deleted object linked to a person or a role
+  deleted since is no longer refused. It comes back without that link.
+- Project files move to format 8: opening an earlier project upgrades it after
+  a confirmation, keeping a copy of the original, and 0.7.0 and earlier can no
+  longer open the upgraded file. Every device sharing a project should move to
+  0.8.0: one still on 0.7.0 sets aside, until it is updated, the changes sent
+  along with a task or a milestone, and west of Greenwich it can show the day
+  before in the sun times and in a conflict.
+
 ## 0.7.0
 
 An On set mode follows the shoot, and every file belongs to the project.
