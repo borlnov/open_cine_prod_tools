@@ -13,6 +13,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_budget_covered_total.dart
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_financing.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_match_candidate_kind.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_budget_projection.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 
 /// How many days apart a candidate's own date and the draft's own date may sit and still count as
 /// "close" — [OcptBudgetMatchSuggestion.matchesDate]'s own threshold. A week: wide enough to cover
@@ -179,7 +180,7 @@ List<OcptBudgetMatchSuggestion> ocptBudgetMatchSuggestionsOf({
   final draftWords = _ocptBudgetMatchWordsOf(draftWording);
 
   int? dateDistanceOf(DateTime? date) =>
-      date == null ? null : (date.difference(draftDate).inDays).abs();
+      date == null ? null : ocptDaysBetween(draftDate, date).abs();
 
   _OcptBudgetMatchCandidate buildCandidate({
     required OcptBudgetMatchCandidateKind kind,
