@@ -30,9 +30,9 @@ import 'ocpt_project_database_schema_test_doubles.dart';
 // release froze v6 — the sync history, conflict and device tables, two indexes on
 // `row_field_versions`, and the stamps of what is now local to a replica dropped; the 0.7.0 release
 // froze v7 — the tables of the on-set mode, `project_names` and the local `asset_blob_transfers`,
-// and the columns `shots`, `elements` and `assets` gain; v8 is open — the milestones, the tasks
-// and their assignees, and the calendar days rewritten to the form that names them in every zone
-// (tested in `ocpt_project_database_day_migration_test.dart`).
+// and the columns `shots`, `elements` and `assets` gain; the 0.8.0 release froze v8 — the
+// milestones, the tasks and their assignees, and the calendar days rewritten to the form that names
+// them in every zone (tested in `ocpt_project_database_day_migration_test.dart`).
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
@@ -43,7 +43,7 @@ import 'ocpt_project_database_schema_test_doubles.dart';
 // was still open, for the same reason, and v5 reshaped no table, so it is also the shape a real
 // 0.3.1, 0.4.0, 0.5.0 or 0.5.1 file holds, the one 0.6.0 migrates forward; [v6Ddl] is the v6
 // fixture (a real 0.6.0 or 0.6.1 file), added when 0.7.0 froze v7; [v7Ddl] is the v7 fixture (a
-// real 0.7.0 file), added when v8 was opened. Each is a hand-held copy of the
+// real 0.7.0 file), added while v8 was still open. Each is a hand-held copy of the
 // real `CREATE TABLE` statements, never built through drift, so the test proves `onCreate` still
 // reproduces migrating that real file forward rather than merely rewriting the same "undo the last
 // upgrade" trick the schema's own `onUpgrade` doc comment already describes.
