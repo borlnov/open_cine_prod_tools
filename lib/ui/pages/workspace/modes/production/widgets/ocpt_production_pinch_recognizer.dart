@@ -5,8 +5,8 @@
 import 'package:flutter/gestures.dart';
 import 'package:flutter/widgets.dart';
 
-/// Recognize a pinch of two fingers over the timeline, taking it from the scrolls and the long
-/// press under it.
+/// The gesture of two fingers pinching the timeline, taken from the scrolls and the long press
+/// under it.
 ///
 /// A lone finger is left to them. As the second one lands, both are claimed, which rejects whatever
 /// was still waiting on the first. What had already won the first one, a running scroll, is for

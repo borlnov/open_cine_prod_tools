@@ -128,6 +128,10 @@ class _ProductionViewState extends State<_ProductionView> {
     rightFraction: OcptWorkspaceDock.rightDefaultFraction,
   );
 
+  /// The key keeping the state of the central view, where it is scrolled among it, when the window
+  /// crosses the compact width and the view is laid out elsewhere.
+  final GlobalKey _centralViewKey = GlobalKey(debugLabel: "production central view");
+
   /// Whether the mode was reached to reveal an object, kept from its first build: the workspace
   /// clears the request at once and rebuilds the mode with none, while the help still has a place
   /// to leave alone.
@@ -213,6 +217,7 @@ class _ProductionViewState extends State<_ProductionView> {
                                     unawaited(_confirmMilestoneDeletion(context, state, milestone)),
                         ),
                   centre: OcptProductionCentre(
+                    viewKey: _centralViewKey,
                     state: state,
                     isCompact: ocptIsCompactWidth(constraints.maxWidth),
                     onTaskCreationRequested: isReadOnly

@@ -116,6 +116,22 @@ void main() {
     expect(namesOf(tester).offset, 640);
   });
 
+  modeTest("a window that crosses the compact width shows the same days and rows", (tester) async {
+    await seedMany(tester);
+    await harness.mount(tester);
+    daysOf(tester).jumpTo(1234.5);
+    namesOf(tester).jumpTo(640);
+    await tester.pumpAndSettle();
+
+    for (final size in const [Size(700, 900), Size(1400, 900)]) {
+      tester.view.physicalSize = size;
+      await settle(tester);
+
+      expect(daysOf(tester).offset, closeTo(1234.5, 0.01));
+      expect(namesOf(tester).offset, 640);
+    }
+  });
+
   modeTest("a selection already answered moves nothing on coming back", (tester) async {
     await seedMany(tester);
     final tr = await harness.mount(tester);

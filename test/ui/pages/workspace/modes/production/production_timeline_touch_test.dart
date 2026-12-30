@@ -143,6 +143,30 @@ void main() {
     });
   }
 
+  modeTest("a second finger on a knob resizes and does not zoom", (tester) async {
+    final taskId = await seedScout();
+    await harness.mount(tester, touchSlop: 8);
+    await select(tester, taskId);
+    final width = tester.widget<OcptProductionTimelineBar>(barOf(taskId)).scale.dayWidth;
+    final from = tester.getCenter(knobOf(taskId, "deadline"));
+
+    final resting = await tester.startGesture(from + const Offset(150, 100), pointer: 11);
+    await tester.pump(const Duration(milliseconds: 20));
+    final knob = await tester.startGesture(from, pointer: 12);
+    await tester.pump(const Duration(milliseconds: 20));
+    for (final x in const [-11.0, -22.0, -44.0]) {
+      await knob.moveTo(from + Offset(x, 0));
+      await tester.pump(const Duration(milliseconds: 20));
+    }
+    expect(tester.widget<OcptProductionTimelineBar>(barOf(taskId)).scale.dayWidth, width);
+    await knob.up();
+    await resting.up();
+    await settle(tester);
+
+    expect(tester.widget<OcptProductionTimelineBar>(barOf(taskId)).scale.dayWidth, width);
+    expect(await readDates(tester, taskId), (DateTime(2026, 4, 13), DateTime(2026, 4, 15)));
+  });
+
   modeTest("the knobs are round, at least 40 px of target mostly outside the bar", (tester) async {
     final taskId = await seedScout();
     await harness.mount(tester);

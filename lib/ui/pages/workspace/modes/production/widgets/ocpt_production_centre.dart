@@ -19,6 +19,9 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/widgets/ocpt_workspace_f
 /// The shell's centre of the production mode: the header, then the plan in the view picked, or the
 /// invitation of an empty plan. At a compact width `New` floats over it.
 class OcptProductionCentre extends StatelessWidget {
+  /// The key keeping the state of the central view wherever the centre is laid out.
+  final GlobalKey viewKey;
+
   /// The mode's state.
   final OcptProductionState state;
 
@@ -34,6 +37,7 @@ class OcptProductionCentre extends StatelessWidget {
   /// Class constructor
   const OcptProductionCentre({
     super.key,
+    required this.viewKey,
     required this.state,
     required this.isCompact,
     required this.onTaskCreationRequested,
@@ -83,24 +87,28 @@ class OcptProductionCentre extends StatelessWidget {
             isCompact: isCompact,
           ),
           Expanded(
-            child: isEmpty
-                ? OcptProductionEmptyPlan(
-                    onTaskCreationRequested: onTask,
-                    onMilestoneCreationRequested: onMilestone,
-                  )
-                : switch (state.view) {
-                    OcptProductionView.timeline => OcptProductionTimelineView(
-                      state: state,
-                      isCompact: isCompact,
-                      onTaskSelected: selectTask,
-                      onMilestoneSelected: (milestoneId) =>
-                          bloc.add(OcptProductionMilestoneSelectedEvent(milestoneId: milestoneId)),
-                    ),
-                    OcptProductionView.board => OcptProductionBoardView(
-                      state: state,
-                      onTaskSelected: selectTask,
-                    ),
-                  },
+            child: KeyedSubtree(
+              key: viewKey,
+              child: isEmpty
+                  ? OcptProductionEmptyPlan(
+                      onTaskCreationRequested: onTask,
+                      onMilestoneCreationRequested: onMilestone,
+                    )
+                  : switch (state.view) {
+                      OcptProductionView.timeline => OcptProductionTimelineView(
+                        state: state,
+                        isCompact: isCompact,
+                        onTaskSelected: selectTask,
+                        onMilestoneSelected: (milestoneId) => bloc.add(
+                          OcptProductionMilestoneSelectedEvent(milestoneId: milestoneId),
+                        ),
+                      ),
+                      OcptProductionView.board => OcptProductionBoardView(
+                        state: state,
+                        onTaskSelected: selectTask,
+                      ),
+                    },
+            ),
           ),
         ],
       ),

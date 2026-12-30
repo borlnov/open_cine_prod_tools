@@ -117,9 +117,9 @@ The mode is split as ADR 0034 describes:
   `Months` set 22 and 7 px, and are highlighted at those widths only; the two buttons beside them
   multiply or divide it by 1.25 around the centre, and are withheld on a phone. A pinch of two
   fingers (`OcptProductionPinchRecognizer`, which claims both fingers from the scrolls and the long
-  press, and starts nothing once a bar is held), a trackpad pinch, and Ctrl (Cmd on macOS) with the
-  wheel zoom around where they are. A gesture holds the width in the view and hands it to the mode,
-  which writes it, when it ends.
+  press, starts nothing once a bar is held, and ends when its second finger takes a knob), a
+  trackpad pinch, and Ctrl (Cmd on macOS) with the wheel zoom around where they are. A gesture holds
+  the width in the view and hands it to the mode, which writes it, when it ends.
 - **The header and the lines behind follow one rule**
   (`ocptProductionTimelineMarksOf`): each day is numbered and separated when its number fits,
   otherwise the weeks are, one in two or four when they are too close, and the months likewise.
@@ -130,7 +130,8 @@ The mode is split as ADR 0034 describes:
   opens there, the rows clamped to what the list then holds. A request to bring a row into view is
   answered once: a move of the selection already answered, or made while the board was shown,
   moves nothing on coming back. A milestone revealed from the board switches the view first, so it
-  is still brought into view.
+  is still brought into view. A window that crosses the compact width lays the view out
+  elsewhere: a key keeps its state, the scrolls included.
 - **Mouse and keys**: a bar is dragged to move it, its edges to resize it, a diamond to move a
   milestone, alone. A bar too narrow for two edges and a middle (under 18 px, a day or two in
   `Months`) is moved by the whole of it, and resized just outside it. A selected bar, focused, moves

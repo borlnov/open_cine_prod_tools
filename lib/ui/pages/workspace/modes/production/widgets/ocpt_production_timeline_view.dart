@@ -530,6 +530,12 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
       return;
     }
 
+    // The second finger landed on a knob, which took it as the pinch started.
+    if (_timelineBloc.state.drag != null) {
+      _onPinchEnded();
+      return;
+    }
+
     _holdScrolls();
     _zoomTo(_pinchStartWidth * span / _pinchStartSpan, day: day, x: _areaX(focal));
   }
