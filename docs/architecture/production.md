@@ -45,9 +45,8 @@ the tasks left to do before them.
 
 - A date is a **calendar day**: every computation goes through `ocptDayOf`, which keeps the year,
   month and day, `ocptAddDays` counts on the calendar and `ocptDaysBetween` on UTC midnights, so a
-  day of 23 or 25 hours is still one day. The dates are stored as the other dates of the file are, a
-  local midnight written as text with its offset, and read back in the reading device's zone: a
-  device west of the writer's reads the day before.
+  day of 23 or 25 hours is still one day. They are stored as every calendar day of the file is
+  ([`foundations.md`](foundations.md), "Calendar days"), so every device reads the day written.
 - **A task is late** while it is not finished and its deadline is before today. It is **after its
   milestone** when its deadline falls after the milestone's day, finished or not. Both are marks:
   moving a milestone moves no task.

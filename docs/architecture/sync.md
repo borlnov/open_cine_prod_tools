@@ -73,6 +73,11 @@ one-service-per-responsibility split `OcptExportManager` set:
   `OcptAppliedChanges` — the tables written and the screenplays rewritten — which the session
   announces. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
   `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
+  A calendar day is brought to the stored form
+  ([ADR 0048](../adr/0048-a-day-is-stored-as-the-day-it-names.md)) before it is compared or
+  written, since an earlier build sends it with its zone; what this replica holds, and the values
+  and decisions already in `sync_conflicts`, are read the same way, so one day written in two zones
+  is never a conflict.
 - **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
   screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
   its history before each push, `mergeScreenplay` merges the leaves of the history into the text

@@ -871,6 +871,17 @@ the persistence, the project versions, the sync-ready data model and the read-on
   Generated code, drift's `.g.dart` included, sits under `lib/generated/`, which is git-ignored
   (ADR 0033); CI regenerates it with build_runner.
 
+- Calendar days
+  ([ADR 0048](../adr/0048-a-day-is-stored-as-the-day-it-names.md)): a column holding a day and not
+  an instant is a `text()` mapped by `OcptDayConverter`, never a `dateTime()`. It is written
+  `yyyy-MM-ddT00:00:00.000Z` whatever the zone, read from the day the text names (the offset form of
+  an earlier build included) and handed to the app as a local midnight. The pure rules and the list
+  of these columns are `lib/models/rules/ocpt_stored_day.dart`, and `ocpt_day_columns_test` fails
+  on a date column that is neither in it nor listed as an instant. The version 8 step rewrites the
+  days of an older file, without stamping them; a version payload keeps writing a day with no zone.
+  Days are added and counted on the calendar (`ocptAddDays`, `ocptDaysBetween`), never as a
+  `Duration` between local midnights, which a change of hour makes 23 or 25 hours.
+
 - Project versions (`project_versions` + `project_info.currentVersionId`, schema v1): the user's
   named, permanent checkpoints of the **whole** project, not to be confused with
   `screenplay_snapshots` (automatic, screenplay-only, pruned past 30). The table is **local and
