@@ -80,7 +80,7 @@ orange end of a bar due after its milestone. A date of another year than today's
 
 **Weeks** and **Months** change the width of a day, and **Today** brings the present back into
 view. Scroll in both directions; on a computer, **Shift** and the mouse wheel scroll sideways, as
-does the scrollbar.
+does the scrollbar. Going to the board and back shows the same days and the same rows.
 
 ### Moving dates on the timeline
 

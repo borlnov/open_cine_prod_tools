@@ -83,7 +83,7 @@ The mode is split as ADR 0034 describes:
 | --- | --- |
 | `OcptProductionBloc` (mode) | the plan, the people and the shooting days, today, the view, the zoom, the filter, the shared selection and its cause, the right dock, the write error |
 | `OcptProductionInspectorBloc` | the creations, the sheets' picks and the texts typed and not written |
-| `OcptProductionTimelineBloc` | the folded groups, the drag in progress, the dates held after a drop |
+| `OcptProductionTimelineBloc` | the folded groups, the drag in progress, the dates held after a drop, where the view was left |
 | `OcptProductionBoardBloc` | the card held and the statuses held after a drop |
 | `OcptProductionExportBloc` | the export notice; it reads the mode's state and owns no data |
 
@@ -113,6 +113,13 @@ The mode is split as ADR 0034 describes:
   `Weeks` and `Months` change the width of a day. It opens with today at the first third of the
   width, keeps the day at the centre through a change of zoom and the days on screen through a longer
   axis, and does not scroll by itself at the edge while something is dragged.
+- **The timeline keeps its place** across a switch of view, as long as the mode lives: the view
+  tells the bloc, as it leaves the tree, the day at its left edge with the part of it already gone
+  past (never a number of pixels, the axis may grow meanwhile) and how far down the rows are, and
+  opens there, the rows clamped to what the list then holds. A request to bring a row into view is
+  answered once: a move of the selection already answered, or made while the board was shown,
+  moves nothing on coming back. A milestone revealed from the board switches the view first, so it
+  is still brought into view.
 - **Mouse and keys**: a bar is dragged to move it, its edges to resize it, a diamond to move a
   milestone, alone. A bar too narrow for two edges and a middle (under 18 px, a day or two in
   `Months`) is moved by the whole of it, and resized just outside it. A selected bar, focused, moves

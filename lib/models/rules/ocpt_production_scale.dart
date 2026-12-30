@@ -6,6 +6,7 @@ import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
+import 'package:open_cine_prod_tools/models/ocpt_production_timeline_place.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_zoom.dart';
@@ -132,6 +133,26 @@ OcptTaskDates ocptProductionVisibleDays({
   final last = scale.dayAt((offset + viewport).clamp(0, scale.width));
   return (start: first, deadline: last.isAfter(scale.lastDay) ? scale.lastDay : last);
 }
+
+/// Get the place the point [x] of [scale] is at, scrolled [rowsOffset] down.
+OcptProductionTimelinePlace ocptProductionPlaceAt({
+  required OcptProductionScale scale,
+  required double x,
+  double rowsOffset = 0,
+}) {
+  final days = x / scale.dayWidth;
+  return OcptProductionTimelinePlace(
+    day: scale.dayAt(x),
+    dayFraction: days - days.floorToDouble(),
+    rowsOffset: rowsOffset,
+  );
+}
+
+/// Get the point of [scale] where [place] is.
+double ocptProductionXOfPlace({
+  required OcptProductionScale scale,
+  required OcptProductionTimelinePlace place,
+}) => scale.xOf(place.day) + place.dayFraction * scale.dayWidth;
 
 /// Get [offset] brought within what [scale] can be scrolled by in a [viewport] wide window.
 double _withinAxis(OcptProductionScale scale, double viewport, double offset) =>

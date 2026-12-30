@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/ocpt_production_timeline_place.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_rows.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_scale.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
@@ -26,8 +27,8 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_warning_color.dart'
 /// their bars over the days, scrolled both ways.
 ///
 /// Both columns are lists of rows of one height, which follow each other. It opens with today at
-/// the first third of the width, and keeps the day at the centre in place through a change of zoom
-/// and the days on screen through a longer axis.
+/// the first third of the width, or where it was last left, and keeps the day at the centre in
+/// place through a change of zoom and the days on screen through a longer axis.
 class OcptProductionTimelineView extends StatefulWidget {
   /// The mode's state.
   final OcptProductionState state;
@@ -61,10 +62,13 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   static const double _narrowWidth = 600;
 
   /// The vertical scroll of the names.
-  final ScrollController _labels = ScrollController();
+  late final ScrollController _labels;
 
   /// The vertical scroll of the bars.
-  final ScrollController _bars = ScrollController();
+  late final ScrollController _bars;
+
+  /// Where the view was last left, or null when it never was.
+  OcptProductionTimelinePlace? _place;
 
   /// The horizontal scroll of the days, made at the first layout.
   ScrollController? _days;
@@ -78,8 +82,8 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
   /// The request to show today last answered.
   late int _todayEpoch;
 
-  /// The move of the selection last looked at, or null before the first build.
-  int? _selectionEpoch;
+  /// The move of the selection last looked at.
+  late int _selectionEpoch;
 
   /// The id of a row to bring into view and not brought there yet, or null.
   String? _rowToReveal;
@@ -90,19 +94,55 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     super.initState();
     _timelineBloc = context.read<OcptProductionTimelineBloc>();
     _todayEpoch = widget.state.todayRequestEpoch;
+    _place = _timelineBloc.state.place;
+    _selectionEpoch = _timelineBloc.state.answeredSelectionEpoch;
+    final rowsOffset = _place?.rowsOffset ?? 0;
+    _labels = ScrollController(initialScrollOffset: rowsOffset);
+    _bars = ScrollController(initialScrollOffset: rowsOffset);
+    if (rowsOffset > 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _clampRows());
+    }
     _labels.addListener(() => _follow(_labels, _bars));
     _bars.addListener(() => _follow(_bars, _labels));
     HardwareKeyboard.instance.addHandler(_onKey);
   }
 
-  /// Give up a gesture when the view leaves the tree.
+  /// Give up a gesture, and tell where the view was, when it leaves the tree.
   @override
   void deactivate() {
+    _keepPlace();
     final drag = _timelineBloc.state.drag;
     if (drag != null && !_timelineBloc.isClosed) {
       _timelineBloc.add(OcptProductionDragCancelledEvent(rowId: drag.rowId));
     }
     super.deactivate();
+  }
+
+  /// Tell the bloc where the view is, unless it was never laid out.
+  void _keepPlace() {
+    final scale = _scale;
+    final days = _days;
+    if (scale == null ||
+        days == null ||
+        !days.hasClients ||
+        !_bars.hasClients ||
+        _timelineBloc.isClosed) {
+      return;
+    }
+
+    _timelineBloc.add(
+      OcptProductionPlaceLeftEvent(
+        place: ocptProductionPlaceAt(scale: scale, x: days.offset, rowsOffset: _bars.offset),
+        answeredSelectionEpoch: _selectionEpoch,
+      ),
+    );
+  }
+
+  /// Bring the rows back within what the list holds, which may be fewer than when they were left.
+  void _clampRows() {
+    if (mounted && _bars.hasClients && _bars.offset > _bars.position.maxScrollExtent) {
+      _bars.jumpTo(_bars.position.maxScrollExtent);
+    }
   }
 
   /// Build the timeline as a [BlocBuilder].
@@ -298,14 +338,14 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     OcptProductionTaskRow(:final task) => "task:${task.id}",
   };
 
-  /// Get the horizontal scroll, set for [scale] in a [viewport] wide window: at today on the first
-  /// layout, otherwise where the days on screen stay. A request for today is answered once the
+  /// Get the horizontal scroll, set for [scale] in a [viewport] wide window: where the view was
+  /// left, or at today, on the first layout, otherwise where the days on screen stay. A request for today is answered once the
   /// frame is over.
   ///
   /// The position is corrected before the days are laid out, so no frame shows them elsewhere, and
   /// the layout starts a running scroll again from there.
   ScrollController _syncDays(OcptProductionScale scale, double viewport) {
-    final days = _days ??= ScrollController(initialScrollOffset: _todayOffset(scale, viewport));
+    final days = _days ??= ScrollController(initialScrollOffset: _openingOffset(scale, viewport));
     final previous = _scale;
     final isTodayAsked = widget.state.todayRequestEpoch != _todayEpoch;
     _todayEpoch = widget.state.todayRequestEpoch;
@@ -327,6 +367,19 @@ class _OcptProductionTimelineViewState extends State<OcptProductionTimelineView>
     }
 
     return days;
+  }
+
+  /// Get the offset the view opens at: where it was left, otherwise at today.
+  double _openingOffset(OcptProductionScale scale, double viewport) {
+    final place = _place;
+    if (place == null) {
+      return _todayOffset(scale, viewport);
+    }
+
+    return ocptProductionXOfPlace(
+      scale: scale,
+      place: place,
+    ).clamp(0, math.max(0, scale.width - viewport)).toDouble();
   }
 
   /// Get the offset showing today in a [viewport] wide window over [scale].

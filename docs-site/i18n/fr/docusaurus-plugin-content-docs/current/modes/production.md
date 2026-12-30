@@ -86,7 +86,8 @@ jalon. Une date d'une autre année que celle d'aujourd'hui porte son année.
 
 **Semaines** et **Mois** changent la largeur d'un jour, et **Aujourd’hui** ramène le présent à
 l'écran. Le défilement se fait dans les deux sens ; sur un ordinateur, **Maj** avec la molette
-défile sur les côtés, comme la barre de défilement.
+défile sur les côtés, comme la barre de défilement. Passer au tableau et revenir montre les mêmes
+jours et les mêmes lignes.
 
 ### Déplacer des dates sur la chronologie
 

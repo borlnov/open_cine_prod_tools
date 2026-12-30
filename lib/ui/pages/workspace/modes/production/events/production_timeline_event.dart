@@ -2,6 +2,7 @@
 //
 // SPDX-License-Identifier: Apache-2.0
 
+import 'package:open_cine_prod_tools/models/ocpt_production_timeline_place.dart';
 import 'package:open_cine_prod_tools/types/ocpt_production_drag_handle.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/events/production_base_event.dart';
 
@@ -114,4 +115,20 @@ class OcptProductionNudgedEvent extends OcptProductionTimelineEvent {
   /// {@macro act_flutter_utility.BlocEventForMixin.props}
   @override
   List<Object?> get props => [...super.props, rowId, isMilestone, handle, days];
+}
+
+/// Keep where the timeline was left, to come back to it, and what it was asked to show already.
+class OcptProductionPlaceLeftEvent extends OcptProductionTimelineEvent {
+  /// Where the view was.
+  final OcptProductionTimelinePlace place;
+
+  /// The last move of the selection the view answered.
+  final int answeredSelectionEpoch;
+
+  /// Class constructor
+  const OcptProductionPlaceLeftEvent({required this.place, required this.answeredSelectionEpoch});
+
+  /// {@macro act_flutter_utility.BlocEventForMixin.props}
+  @override
+  List<Object?> get props => [...super.props, place, answeredSelectionEpoch];
 }

@@ -10,6 +10,7 @@ import 'package:open_cine_prod_tools/models/ocpt_production_drag.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_plan.dart';
 import 'package:open_cine_prod_tools/models/ocpt_production_selection.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/abs_ocpt_view_bloc.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/blocs/ocpt_view_events.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/mixin_ocpt_production_plan_writes.dart';
@@ -49,9 +50,11 @@ class OcptProductionTimelineBloc
     on<OcptProductionDragDroppedEvent>(_onDragDropped);
     on<OcptProductionDragCancelledEvent>(_onDragCancelled);
     on<OcptProductionNudgedEvent>(_onNudged);
+    on<OcptProductionPlaceLeftEvent>(_onPlaceLeft);
   }
 
-  /// Drop what the plan no longer holds, and unfold the group of a task to bring into view.
+  /// Drop what the plan no longer holds, unfold the group of a task to bring into view, and take a
+  /// selection made on the board as answered, so that coming back moves nothing for it.
   @override
   Future<void> onModeStateChanged(
     OcptViewModeStateChangedEvent<OcptProductionState> event,
@@ -85,6 +88,10 @@ class OcptProductionTimelineBloc
         heldDates: heldDates,
         unreadRowIds: {...state.unreadRowIds}..removeAll(unread),
         collapsedMilestoneIds: collapsed,
+        answeredSelectionEpoch:
+            event.hasSelectionMoved && event.modeState.view == OcptProductionView.board
+            ? event.modeState.selectionEpoch
+            : state.answeredSelectionEpoch,
       ),
     );
   }
@@ -94,6 +101,13 @@ class OcptProductionTimelineBloc
     final milestoneId = plan.tasks.where((task) => task.id == taskId).firstOrNull?.milestoneId;
     return plan.milestones.any((milestone) => milestone.id == milestoneId) ? milestoneId : null;
   }
+
+  /// Keep where the view was left.
+  Future<void> _onPlaceLeft(
+    OcptProductionPlaceLeftEvent event,
+    Emitter<OcptProductionTimelineState> emitter,
+  ) async =>
+      emitter(state.copyWithPlaceLeft(place: event.place, epoch: event.answeredSelectionEpoch));
 
   /// Fold or unfold a group.
   Future<void> _onFoldToggled(
