@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_comm
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_resource_group_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_resource_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_revenue_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_part_slot_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_element_category_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_element_source_kind_converter.dart';
@@ -264,7 +265,7 @@ part '../../generated/models/database/ocpt_project_database.g.dart';
 /// [OcptSyncQuietTicksTable] (`ocptMigrateToSchemaV6`). Schema version 7 adds columns to
 /// [OcptShotsTable] and creates [OcptAssetBlobTransfersTable], local (`ocptMigrateToSchemaV7`).
 /// Schema version 8 creates the production's plan, [OcptMilestonesTable], [OcptTasksTable] and
-/// [OcptTaskAssigneesTable] (`ocptMigrateToSchemaV8`).
+/// [OcptTaskAssigneesTable], and rewrites the calendar days (`ocptMigrateToSchemaV8`).
 ///
 /// `OcptProjectsManager` owns the single instance open at a time.
 @DriftDatabase(
@@ -454,7 +455,8 @@ class OcptProjectDatabase extends _$OcptProjectDatabase {
   ///
   /// From 7 to 8, `onUpgrade` delegates to `ocptMigrateToSchemaV8`
   /// (`lib/models/database/migrations/ocpt_migration_v8.dart`): it creates `milestones`, `tasks`
-  /// and `task_assignees` — additive, nothing else touched.
+  /// and `task_assignees`, additive, and rewrites every calendar day, unstamped, to the form that
+  /// names it in every time zone (`docs/adr/0048-a-day-is-stored-as-the-day-it-names.md`).
   ///
   /// `beforeOpen` turns SQLite's `foreign_keys` pragma on: `NativeDatabase` leaves it at SQLite's
   /// own default, which is off, so the `references()` declared on the tables above would otherwise

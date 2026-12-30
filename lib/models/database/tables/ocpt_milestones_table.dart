@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 
 /// A date that holds the whole project: schema version 8's addition.
 ///
@@ -22,7 +23,7 @@ class OcptMilestonesTable extends Table {
   TextColumn get name => text().withDefault(const Constant(''))();
 
   /// Get the calendar day this milestone falls on.
-  DateTimeColumn get date => dateTime()();
+  TextColumn get date => text().map(const OcptDayConverter())();
 
   /// Get what this milestone is about, free multi-line text.
   TextColumn get description => text().withDefault(const Constant(''))();

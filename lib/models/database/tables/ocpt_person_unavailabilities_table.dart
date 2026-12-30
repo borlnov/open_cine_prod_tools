@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_part_slot_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
@@ -34,11 +35,11 @@ class OcptPersonUnavailabilitiesTable extends Table {
   TextColumn get personId => text().references(OcptPeopleTable, #id)();
 
   /// Get the first date this unavailability covers.
-  DateTimeColumn get startDate => dateTime()();
+  TextColumn get startDate => text().map(const OcptDayConverter())();
 
   /// Get the last date this unavailability covers, inclusive — the same value as [startDate] for a
   /// single day, never earlier than it.
-  DateTimeColumn get endDate => dateTime()();
+  TextColumn get endDate => text().map(const OcptDayConverter())();
 
   /// Tell which part of each covered day this unavailability takes.
   // The stored literal below must match `OcptDayPartSlot.fullDay.name` exactly, for the

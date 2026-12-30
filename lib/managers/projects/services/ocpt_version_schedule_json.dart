@@ -90,7 +90,7 @@ abstract final class OcptVersionScheduleJson {
   /// Parse one `shooting_days` row.
   static OcptShootingDayRow shootingDayFromJson(Map<String, dynamic> json) => OcptShootingDayRow(
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
-    date: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.dateKey),
+    date: OcptVersionJsonReader.readDay(json, OcptVersionJsonProductionKeys.dateKey),
     sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
     status: OcptVersionJsonReader.readEnum(
       json,

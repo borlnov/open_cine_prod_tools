@@ -31,7 +31,8 @@ import 'ocpt_project_database_schema_test_doubles.dart';
 // `row_field_versions`, and the stamps of what is now local to a replica dropped; the 0.7.0 release
 // froze v7 — the tables of the on-set mode, `project_names` and the local `asset_blob_transfers`,
 // and the columns `shots`, `elements` and `assets` gain; v8 is open — the milestones, the tasks
-// and their assignees.
+// and their assignees, and the calendar days rewritten to the form that names them in every zone
+// (tested in `ocpt_project_database_day_migration_test.dart`).
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and

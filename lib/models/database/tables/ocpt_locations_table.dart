@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_permit_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
@@ -89,7 +90,7 @@ class OcptLocationsTable extends Table {
   TextColumn get permitLabel => text().withDefault(const Constant(''))();
 
   /// Get the date [permitStatus] last changed (e.g. the date it was granted), or null.
-  DateTimeColumn get permitDate => dateTime().nullable()();
+  TextColumn get permitDate => text().nullable().map(const OcptDayConverter())();
 
   /// Get the signed/granted permit document, or null while there is none. → [OcptAssetsTable]
   TextColumn get permitAssetId => text().nullable().references(OcptAssetsTable, #id)();

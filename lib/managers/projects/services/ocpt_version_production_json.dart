@@ -24,7 +24,7 @@ abstract final class OcptVersionProductionJson {
   static OcptMilestoneRow milestoneFromJson(Map<String, dynamic> json) => OcptMilestoneRow(
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
     name: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.nameKey),
-    date: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.dateKey),
+    date: OcptVersionJsonReader.readDay(json, OcptVersionJsonProductionKeys.dateKey),
     description: OcptVersionJsonReader.readString(
       json,
       OcptVersionJsonProductionKeys.descriptionKey,
@@ -52,8 +52,8 @@ abstract final class OcptVersionProductionJson {
       json,
       OcptVersionJsonProductionKeys.descriptionKey,
     ),
-    startDate: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonKeys.startDateKey),
-    deadline: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.deadlineKey),
+    startDate: OcptVersionJsonReader.readDay(json, OcptVersionJsonKeys.startDateKey),
+    deadline: OcptVersionJsonReader.readDay(json, OcptVersionJsonProductionKeys.deadlineKey),
     status: OcptVersionJsonReader.readEnum(
       json,
       OcptVersionJsonKeys.statusKey,

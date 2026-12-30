@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_commitment_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_lines_table.dart';
 import 'package:open_cine_prod_tools/types/ocpt_budget_commitment_status.dart';
@@ -52,7 +53,7 @@ class OcptBudgetCommitmentsTable extends Table {
   /// in this schema carries (`OcptProjectInfoTable.minimumRestMinutes`) — **never** "due
   /// immediately". A commitment freshly typed in, before its invoice even names a date, is exactly
   /// this: real, committed, and simply not yet dated.
-  DateTimeColumn get dueDate => dateTime().nullable()();
+  TextColumn get dueDate => text().nullable().map(const OcptDayConverter())();
 
   /// Get this commitment's free-text wording, e.g. "Assurance tournage — acompte".
   TextColumn get label => text()();

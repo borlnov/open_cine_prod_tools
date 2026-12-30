@@ -181,7 +181,7 @@ void main() {
       expect(person.imageRightsStatus, OcptImageRightsStatus.signed);
       expect(person.imageRightsAssetId, "asset-1");
       final erasedPerson = roundTripped.people.last;
-      expect(erasedPerson.birthDate, DateTime.utc(1990, 5, 12));
+      expect(erasedPerson.birthDate, DateTime(1990, 5, 12));
       expect(erasedPerson.maxDailyPresenceMinutes, isNull);
       expect(erasedPerson.isTransportAutonomous, isNull);
       expect(erasedPerson.imageRightsStatus, OcptImageRightsStatus.notApplicable);
@@ -194,8 +194,8 @@ void main() {
       expect(skill.label, "Permis B");
 
       final unavailability = roundTripped.personUnavailabilities.first;
-      expect(unavailability.startDate, DateTime.utc(2026, 3));
-      expect(unavailability.endDate, DateTime.utc(2026, 3, 5));
+      expect(unavailability.startDate, DateTime(2026, 3));
+      expect(unavailability.endDate, DateTime(2026, 3, 5));
       expect(unavailability.slot, OcptDayPartSlot.custom);
       expect(unavailability.startMinute, 14 * 60);
       expect(unavailability.endMinute, 17 * 60 + 30);
@@ -240,7 +240,7 @@ void main() {
       final unpinnedLocation = roundTripped.locations.last;
       expect(unpinnedLocation.latitude, isNull);
       expect(unpinnedLocation.longitude, isNull);
-      expect(unpinnedLocation.permitDate, DateTime.utc(2026, 2));
+      expect(unpinnedLocation.permitDate, DateTime(2026, 2));
 
       final set = roundTripped.sets.first;
       expect(set.locationId, "location-1");
@@ -276,7 +276,7 @@ void main() {
       expect(candidate.roleId, "role-1");
       expect(candidate.personId, "person-1");
       expect(candidate.status, OcptRoleCandidateStatus.retained);
-      expect(candidate.auditionedOn, DateTime.utc(2026, 2, 12, 14, 30));
+      expect(candidate.auditionedOn, DateTime(2026, 2, 12));
       expect(candidate.notes, "Very sure of the last scene");
       expect(candidate.sortKey, "V");
       // The second candidacy was never dated: a self-tape, or somebody seen before the project was
@@ -461,7 +461,7 @@ void main() {
       final roundTripped = roundTrip(buildRichPayload());
 
       final day = roundTripped.shootingDays.firstWhere((row) => row.id == "day-1");
-      expect(day.date, DateTime.utc(2026, 3, 10));
+      expect(day.date, DateTime(2026, 3, 10));
       expect(day.sortKey, "V");
       expect(day.status, OcptShootingDayStatus.planned);
       expect(day.crewNote, "Arrive at the north gate");
@@ -619,8 +619,8 @@ void main() {
 
     test("an asset's validity window comes back", () {
       final asset = roundTrip(buildRichPayload()).assets.firstWhere((row) => row.id == "asset-1");
-      expect(asset.validFrom, DateTime.utc(2026, 1, 10));
-      expect(asset.validUntil, DateTime.utc(2027, 1, 10));
+      expect(asset.validFrom, DateTime(2026, 1, 10));
+      expect(asset.validUntil, DateTime(2027, 1, 10));
     });
 
     test("a receipt asset's budgetEntryId comes back", () {
@@ -633,7 +633,7 @@ void main() {
       final roundTripped = roundTrip(buildRichPayload());
 
       final liveEntry = roundTripped.budgetEntries.firstWhere((row) => row.id == "entry-1");
-      expect(liveEntry.date, DateTime.utc(2026, 3, 10));
+      expect(liveEntry.date, DateTime(2026, 3, 10));
       expect(liveEntry.label, "Location camion");
       expect(liveEntry.accountId, "poste-1");
       expect(liveEntry.debitCents, 15000);
@@ -655,7 +655,7 @@ void main() {
       final liveCommitment = roundTripped.budgetCommitments.firstWhere(
         (row) => row.id == "commitment-1",
       );
-      expect(liveCommitment.dueDate, DateTime.utc(2026, 4, 15));
+      expect(liveCommitment.dueDate, DateTime(2026, 4, 15));
       expect(liveCommitment.label, "Assurance tournage");
       expect(liveCommitment.accountId, "poste-1");
       expect(liveCommitment.amountCents, 45000);

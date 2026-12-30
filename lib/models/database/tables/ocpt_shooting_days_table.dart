@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_shooting_day_status_converter.dart';
 
 /// One day of the shooting schedule.
@@ -32,7 +33,7 @@ class OcptShootingDaysTable extends Table {
   TextColumn get id => text()();
 
   /// Get the calendar date of this day. **Never null**: see the class doc comment.
-  DateTimeColumn get date => dateTime()();
+  TextColumn get date => text().map(const OcptDayConverter())();
 
   /// {@macro open_cine_prod_tools.sortKey}
   TextColumn get sortKey => text().withDefault(const Constant(''))();

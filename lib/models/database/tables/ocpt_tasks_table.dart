@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_task_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_milestones_table.dart';
 
@@ -30,10 +31,10 @@ class OcptTasksTable extends Table {
   TextColumn get description => text().withDefault(const Constant(''))();
 
   /// Get the calendar day this task starts on.
-  DateTimeColumn get startDate => dateTime()();
+  TextColumn get startDate => text().map(const OcptDayConverter())();
 
   /// Get the calendar day this task has to be finished by.
-  DateTimeColumn get deadline => dateTime()();
+  TextColumn get deadline => text().map(const OcptDayConverter())();
 
   /// Get where this task stands.
   // The stored literal below must match `OcptTaskStatus.toDo.name` exactly, for the reason

@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_part_slot_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_location_availability_kind_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_locations_table.dart';
@@ -44,12 +45,12 @@ class OcptLocationAvailabilitiesTable extends Table {
   TextColumn get locationId => text().references(OcptLocationsTable, #id)();
 
   /// Get the first date this window covers.
-  DateTimeColumn get startDate => dateTime()();
+  TextColumn get startDate => text().map(const OcptDayConverter())();
 
   /// Get the last date this window covers, inclusive — the same value as [startDate] for a single
   /// day,
   /// never earlier than it.
-  DateTimeColumn get endDate => dateTime()();
+  TextColumn get endDate => text().map(const OcptDayConverter())();
 
   /// Tell which days of the week, inside the range, this window actually covers, as the bit mask
   /// `ocptWeekdayMask*` reads and writes (see `lib/models/rules/ocpt_weekday_mask.dart`).

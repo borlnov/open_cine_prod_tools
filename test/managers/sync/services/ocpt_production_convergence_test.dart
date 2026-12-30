@@ -231,7 +231,7 @@ void main() {
     await settle([a, b]);
 
     final task = (await b.database.select(b.database.ocptTasksTable).get()).single;
-    expect(task.deadline, DateTime.utc(2026, 3, 20));
+    expect(task.deadline, DateTime(2026, 3, 20));
     final milestone = (await b.database.select(b.database.ocptMilestonesTable).get()).single;
     expect(milestone.isDeleted, isTrue);
     final assignee = (await b.database.select(b.database.ocptTaskAssigneesTable).get()).single;

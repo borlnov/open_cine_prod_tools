@@ -79,7 +79,7 @@ abstract final class OcptVersionResourcesJson {
     region: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.regionKey),
     country: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.countryKey),
     colorIndex: OcptVersionJsonReader.readInt(json, OcptVersionJsonKeys.colorIndexKey),
-    birthDate: OcptVersionJsonReader.readNullableDateTime(json, OcptVersionJsonKeys.birthDateKey),
+    birthDate: OcptVersionJsonReader.readNullableDay(json, OcptVersionJsonKeys.birthDateKey),
     minorNotes: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.minorNotesKey),
     maxDailyPresenceMinutes: OcptVersionJsonReader.readNullableInt(
       json,
@@ -118,7 +118,7 @@ abstract final class OcptVersionResourcesJson {
       OcptVersionJsonKeys.imageRightsStatusKey,
       OcptImageRightsStatus.values.asNameMap(),
     ),
-    imageRightsDate: OcptVersionJsonReader.readNullableDateTime(
+    imageRightsDate: OcptVersionJsonReader.readNullableDay(
       json,
       OcptVersionJsonKeys.imageRightsDateKey,
     ),
@@ -198,8 +198,8 @@ abstract final class OcptVersionResourcesJson {
       OcptPersonUnavailabilityRow(
         id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
         personId: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.personIdKey),
-        startDate: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonKeys.startDateKey),
-        endDate: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonKeys.endDateKey),
+        startDate: OcptVersionJsonReader.readDay(json, OcptVersionJsonKeys.startDateKey),
+        endDate: OcptVersionJsonReader.readDay(json, OcptVersionJsonKeys.endDateKey),
         slot: OcptVersionJsonReader.readEnum(
           json,
           OcptVersionJsonKeys.slotKey,
@@ -335,7 +335,7 @@ abstract final class OcptVersionResourcesJson {
       OcptPermitStatus.values.asNameMap(),
     ),
     permitLabel: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.permitLabelKey),
-    permitDate: OcptVersionJsonReader.readNullableDateTime(json, OcptVersionJsonKeys.permitDateKey),
+    permitDate: OcptVersionJsonReader.readNullableDay(json, OcptVersionJsonKeys.permitDateKey),
     permitAssetId: OcptVersionJsonReader.readNullableString(
       json,
       OcptVersionJsonKeys.permitAssetIdKey,
@@ -372,8 +372,8 @@ abstract final class OcptVersionResourcesJson {
       OcptLocationAvailabilityRow(
         id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
         locationId: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.locationIdKey),
-        startDate: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonKeys.startDateKey),
-        endDate: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonKeys.endDateKey),
+        startDate: OcptVersionJsonReader.readDay(json, OcptVersionJsonKeys.startDateKey),
+        endDate: OcptVersionJsonReader.readDay(json, OcptVersionJsonKeys.endDateKey),
         weekdays: OcptVersionJsonReader.readInt(json, OcptVersionJsonKeys.weekdaysKey),
         slot: OcptVersionJsonReader.readEnum(
           json,
@@ -505,7 +505,7 @@ abstract final class OcptVersionResourcesJson {
       OcptVersionJsonProductionKeys.isReadyForShootKey,
     ),
     isReturned: OcptVersionJsonReader.readBool(json, OcptVersionJsonProductionKeys.isReturnedKey),
-    returnDate: OcptVersionJsonReader.readNullableDateTime(
+    returnDate: OcptVersionJsonReader.readNullableDay(
       json,
       OcptVersionJsonProductionKeys.returnDateKey,
     ),
@@ -586,7 +586,7 @@ abstract final class OcptVersionResourcesJson {
           OcptVersionJsonKeys.statusKey,
           OcptRoleCandidateStatus.values.asNameMap(),
         ),
-        auditionedOn: OcptVersionJsonReader.readNullableDateTime(
+        auditionedOn: OcptVersionJsonReader.readNullableDay(
           json,
           OcptVersionJsonKeys.auditionedOnKey,
         ),
@@ -643,11 +643,11 @@ abstract final class OcptVersionResourcesJson {
       json,
       OcptVersionJsonProductionKeys.budgetEntryIdKey,
     ),
-    validFrom: OcptVersionJsonReader.readNullableDateTime(
+    validFrom: OcptVersionJsonReader.readNullableDay(
       json,
       OcptVersionJsonProductionKeys.validFromKey,
     ),
-    validUntil: OcptVersionJsonReader.readNullableDateTime(
+    validUntil: OcptVersionJsonReader.readNullableDay(
       json,
       OcptVersionJsonProductionKeys.validUntilKey,
     ),
