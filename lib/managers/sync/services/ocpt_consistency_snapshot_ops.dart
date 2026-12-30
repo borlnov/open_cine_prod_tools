@@ -20,6 +20,7 @@ const _readTables = [
   'person_unavailabilities',
   'location_availabilities',
   'budget_allowances',
+  'tasks',
   'dismissed_alerts',
 ];
 
@@ -122,28 +123,31 @@ abstract final class OcptConsistencySnapshotOps {
   }
 
   /// Read the live rows that hold a window that ends before it starts.
+  ///
+  /// The dates are stored as text, and compared and reported by their day alone (`yyyy-MM-dd`):
+  /// two devices may write the same day with different time zone suffixes, and both must key the
+  /// one alert alike.
   static Future<List<OcptAlertRow>> _windows(OcptProjectDatabase database) async {
     final windows = <OcptAlertRow>[];
     for (final (table, start, end) in const [
       ('person_unavailabilities', 'start_date', 'end_date'),
       ('location_availabilities', 'start_date', 'end_date'),
       ('budget_allowances', 'date', 'end_date'),
+      ('tasks', 'start_date', 'deadline'),
     ]) {
       final rows = await database
           .customSelect(
-            'SELECT id, "$start" AS start_value, "$end" AS end_value FROM "$table" '
+            'SELECT id, substr("$start", 1, 10) AS start_value, '
+            'substr("$end", 1, 10) AS end_value FROM "$table" '
             'WHERE is_deleted = 0 AND "$start" IS NOT NULL AND "$end" IS NOT NULL '
-            'AND "$end" < "$start"',
+            'AND substr("$end", 1, 10) < substr("$start", 1, 10)',
           )
           .get();
       for (final row in rows) {
         windows.add((
           row: (table, row.read<String>('id')),
           creatorDeviceId: '',
-          fields: {
-            'start': '${row.read<int>('start_value')}',
-            'end': '${row.read<int>('end_value')}',
-          },
+          fields: {'start': row.read<String>('start_value'), 'end': row.read<String>('end_value')},
         ));
       }
     }

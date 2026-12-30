@@ -611,6 +611,34 @@ abstract final class OcptVersionJsonProductionKeys {
   /// payload format 5 on: the continuity notes of the sequences and of the shots.
   static const onSetNotesKey = "onSetNotes";
 
+  /// This is the key used to stringify or parse the `milestones` rows from a JSON object, from
+  /// payload format 6 on: the dates that hold the project.
+  static const milestonesKey = "milestones";
+
+  /// This is the key used to stringify or parse the `tasks` rows from a JSON object, from payload
+  /// format 6 on.
+  static const tasksKey = "tasks";
+
+  /// This is the key used to stringify or parse the `task_assignees` rows from a JSON object, from
+  /// payload format 6 on: who takes each task on.
+  static const taskAssigneesKey = "taskAssignees";
+
+  /// This is the key used to stringify or parse a `description` column (`milestones.description`
+  /// or `tasks.description`) from a JSON object, from payload format 6 on.
+  static const descriptionKey = "description";
+
+  /// This is the key used to stringify or parse a `tasks.deadline` column from a JSON object, from
+  /// payload format 6 on.
+  static const deadlineKey = "deadline";
+
+  /// This is the key used to stringify or parse a `tasks.milestoneId` column from a JSON object,
+  /// from payload format 6 on.
+  static const milestoneIdKey = "milestoneId";
+
+  /// This is the key used to stringify or parse a `task_assignees.taskId` column from a JSON
+  /// object, from payload format 6 on.
+  static const taskIdKey = "taskId";
+
   /// This is the key used to stringify or parse an `on_set_notes.topic` column from a JSON object,
   /// from payload format 5 on.
   static const topicKey = "topic";

@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_consistency_alert.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_consistency_report.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
+import 'package:open_cine_prod_tools/types/ocpt_day_part_slot.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
 
 import '../../../ocpt_result_expectations.dart';
@@ -264,6 +265,56 @@ void main() {
 
     final alerts = (await report(all[0])).alerts;
     expect(alerts.map((alert) => alert.rule), [OcptConsistencyRule.entryDebitAndCredit]);
+  });
+
+  test('a window that ends before it starts is an alert, told by its two days', () async {
+    final all = await shared();
+    await addPerson(all[0], 'p-a');
+    await all[0].insertRow(
+      all[0].database.ocptPersonUnavailabilitiesTable,
+      'u-1',
+      OcptPersonUnavailabilitiesTableCompanion.insert(
+        id: 'u-1',
+        personId: 'p-a',
+        startDate: DateTime.utc(2026, 3, 18),
+        endDate: DateTime.utc(2026, 3, 15),
+        slot: const Value(OcptDayPartSlot.fullDay),
+      ),
+    );
+    await settle(all);
+
+    final read = await report(all[1]);
+    expect(read.alerts.single.rule, OcptConsistencyRule.windowEndsBeforeStart);
+    expect(read.details['person_unavailabilities/u-1']?.fields, {
+      'start': '2026-03-18',
+      'end': '2026-03-15',
+    });
+  });
+
+  test('a window has one alert key, whichever offset its days are written with', () async {
+    final all = await shared();
+    await addPerson(all[0], 'p-a');
+    await all[0].insertRow(
+      all[0].database.ocptPersonUnavailabilitiesTable,
+      'u-1',
+      OcptPersonUnavailabilitiesTableCompanion.insert(
+        id: 'u-1',
+        personId: 'p-a',
+        startDate: DateTime.utc(2026, 3, 18),
+        endDate: DateTime.utc(2026, 3, 15),
+        slot: const Value(OcptDayPartSlot.fullDay),
+      ),
+    );
+    final keys = <String>{};
+    for (final offset in ['+01:00', '-05:00']) {
+      await all[0].setColumns('person_unavailabilities', 'u-1', {
+        'start_date': '2026-03-18T00:00:00.000 $offset',
+        'end_date': '2026-03-15T00:00:00.000 $offset',
+      });
+      keys.add((await report(all[0])).alerts.single.key);
+    }
+
+    expect(keys, hasLength(1));
   });
 
   test('erasing a person drops the dismissals about them, on every replica', () async {

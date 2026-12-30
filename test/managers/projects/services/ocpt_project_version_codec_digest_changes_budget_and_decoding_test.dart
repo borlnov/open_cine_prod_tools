@@ -72,6 +72,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -145,6 +148,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -233,6 +239,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -311,6 +320,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -391,6 +403,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -420,6 +435,25 @@ void main() {
   });
 
   group('OcptProjectVersionCodec format handling', () {
+    test('a retired payload-format-5 payload, written before the production plan existed, decodes '
+        'with no milestone, task or assignee', () {
+      // Format 5 is the shape 0.7.0 froze: none of the three lists existed, so a real format-5
+      // payload carries none of their keys at all, rather than an empty list under each.
+      final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>
+        ..remove("milestones")
+        ..remove("tasks")
+        ..remove("taskAssignees");
+      encoded["payloadFormat"] = 5;
+
+      final result = codec.decode(jsonEncode(encoded));
+
+      expect(result.status, OcptProjectVersionPayloadStatus.ok);
+      expect(result.value!.milestones, isEmpty);
+      expect(result.value!.tasks, isEmpty);
+      expect(result.value!.taskAssignees, isEmpty);
+      expect(result.value!.shots, buildRichPayload().shots);
+    });
+
     /// The encoded rich payload, with its declared format replaced by [payloadFormat].
     String encodedWithFormat(int payloadFormat) {
       final encoded = jsonDecode(codec.encode(buildRichPayload())) as Map<String, dynamic>;

@@ -327,7 +327,7 @@ void main() {
     await tester.tap(find.text(tr.workspaceModeChooseOrderAction));
     await tester.pumpAndSettle();
     // The last row is the budget, the second one the head of the bar, under its heading.
-    tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(8, 1);
+    tester.widget<ReorderableListView>(find.byType(ReorderableListView)).onReorderItem!(9, 1);
     await tester.pumpAndSettle();
     await tester.tap(find.text(tr.workspaceModeOrderDoneAction));
     await tester.pumpAndSettle();

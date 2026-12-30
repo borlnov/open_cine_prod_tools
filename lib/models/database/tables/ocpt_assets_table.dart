@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_asset_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_on_set_topic_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_entries_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_elements_table.dart';
@@ -119,10 +120,10 @@ class OcptAssetsTable extends Table {
   /// being checked falls outside it, and stays silent otherwise: the same reading
   /// `people.maxDailyPresenceMinutes` and a location declaring no availability window already have
   /// — absence of data is not a claim that nothing is required.
-  DateTimeColumn get validFrom => dateTime().nullable()();
+  TextColumn get validFrom => text().nullable().map(const OcptDayConverter())();
 
   /// Get the date this asset's document stops being valid, or null. See [validFrom].
-  DateTimeColumn get validUntil => dateTime().nullable()();
+  TextColumn get validUntil => text().nullable().map(const OcptDayConverter())();
 
   /// Get the sequence this on-set photo is about, or null. Exactly one of [sceneId], [shotId] and
   /// [takeId] is set on an `OcptAssetKind.onSetPhoto`, and none on any other kind.

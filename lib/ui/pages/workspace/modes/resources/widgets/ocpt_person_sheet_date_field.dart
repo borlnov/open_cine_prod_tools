@@ -31,12 +31,16 @@ class OcptPersonSheetDateField extends StatelessWidget {
   /// tap.
   final ValueChanged<DateTime?>? onChanged;
 
+  /// Whether a set date can be cleared: false for a date the record cannot do without.
+  final bool isClearable;
+
   /// Class constructor
   const OcptPersonSheetDateField({
     super.key,
     required this.label,
     required this.value,
     required this.onChanged,
+    this.isClearable = true,
   });
 
   /// Build the person sheet date field as a [Column].
@@ -67,7 +71,7 @@ class OcptPersonSheetDateField extends StatelessWidget {
               isDense: true,
               suffixIcon: onChanged == null
                   ? null
-                  : (value == null
+                  : (value == null || !isClearable
                         ? const Icon(Icons.calendar_today_outlined, size: 14)
                         : IconButton(
                             icon: const Icon(Icons.clear, size: 14),
@@ -86,11 +90,14 @@ class OcptPersonSheetDateField extends StatelessWidget {
   /// pick to [onChanged]. Does nothing when the picker is dismissed with no pick.
   Future<void> _pickDate(BuildContext context, ValueChanged<DateTime?> onChanged) async {
     final now = DateTime.now();
+    final last = DateTime(now.year + 5);
+    final value = this.value;
     final picked = await showDatePicker(
       context: context,
       initialDate: value ?? now,
       firstDate: DateTime(1900),
-      lastDate: DateTime(now.year + 5),
+      // A date already set further ahead, which the picker must still open on.
+      lastDate: value != null && value.isAfter(last) ? value : last,
     );
 
     if (picked != null) {

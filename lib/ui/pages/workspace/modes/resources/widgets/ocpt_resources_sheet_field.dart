@@ -97,6 +97,13 @@ class OcptResourcesSheetField extends StatefulWidget {
   /// row is [conflictRowId].
   final ({String tableName, String rowId})? conflictContainer;
 
+  /// A token asking the field to take the focus with its whole text selected, each new non-null
+  /// value asking once; null for a field nothing asks anything of.
+  final Object? focusRequest;
+
+  /// Called once the field has taken the focus [focusRequest] asked for.
+  final VoidCallback? onFocusRequestTaken;
+
   /// Class constructor
   const OcptResourcesSheetField({
     super.key,
@@ -115,6 +122,8 @@ class OcptResourcesSheetField extends StatefulWidget {
     this.conflictColumnName,
     this.conflictRowId,
     this.conflictContainer,
+    this.focusRequest,
+    this.onFocusRequestTaken,
   });
 
   /// Create the [_OcptResourcesSheetFieldState] holding the state of the resources sheet field.
@@ -137,11 +146,14 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
   /// [OcptResourcesSheetField.errorTextOf] is only shown once typing has stopped.
   final FocusNode _focusNode = FocusNode();
 
-  /// Register [_onFocusChanged] as a listener of [_focusNode].
+  /// Register [_onFocusChanged] as a listener of [_focusNode], and take the focus if asked to.
   @override
   void initState() {
     super.initState();
     _focusNode.addListener(_onFocusChanged);
+    if (widget.focusRequest != null) {
+      _takeFocusAfterFrame();
+    }
   }
 
   /// Show the new value when the owner or its value differs from the text in the field.
@@ -155,6 +167,10 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
     } else {
       // A value changed elsewhere (a decision, a merge) lands without moving the caret.
       ocptShowExternalText(_controller, widget.value);
+    }
+
+    if (widget.focusRequest != null && widget.focusRequest != oldWidget.focusRequest) {
+      _takeFocusAfterFrame();
     }
   }
 
@@ -208,6 +224,17 @@ class _OcptResourcesSheetFieldState extends State<OcptResourcesSheetField> {
       );
     },
   );
+
+  /// Give the field the focus and select its text once it is laid out.
+  void _takeFocusAfterFrame() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (!mounted) {
+      return;
+    }
+
+    _focusNode.requestFocus();
+    _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
+    widget.onFocusRequestTaken?.call();
+  });
 
   /// Tell whether an open conflict is about the column [columnName] of [tableName] for this field.
   bool _isInConflict(OcptConflictsState state, String tableName, String columnName) {

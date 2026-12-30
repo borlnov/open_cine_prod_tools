@@ -1978,6 +1978,20 @@
     "type": "text",
     "placeholders": {}
   },
+  "workspaceModeProduction": "Production",
+  "@workspaceModeProduction": {
+    "description": "Name of the milestones and tasks production mode",
+    "context": "Displayed under its icon in the workspace's bottom mode switcher, and used as its tooltip",
+    "type": "text",
+    "placeholders": {}
+  },
+  "workspaceModeLabelProduction": "Production management",
+  "@workspaceModeLabelProduction": {
+    "description": "Full name of the milestones and tasks production mode",
+    "context": "Title of the mode's toolbar",
+    "type": "text",
+    "placeholders": {}
+  },
   "workspaceModeSchedule": "Schedule",
   "@workspaceModeSchedule": {
     "description": "Name of the shooting schedule production mode",
@@ -22963,6 +22977,69 @@
     "type": "text",
     "placeholders": {}
   },
+  "conflictKindMilestone": "Milestone",
+  "@conflictKindMilestone": {
+    "description": "Name of the kind of object a milestone is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTask": "Task",
+  "@conflictKindTask": {
+    "description": "Name of the kind of object a task is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictKindTaskAssignee": "Task assignment",
+  "@conflictKindTaskAssignee": {
+    "description": "Name of the kind of object a person taking on a task is, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDescription": "Description",
+  "@conflictFieldDescription": {
+    "description": "Name of the field holding what a milestone or a task is about, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldDeadline": "Deadline",
+  "@conflictFieldDeadline": {
+    "description": "Name of the field holding the day a task has to be finished by, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "conflictFieldMilestone": "Milestone",
+  "@conflictFieldMilestone": {
+    "description": "Name of the field holding the milestone of a task, in a sync conflict",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusToDo": "To do",
+  "@productionTaskStatusToDo": {
+    "description": "Status of a task nobody has started",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusInProgress": "In progress",
+  "@productionTaskStatusInProgress": {
+    "description": "Status of a task somebody is working on",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionTaskStatusDone": "Done",
+  "@productionTaskStatusDone": {
+    "description": "Status of a finished task",
+    "context": "Milestones and tasks of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
   "conflictFieldTopic": "Topic",
   "@conflictFieldTopic": {
     "description": "Name of the field holding what a continuity note is about, in a sync conflict",
@@ -26525,6 +26602,998 @@
   "@workspaceModeOrderDoneAction": {
     "description": "Button closing the sheet",
     "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewAction": "New",
+  "@productionNewAction": {
+    "description": "Button creating a task or a milestone",
+    "context": "Header of the production management mode and its floating button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewTaskAction": "Task",
+  "@productionNewTaskAction": {
+    "description": "Menu entry creating a task",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewMilestoneAction": "Milestone",
+  "@productionNewMilestoneAction": {
+    "description": "Menu entry creating a milestone",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultTaskName": "New task",
+  "@productionDefaultTaskName": {
+    "description": "Title a task is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultMilestoneName": "New milestone",
+  "@productionDefaultMilestoneName": {
+    "description": "Name a milestone is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewTimeline": "Timeline",
+  "@productionViewTimeline": {
+    "description": "Segment showing the plan on a timeline",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewBoard": "Board",
+  "@productionViewBoard": {
+    "description": "Segment showing the tasks on a board",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomWeeks": "Weeks",
+  "@productionZoomWeeks": {
+    "description": "Segment zooming the timeline to weeks",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomMonths": "Months",
+  "@productionZoomMonths": {
+    "description": "Segment zooming the timeline to months",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomInAction": "Zoom in",
+  "@productionZoomInAction": {
+    "description": "Button zooming the timeline in"
+  },
+  "productionZoomOutAction": "Zoom out",
+  "@productionZoomOutAction": {
+    "description": "Button zooming the timeline out"
+  },
+  "productionTodayAction": "Today",
+  "@productionTodayAction": {
+    "description": "Button bringing the timeline back to today",
+    "context": "Header of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterTooltip": "Filter by person",
+  "@productionFilterTooltip": {
+    "description": "Tooltip of the person filter",
+    "context": "Header of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterEveryone": "Everyone",
+  "@productionFilterEveryone": {
+    "description": "Filter entry showing every task",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterUnassigned": "Unassigned",
+  "@productionFilterUnassigned": {
+    "description": "Filter entry showing the tasks nobody takes on",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMessage": "No milestone or task yet. Add a date the project hangs on, or something left to do.",
+  "@productionEmptyMessage": {
+    "description": "Sentence of a plan holding nothing",
+    "context": "Centre of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyTaskAction": "New task",
+  "@productionEmptyTaskAction": {
+    "description": "Button creating the first task",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMilestoneAction": "New milestone",
+  "@productionEmptyMilestoneAction": {
+    "description": "Button creating the first milestone",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNoMilestoneGroup": "No milestone",
+  "@productionNoMilestoneGroup": {
+    "description": "Heading of the tasks that have no milestone",
+    "context": "Timeline of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedTask": "Untitled task",
+  "@productionUnnamedTask": {
+    "description": "Stands for the title of a task that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedMilestone": "Unnamed milestone",
+  "@productionUnnamedMilestone": {
+    "description": "Stands for the name of a milestone that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionStatsLate": "{count} late",
+  "@productionStatsLate": {
+    "description": "Number of late tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsTasks": "{count, plural, one{{count} task} other{{count} tasks}}",
+  "@productionStatsTasks": {
+    "description": "Number of tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsDone": "{count} done",
+  "@productionStatsDone": {
+    "description": "Number of finished tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsNextMilestone": "{days, plural, =0{{name}: today} one{{name} in {days} day} other{{name} in {days} days}}",
+  "@productionStatsNextMilestone": {
+    "description": "Next milestone and how far it is",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionStatsNoNextMilestone": "No milestone ahead",
+  "@productionStatsNoNextMilestone": {
+    "description": "Said when no milestone is still to come",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockInspectorTabLabel": "Inspector",
+  "@productionRightDockInspectorTabLabel": {
+    "description": "Tab of the right dock showing the sheet of the selection",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockVersionsTabLabel": "Versions",
+  "@productionRightDockVersionsTabLabel": {
+    "description": "Tab of the right dock listing the project versions",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockCloseTooltip": "Close panel",
+  "@productionRightDockCloseTooltip": {
+    "description": "Tooltip of the button closing the right dock",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionInspectorEmptyMessage": "Choose a task or a milestone to see its sheet.",
+  "@productionInspectorEmptyMessage": {
+    "description": "Said while nothing is selected",
+    "context": "Inspector of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionWriteError": "The change could not be saved.",
+  "@productionWriteError": {
+    "description": "Error shown when a change to the plan could not be written",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionTaskSheetLabel": "Task",
+  "@productionTaskSheetLabel": {
+    "description": "Heading of a task's sheet",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneSheetLabel": "Milestone",
+  "@productionMilestoneSheetLabel": {
+    "description": "Heading of a milestone's sheet, and label of the milestone of a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionStartDateLabel": "Start",
+  "@productionStartDateLabel": {
+    "description": "Label of the day a task starts",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeadlineLabel": "Deadline",
+  "@productionDeadlineLabel": {
+    "description": "Label of the day a task must be done by",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneDateLabel": "Date",
+  "@productionMilestoneDateLabel": {
+    "description": "Label of the day a milestone falls on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDescriptionLabel": "Description",
+  "@productionDescriptionLabel": {
+    "description": "Label of the description of a task or a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneChoice": "{name} ({date})",
+  "@productionMilestoneChoice": {
+    "description": "A milestone offered to a task, with its day",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTaskLateNote": "{days, plural, one{{days} day late} other{{days} days late}}",
+  "@productionTaskLateNote": {
+    "description": "Note of a task past its deadline",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionTaskAfterMilestoneNote": "{days, plural, one{The deadline falls {days} day after the milestone ({date}).} other{The deadline falls {days} days after the milestone ({date}).}}",
+  "@productionTaskAfterMilestoneNote": {
+    "description": "Note of a task whose deadline is after its milestone",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionAssigneesLabel": "Assigned to",
+  "@productionAssigneesLabel": {
+    "description": "Label of the people taking a task on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionAddPersonAction": "Person",
+  "@productionAddPersonAction": {
+    "description": "Button adding a person to a task, beside a plus icon",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionRemoveAssigneeTooltip": "Remove {name}",
+  "@productionRemoveAssigneeTooltip": {
+    "description": "Tooltip of the button taking a person off a task",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionPersonPickerTitle": "Assign a person from Resources",
+  "@productionPersonPickerTitle": {
+    "description": "Title of the dialog picking who takes a task on",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerSearchHint": "Search a name or a position",
+  "@productionPersonPickerSearchHint": {
+    "description": "Placeholder of the search of the person dialog",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerNoResult": "Nobody by that name in Resources.",
+  "@productionPersonPickerNoResult": {
+    "description": "Shown when the search of the person dialog matches nobody",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerNobody": "There is nobody in Resources yet.",
+  "@productionPersonPickerNobody": {
+    "description": "Shown by the person dialog when the Resources hold nobody",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerEveryoneAssigned": "Everyone in Resources is already on this task.",
+  "@productionPersonPickerEveryoneAssigned": {
+    "description": "Shown by the person dialog when every person takes the task on already",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionPersonPickerCloseAction": "Close",
+  "@productionPersonPickerCloseAction": {
+    "description": "Button closing the person dialog",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionMilestoneCountdown": "{days, plural, =0{Today} one{In {days} day} other{In {days} days}}",
+  "@productionMilestoneCountdown": {
+    "description": "How far ahead a milestone is",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionMilestoneElapsed": "{days, plural, one{{days} day ago} other{{days} days ago}}",
+  "@productionMilestoneElapsed": {
+    "description": "How long ago a milestone was",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "productionMilestoneProgress": "{total, plural, =0{No task} one{{done} of {total} task done} other{{done} of {total} tasks done}}",
+  "@productionMilestoneProgress": {
+    "description": "How many tasks of a milestone are done",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "done": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "productionTaskForMilestoneAction": "Task for this milestone",
+  "@productionTaskForMilestoneAction": {
+    "description": "Button creating a task under the milestone shown, beside a plus icon",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskAction": "Delete task",
+  "@productionDeleteTaskAction": {
+    "description": "Button deleting a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteMilestoneAction": "Delete milestone",
+  "@productionDeleteMilestoneAction": {
+    "description": "Button deleting a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskConfirmTitle": "Delete this task?",
+  "@productionDeleteTaskConfirmTitle": {
+    "description": "Title of the confirmation before deleting a task",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteMilestoneConfirmTitle": "Delete this milestone?",
+  "@productionDeleteMilestoneConfirmTitle": {
+    "description": "Title of the confirmation before deleting a milestone",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteTaskConfirmMessage": "“{name}” will be deleted.",
+  "@productionDeleteTaskConfirmMessage": {
+    "description": "Message of the confirmation before deleting a task",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionDeleteMilestoneConfirmMessage": "“{name}” will be deleted.",
+  "@productionDeleteMilestoneConfirmMessage": {
+    "description": "Message of the confirmation before deleting a milestone",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionDeleteMilestoneKeptTasksMessage": "{count, plural, one{Its task is kept and moves to “No milestone”.} other{Its {count} tasks are kept and move to “No milestone”.}}",
+  "@productionDeleteMilestoneKeptTasksMessage": {
+    "description": "Added to the confirmation before deleting a milestone that has tasks",
+    "context": "Displayed in the sheet of the production mode",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionDeleteCancelAction": "Cancel",
+  "@productionDeleteCancelAction": {
+    "description": "Button giving up a deletion",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionDeleteConfirmAction": "Delete",
+  "@productionDeleteConfirmAction": {
+    "description": "Button confirming a deletion",
+    "context": "Displayed in the sheet of the production mode"
+  },
+  "productionTimelineHeader": "Milestones and tasks",
+  "@productionTimelineHeader": {
+    "description": "Heading of the column naming the rows of the timeline",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineDateRange": "{start} → {end}",
+  "@productionTimelineDateRange": {
+    "description": "First and last day of a bar being dragged",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineBarSemantics": "{title}, {start} to {end}, {status}",
+  "@productionTimelineBarSemantics": {
+    "description": "What a screen reader says of the bar of a task",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "start": {
+        "type": "String"
+      },
+      "end": {
+        "type": "String"
+      },
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineMilestoneSemantics": "Milestone {name}, {date}",
+  "@productionTimelineMilestoneSemantics": {
+    "description": "What a screen reader says of a milestone on the timeline",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      },
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineLatePill": "Late",
+  "@productionTimelineLatePill": {
+    "description": "Short mark of a late task, beside its title",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineAfterMilestonePill": "After milestone",
+  "@productionTimelineAfterMilestonePill": {
+    "description": "Short mark of a task due after its milestone",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineFoldTooltip": "Collapse {name}",
+  "@productionTimelineFoldTooltip": {
+    "description": "Button folding the tasks of a group",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineUnfoldTooltip": "Expand {name}",
+  "@productionTimelineUnfoldTooltip": {
+    "description": "Button unfolding the tasks of a group",
+    "context": "Displayed on the timeline of the production mode",
+    "type": "text",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionTimelineUnassignedTooltip": "Unassigned",
+  "@productionTimelineUnassignedTooltip": {
+    "description": "Tooltip of a task nobody takes on",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineLegendLate": "Late",
+  "@productionTimelineLegendLate": {
+    "description": "Entry of the legend of the timeline",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionTimelineLegendShooting": "Shooting, read from the Schedule",
+  "@productionTimelineLegendShooting": {
+    "description": "Entry of the legend of the timeline",
+    "context": "Displayed on the timeline of the production mode"
+  },
+  "productionBoardEmptyColumn": "No task",
+  "@productionBoardEmptyColumn": {
+    "description": "Stands in a column of the board that holds nothing",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionBoardPeopleCount": "{count, plural, one{{count} person} other{{count} people}}",
+  "@productionBoardPeopleCount": {
+    "description": "How many people take a task on, on a card of the board",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionBoardMoveTo": "Move to {status}",
+  "@productionBoardMoveTo": {
+    "description": "Entry of the menu of a card, moving its task to another status",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
+  "productionBoardCardMenuTooltip": "Actions of {title}",
+  "@productionBoardCardMenuTooltip": {
+    "description": "Button opening the menu of a card",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "productionBoardDeadlineSemantics": "Deadline {date}",
+  "@productionBoardDeadlineSemantics": {
+    "description": "What a screen reader says of the date on a card",
+    "context": "Board of the production mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportPanelTitle": "Export the production",
+  "@productionExportPanelTitle": {
+    "description": "Title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPanelMessage": "The plan on a printed timeline, or its tasks as a spreadsheet.",
+  "@productionExportPanelMessage": {
+    "description": "Sentence under the title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineTitle": "Production timeline",
+  "@productionExportTimelineTitle": {
+    "description": "Title of the timeline document",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDescription": "The milestones, the tasks and the shooting days on landscape pages.",
+  "@productionExportTimelineDescription": {
+    "description": "What the timeline document holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookTitle": "Tasks workbook",
+  "@productionExportWorkbookTitle": {
+    "description": "Title of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDescription": "One row per task: milestone, dates, status and people, as a spreadsheet.",
+  "@productionExportWorkbookDescription": {
+    "description": "What the tasks spreadsheet holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDialogTitle": "Export the timeline",
+  "@productionExportTimelineDialogTitle": {
+    "description": "Title of the options of the timeline export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDialogTitle": "Export the tasks workbook",
+  "@productionExportWorkbookDialogTitle": {
+    "description": "Title of the options of the workbook export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPersonLabel": "Tasks of",
+  "@productionExportPersonLabel": {
+    "description": "Field choosing whose tasks are exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportIncludeDone": "Include the finished tasks",
+  "@productionExportIncludeDone": {
+    "description": "Checkbox keeping the finished tasks in the export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportAsOf": "as of {date}",
+  "@productionExportAsOf": {
+    "description": "Day the printed timeline tells the plan as of",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTaskHeader": "Task",
+  "@productionExportTaskHeader": {
+    "description": "Column of the task titles",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStatusHeader": "Status",
+  "@productionExportStatusHeader": {
+    "description": "Column of the statuses",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStartHeader": "Start",
+  "@productionExportStartHeader": {
+    "description": "Column of the start dates",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportDeadlineHeader": "Deadline",
+  "@productionExportDeadlineHeader": {
+    "description": "Column of the deadlines",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportMilestoneHeader": "Milestone",
+  "@productionExportMilestoneHeader": {
+    "description": "Column of the milestones, and legend of their mark",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPeopleHeader": "People",
+  "@productionExportPeopleHeader": {
+    "description": "Column of the people on a task",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendShooting": "Shooting",
+  "@productionExportLegendShooting": {
+    "description": "Legend of the shooting days",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendToday": "Today",
+  "@productionExportLegendToday": {
+    "description": "Legend of the line of today",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportEmptyNote": "No milestone or task to show.",
+  "@productionExportEmptyNote": {
+    "description": "Printed when the document has nothing to show",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportSheetName": "Tasks",
+  "@productionExportSheetName": {
+    "description": "Name of the sheet of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineFileNameSuffix": "production timeline",
+  "@productionExportTimelineFileNameSuffix": {
+    "description": "End of the suggested file name of the timeline",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookFileNameSuffix": "tasks",
+  "@productionExportWorkbookFileNameSuffix": {
+    "description": "End of the suggested file name of the spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPdfFileTypeLabel": "PDF document",
+  "@productionExportPdfFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportXlsxFileTypeLabel": "Excel workbook",
+  "@productionExportXlsxFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineSuccess": "Exported to {path}",
+  "@productionExportTimelineSuccess": {
+    "description": "Notice after the timeline was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportWorkbookSuccess": "Exported to {path}",
+  "@productionExportWorkbookSuccess": {
+    "description": "Notice after the spreadsheet was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTimelineError": "The timeline could not be exported. Check that the file isn't open in another application.",
+  "@productionExportTimelineError": {
+    "description": "Error when the timeline export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookError": "The tasks could not be exported. Check that the file isn't open in another application.",
+  "@productionExportWorkbookError": {
+    "description": "Error when the spreadsheet export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockHelpTabLabel": "Help",
+  "@productionRightDockHelpTabLabel": {
+    "description": "Tab of the right dock explaining the view shown",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanTitle": "Milestones and tasks",
+  "@productionHelpPlanTitle": {
+    "description": "Title of the help page on milestones and tasks",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanBody": "A milestone is a date the project hangs on. A task is something left to do, with a start, a deadline, a status and people from Resources, under a milestone or none.",
+  "@productionHelpPlanBody": {
+    "description": "What a milestone and a task are",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewWide": "{newAction} adds one or the other; click one to edit its sheet in the right panel.",
+  "@productionHelpPlanNewWide": {
+    "description": "How to add and edit, on a wide window",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "newAction": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpPlanNewCompact": "The round button at the bottom adds one or the other; select one to edit its sheet.",
+  "@productionHelpPlanNewCompact": {
+    "description": "How to add and edit, on a narrow window that is no phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewPhone": "The round button at the bottom adds one or the other; tap one and its sheet opens over the lower half of the screen.",
+  "@productionHelpPlanNewPhone": {
+    "description": "How to add and edit, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTitle": "The timeline",
+  "@productionHelpTimelineTitle": {
+    "description": "Title of the help page on the timeline",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineBody": "Each bar is a task and each diamond a milestone, with the shooting days of the Schedule shaded behind. {weeks} and {months} change the scale, {today} comes back to the present.",
+  "@productionHelpTimelineBody": {
+    "description": "What the timeline shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpTimelineMouse": "Drag a bar to move it, or one of its ends, or a round knob of the selected bar, to change its start or deadline; nothing is saved until you let go, and Esc gives up. Ctrl with the wheel (Cmd on a Mac) zooms. With a bar clicked, ← and → move it by a day, and Shift with them moves its deadline. A milestone moves the same way, without its tasks.",
+  "@productionHelpTimelineMouse": {
+    "description": "Moving the bars with a mouse and the keys",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTouch": "Swipe to scroll, pinch with two fingers to zoom. Hold a bar, then drag it to move it; tap a bar, then drag the round knobs at its ends to change its start or deadline. A milestone moves the same way, without its tasks.",
+  "@productionHelpTimelineTouch": {
+    "description": "Moving the bars with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTitle": "The board and the exports",
+  "@productionHelpBoardTitle": {
+    "description": "Title of the help page on the board and the exports",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardBody": "{board} sorts the tasks by status, the closest deadline first, except the finished ones, the latest first. The list of people at the top keeps the tasks of one person, or the unassigned ones.",
+  "@productionHelpBoardBody": {
+    "description": "What the board shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpBoardMouse": "Drag a card to another column to change its status, or use the menu of the card.",
+  "@productionHelpBoardMouse": {
+    "description": "Changing a status with a mouse",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTouch": "Hold a card, then drag it to another column to change its status, or use the menu of the card.",
+  "@productionHelpBoardTouch": {
+    "description": "Changing a status with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardSwipe": "Swipe to reach the other columns.",
+  "@productionHelpBoardSwipe": {
+    "description": "Reaching the other columns on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpExportBody": "{export} gives the timeline as a PDF or the tasks as a spreadsheet, for everyone or one person, with or without the finished ones.",
+  "@productionHelpExportBody": {
+    "description": "What the exports of the mode give",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpExportPhoneBody": "{export}, in the ⋮ menu, gives the timeline as a PDF or the tasks as a spreadsheet, for everyone or one person, with or without the finished ones.",
+  "@productionHelpExportPhoneBody": {
+    "description": "What the exports of the mode give, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpLateBody": "A task is late once its deadline has passed without it being done: the bar at the bottom counts them in red. One due after its milestone is marked “{afterMilestone}”.",
+  "@productionHelpLateBody": {
+    "description": "When a task counts as late",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "afterMilestone": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpSampleMilestone": "Shoot begins",
+  "@productionHelpSampleMilestone": {
+    "description": "Name of the milestone drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskPermit": "Ask for the filming permit",
+  "@productionHelpSampleTaskPermit": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCamera": "Book the camera",
+  "@productionHelpSampleTaskCamera": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCafe": "Find the café",
+  "@productionHelpSampleTaskCafe": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
     "type": "text",
     "placeholders": {}
   }

@@ -701,6 +701,7 @@ class OcptProjectPackageService extends AbsOcptService {
         "person_unavailabilities": "person_id",
         "role_candidates": "person_id",
         "assets": "person_id",
+        "task_assignees": "person_id",
       };
       final clauses = [
         "(target_table_name = 'people' AND row_id IN ($marks))",

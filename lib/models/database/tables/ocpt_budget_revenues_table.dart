@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_revenue_status_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 
 /// One taking the production expects — a sale, a broadcast fee, a share of the box office — dated,
 /// worded and priced at the figure it is expected to bring in.
@@ -39,7 +40,7 @@ class OcptBudgetRevenuesTable extends Table {
   /// Get the date this taking is expected, declared exactly as `OcptBudgetEntriesTable.date` is:
   /// non-nullable, since a taking is always dated, unlike a status or a note whose absence is a
   /// real fact rather than an omission still to be filled in.
-  DateTimeColumn get date => dateTime()();
+  TextColumn get date => text().map(const OcptDayConverter())();
 
   /// Get this taking's free-text wording, e.g. "Vente VOD — plateforme X".
   TextColumn get label => text()();

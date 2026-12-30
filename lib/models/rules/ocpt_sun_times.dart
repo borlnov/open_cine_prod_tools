@@ -5,6 +5,7 @@
 import 'dart:math' as math;
 
 import 'package:equatable/equatable.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 
 /// How many minutes a degree of longitude is worth in solar time: the Earth turns 360° in 1440
 /// minutes, so one degree is four.
@@ -280,5 +281,4 @@ double? _ocptHourAngleRadians({
 }
 
 /// Get [local]'s ordinal day within its own year, 1 for 1 January.
-int _ocptDayOfYear(DateTime local) =>
-    DateTime(local.year, local.month, local.day).difference(DateTime(local.year)).inDays + 1;
+int _ocptDayOfYear(DateTime local) => ocptDaysBetween(DateTime(local.year), local) + 1;

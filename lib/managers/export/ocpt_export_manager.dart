@@ -11,6 +11,7 @@ import 'package:act_life_cycle/act_life_cycle.dart';
 import 'package:act_logger_manager/act_logger_manager.dart';
 import 'package:act_platform_manager/act_platform_manager.dart';
 import 'package:fountain_kit/fountain_kit.dart';
+import 'package:open_cine_prod_tools/managers/export/mixin_ocpt_production_exports.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_budget_export_ops.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_document_export_ops.dart';
 import 'package:open_cine_prod_tools/managers/export/ocpt_on_set_export_ops.dart';
@@ -103,18 +104,12 @@ class OcptExportManagerBuilder extends AbsLifeCycleFactory<OcptExportManager> {
 /// own chronological order) and the financial report (a PDF, the quote read against what has
 /// actually moved).
 ///
-/// Holds the native save/open dialogs; the actual bytes/text conversion is delegated to
-/// [fountainIoService], [scriptImportService], [pdfExportService], [shotListXlsxExportService],
-/// [scenarioCoveragePdfService], [storyboardPdfService], [floorPlanPdfService],
-/// [resourcesXlsxExportService], [breakdownSheetsPdfService], [breakdownXlsxExportService],
-/// [callSheetPdfService], [shootingPlanPdfService], [shootingPlanXlsxExportService],
-/// [dayOutOfDaysPdfService], [oneLineSchedulePdfService], [sidesPdfService],
-/// [scriptReportPdfService],
-/// [contactListPdfService], [budgetQuotePdfService], [budgetFinancingPlanPdfService],
-/// [budgetCashJournalXlsxExportService] and [budgetFinancialReportPdfService], the "save
-/// as"/"choose a folder" location picking to [saveLocationService], and — on mobile, where
-/// `file_selector`'s `getSaveLocation`/`getDirectoryPath` have no Android or iOS implementation —
-/// the OS share sheet to [shareService] — the twenty-five services this manager owns.
+/// Holds the native save/open dialogs; the actual bytes/text conversion is delegated to the
+/// services this manager owns (those of the production's exports through
+/// [MixinOcptProductionExports]), the "save as"/"choose a folder" location picking to
+/// [saveLocationService], and — on mobile, where `file_selector`'s
+/// `getSaveLocation`/`getDirectoryPath` have no Android or iOS implementation — the OS share sheet
+/// to [shareService].
 ///
 /// Every write funnels through `OcptExportWriteService.writeToPickedLocation` (a single file) or
 /// `writeBytesInFolder` and its two callers (several files at once): on [PlatformManager.isMobile]
@@ -124,7 +119,7 @@ class OcptExportManagerBuilder extends AbsLifeCycleFactory<OcptExportManager> {
 /// [OcptExportShared] or [OcptExportSavedOnDevice] on mobile — and takes an optional
 /// `shareAnchor`, the tapped `Export` control's own screen `Rect` (`sharePositionOrigin` on an
 /// iPad/Mac popover; this manager sees no `BuildContext` to resolve one itself).
-class OcptExportManager extends AbsWithLifeCycle {
+class OcptExportManager extends AbsWithLifeCycle with MixinOcptProductionExports {
   /// The logger category linked to this manager.
   static const _loggerCategory = "export";
 
@@ -226,10 +221,14 @@ class OcptExportManager extends AbsWithLifeCycle {
     platformManager: _platformManager,
   );
 
+  /// {@macro open_cine_prod_tools.MixinOcptProductionExports.exportWiring}
+  @override
+  OcptExportWiring get exportWiring =>
+      (writer: _writer, fontsLoader: pdfExportService.fontsLoader, logger: _logger);
+
   /// Tell whether the write funnel shows the native save dialog or hands the bytes to
-  /// [shareService]'s
-  /// OS share sheet — `file_selector`'s `getSaveLocation`/`getDirectoryPath` having no Android or
-  /// iOS implementation.
+  /// [shareService]'s OS share sheet — `file_selector`'s `getSaveLocation`/`getDirectoryPath`
+  /// having no Android or iOS implementation.
   ///
   /// Exposed so a caller that writes outside this manager's own export methods (the project
   /// package export, `MixinOcptProjectPackageBloc`) can branch the very same way, rather than

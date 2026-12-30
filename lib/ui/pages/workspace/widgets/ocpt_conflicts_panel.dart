@@ -29,7 +29,7 @@ import 'package:open_cine_prod_tools/ui/widgets/ocpt_view_switch_segment.dart';
 /// last thirty days in a collapsed section underneath, and the values that were overwritten
 /// automatically in another one, with a way to take each back.
 ///
-/// The one panel and the one bloc (`OcptConflictsBloc`) are shared by the six modes; [mode] says
+/// The one panel and the one bloc (`OcptConflictsBloc`) are shared by every mode; [mode] says
 /// which one hosts it. [onGoToRequested] is that mode's way of scrolling to a passage of the
 /// screenplay, [onGoToObjectRequested] its way of selecting an object a conflict is about; a
 /// conflict of another mode is reached by switching to it. A conflict about an object that no mode

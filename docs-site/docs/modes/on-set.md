@@ -18,7 +18,7 @@ same shoot from their own trade. Everything is reachable with large touch target
 gesture is pushed to the other devices of the crew within about a second when the project is
 [shared](../collaboration/sharing-a-project.md).
 
-![The script supervisor's take screen on a phone](/img/screenshots/on-set-take-phone.png)
+![The script supervisor's take screen on a phone](/img/screenshots/on-set-phone-take.png)
 
 Like the schedule, the mode reads **every episode at once**: a shooting day belongs to no
 episode, so there is no episode selector here.
@@ -275,7 +275,7 @@ image** and **Next image** arrows, and pinch to zoom (a zoomed image moves with 
 of turning the page). The top line gives the shot and the rank of the panel among those of the shot.
 Tap the floor plan to open it full screen.
 
-![The director's screen on a phone, with the panels and the floor plan of the shot](/img/screenshots/on-set-director-phone.png)
+![The director's screen on a phone, with the panels and the floor plan of the shot](/img/screenshots/on-set-phone-director.png)
 
 ## Three layouts, by width
 

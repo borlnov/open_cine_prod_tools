@@ -8,6 +8,7 @@ import 'package:open_cine_prod_tools/constants/ocpt_crew_positions.dart';
 import 'package:open_cine_prod_tools/generated/l10n.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person.dart';
 import 'package:open_cine_prod_tools/models/ocpt_person_position.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_image_rights_status.dart';
 import 'package:open_cine_prod_tools/types/ocpt_scene_effect_category.dart';
@@ -149,6 +150,21 @@ void main() {
         ocptScheduleStartOfWeek(DateTime(2026, 9), OcptFirstWeekday.monday),
         DateTime(2026, 8, 31),
       );
+    });
+  });
+
+  group("ocptScheduleStartOfWeek across a change of hour", () {
+    test("every date of a year falls in a week that opens at midnight on the day asked for", () {
+      for (final firstWeekday in OcptFirstWeekday.values) {
+        for (var day = 1; day <= 365; day++) {
+          final date = DateTime(2026, 1, day);
+          final start = ocptScheduleStartOfWeek(date, firstWeekday);
+
+          expect(start, DateTime(start.year, start.month, start.day), reason: "for $date");
+          expect(start.weekday, firstWeekday.dateTimeWeekday, reason: "for $date");
+          expect(ocptDaysBetween(start, date), inInclusiveRange(0, 6), reason: "for $date");
+        }
+      }
     });
   });
 

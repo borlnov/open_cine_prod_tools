@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_accounts_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_commitments_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_resources_table.dart';
@@ -75,7 +76,7 @@ class OcptBudgetEntriesTable extends Table {
   ///
   /// Non-nullable: an entry always happened on a day, unlike [accountId] or [vatRateBasisPoints],
   /// whose absence is a real fact rather than an omission still to be filled in.
-  DateTimeColumn get date => dateTime()();
+  TextColumn get date => text().map(const OcptDayConverter())();
 
   /// Get this entry's free-text wording, e.g. "Location camion — Transpalux".
   TextColumn get label => text()();

@@ -131,7 +131,7 @@ abstract final class OcptVersionBudgetJson {
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
     sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
-    date: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.dateKey),
+    date: OcptVersionJsonReader.readDay(json, OcptVersionJsonProductionKeys.dateKey),
     label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
     accountId: OcptVersionJsonReader.readNullableString(
       json,
@@ -192,10 +192,7 @@ abstract final class OcptVersionBudgetJson {
     id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
     sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
     isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
-    dueDate: OcptVersionJsonReader.readNullableDateTime(
-      json,
-      OcptVersionJsonProductionKeys.dueDateKey,
-    ),
+    dueDate: OcptVersionJsonReader.readNullableDay(json, OcptVersionJsonProductionKeys.dueDateKey),
     label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
     accountId: OcptVersionJsonReader.readString(json, OcptVersionJsonProductionKeys.accountIdKey),
     amountCents: OcptVersionJsonReader.readInt(json, OcptVersionJsonProductionKeys.amountCentsKey),
@@ -301,7 +298,7 @@ abstract final class OcptVersionBudgetJson {
         id: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.idKey),
         sortKey: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.sortKeyKey),
         isDeleted: OcptVersionJsonReader.readBool(json, OcptVersionJsonKeys.isDeletedKey),
-        date: OcptVersionJsonReader.readDateTime(json, OcptVersionJsonProductionKeys.dateKey),
+        date: OcptVersionJsonReader.readDay(json, OcptVersionJsonProductionKeys.dateKey),
         label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
         amountCents: OcptVersionJsonReader.readInt(
           json,
@@ -373,11 +370,8 @@ abstract final class OcptVersionBudgetJson {
           OcptBudgetAllowanceKind.values.asNameMap(),
         ),
         label: OcptVersionJsonReader.readString(json, OcptVersionJsonKeys.labelKey),
-        date: OcptVersionJsonReader.readNullableDateTime(
-          json,
-          OcptVersionJsonProductionKeys.dateKey,
-        ),
-        endDate: OcptVersionJsonReader.readNullableDateTime(json, OcptVersionJsonKeys.endDateKey),
+        date: OcptVersionJsonReader.readNullableDay(json, OcptVersionJsonProductionKeys.dateKey),
+        endDate: OcptVersionJsonReader.readNullableDay(json, OcptVersionJsonKeys.endDateKey),
         quantityMilli: OcptVersionJsonReader.readInt(
           json,
           OcptVersionJsonProductionKeys.quantityMilliKey,

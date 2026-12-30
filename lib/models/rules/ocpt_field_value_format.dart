@@ -7,6 +7,7 @@ import 'dart:typed_data';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_kind.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_percent_permille.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_weekday_mask.dart';
 
 /// What a reference names, as far as this replica knows: the words of the row, and whether it is
@@ -125,14 +126,15 @@ String ocptFormatFieldValue({
   return shown ?? _plain(value);
 }
 
-/// Get the date [value] stands for, an ISO 8601 text (how the project file stores a date) or the
-/// seconds since the epoch, or null when it is neither.
+/// Get the calendar day [value] stands for, the text a day column stores (in this build's form or
+/// an earlier one's) or the seconds since the epoch, or null when it is neither. Every column of
+/// this kind holds a day, so a text is read as the day it names and never through its zone.
 String? _date(Object value, OcptFieldValueLabels labels) {
   final date = value is String
-      ? DateTime.tryParse(value)
+      ? (ocptDayOfStoredText(value) ?? DateTime.tryParse(value)?.toLocal())
       : (value is num ? DateTime.fromMillisecondsSinceEpoch(value.toInt() * 1000) : null);
 
-  return date == null ? null : labels.formatDate(date.toLocal());
+  return date == null ? null : labels.formatDate(date);
 }
 
 /// Get [value] as the text it is, a blob as its size.

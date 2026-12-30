@@ -16,12 +16,14 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_set_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_production_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_convocations_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_schedule_rows.dart';
 import 'package:open_cine_prod_tools/managers/sync/services/ocpt_folder_remote_storage.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/ocpt_joined_projects.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_deterministic_link_id.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_element_source_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_role_kind.dart';
@@ -120,6 +122,15 @@ void main() {
       'cand-1',
       OcptRoleCandidatesTableCompanion.insert(id: 'cand-1', roleId: 'role-1', personId: 'person-1'),
     );
+    await a.insertRow(
+      a.database.ocptTasksTable,
+      'task-1',
+      OcptTasksTableCompanion.insert(
+        id: 'task-1',
+        startDate: DateTime.utc(2026, 4),
+        deadline: DateTime.utc(2026, 4, 12),
+      ),
+    );
     await a.sync(relay);
     final copy = await a.copyTo('device-b', File('${tempDir.path}/b.ocpt'));
     replicas.add(copy);
@@ -185,6 +196,20 @@ void main() {
         roleCandidateId: 'cand-1',
         notes: note,
       ),
+    ),
+    'task_assignees': (
+      'task_assignees',
+      (r, _) async {
+        await OcptProductionService(
+          logger: const SilentLogger(),
+          deviceId: () async => r.deviceId,
+        ).assignPerson(database: r.database, taskId: 'task-1', personId: 'person-1').okOrFail;
+
+        return ocptDeterministicLinkId(
+          tableName: 'task_assignees',
+          parentIds: ['task-1', 'person-1'],
+        );
+      },
     ),
     'scene_breakdowns': (
       'scene_breakdowns',
@@ -276,6 +301,23 @@ void main() {
       {'the knife is rusty', 'the knife is new and shiny'},
     );
     await expectSameConflicts(all);
+  });
+
+  test('two people put on a task by two replicas are both on it', () async {
+    final all = await shared();
+    await all[0].insertPerson('person-2');
+    await all[0].sync(relay);
+    await all[1].sync(relay);
+    for (final (replica, person) in [(all[0], 'person-1'), (all[1], 'person-2')]) {
+      await OcptProductionService(
+        logger: const SilentLogger(),
+        deviceId: () async => replica.deviceId,
+      ).assignPerson(database: replica.database, taskId: 'task-1', personId: person).okOrFail;
+    }
+    await settle(all);
+
+    expect(await idsOf(all[0], 'task_assignees'), hasLength(2));
+    expect(await idsOf(all[1], 'task_assignees'), await idsOf(all[0], 'task_assignees'));
   });
 
   test('two identical creations raise nothing', () async {

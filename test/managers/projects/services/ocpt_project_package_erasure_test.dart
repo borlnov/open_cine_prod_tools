@@ -45,6 +45,30 @@ void main() {
         .insert(
           OcptPersonErasuresTableCompanion.insert(personId: 'p1', erasedAt: DateTime.utc(2026)),
         );
+    await database
+        .into(database.ocptTasksTable)
+        .insert(
+          OcptTasksTableCompanion.insert(
+            id: 't1',
+            startDate: DateTime.utc(2026),
+            deadline: DateTime.utc(2026),
+          ),
+        );
+    await database
+        .into(database.ocptTaskAssigneesTable)
+        .insert(OcptTaskAssigneesTableCompanion.insert(id: 'a1', taskId: 't1', personId: 'p1'));
+    await database
+        .into(database.ocptSyncConflictsTable)
+        .insert(
+          OcptSyncConflictsTableCompanion.insert(
+            id: 'c-assignee',
+            kind: OcptSyncConflictKind.fieldOverwritten,
+            targetTableName: 'task_assignees',
+            rowId: 'a1',
+            loserText: const Value('who took it on'),
+            detectedAt: DateTime.utc(2026),
+          ),
+        );
     for (final (id, rowId, value) in [
       ('c-person', 'p1', 'note about the person'),
       ('c-id', 'loc-1', '"p1"'),
@@ -128,6 +152,7 @@ void main() {
     };
     expect(conflicts['c-person'], ('', 1));
     expect(conflicts['c-id'], ('', 1));
+    expect(conflicts['c-assignee'], ('', 1));
     expect(conflicts['c-card'], (ocptEncodeFieldValues({'notes': 'keep me'}), 0));
     expect(conflicts['c-kept'], ('note about somebody else', 0));
     final decision = staged.select('SELECT outcome_text, is_deleted FROM sync_conflict_decisions');

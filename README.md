@@ -65,6 +65,8 @@ detail:
   agenda in several views, and conflict warnings.
 - A budget mode: the quote against the CNC nomenclature read as a cost report, the cash journal,
   the financing plan and the revenue sharing.
+- A production mode: the milestones that hold the project and the tasks left before each, with who
+  takes them on, on a timeline or a board.
 - Project versions: named, permanent checkpoints, restored as an edit rather than a reset.
 - A portable `.ocptz` package that bundles the project with every photo, permit and document it
   points at.

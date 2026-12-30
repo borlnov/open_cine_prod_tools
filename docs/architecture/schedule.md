@@ -299,7 +299,7 @@ seven documents a production runs on.
   keeps the in-slot reorder and the row body carries the cross-slot drag, so the two never meet in
   the gesture arena — or through its row's own `Move to…` entry, the pointerless path. On a phone
   (`ocptIsPhoneWidth`) the row is two lines, the controls wrapping on the second, and the body drag
-  (`OcptSchedulePhoneDraggable`) starts after a long press for a finger, since a plain one took a
+  (`OcptHoldDraggable`) starts after a long press for a finger, since a plain one took a
   vertical swipe away from the list, and at once for a mouse; an agenda card stacks its three
   columns there too, and a slot header too narrow for large text puts its anchor control under its
   fields. A shot block carries a **status control writing `shots.status`**, the same column the
@@ -777,7 +777,7 @@ width and shrunk to the room (`OcptScheduleHelpScaled`).
 
 What the second page says is what the mode does: a shot is placed from the `Block` menu of a slot
 and never dragged from the `Shots to place` list, the handle of a row reorders it within its slot,
-and the rest of the row (a `Draggable`, an `OcptSchedulePhoneDraggable` on a phone, present only
+and the rest of the row (a `Draggable`, an `OcptHoldDraggable` on a phone, present only
 while the day has another slot) moves it to another slot.
 
 `ocptScheduleCanOpenHelp` refuses a read-only preview and a mode reached by a request to reveal an

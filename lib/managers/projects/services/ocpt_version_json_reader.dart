@@ -3,6 +3,8 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_production_keys.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 
 /// The field readers behind `OcptProjectVersionCodec.decode`, and the one place that records
 /// what went wrong while it walks a payload.
@@ -186,6 +188,24 @@ abstract final class OcptVersionJsonReader {
     return DateTime.tryParse(value) ?? unreadable("'$key' isn't an ISO 8601 date", null);
   }
 
+  /// Get the non-null calendar day stored at [key] in [json], at local midnight: the day the text
+  /// names, whatever zone follows it (ADR 0048), so that a payload captured elsewhere, or holding
+  /// a day written with a zone, reads as the same day here.
+  static DateTime readDay(Map<String, dynamic> json, String key) =>
+      _dayOf(readString(json, key)) ??
+      unreadable("'$key' isn't an ISO 8601 date", DateTime.fromMillisecondsSinceEpoch(0));
+
+  /// Get the calendar day stored at [key] in [json] as [readDay] does, or null when the column it
+  /// mirrors was null.
+  static DateTime? readNullableDay(Map<String, dynamic> json, String key) {
+    final value = readNullableString(json, key);
+    if (value == null) {
+      return null;
+    }
+
+    return _dayOf(value) ?? unreadable("'$key' isn't an ISO 8601 date", null);
+  }
+
   /// Get the non-null enum value stored at [key] in [json], looked up by name in [valuesByName].
   static T readEnum<T extends Enum>(
     Map<String, dynamic> json,
@@ -207,5 +227,18 @@ abstract final class OcptVersionJsonReader {
     }
 
     return valuesByName[name] ?? unreadable("'$key' holds the unknown value '$name'", null);
+  }
+
+  /// Get the day [text] names, or the day its instant falls on when it names none, or null when it
+  /// is no date.
+  static DateTime? _dayOf(String text) {
+    final day = ocptDayOfStoredText(text);
+    if (day != null) {
+      return day;
+    }
+
+    final instant = DateTime.tryParse(text);
+
+    return instant == null ? null : ocptDayOf(instant.toLocal());
   }
 }

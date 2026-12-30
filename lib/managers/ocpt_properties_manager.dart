@@ -22,6 +22,8 @@ import 'package:open_cine_prod_tools/types/ocpt_editor_mode.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_role.dart';
 import 'package:open_cine_prod_tools/types/ocpt_on_set_text_size.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_right_dock_tab.dart';
+import 'package:open_cine_prod_tools/types/ocpt_production_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_right_dock_tab.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_centre_view.dart';
 import 'package:open_cine_prod_tools/types/ocpt_shot_list_column.dart';
@@ -51,7 +53,8 @@ class OcptPropertiesManagerBuilder extends AbstractPropertiesBuilder<OcptPropert
 /// fractions, visible table columns and last right dock tab, the
 /// resources mode's own dock fractions, the breakdown mode's own dock fractions and last right
 /// dock tab, the schedule mode's own dock fractions and last right dock tab, the budget mode's own
-/// right dock fraction and last right dock tab, whether a mode's help opens by itself and which
+/// right dock fraction and last right dock tab, the production mode's own dock, view and width of
+/// a day, whether a mode's help opens by itself and which
 /// modes showed it already, the id identifying this replica of the app ([loadOrCreateDeviceId]),
 /// each project's own "host on launch" flag ([loadHostOnLaunch]), and the projects this device
 /// joined ([MixinOcptJoinedProjects]).
@@ -281,6 +284,30 @@ class OcptPropertiesManager extends AbstractPropertiesManager
   /// [OcptBudgetRightDockTab.inspector].
   final SharedPrefsItemWithParser<OcptBudgetRightDockTab, String> budgetLastRightDockTab;
 
+  /// This is the key used to store the production mode's right dock width, as a fraction of its
+  /// content row width. Loading it returns null if nothing has been stored yet, which is
+  /// equivalent to `OcptWorkspaceDock.rightDefaultFraction`, applied at the call site.
+  final SharedPreferencesItem<double> productionRightDockFraction;
+
+  /// This is the key used to store the tab the production mode's right dock last showed.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to
+  /// [OcptProductionRightDockTab.inspector].
+  final SharedPrefsItemWithParser<OcptProductionRightDockTab, String> productionLastRightDockTab;
+
+  /// This is the key used to store the central view the production mode last showed.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to
+  /// [OcptProductionView.timeline].
+  final SharedPrefsItemWithParser<OcptProductionView, String> productionLastView;
+
+  /// This is the key used to store how wide a day of the production mode's timeline is, in logical
+  /// pixels.
+  ///
+  /// Loading it returns null if nothing has been stored yet, which is equivalent to the width of
+  /// the weeks.
+  final SharedPreferencesItem<double> productionDayWidth;
+
   /// This is the key used to store which optional columns of the shot list table are visible, as
   /// the [OcptShotListColumn] names joined by [_shotListColumnsSeparator].
   ///
@@ -426,6 +453,20 @@ class OcptPropertiesManager extends AbstractPropertiesManager
         parser: _parseBudgetRightDockTab,
         castTo: (value) => value.name,
       ),
+      productionRightDockFraction = const SharedPreferencesItem<double>(
+        "PRODUCTION_RIGHT_DOCK_FRACTION",
+      ),
+      productionLastRightDockTab = SharedPrefsItemWithParser<OcptProductionRightDockTab, String>(
+        "PRODUCTION_LAST_RIGHT_DOCK_TAB",
+        parser: (value) => _parseProductionName(OcptProductionRightDockTab.values, value),
+        castTo: (value) => value.name,
+      ),
+      productionLastView = SharedPrefsItemWithParser<OcptProductionView, String>(
+        "PRODUCTION_LAST_VIEW",
+        parser: (value) => _parseProductionName(OcptProductionView.values, value),
+        castTo: (value) => value.name,
+      ),
+      productionDayWidth = const SharedPreferencesItem<double>("PRODUCTION_DAY_WIDTH"),
       shotListVisibleColumns = const SharedPrefsItemWithParser<Set<OcptShotListColumn>, String>(
         "SHOT_LIST_VISIBLE_COLUMNS",
         parser: _parseShotListColumns,
@@ -846,6 +887,20 @@ class OcptPropertiesManager extends AbstractPropertiesManager
       "The budget right dock tab stored in the local storage: $value, isn't a "
       "known tab, we can't convert it",
     );
+    return null;
+  }
+
+  /// Parse the [value] stored in the local storage to the one of [values] bearing that name.
+  ///
+  /// Returns null if the [value] doesn't match any of them.
+  static T? _parseProductionName<T extends Enum>(List<T> values, String value) {
+    for (final candidate in values) {
+      if (candidate.name == value) {
+        return candidate;
+      }
+    }
+
+    _logger.w("The production choice stored in the local storage: $value, isn't a known one");
     return null;
   }
 

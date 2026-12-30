@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/ui/pages/workspace/consistency/consistency_
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/breakdown/breakdown_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/budget/budget_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/on_set/on_set_mode.dart';
+import 'package:open_cine_prod_tools/ui/pages/workspace/modes/production/production_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/resources/resources_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/schedule/schedule_mode.dart';
 import 'package:open_cine_prod_tools/ui/pages/workspace/modes/shot_list/shot_list_mode.dart';
@@ -39,9 +40,9 @@ import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_show_notice.dart';
 /// bottom mode switcher underneath it.
 ///
 /// Each mode (the screenplay editor, the breakdown, the shot list, the resources catalogue, the
-/// schedule or the budget) builds its own `OcptWorkspaceShell` filling the space above the
-/// switcher; the switcher itself lives here, outside every mode's shell, so a mode never has to
-/// know about it, let alone thread its active value and selection callback through.
+/// schedule, the budget or the production mode) builds its own `OcptWorkspaceShell` filling the
+/// space above the switcher; the switcher itself lives here, outside every mode's shell, so a mode
+/// never has to know about it, let alone thread its active value and selection callback through.
 ///
 /// The `OcptRouterManager` workspace guard guarantees a project is open when this page is reached.
 class OcptWorkspacePage extends StatelessWidget {
@@ -201,6 +202,13 @@ class _WorkspaceActiveMode extends StatelessWidget {
         },
       ),
       OcptWorkspaceMode.budget => OcptBudgetMode(
+        key: key,
+        objectRevealRequest: switch (state.revealRequest) {
+          final OcptObjectRevealRequest request => request,
+          _ => null,
+        },
+      ),
+      OcptWorkspaceMode.production => OcptProductionMode(
         key: key,
         objectRevealRequest: switch (state.revealRequest) {
           final OcptObjectRevealRequest request => request,

@@ -68,6 +68,9 @@ void main() {
         takeScenes: payload.takeScenes,
         takeTags: payload.takeTags,
         onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
         assets: payload.assets,
         breakdownTags: payload.breakdownTags,
         sceneBreakdowns: payload.sceneBreakdowns,
@@ -97,6 +100,87 @@ void main() {
       // account to end up costing are not the same project: a digest that left the column out would
       // let the working-copy card claim no drift after a real cost report's own adjustment.
       expect(codec.contentDigest(payload), isNot(codec.contentDigest(adjusted)));
+    });
+
+    test('changes when a budget account is renamed', () {
+      final payload = buildRichPayload();
+      final renamed = OcptProjectVersionPayload(
+        screenplays: payload.screenplays,
+        scenes: payload.scenes,
+        shots: payload.shots,
+        shotCharacters: payload.shotCharacters,
+        shotCoverages: payload.shotCoverages,
+        people: payload.people,
+        personPositions: payload.personPositions,
+        personSkills: payload.personSkills,
+        personUnavailabilities: payload.personUnavailabilities,
+        roles: payload.roles,
+        roleEpisodes: payload.roleEpisodes,
+        locations: payload.locations,
+        locationAvailabilities: payload.locationAvailabilities,
+        sets: payload.sets,
+        sceneSets: payload.sceneSets,
+        elements: payload.elements,
+        sceneElements: payload.sceneElements,
+        roleElements: payload.roleElements,
+        budgetAccounts: [
+          payload.budgetAccounts.first.copyWith(label: "Personnel technique"),
+          payload.budgetAccounts.last,
+        ],
+        budgetLines: payload.budgetLines,
+        budgetEntries: payload.budgetEntries,
+        budgetCommitments: payload.budgetCommitments,
+        budgetResources: payload.budgetResources,
+        budgetMileageRates: payload.budgetMileageRates,
+        budgetRevenues: payload.budgetRevenues,
+        budgetShares: payload.budgetShares,
+        budgetAllowances: payload.budgetAllowances,
+        storyboardPanels: payload.storyboardPanels,
+        storyboardAnnotations: payload.storyboardAnnotations,
+        floorPlanSets: payload.floorPlanSets,
+        floorPlanSymbols: payload.floorPlanSymbols,
+        floorPlanArrows: payload.floorPlanArrows,
+        takes: payload.takes,
+        recordingDevices: payload.recordingDevices,
+        recordingInputs: payload.recordingInputs,
+        mediaCards: payload.mediaCards,
+        onSetSettings: payload.onSetSettings,
+        mediaLoads: payload.mediaLoads,
+        takeMedia: payload.takeMedia,
+        takeScenes: payload.takeScenes,
+        takeTags: payload.takeTags,
+        onSetNotes: payload.onSetNotes,
+        milestones: payload.milestones,
+        tasks: payload.tasks,
+        taskAssignees: payload.taskAssignees,
+        assets: payload.assets,
+        breakdownTags: payload.breakdownTags,
+        sceneBreakdowns: payload.sceneBreakdowns,
+        shootingDays: payload.shootingDays,
+        shootingSlots: payload.shootingSlots,
+        shootingSlotCrew: payload.shootingSlotCrew,
+        shootingSlotCast: payload.shootingSlotCast,
+        shootingDayBlocks: payload.shootingDayBlocks,
+        shootingSlotGuests: payload.shootingSlotGuests,
+        shootingDayEvents: payload.shootingDayEvents,
+        projectDictionaryWords: payload.projectDictionaryWords,
+        rowFieldVersions: payload.rowFieldVersions,
+        pageSetup: payload.pageSetup,
+        settingsJson: payload.settingsJson,
+        currencyCode: payload.currencyCode,
+        minimumRestMinutes: payload.minimumRestMinutes,
+        screenplayLanguage: payload.screenplayLanguage,
+        defaultVatRateBasisPoints: payload.defaultVatRateBasisPoints,
+        mealPriceCents: payload.mealPriceCents,
+        snackPriceCents: payload.snackPriceCents,
+        isBudgetSimplified: payload.isBudgetSimplified,
+        roleCandidates: payload.roleCandidates,
+        shootingBlockCandidates: payload.shootingBlockCandidates,
+      );
+
+      // A digest that left the budget out would let the working-copy card claim no drift after an
+      // afternoon spent building the quote.
+      expect(codec.contentDigest(payload), isNot(codec.contentDigest(renamed)));
     });
   });
 }

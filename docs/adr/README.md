@@ -104,6 +104,7 @@ number is a stable identifier other documents and commits can reference.
 | [0045](0045-storyboard-images-and-underlays-are-owned.md) | Storyboard images and underlays are owned by the project | Accepted |
 | [0046](0046-every-file-of-a-project-is-its-own.md) | Every file of a project is its own copy | Accepted |
 | [0047](0047-a-device-cleans-what-the-relay-keeps.md) | A device cleans what the relay keeps | Accepted |
+| [0048](0048-a-day-is-stored-as-the-day-it-names.md) | A day is stored as the day it names | Accepted |
 
 ## Candidates
 

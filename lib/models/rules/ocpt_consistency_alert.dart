@@ -30,7 +30,8 @@ enum OcptConsistencyRule {
   /// A cash entry that is both a debit and a credit.
   entryDebitAndCredit,
 
-  /// A window (an unavailability, an availability, an allowance) that ends before it starts.
+  /// A window (an unavailability, an availability, an allowance, a task) that ends before it
+  /// starts.
   windowEndsBeforeStart,
 
   /// A commitment that names a budget line of another poste than its own.

@@ -5,6 +5,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:open_cine_prod_tools/constants/ocpt_theme.dart' as ocpt_theme;
 import 'package:open_cine_prod_tools/generated/l10n.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/types/ocpt_first_weekday.dart';
 import 'package:open_cine_prod_tools/types/ocpt_scene_effect_category.dart';
 import 'package:open_cine_prod_tools/types/ocpt_schedule_agenda_color_mode.dart';
@@ -303,7 +304,7 @@ class _OcptScheduleNav extends StatelessWidget {
             ocptScheduleStartOfWeek(agendaAnchorDate, firstWeekday),
           )
         : ocptScheduleMonthLabel(context, agendaAnchorDate);
-    final step = isWeek ? const Duration(days: 7) : null;
+    final step = isWeek ? DateTime.daysPerWeek : null;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -314,7 +315,7 @@ class _OcptScheduleNav extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           onPressed: () => onAgendaAnchorDateChanged(
             step != null
-                ? agendaAnchorDate.subtract(step)
+                ? ocptAddDays(agendaAnchorDate, -step)
                 : DateTime(agendaAnchorDate.year, agendaAnchorDate.month - 1, agendaAnchorDate.day),
           ),
         ),
@@ -328,7 +329,7 @@ class _OcptScheduleNav extends StatelessWidget {
           visualDensity: VisualDensity.compact,
           onPressed: () => onAgendaAnchorDateChanged(
             step != null
-                ? agendaAnchorDate.add(step)
+                ? ocptAddDays(agendaAnchorDate, step)
                 : DateTime(agendaAnchorDate.year, agendaAnchorDate.month + 1, agendaAnchorDate.day),
           ),
         ),

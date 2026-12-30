@@ -73,6 +73,11 @@ one-service-per-responsibility split `OcptExportManager` set:
   `OcptAppliedChanges` — the tables written and the screenplays rewritten — which the session
   announces. A refusal comes back as a status — `unknownTable`, `unknownColumn`,
   `missingDependency` (a foreign key failing at commit) — and leaves the file untouched.
+  A calendar day is brought to the stored form
+  ([ADR 0048](../adr/0048-a-day-is-stored-as-the-day-it-names.md)) before it is compared or
+  written, since an earlier build sends it with its zone; what this replica holds, and the values
+  and decisions already in `sync_conflicts`, are read the same way, so one day written in two zones
+  is never a conflict.
 - **`OcptScreenplayMergeService`** — the text half of the engine, see [The text of a
   screenplay](#the-text-of-a-screenplay): `sealAll` records the working text of every screenplay in
   its history before each push, `mergeScreenplay` merges the leaves of the history into the text
@@ -470,7 +475,9 @@ The per-column merge converges on the stamp that wins; what loses is kept
   value or edits (a stamped write of the column in the same transaction, the decision carrying its
   stamp), restores or leaves deleted. Whether to write is a comparison with the value in place. A
   restore lifts every `isDeleted` stamped by the tick of the deletion, and answers
-  `parentStillDeleted`, writing nothing, when a row it lifts belongs to one another deletion took.
+  `parentStillDeleted`, writing nothing, when the row, or one it belongs to, belongs to a row
+  another deletion took. Another row of the tick in that case stays deleted instead: a task comes
+  back without the assignment of a person erased since, a role without their candidacy.
   Taking back a journal entry is taking the other value, and with it the columns coupled with it
 (`ocptCoupledColumns`) that the **same overwrite** replaced (the same loser device and version): a
 sibling that refuses rolls the whole group back with its outcome. The rows of an edit that met a
@@ -506,17 +513,17 @@ place on every replica and writes no column a newer edit of the card writes. `Oc
   version restore (`sync_conflicts.isFromRestore`, set from the quiet tick that both replicas read
   alike): such a tick tombstones hundreds of unrelated rows, so the card lifts only the row, the
   rows it belongs to that fell in the tick, and the rows that belong to it (transitively) that fell
-  in it; a row that belongs to it and to another that stays deleted stays deleted. Whether it can
-  come back depends on that set alone: a row of it that belongs to a deleted row outside it
-  answers `parentStillDeleted` and nothing is written. Ownership is `ocptOwnershipReferences`, with
-  a guard test over every foreign key of the schema. The edited values the card shows are written
-  where the row does not hold them, **on a live row too**, and every non-ignored value so replaced
-  is recorded under an id derived from the stamp it replaced (the journal, or an open conflict for
-  a long text), so another card of the same row, or an older card of a row restored otherwise,
-  edited and deleted again, never overwrites in silence. Restore is refused (`referenceDeleted`)
-  when a value it writes names a deleted row; taking back or editing a reference is refused the
-  same way. Leaving a row deleted answers `changed` for a live row no standing restore brought
-  back, and puts back exactly the rows a standing restore lifted.
+  in it. In every restore, a row that came along and that also belongs to a row which stays deleted
+  stays deleted; only the row itself and the rows it belongs to answer `parentStillDeleted`, writing
+  nothing, when one of them belongs to a deleted row outside the set. Ownership is
+  `ocptOwnershipReferences`, with a guard test over every foreign key of the schema. The edited
+  values the card shows are written where the row does not hold them, **on a live row too**, and
+  every non-ignored value so replaced is recorded under an id derived from the stamp it replaced
+  (the journal, or an open conflict for a long text), so another card of the same row, or an older
+  card of a row restored otherwise, edited and deleted again, never overwrites in silence. Restore
+  is refused (`referenceDeleted`) when a value it writes names a deleted row; taking back or editing
+  a reference is refused the same way. Leaving a row deleted answers `changed` for a live row no
+  standing restore brought back, and puts back exactly the rows a standing restore lifted.
 - **Cost.** `row_field_versions` is indexed by `(device_id, version)` and by `version`, so the
   highest version of a device, the engine ticks and the stamps of a range are index reads. The
   knowledge is seeded once per open project, quiet ticks are read for the versions a candidate
@@ -625,23 +632,25 @@ person wrote.**
   locations of one name and town, sets of one location and name, elements of one category and
   name, roles of one name and one origin: added by hand, or introduced by the text) and
   contradictions only a merge produces (a cash entry
-  with a debit and a credit, a window ending before it starts, a commitment on a line of another
-  poste). Nothing on codes, day dates or the placement of a slot. A report is read again only when
-  its fingerprint (the count, the sum and the highest version of the stamps of the tables the
-  rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
+  with a debit and a credit, a window ending before it starts (an unavailability, an availability,
+  an allowance or a task, whose days are read and compared as the `yyyy-MM-dd` start of the stored
+  text, since two devices may write one day with different offsets), a commitment on a line of
+  another poste). Nothing on codes, day dates or the placement of a slot. A report is read again
+  only when its fingerprint (the count, the sum and the highest version of the stamps of the tables
+  the rules read) moved. **Dismissing** writes the key of the alert to `dismissed_alerts`
   (synchronised, grow-only, out of the payload): a digest of the rule, the rows and the values
-  compared, so nothing of the project is in it in clear and the alert comes back when a row
-  changes. It also keeps a digest of each person the alert compared (`person_tags`), so that
-  erasing a person tombstones the dismissals about them on every replica
-  (`OcptErasureScrub`): a key made of what an alert compared must not outlive the person, and a
-  plain digest of a name and a row id could otherwise be tried against a guess.
-  The only other action is merging two roles of one origin through `mergeRole`.
+  compared, so nothing of the project is in it in clear and the alert comes back when a row changes.
+  It also keeps a digest of each person the alert compared (`person_tags`), so that erasing a person
+  tombstones the dismissals about them on every replica (`OcptErasureScrub`): a key made of what an
+  alert compared must not outlive the person, and a plain digest of a name and a row id could
+  otherwise be tried against a guess. The only other action is merging two roles of one origin
+  through `mergeRole`.
 
 The invariants a service keeps, and what a merge does to each:
 
 | Invariant | Can a merge break it? | Decision |
 | --- | --- | --- |
-| One live row per pair (the eight link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
+| One live row per pair (the nine link tables) | Yes: two creations apart | Id of the pair: the same row; older twins read once |
 | One role per character of the text | Yes: a new cue read apart; different deleted generations | Deterministic role id and link; two generations are an alert, merged by hand |
 | One scene per heading occurrence | Yes: two replicas mint a scene | Scene ids of the text, fold recorded as a fact |
 | A row under a live scene | Yes: written under a scene folded away | Follows the survivor through `scene_folds` |
@@ -649,14 +658,14 @@ The invariants a service keeps, and what a merge does to each:
 | A child of a live owner | Yes: work inside a deleted owner | Edit versus delete card on the owner |
 | A line of a poste holds its commitments | Yes: two writes of the references | Alert |
 | An entry is a debit or a credit | Yes: two writes of its sides | Alert |
-| A window ends after it starts | Yes: two writes of its bounds | Alert |
+| A window ends after it starts, a task's deadline included | Yes: two writes of its bounds | Alert |
 | Two hand-made objects of one name are one | Yes: two devices add it | Alert, dismissable; roles can be merged |
 | Codes, day dates, a slot's set and location | Yes, and meant to be changed freely | Nothing |
 
 ### What the user sees of conflicts
 
 `OcptConflictsBloc` is provided **once, by the workspace page**, above every mode: the conflicts
-of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the six modes
+of a project are one list whichever mode shows them, so the `Conflicts` dock tab of the seven modes
 (one shared `OcptConflictsPanel`), the dots on the mode switcher (`ocptConflictModeOfTable` maps a
 table to the mode where its rows are edited), the count and the line of the sync panel, and the
 notices all read the same state. (This departs from ADR 0034's view bloc, which takes the bloc of

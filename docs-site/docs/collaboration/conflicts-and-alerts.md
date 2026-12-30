@@ -118,11 +118,12 @@ else: a thing the application notices in the project once the changes have merge
 want to look at. Alerts are never conflicts, are never counted with them, and never come with a dot
 or a notice of their own.
 
-In a shared project, the **Alerts** tab appears in the right dock of the modes the alerts are
-about — today the **resources** and the **budget** — beside Versions, with a small grey count. A
-mode no alert can concern, and a project that is not shared, has no such tab. The tab shows the
-alerts of the mode you are in: the people, locations, sets, elements, roles and periods of the
-resources, and the cash entries, commitments and allowances of the budget.
+In a shared project, the **Alerts** tab appears in the right dock of the modes the alerts are about
+— today the **resources**, the **budget** and the **production** — beside Versions, with a small
+grey count. A mode no alert can concern, and a project that is not shared, has no such tab. The tab
+shows the alerts of the mode you are in: the people, locations, sets, elements, roles and periods of
+the resources, the cash entries, commitments and allowances of the budget, and the tasks of the
+production.
 
 There are two kinds.
 
@@ -144,8 +145,8 @@ choose which to keep and delete the other in its own mode.
 
 **Contradictions.** Something a merge left that does not make sense, said in one sentence with a
 **View** — a cash entry that has both a debit and a credit, a period that ends before it starts, a
-commitment tied to a budget line of another poste. Edit the record to fix it; the alert goes away
-by itself.
+task whose deadline is before its start, a commitment tied to a budget line of another poste. Edit
+the record to fix it; the alert goes away by itself.
 
 ## When a person is deleted
 

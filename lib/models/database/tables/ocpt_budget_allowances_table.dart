@@ -4,6 +4,7 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_budget_allowance_kind_converter.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 
 /// One defrayal: what the production pays somebody back for, typed by hand.
@@ -65,14 +66,14 @@ class OcptBudgetAllowancesTable extends Table {
   TextColumn get label => text().withDefault(const Constant(''))();
 
   /// Get the day this defrayal applies to, or the day a stay begins — null while nobody has said.
-  DateTimeColumn get date => dateTime().nullable()();
+  TextColumn get date => text().nullable().map(const OcptDayConverter())();
 
   /// Get the day a stay ends, or null.
   ///
   /// Nullable **and normally null**: a journey and a meal happen on one day, and only a stay spans
   /// two. A row carrying an [endDate] reads as a span in the table; one carrying none reads as a
   /// single date, and neither is more complete than the other.
-  DateTimeColumn get endDate => dateTime().nullable()();
+  TextColumn get endDate => text().nullable().map(const OcptDayConverter())();
 
   /// Count how many kilometres, nights or meals this defrayal covers, in thousandths — see this
   /// table's

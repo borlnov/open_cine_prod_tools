@@ -16,7 +16,7 @@ consacrée « mise en scène ».
 la source de vérité](../concepts/fountain-source-of-truth.md).
 
 **`.ocpt`** — le fichier d'un projet. Il contient tout : scénario, dépouillement, découpage,
-ressources, plan de travail, budget.
+ressources, plan de travail, budget, jalons et tâches.
 
 **`.ocptz`** — un projet exporté en **paquet portable**, à transmettre à quelqu'un.
 
@@ -83,3 +83,9 @@ décor ou bruit.
 regards…). Au plateau, chaque note ou photo à ce sujet a un sujet de classement.
 
 **Rapport scripte** — le PDF de toutes les prises du tournage, jour par jour.
+
+**Jalon** — une date qui tient le projet, comme le premier jour de tournage. Voir
+[Production](../modes/production.md).
+
+**Tâche** — une chose à faire, avec un début, une échéance, un statut et les personnes à qui elle
+est attribuée, rangée sous un jalon ou sans jalon.

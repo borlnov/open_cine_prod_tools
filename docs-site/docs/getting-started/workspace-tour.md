@@ -26,7 +26,7 @@ production tool. It has four zones.
 
 ## The mode switcher
 
-A band at the bottom of the window picks the mode. The seven modes are laid out in the order the
+A band at the bottom of the window picks the mode. The eight modes are laid out in the order the
 work flows:
 
 1. **Screenplay** (write);
@@ -35,7 +35,8 @@ work flows:
 4. **Resources**;
 5. **Schedule**;
 6. **On set** (follow the shoot day by day);
-7. **Budget** (which reads every other mode's figures, so it comes last).
+7. **Budget** (which reads the figures of the modes before it);
+8. **Production** (the milestones and tasks of the production as a whole).
 
 Click an entry to change mode; all are always available. A project always opens on
 **Screenplay**.
@@ -47,8 +48,8 @@ On a phone the band shows four modes and **More**, in an order you choose: see
 
 When a project holds several episodes, the selector placed just after the title picks the
 episode the current mode shows. It appears only when useful: it is hidden for a single-episode
-project, and hidden in **Schedule** and **On set** (which read every episode at once) and **Budget**
-(which is not split by episode).
+project, and hidden in **Schedule** and **On set** (which read every episode at once), and in
+**Budget** and **Production** (which are not split by episode).
 
 Changing episode **reloads the mode afresh**: the current selection (a highlighted shot, the
 scroll position…) is lost on each change. On opening, a project always starts on the first

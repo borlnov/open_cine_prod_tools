@@ -64,7 +64,7 @@ Future<void> ocptMigrateToSchemaV7({
   await migrator.createTable(database.ocptProjectNamesTable);
   await migrator.createTable(database.ocptAssetBlobTransfersTable);
   final elements = database.ocptElementsTable;
-  for (final column in [elements.returnDate, elements.returnMinute]) {
+  for (final column in <GeneratedColumn<Object>>[elements.returnDate, elements.returnMinute]) {
     await _addColumnIfMissing(migrator, database, elements, column);
   }
   final assets = database.ocptAssetsTable;

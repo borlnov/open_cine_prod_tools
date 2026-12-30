@@ -24,6 +24,7 @@ import 'package:open_cine_prod_tools/types/ocpt_storyboard_annotation_kind.dart'
 import 'package:open_cine_prod_tools/types/ocpt_take_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_tag_family.dart';
 import 'package:open_cine_prod_tools/types/ocpt_take_verdict.dart';
+import 'package:open_cine_prod_tools/types/ocpt_task_status.dart';
 
 /// The `sceneBreakdowns` rows of the payload `buildRichPayload` builds.
 List<OcptSceneBreakdownRow> richSceneBreakdowns() => const [
@@ -47,7 +48,7 @@ List<OcptSceneBreakdownRow> richSceneBreakdowns() => const [
 List<OcptShootingDayRow> richShootingDays() => [
   OcptShootingDayRow(
     id: "day-1",
-    date: DateTime.utc(2026, 3, 10),
+    date: DateTime(2026, 3, 10),
     sortKey: "V",
     status: OcptShootingDayStatus.planned,
     crewNote: "Arrive at the north gate",
@@ -57,7 +58,7 @@ List<OcptShootingDayRow> richShootingDays() => [
   ),
   OcptShootingDayRow(
     id: "day-2",
-    date: DateTime.utc(2026, 3, 11),
+    date: DateTime(2026, 3, 11),
     sortKey: "k",
     status: OcptShootingDayStatus.cancelled,
     crewNote: "",
@@ -302,7 +303,7 @@ List<OcptBudgetEntryRow> richBudgetEntries() => [
     id: "entry-1",
     sortKey: "V",
     isDeleted: false,
-    date: DateTime.utc(2026, 3, 10),
+    date: DateTime(2026, 3, 10),
     label: "Location camion",
     accountId: "poste-1",
     debitCents: 15000,
@@ -320,7 +321,7 @@ List<OcptBudgetEntryRow> richBudgetEntries() => [
     id: "entry-2",
     sortKey: "k",
     isDeleted: true,
-    date: DateTime.utc(2026, 3, 11),
+    date: DateTime(2026, 3, 11),
     label: "",
     debitCents: 0,
     creditCents: 0,
@@ -335,7 +336,7 @@ List<OcptBudgetCommitmentRow> richBudgetCommitments() => [
     id: "commitment-1",
     sortKey: "V",
     isDeleted: false,
-    dueDate: DateTime.utc(2026, 4, 15),
+    dueDate: DateTime(2026, 4, 15),
     label: "Assurance tournage",
     accountId: "poste-1",
     amountCents: 45000,
@@ -406,7 +407,7 @@ List<OcptBudgetRevenueRow> richBudgetRevenues() => [
     id: "revenue-1",
     sortKey: "V",
     isDeleted: false,
-    date: DateTime.utc(2026, 5, 15),
+    date: DateTime(2026, 5, 15),
     label: "Vente VOD",
     amountCents: 80000,
     status: OcptBudgetRevenueStatus.confirmed,
@@ -416,7 +417,7 @@ List<OcptBudgetRevenueRow> richBudgetRevenues() => [
     id: "revenue-2",
     sortKey: "k",
     isDeleted: true,
-    date: DateTime.utc(2026, 5, 2),
+    date: DateTime(2026, 5, 2),
     label: "",
     amountCents: 0,
     status: OcptBudgetRevenueStatus.expected,
@@ -457,7 +458,7 @@ List<OcptBudgetAllowanceRow> richBudgetAllowances() => [
     personId: "person-1",
     kind: OcptBudgetAllowanceKind.travel,
     label: "Aller Paris — Le Havre",
-    date: DateTime.utc(2026, 3, 2),
+    date: DateTime(2026, 3, 2),
     quantityMilli: 168000,
     unitAmountMilliCents: 52900,
     notes: "",
@@ -469,8 +470,8 @@ List<OcptBudgetAllowanceRow> richBudgetAllowances() => [
     isDeleted: true,
     kind: OcptBudgetAllowanceKind.accommodation,
     label: "",
-    date: DateTime.utc(2026, 3, 2),
-    endDate: DateTime.utc(2026, 3, 15),
+    date: DateTime(2026, 3, 2),
+    endDate: DateTime(2026, 3, 15),
     quantityMilli: 13000,
     unitAmountMilliCents: 6000000,
     notes: "",
@@ -923,6 +924,65 @@ List<OcptShootingBlockCandidateRow> richShootingBlockCandidates() => const [
     roleCandidateId: "role-candidate-2",
     sortKey: "k",
     notes: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `milestones` rows of the payload `buildRichPayload` builds.
+List<OcptMilestoneRow> richMilestones() => [
+  OcptMilestoneRow(
+    id: "milestone-1",
+    name: "Casting closed",
+    date: DateTime(2026, 4, 30),
+    description: "Every part is cast.",
+    isDeleted: false,
+  ),
+  // A milestone taken off again, which a task still names.
+  OcptMilestoneRow(
+    id: "milestone-2",
+    name: "Scouting",
+    date: DateTime(2026, 3, 15),
+    description: "",
+    isDeleted: true,
+  ),
+];
+
+/// The `tasks` rows of the payload `buildRichPayload` builds.
+List<OcptTaskRow> richTasks() => [
+  OcptTaskRow(
+    id: "task-1",
+    title: "Book the casting room",
+    description: "Two afternoons.",
+    startDate: DateTime(2026, 4),
+    deadline: DateTime(2026, 4, 12),
+    status: OcptTaskStatus.inProgress,
+    milestoneId: "milestone-1",
+    isDeleted: false,
+  ),
+  // A task of no milestone, finished and taken off.
+  OcptTaskRow(
+    id: "task-2",
+    title: "Call the town hall",
+    description: "",
+    startDate: DateTime(2026, 3),
+    deadline: DateTime(2026, 3, 2),
+    status: OcptTaskStatus.done,
+    isDeleted: true,
+  ),
+];
+
+/// The `task_assignees` rows of the payload `buildRichPayload` builds.
+List<OcptTaskAssigneeRow> richTaskAssignees() => [
+  const OcptTaskAssigneeRow(
+    id: "assignee-1",
+    taskId: "task-1",
+    personId: "person-1",
+    isDeleted: false,
+  ),
+  const OcptTaskAssigneeRow(
+    id: "assignee-2",
+    taskId: "task-2",
+    personId: "person-1",
     isDeleted: true,
   ),
 ];

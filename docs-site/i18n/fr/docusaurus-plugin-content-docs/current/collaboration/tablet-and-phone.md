@@ -49,9 +49,9 @@ l'écran :
 
 - Sélectionner quelque chose au centre l'ouvre sur la **moitié basse**, ce que vous avez
   sélectionné restant visible au-dessus ; sélectionnez autre chose et la feuille suit sans bouger.
-  Le bouton de panneau de la barre d'outils l'ouvre sur **tout** l'écran, comme l'**Aide** du mode
-  Budget, dont l'aide est un onglet de ce panneau. Les autres modes affichent leur aide dans une
-  fenêtre à part.
+  Le bouton de panneau de la barre d'outils l'ouvre sur **tout** l'écran, comme l'**Aide** des modes
+  Budget et Production, dont l'aide est un onglet de ce panneau. Les autres modes affichent leur
+  aide dans une fenêtre à part.
 - Glissez sa **poignée** ou sa rangée d'onglets pour changer sa hauteur, ou touchez la poignée pour
   passer de la moitié à la totalité et inversement. Glissez-la nettement sous le milieu, ou d'un
   geste vif vers le bas, pour la fermer ; faire défiler son contenu ne la déplace pas.
@@ -70,26 +70,27 @@ Un panneau qui couvre l'écran s'efface aussi de lui-même :
   bouton retour de la barre d'outils quitte toujours le projet.
 
 Certaines fenêtres montent elles aussi du bas de l'écran en feuilles : étiqueter un passage, choisir
-un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une note, un conflit, ce qu'un
-plan au sol montre (**Affichage**), les autres modes et leur ordre, et choisir quoi exporter ou
-importer. Glissez-en une vers le
-bas, touchez au-dessus ou utilisez le bouton retour pour la fermer. Les autres, dont les options
-d'un export, restent au milieu de l'écran.
+un décor, un plan, un poste de l'équipe, une caméra ou un objectif, une personne pour une tâche, une
+note, un conflit, ce qu'un plan au sol montre (**Affichage**), les autres modes et leur ordre, et
+choisir quoi exporter ou importer. Glissez-en une vers le bas, touchez au-dessus ou utilisez le
+bouton retour pour la fermer. Les autres, dont les options d'un export, restent au milieu de
+l'écran.
 
 Quelques éléments n'existent pas sur téléphone : le scénario s'écrit dans l'éditeur stylé seulement
 (pas de mode Fountain brut), et les vues **Storyboard** et **Plans au sol** du découpage s'y [lisent
 seulement](../modes/shot-list.md#lire-sur-une-fenêtre-étroite), comme sur une tablette en
 disposition compacte : pour les dessiner et les modifier, il faut une fenêtre large.
 
-![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-inspector-half.png)
+![Le dépouillement sur un téléphone, l'inspecteur ouvert sur la moitié basse](/img/screenshots/phone-breakdown-inspector.png)
 
 ### Les modes sur un téléphone
 
 La bande du bas montre **quatre modes et Plus**, chacun avec son nom. **Plus** ouvre une feuille avec
 les autres modes ; choisissez-en un, et la bande affiche son icône et son nom à la place de **Plus**
-jusqu'à ce que vous le quittiez. Touchez-le de nouveau pour atteindre les autres.
+jusqu'à ce que vous le quittiez. Touchez-le de nouveau pour atteindre les autres. Tant que vous n'en
+décidez pas autrement, les quatre sont **Scénario**, **Planning**, **Plateau** et **Production**.
 
-![La bande, la feuille des autres modes, et le choix de leur ordre](/img/screenshots/phone-mode-order.png)
+![La bande, la feuille des autres modes, et le choix de leur ordre](/img/screenshots/phone-modes.png)
 
 Pour choisir les modes qui restent dans la bande, touchez **Plus**, puis **Choisir l'ordre des
 modes**. Glissez un mode par sa poignée : les quatre premiers sont dans la bande, les autres dans

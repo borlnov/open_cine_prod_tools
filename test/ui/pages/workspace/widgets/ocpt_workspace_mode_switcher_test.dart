@@ -75,6 +75,7 @@ void main() {
     expect(find.text(tr.workspaceModeSchedule), findsOneWidget);
     expect(find.text(tr.workspaceModeOnSet), findsOneWidget);
     expect(find.text(tr.workspaceModeBudget), findsOneWidget);
+    expect(find.text(tr.workspaceModeProduction), findsOneWidget);
   });
 
   testWidgets('the active mode is tinted primary, the others onSurfaceVariant', (tester) async {
@@ -119,7 +120,11 @@ void main() {
         final tr = Tr.of(tester.element(find.byType(OcptWorkspaceModeSwitcher)));
         final tooltips = tester.widgetList<Tooltip>(find.byType(Tooltip)).map((t) => t.message);
         expect(tooltips, [
-          for (final mode in OcptWorkspaceMode.values) ocptWorkspaceModeLabel(tr, mode),
+          for (final mode in OcptWorkspaceMode.values)
+            if (mode.isImplemented)
+              ocptWorkspaceModeLabel(tr, mode)
+            else
+              tr.workspaceModeComingSoonTooltip(ocptWorkspaceModeLabel(tr, mode)),
         ]);
         expect(find.byIcon(Icons.more_horiz), findsNothing);
       });
@@ -158,12 +163,18 @@ void main() {
           tr.workspaceModeScreenplay,
           tr.workspaceModeSchedule,
           tr.workspaceModeOnSet,
-          tr.workspaceModeBreakdown,
+          tr.workspaceModeProduction,
           tr.workspaceModeMore,
         ]);
         expect(_entries, findsNWidgets(5));
         // A label that shrinks does not move its icon out of line with the others.
-        final icons = find.descendant(of: _entries, matching: find.byType(Icon));
+        // The "coming soon" marker sits at the corner of an icon: it is not one of the icons.
+        final icons = find.descendant(
+          of: _entries,
+          matching: find.byWidgetPredicate(
+            (widget) => widget is Icon && widget.icon != Icons.schedule,
+          ),
+        );
         expect({
           for (var index = 0; index < 5; index++) tester.getTopLeft(icons.at(index)).dy,
         }, hasLength(1));

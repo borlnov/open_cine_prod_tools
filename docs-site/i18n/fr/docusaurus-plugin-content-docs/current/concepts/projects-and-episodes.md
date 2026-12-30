@@ -8,12 +8,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## Un projet, un fichier
 
-Un projet Open Cine Prod Tools tient dans un **seul fichier `.ocpt`** sur votre disque. Il
-contient tout : le scénario, le dépouillement, le découpage, les ressources, le plan de travail
-et le budget. Les photos, les images de storyboard et les documents sont copiés dans un dossier
-`assets` à côté de ce fichier :
-pour sauvegarder ou envoyer un projet avec eux, exportez-le en paquet portable (voir [Exporter, en
-bref](exporting-overview.md)).
+Un projet Open Cine Prod Tools tient dans un **seul fichier `.ocpt`** sur votre disque. Il contient
+tout : le scénario, le dépouillement, le découpage, les ressources, le plan de travail, le budget et
+les jalons et tâches. Les photos, les images de storyboard et les documents sont copiés dans un
+dossier `assets` à côté de ce fichier : pour sauvegarder ou envoyer un projet avec eux, exportez-le
+en paquet portable (voir [Exporter, en bref](exporting-overview.md)).
 
 ## Un projet, plusieurs épisodes
 
@@ -24,8 +23,8 @@ une série dans le désordre : une même journée de tournage couvre couramment 
 deux épisodes dans un même décor.
 
 Chaque mode qui dépend d'un épisode affiche celui que le **sélecteur d'épisode** de la barre
-d'outils désigne. Deux modes lisent au contraire l'ensemble des épisodes : le **Plan de
-travail** et le **Budget** — ils n'ont donc pas de sélecteur.
+d'outils désigne. Certains modes portent sur tout le projet : **Planning**, **Plateau**, **Budget**
+et **Production** — ils n'ont donc pas de sélecteur.
 
 ## Numérotation des séquences
 

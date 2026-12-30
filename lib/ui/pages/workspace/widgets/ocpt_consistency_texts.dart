@@ -61,7 +61,7 @@ class OcptConsistencyTexts {
       OcptConsistencyRule.windowEndsBeforeStart => tr.consistencyContradictionWindow(
         where,
         _value(row, row?.$1 == 'budget_allowances' ? 'date' : 'startDate', fields?['start']),
-        _value(row, 'endDate', fields?['end']),
+        _value(row, row?.$1 == 'tasks' ? 'deadline' : 'endDate', fields?['end']),
       ),
       OcptConsistencyRule.commitmentLineInOtherPoste => tr.consistencyContradictionCommitment(
         where,

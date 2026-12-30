@@ -9,6 +9,7 @@ import 'package:open_cine_prod_tools/models/ocpt_location.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_day.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alerts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sun_times.dart';
@@ -126,7 +127,7 @@ class OcptScheduleMonthGrid extends StatelessWidget {
                       Expanded(
                         child: Builder(
                           builder: (context) {
-                            final date = gridStart.add(Duration(days: week * 7 + weekday));
+                            final date = ocptAddDays(gridStart, week * 7 + weekday);
                             final day = dayByDate[date];
                             return _OcptScheduleMonthCell(
                               date: date,

@@ -296,6 +296,39 @@ void main() {
       expect(positions.single.positionId, "soundEngineer");
     });
 
+    test("deletePerson takes back what the person had taken on", () async {
+      final id = (await peopleService.createPerson(database: database).valueOrFail);
+      final otherId = (await peopleService.createPerson(database: database).valueOrFail);
+      await database
+          .into(database.ocptTasksTable)
+          .insert(
+            OcptTasksTableCompanion.insert(
+              id: "task-1",
+              startDate: DateTime(2026, 4),
+              deadline: DateTime(2026, 4, 12),
+            ),
+          );
+      for (final (assigneeId, personId) in [("assignee-1", id), ("assignee-2", otherId)]) {
+        await database
+            .into(database.ocptTaskAssigneesTable)
+            .insert(
+              OcptTaskAssigneesTableCompanion.insert(
+                id: assigneeId,
+                taskId: "task-1",
+                personId: personId,
+              ),
+            );
+      }
+
+      await peopleService.deletePerson(database: database, personId: id).okOrFail;
+
+      final rows = await database.select(database.ocptTaskAssigneesTable).get();
+      expect(
+        {for (final row in rows) row.id: row.isDeleted},
+        {"assignee-1": true, "assignee-2": false},
+      );
+    });
+
     test("deletePerson records the erasure in local_erasures", () async {
       final id = (await peopleService.createPerson(database: database).valueOrFail);
 

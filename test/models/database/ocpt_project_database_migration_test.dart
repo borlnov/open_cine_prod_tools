@@ -17,6 +17,7 @@ import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart' show sqlite3;
 
 import 'ocpt_project_database_ddl_fixtures.dart';
+import 'ocpt_project_database_schema_test_doubles.dart';
 
 // This file is the harness that pins each stable release's upgrade path
 // (`docs/adr/0029-schema-versions-frozen-at-stable-releases.md`). The 0.1.0 release froze the
@@ -29,7 +30,9 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // release froze v6 — the sync history, conflict and device tables, two indexes on
 // `row_field_versions`, and the stamps of what is now local to a replica dropped; the 0.7.0 release
 // froze v7 — the tables of the on-set mode, `project_names` and the local `asset_blob_transfers`,
-// and the columns `shots`, `elements` and `assets` gain.
+// and the columns `shots`, `elements` and `assets` gain; v8 is open — the milestones, the tasks
+// and their assignees, and the calendar days rewritten to the form that names them in every zone
+// (tested in `ocpt_project_database_day_migration_test.dart`).
 //
 // ADR 0029 ties a verbatim DDL fixture to each frozen release, one for the schema the *previous*
 // stable shipped — the shape a real file from that release was left with, migrated forward and
@@ -39,7 +42,8 @@ import 'ocpt_project_database_ddl_fixtures.dart';
 // exercised before 0.3.0 froze it; [v4Ddl] is the v4 fixture (a real 0.3.0 file), added while v5
 // was still open, for the same reason, and v5 reshaped no table, so it is also the shape a real
 // 0.3.1, 0.4.0, 0.5.0 or 0.5.1 file holds, the one 0.6.0 migrates forward; [v6Ddl] is the v6
-// fixture (a real 0.6.0 or 0.6.1 file), added when 0.7.0 froze v7. Each is a hand-held copy of the
+// fixture (a real 0.6.0 or 0.6.1 file), added when 0.7.0 froze v7; [v7Ddl] is the v7 fixture (a
+// real 0.7.0 file), added when v8 was opened. Each is a hand-held copy of the
 // real `CREATE TABLE` statements, never built through drift, so the test proves `onCreate` still
 // reproduces migrating that real file forward rather than merely rewriting the same "undo the last
 // upgrade" trick the schema's own `onUpgrade` doc comment already describes.
@@ -104,7 +108,7 @@ void main() {
   });
 
   test(
-    'a v6 database migrates to v7, gaining the eight columns of an on-set photo on assets',
+    'a v6 database migrates to v8, gaining the eight columns of an on-set photo on assets',
     () async {
       final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_assets_test_');
       addTearDown(() => tempDir.delete(recursive: true));
@@ -176,7 +180,7 @@ void main() {
     },
   );
 
-  test('a v6 database migrates to v7, keeping its shots and gaining the sound columns, the '
+  test('a v6 database migrates to v8, keeping its shots and gaining the sound columns, the '
       'active shots, the takes, the recording devices and their microphones', () async {
     final tempDir = Directory.systemTemp.createTempSync('ocpt_migration_v6_to_v7_test_');
     addTearDown(() => tempDir.delete(recursive: true));
@@ -457,11 +461,11 @@ void main() {
 
       final migrated = OcptProjectDatabase(File(filePath));
       addTearDown(migrated.close);
-      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
 
       final fresh = OcptProjectDatabase.memory();
       addTearDown(fresh.close);
-      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+      final freshShape = schemaShape(await tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, rather than as whole `CREATE TABLE` strings:
       // `ALTER TABLE ... ADD COLUMN` (`OcptProjectDatabase.migration`'s `m.addColumn` call) always
@@ -496,11 +500,11 @@ void main() {
 
       final migrated = OcptProjectDatabase(File(filePath));
       addTearDown(migrated.close);
-      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
 
       final fresh = OcptProjectDatabase.memory();
       addTearDown(fresh.close);
-      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+      final freshShape = schemaShape(await tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the v1 fixture above: the v2 to v3 step
       // drops and recreates `shot_characters` (empty here, so nothing is lost), and its recreated
@@ -532,11 +536,11 @@ void main() {
 
       final migrated = OcptProjectDatabase(File(filePath));
       addTearDown(migrated.close);
-      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
 
       final fresh = OcptProjectDatabase.memory();
       addTearDown(fresh.close);
-      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+      final freshShape = schemaShape(await tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the v1 and v2 fixtures above: the v3 to
       // v4 step is purely additive — five `createTable` calls, nothing else — and their shape must
@@ -549,7 +553,7 @@ void main() {
   );
 
   test(
-    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v7 produces',
+    'onCreate reproduces exactly what migrating the verbatim v4 fixture forward to v8 produces',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v4_fixture_test_');
       addTearDown(() => tempDir.delete(recursive: true));
@@ -572,11 +576,11 @@ void main() {
 
       final migrated = OcptProjectDatabase(File(filePath));
       addTearDown(migrated.close);
-      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
 
       final fresh = OcptProjectDatabase.memory();
       addTearDown(fresh.close);
-      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+      final freshShape = schemaShape(await tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the earlier fixtures: the v4 to v5 step
       // reshapes no table, the v5 to v6 step only creates tables and indexes and the v6 to v7 one
@@ -596,7 +600,7 @@ void main() {
   );
 
   test(
-    'onCreate reproduces exactly what migrating the verbatim v6 fixture forward to v7 produces',
+    'onCreate reproduces exactly what migrating the verbatim v6 fixture forward to v8 produces',
     () async {
       final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v6_fixture_test_');
       addTearDown(() => tempDir.delete(recursive: true));
@@ -620,11 +624,11 @@ void main() {
 
       final migrated = OcptProjectDatabase(File(filePath));
       addTearDown(migrated.close);
-      final migratedShape = _schemaShape(await _tableSqlByName(migrated));
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
 
       final fresh = OcptProjectDatabase.memory();
       addTearDown(fresh.close);
-      final freshShape = _schemaShape(await _tableSqlByName(fresh));
+      final freshShape = schemaShape(await tableSqlByName(fresh));
 
       // Compared clause by clause, table by table, as with the earlier fixtures: `ALTER TABLE`
       // puts a column the v6 to v7 step adds at the end of its table, where `onCreate` lists it in
@@ -634,6 +638,46 @@ void main() {
       final asset = await migrated.select(migrated.ocptAssetsTable).getSingle();
       expect(asset.path, '/photos/kitchen.jpg', reason: 'the step touches no row');
       expect(asset.contentDigest, isNull);
+      final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
+      expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
+    },
+  );
+
+  test(
+    'onCreate reproduces exactly what migrating the verbatim v7 fixture forward to v8 produces',
+    () async {
+      final tempDir = await Directory.systemTemp.createTemp('ocpt_migration_v7_fixture_test_');
+      addTearDown(() => tempDir.delete(recursive: true));
+      final filePath = p.join(tempDir.path, 'movie.ocpt');
+
+      // [v7Ddl] is the frozen shape a real 0.7.0 file holds, written with the raw sqlite3 binding
+      // for the reason the v6 test gives.
+      final raw = sqlite3.open(filePath);
+      for (final statement in v7Ddl) {
+        raw.execute(statement);
+      }
+      raw
+        ..execute(
+          'INSERT INTO assets (id, kind, path, added_at) '
+          "VALUES ('asset1', 'locationPhoto', '/photos/kitchen.jpg', '2026-12-06T00:00:00.000Z')",
+        )
+        ..execute('PRAGMA user_version = 7')
+        ..dispose();
+
+      final migrated = OcptProjectDatabase(File(filePath));
+      addTearDown(migrated.close);
+      final migratedShape = schemaShape(await tableSqlByName(migrated));
+
+      final fresh = OcptProjectDatabase.memory();
+      addTearDown(fresh.close);
+
+      expect(migratedShape, schemaShape(await tableSqlByName(fresh)));
+
+      final asset = await migrated.select(migrated.ocptAssetsTable).getSingle();
+      expect(asset.path, '/photos/kitchen.jpg', reason: 'the step touches no row');
+      expect(await migrated.select(migrated.ocptMilestonesTable).get(), isEmpty);
+      expect(await migrated.select(migrated.ocptTasksTable).get(), isEmpty);
+      expect(await migrated.select(migrated.ocptTaskAssigneesTable).get(), isEmpty);
       final userVersion = await migrated.customSelect('PRAGMA user_version').getSingle();
       expect(userVersion.data['user_version'], OcptProjectDatabase.currentSchemaVersion);
     },
@@ -918,53 +962,4 @@ Future<void> _seedV2FixtureAt(String filePath) async {
   raw
     ..execute('PRAGMA user_version = 2')
     ..dispose();
-}
-
-/// Every table's own `CREATE TABLE` text, keyed by table name, read off [database]'s
-/// `sqlite_master`. SQLite's own automatic indexes (`sqlite_autoindex_...`, one per `PRIMARY KEY`)
-/// are excluded: they are not part of the schema anybody wrote, and neither this schema nor its v1
-/// fixture declares any explicit index of its own.
-Future<Map<String, String>> _tableSqlByName(OcptProjectDatabase database) async {
-  final rows = await database
-      .customSelect(
-        "SELECT name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'",
-      )
-      .get();
-
-  return {for (final row in rows) row.data['name'] as String: row.data['sql'] as String};
-}
-
-/// Turns [tableSql] — a table name mapped to its verbatim `CREATE TABLE` text — into a shape that
-/// compares two schemas for the same columns and table constraints regardless of the order SQLite
-/// happened to list them in, via [_topLevelClauses].
-Map<String, Set<String>> _schemaShape(Map<String, String> tableSql) => {
-  for (final entry in tableSql.entries) entry.key: _topLevelClauses(entry.value),
-};
-
-/// The column and table-constraint definitions inside a `CREATE TABLE "name" (...)` statement, one
-/// entry per comma-separated clause at the statement's own top level — a `CHECK (... IN (0, 1))`
-/// column's inner comma is never split on, since it sits one parenthesis deeper.
-Set<String> _topLevelClauses(String createTableSql) {
-  final inner = createTableSql.substring(
-    createTableSql.indexOf('(') + 1,
-    createTableSql.lastIndexOf(')'),
-  );
-
-  final clauses = <String>{};
-  var depth = 0;
-  var clauseStart = 0;
-  for (var i = 0; i < inner.length; i++) {
-    switch (inner[i]) {
-      case '(':
-        depth++;
-      case ')':
-        depth--;
-      case ',' when depth == 0:
-        clauses.add(inner.substring(clauseStart, i).trim());
-        clauseStart = i + 1;
-    }
-  }
-  clauses.add(inner.substring(clauseStart).trim());
-
-  return clauses;
 }

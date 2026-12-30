@@ -202,13 +202,13 @@ void main() {
           .updateCandidate(
             database: database,
             candidateId: id,
-            auditionedOn: Value(DateTime.utc(2026, 2, 12)),
+            auditionedOn: Value(DateTime(2026, 2, 12)),
             notes: const Value("Fragile, exactly right"),
           )
           .okOrFail;
 
       final candidate = await readCandidate(id);
-      expect(candidate.auditionedOn, DateTime.utc(2026, 2, 12));
+      expect(candidate.auditionedOn, DateTime(2026, 2, 12));
       expect(candidate.notes, "Fragile, exactly right");
       expect(candidate.status, OcptRoleCandidateStatus.spotted);
     });
@@ -537,7 +537,7 @@ void main() {
           .updateCandidate(
             database: database,
             candidateId: erasedCandidateId,
-            auditionedOn: Value(DateTime.utc(2026, 2, 12)),
+            auditionedOn: Value(DateTime(2026, 2, 12)),
             notes: const Value("Fragile, exactly right for the part"),
           )
           .okOrFail;
@@ -557,7 +557,7 @@ void main() {
       expect(erased.notes, isEmpty);
       // The status and the date say nothing about somebody the row no longer names, and nothing in
       // this schema is ever hard-deleted.
-      expect(erased.auditionedOn, DateTime.utc(2026, 2, 12));
+      expect(erased.auditionedOn, DateTime(2026, 2, 12));
       expect((await readCandidate(secondPartCandidateId)).isDeleted, isTrue);
 
       // Somebody else's candidacy for the same part is untouched.

@@ -19,6 +19,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_naming_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_applied_changes.dart';
@@ -184,7 +185,7 @@ class OcptMergeService extends AbsOcptService {
 
     final grouped = <(String tableName, String rowId), List<OcptFieldStamp>>{};
     for (final stamp in changeset.fieldStamps) {
-      grouped.putIfAbsent((stamp.tableName, stamp.rowId), () => []).add(stamp);
+      grouped.putIfAbsent((stamp.tableName, stamp.rowId), () => []).add(_inStoredForm(stamp));
     }
 
     ResultWithStatus<OcptMergeStatus, OcptAppliedChanges> result;
@@ -213,6 +214,24 @@ class OcptMergeService extends AbsOcptService {
     }
 
     return result;
+  }
+
+  /// Get [stamp] with its value in the form this build stores it: an earlier build writes a
+  /// calendar day as its local midnight with its offset, which is brought to the day it names
+  /// before it is compared with anything or written (ADR 0048).
+  OcptFieldStamp _inStoredForm(OcptFieldStamp stamp) {
+    final value = ocptCanonicalRawValue(stamp.tableName, stamp.columnName, stamp.value);
+
+    return identical(value, stamp.value)
+        ? stamp
+        : OcptFieldStamp(
+            tableName: stamp.tableName,
+            rowId: stamp.rowId,
+            columnName: stamp.columnName,
+            value: value,
+            version: stamp.version,
+            deviceId: stamp.deviceId,
+          );
   }
 
   /// Apply every group of [grouped] to [fileDatabase] in one transaction, and give what they

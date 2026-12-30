@@ -205,6 +205,23 @@ void main() {
     );
   });
 
+  test('a window is compared by its two days, whatever their time zone suffixes', () {
+    final snapshot = OcptConsistencySnapshot(
+      windows: [
+        _row('tasks', 'same-day', '', {
+          'start': '2026-03-10T00:00:00.000Z',
+          'end': '2026-03-10T00:00:00.000 +02:00',
+        }),
+        _row('tasks', 'crossed', '', {
+          'start': '2026-03-18T00:00:00.000 +01:00',
+          'end': '2026-03-15T00:00:00.000Z',
+        }),
+      ],
+    );
+
+    expect(_rules(snapshot), [OcptConsistencyRule.windowEndsBeforeStart]);
+  });
+
   group('keys', () {
     test('an alert has the same key on every replica, and another once a row changes', () {
       OcptConsistencySnapshot people(String secondEmail) => OcptConsistencySnapshot(

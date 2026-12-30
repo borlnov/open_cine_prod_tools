@@ -19,6 +19,7 @@ String ocptWorkspaceModeLabel(Tr tr, OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.schedule => tr.workspaceModeSchedule,
   OcptWorkspaceMode.onSet => tr.workspaceModeOnSet,
   OcptWorkspaceMode.budget => tr.workspaceModeBudget,
+  OcptWorkspaceMode.production => tr.workspaceModeProduction,
 };
 
 /// The height given to the label of an entry at the system's usual text size.
@@ -136,6 +137,7 @@ IconData ocptWorkspaceModeIcon(OcptWorkspaceMode mode) => switch (mode) {
   OcptWorkspaceMode.schedule => Icons.calendar_month_outlined,
   OcptWorkspaceMode.onSet => Icons.videocam_outlined,
   OcptWorkspaceMode.budget => Icons.payments_outlined,
+  OcptWorkspaceMode.production => Icons.checklist_outlined,
 };
 
 /// The icon of a mode switcher entry, carrying a small "coming soon" corner marker for a mode

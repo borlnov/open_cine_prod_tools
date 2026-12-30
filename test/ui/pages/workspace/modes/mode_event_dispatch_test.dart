@@ -22,6 +22,7 @@ const _modes = <String, String>{
   "resources": "OcptResourcesBloc",
   "breakdown": "OcptBreakdownBloc",
   "budget": "OcptBudgetBloc",
+  "production": "OcptProductionBloc",
   "editor": "OcptEditorBloc",
 };
 

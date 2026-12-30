@@ -375,7 +375,9 @@ class OcptPeopleService extends AbsOcptService {
   ///
   /// The `role_candidates` rows naming them — the parts they were seen for — go the same way,
   /// through `OcptRoleCandidatesService.eraseCandidaciesOfPerson`: tombstoned, with the `notes`
-  /// somebody wrote about them at an audition blanked. **The `roles` they are cast in are uncast**:
+  /// somebody wrote about them at an audition blanked. Their `task_assignees` rows are tombstoned,
+  /// so that no task stays taken on by somebody who no longer exists. **The `roles` they are cast
+  /// in are uncast**:
   /// `roles.personId` is cleared (stamped) on each live one, so a part never counts as cast for
   /// somebody who no longer exists, in the casting progress, the schedule or the exports. Every
   /// other reference to an erased person (budget, elements, locations, a slot's crew) still points
@@ -474,6 +476,20 @@ class OcptPeopleService extends AbsOcptService {
         personId: personId,
         stamps: stamps,
       );
+
+      final assignments = await (database.select(
+        database.ocptTaskAssigneesTable,
+      )..where((table) => table.personId.equals(personId) & table.isDeleted.not())).get();
+      for (final assignment in assignments) {
+        await OcptRowStampService.writeAndStamp(
+          database: database,
+          table: database.ocptTaskAssigneesTable,
+          rowId: assignment.id,
+          current: assignment,
+          next: assignment.copyWith(isDeleted: true),
+          stamps: stamps,
+        );
+      }
 
       await database
           .into(database.ocptLocalErasuresTable)

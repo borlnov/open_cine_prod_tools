@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/models/ocpt_shooting_day_event.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shooting_slot.dart';
 import 'package:open_cine_prod_tools/models/ocpt_shot.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alerts.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_day_timelines.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_shooting_timeline_entry.dart';
@@ -156,7 +157,7 @@ class OcptScheduleWeekGrid extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final weekStart = ocptScheduleStartOfWeek(anchorDate, firstWeekday);
-    final weekDates = [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))];
+    final weekDates = [for (var i = 0; i < 7; i++) ocptAddDays(weekStart, i)];
     final dayByDate = {for (final day in days) _dateOnly(day.date): day};
     final weekDays = [for (final date in weekDates) dayByDate[date]];
 

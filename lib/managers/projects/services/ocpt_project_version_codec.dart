@@ -14,6 +14,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_jso
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_json_reader.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_on_set_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_payload_json.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_production_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_resources_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_schedule_json.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_version_shot_list_json.dart';
@@ -49,8 +50,10 @@ import 'package:open_cine_prod_tools/types/ocpt_project_version_payload_status.d
 /// `elements` and `assets` rows and the `takes`, `recording_devices`, `recording_inputs`,
 /// `media_cards`, `on_set_settings`, `media_loads`, `take_media`, `take_scenes`, `take_tags` and
 /// `on_set_notes` tables — additive, so a pre-5 payload decodes with each of the columns at its
-/// default and the ten tables empty. The retired format-1, format-2 and format-3 shapes are pinned
-/// in the digest-changes-budget-and-decoding test of the codec (under
+/// default and the ten tables empty. Format 6 adds the `milestones`, `tasks` and `task_assignees`
+/// tables — additive, so a pre-6 payload decodes with the three of them empty. The retired
+/// format-1, format-2, format-3 and format-5 shapes are pinned in the
+/// digest-changes-budget-and-decoding test of the codec (under
 /// `test/managers/projects/services/`), per the guidance below;
 /// - a payload written in a **newer** format — the file has been opened by a later build of the
 ///   app — is refused with [OcptProjectVersionPayloadStatus.unsupportedFutureFormat] rather than
@@ -78,7 +81,7 @@ class OcptProjectVersionCodec extends AbsOcptService {
   /// one of those two values. Freezing a stable release sets
   /// `lastStablePayloadFormat = currentPayloadFormat`, done at release prep alongside the schema's
   /// own freeze.
-  static const currentPayloadFormat = 5;
+  static const currentPayloadFormat = 6;
 
   /// The highest payload format a stable release has frozen.
   ///
@@ -267,6 +270,15 @@ class OcptProjectVersionCodec extends AbsOcptService {
     ],
     OcptVersionJsonProductionKeys.onSetNotesKey: [
       for (final row in payload.onSetNotes) OcptVersionOnSetJson.onSetNoteToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.milestonesKey: [
+      for (final row in payload.milestones) OcptVersionProductionJson.milestoneToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.tasksKey: [
+      for (final row in payload.tasks) OcptVersionProductionJson.taskToJson(row),
+    ],
+    OcptVersionJsonProductionKeys.taskAssigneesKey: [
+      for (final row in payload.taskAssignees) OcptVersionProductionJson.taskAssigneeToJson(row),
     ],
     OcptVersionJsonProductionKeys.projectDictionaryWordsKey: [
       for (final row in payload.projectDictionaryWords)
@@ -721,6 +733,21 @@ class OcptProjectVersionCodec extends AbsOcptService {
         payload.onSetNotes,
         primaryKeyOf: (row) => row.id,
         toJson: OcptVersionOnSetJson.onSetNoteToJson,
+      ),
+      OcptVersionJsonProductionKeys.milestonesKey: _canonicalRows(
+        payload.milestones,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionProductionJson.milestoneToJson,
+      ),
+      OcptVersionJsonProductionKeys.tasksKey: _canonicalRows(
+        payload.tasks,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionProductionJson.taskToJson,
+      ),
+      OcptVersionJsonProductionKeys.taskAssigneesKey: _canonicalRows(
+        payload.taskAssignees,
+        primaryKeyOf: (row) => row.id,
+        toJson: OcptVersionProductionJson.taskAssigneeToJson,
       ),
       OcptVersionJsonProductionKeys.pageFormatKey: payload.pageSetup.format.name,
       OcptVersionJsonProductionKeys.settingsJsonKey: payload.settingsJson,

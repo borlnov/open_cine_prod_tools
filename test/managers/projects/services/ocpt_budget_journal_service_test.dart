@@ -71,7 +71,7 @@ void main() {
       final firstId = await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 2, 20),
+            date: DateTime(2026, 2, 20),
             label: "Location camion",
             accountId: accountId,
             debitCents: 15000,
@@ -80,7 +80,7 @@ void main() {
       final secondId = await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 2),
+            date: DateTime(2026, 3, 2),
             label: "Acompte subvention",
             creditCents: 200000,
           )
@@ -103,16 +103,16 @@ void main() {
       "createEntry never reuses a voucher number once handed out, even after a deletion",
       () async {
         final firstId = (await service
-            .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+            .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
             .valueOrFail);
         await service
-            .createEntry(database: database, date: DateTime.utc(2026, 3, 2), label: "B")
+            .createEntry(database: database, date: DateTime(2026, 3, 2), label: "B")
             .maybeValueOrFail;
 
         await service.deleteEntry(database: database, entryId: firstId).okOrFail;
 
         final thirdId = (await service
-            .createEntry(database: database, date: DateTime.utc(2026, 3, 3), label: "C")
+            .createEntry(database: database, date: DateTime(2026, 3, 3), label: "C")
             .valueOrFail);
 
         final thirdRow = await (database.select(
@@ -128,14 +128,14 @@ void main() {
           .insert(
             OcptBudgetEntriesTableCompanion.insert(
               id: "hand-typed",
-              date: DateTime.utc(2026, 1, 6),
+              date: DateTime(2026, 1, 6),
               label: "Typed by hand",
               voucherNumber: const Value("FACTURE-2026-42"),
             ),
           );
 
       final id = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "Fresh one")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "Fresh one")
           .valueOrFail);
 
       final row = await (database.select(
@@ -152,14 +152,14 @@ void main() {
           .insert(
             OcptBudgetEntriesTableCompanion.insert(
               id: "many",
-              date: DateTime.utc(2026, 1, 6),
+              date: DateTime(2026, 1, 6),
               label: "Nine hundred ninety nine",
               voucherNumber: const Value("J-999"),
             ),
           );
 
       final id = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "One thousand")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "One thousand")
           .valueOrFail);
 
       final row = await (database.select(
@@ -170,14 +170,14 @@ void main() {
 
     test("updateEntry writes every field passed, voucherNumber included", () async {
       final id = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
           .valueOrFail);
 
       await service
           .updateEntry(
             database: database,
             entryId: id,
-            date: Value(DateTime.utc(2026, 3, 5)),
+            date: Value(DateTime(2026, 3, 5)),
             label: const Value("Renamed"),
             accountId: Value(accountId),
             debitCents: const Value(5000),
@@ -190,7 +190,7 @@ void main() {
       final row = await (database.select(
         database.ocptBudgetEntriesTable,
       )..where((table) => table.id.equals(id))).getSingle();
-      expect(row.date, DateTime.utc(2026, 3, 5));
+      expect(row.date, DateTime(2026, 3, 5));
       expect(row.label, "Renamed");
       expect(row.accountId, accountId);
       expect(row.debitCents, 5000);
@@ -201,13 +201,13 @@ void main() {
 
     test("reorderEntry moves an entry and writes exactly one row", () async {
       final firstId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
           .valueOrFail);
       final secondId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "B")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "B")
           .valueOrFail);
       final thirdId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "C")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "C")
           .valueOrFail);
 
       final before = {
@@ -232,7 +232,7 @@ void main() {
 
     test("deleteEntry tombstones the entry, filtered back out of loadEntries", () async {
       final id = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
           .valueOrFail);
 
       await service.deleteEntry(database: database, entryId: id).okOrFail;
@@ -258,7 +258,7 @@ void main() {
         final entryId = (await service
             .createEntry(
               database: database,
-              date: DateTime.utc(2026, 3, 6),
+              date: DateTime(2026, 3, 6),
               label: "Paiement assurance",
               accountId: accountId,
               commitmentId: commitmentId,
@@ -294,7 +294,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )
@@ -319,7 +319,7 @@ void main() {
       final preview = OcptProjectDatabase.memory(isPreview: true);
 
       final id = await service
-          .createEntry(database: preview, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: preview, date: DateTime(2026, 3, 6), label: "A")
           .maybeValueOrFail;
 
       expect(id, isNull);
@@ -335,7 +335,7 @@ void main() {
           .insert(
             OcptBudgetEntriesTableCompanion.insert(
               id: "entry1",
-              date: DateTime.utc(2026, 3, 6),
+              date: DateTime(2026, 3, 6),
               label: "A",
             ),
           );
@@ -355,13 +355,13 @@ void main() {
 
     test("loadEntries orders by date, then by sortKey within the same day", () async {
       final sameDayFirst = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 5), label: "Recorded first")
+          .createEntry(database: database, date: DateTime(2026, 3, 5), label: "Recorded first")
           .valueOrFail);
       final earlierDay = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 2, 20), label: "Earlier day")
+          .createEntry(database: database, date: DateTime(2026, 2, 20), label: "Earlier day")
           .valueOrFail);
       final sameDaySecond = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 5), label: "Recorded second")
+          .createEntry(database: database, date: DateTime(2026, 3, 5), label: "Recorded second")
           .valueOrFail);
 
       final entries = await service.loadEntries(database: database).valueOrFail;
@@ -374,7 +374,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )
@@ -401,7 +401,7 @@ void main() {
 
     test("a voucher is written beside the project, and none for an entry that is gone", () async {
       final entryId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "Essence")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "Essence")
           .valueOrFail);
       final document = testOwnedDocument("ticket.pdf");
 
@@ -443,7 +443,7 @@ void main() {
         final entryId = (await service
             .createEntry(
               database: database,
-              date: DateTime.utc(2026, 3, 6),
+              date: DateTime(2026, 3, 6),
               label: "Essence",
               debitCents: 6000,
             )
@@ -484,7 +484,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )
@@ -519,7 +519,7 @@ void main() {
           .insert(
             OcptBudgetEntriesTableCompanion.insert(
               id: "entry1",
-              date: DateTime.utc(2026, 3, 6),
+              date: DateTime(2026, 3, 6),
               label: "A",
             ),
           );
@@ -579,7 +579,7 @@ void main() {
           .updateCommitment(
             database: database,
             commitmentId: id,
-            dueDate: Value(DateTime.utc(2026, 4, 6)),
+            dueDate: Value(DateTime(2026, 4, 6)),
             label: const Value("Assurance tournage"),
             amountCents: const Value(45000),
             isTaxInclusive: const Value(false),
@@ -589,7 +589,7 @@ void main() {
           .okOrFail;
 
       final commitment = (await service.loadCommitments(database: database).valueOrFail).single;
-      expect(commitment.dueDate, DateTime.utc(2026, 4, 6));
+      expect(commitment.dueDate, DateTime(2026, 4, 6));
       expect(commitment.label, "Assurance tournage");
       expect(commitment.amount.amountCents, 45000);
       expect(commitment.amount.isTaxInclusive, isFalse);
@@ -625,7 +625,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Paiement",
             commitmentId: commitmentId,
             debitCents: 10000,
@@ -725,7 +725,7 @@ void main() {
             database: database,
             accountId: accountId,
             label: "Later",
-            dueDate: DateTime.utc(2026, 5, 6),
+            dueDate: DateTime(2026, 5, 6),
           )
           .valueOrFail);
       final sooner = (await service
@@ -733,7 +733,7 @@ void main() {
             database: database,
             accountId: accountId,
             label: "Sooner",
-            dueDate: DateTime.utc(2026, 4, 6),
+            dueDate: DateTime(2026, 4, 6),
           )
           .valueOrFail);
 
@@ -747,7 +747,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             accountId: accountId,
             debitCents: 6000,
@@ -775,7 +775,7 @@ void main() {
 
     test("updateEntry stamps only the columns that actually changed", () async {
       final entryId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
           .valueOrFail);
       await database.delete(database.ocptRowFieldVersionsTable).go();
 
@@ -797,7 +797,7 @@ void main() {
 
     test("deleteEntry stamps isDeleted on the entry", () async {
       final entryId = (await service
-          .createEntry(database: database, date: DateTime.utc(2026, 3, 6), label: "A")
+          .createEntry(database: database, date: DateTime(2026, 3, 6), label: "A")
           .valueOrFail);
       await database.delete(database.ocptRowFieldVersionsTable).go();
 
@@ -877,7 +877,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )
@@ -915,7 +915,7 @@ void main() {
         final entryId = (await service
             .createEntry(
               database: database,
-              date: DateTime.utc(2026, 3, 6),
+              date: DateTime(2026, 3, 6),
               label: "Essence",
               debitCents: 6000,
             )
@@ -948,7 +948,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )
@@ -973,7 +973,7 @@ void main() {
       final entryId = (await service
           .createEntry(
             database: database,
-            date: DateTime.utc(2026, 3, 6),
+            date: DateTime(2026, 3, 6),
             label: "Essence",
             debitCents: 6000,
           )

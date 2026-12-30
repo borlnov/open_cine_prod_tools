@@ -18,6 +18,7 @@ void main() {
   const screenplay = OcptWorkspaceMode.screenplay;
   const schedule = OcptWorkspaceMode.schedule;
   const onSet = OcptWorkspaceMode.onSet;
+  const production = OcptWorkspaceMode.production;
   const breakdown = OcptWorkspaceMode.breakdown;
   const shotList = OcptWorkspaceMode.shotList;
   const resources = OcptWorkspaceMode.resources;
@@ -59,8 +60,8 @@ void main() {
     final tr = trOf(tester);
     final top = tester.getTopLeft(find.text(tr.workspaceModeOrderInBarHeading)).dy;
     final more = tester.getTopLeft(find.text(tr.workspaceModeOrderInMoreHeading)).dy;
-    final fourth = tester.getTopLeft(find.text(tr.workspaceModeBreakdown)).dy;
-    final fifth = tester.getTopLeft(find.text(tr.workspaceModeShotList)).dy;
+    final fourth = tester.getTopLeft(find.text(tr.workspaceModeProduction)).dy;
+    final fifth = tester.getTopLeft(find.text(tr.workspaceModeBreakdown)).dy;
     expect(top, lessThan(fourth));
     expect(fourth, lessThan(more));
     expect(more, lessThan(fifth));
@@ -80,14 +81,14 @@ void main() {
     final gesture = await tester.startGesture(tester.getCenter(handle));
     await tester.pump();
     for (var step = 0; step < 10; step++) {
-      await gesture.moveBy(Offset(0, -(distance + 10) / 10));
+      await gesture.moveBy(Offset(0, -(distance + 40) / 10));
       await tester.pump(const Duration(milliseconds: 50));
     }
     await gesture.up();
     await tester.pumpAndSettle();
 
     expect(changes, [
-      [budget, screenplay, schedule, onSet, breakdown, shotList, resources],
+      [budget, screenplay, schedule, onSet, production, breakdown, shotList, resources],
     ]);
   });
 
@@ -96,7 +97,16 @@ void main() {
 
     await move(tester, 6, 5);
 
-    expect(changes.single, [screenplay, schedule, onSet, shotList, breakdown, resources, budget]);
+    expect(changes.single, [
+      screenplay,
+      schedule,
+      onSet,
+      breakdown,
+      production,
+      shotList,
+      resources,
+      budget,
+    ]);
   });
 
   testWidgets('crossing into More brings the fifth mode into the bar', (tester) async {
@@ -104,7 +114,16 @@ void main() {
 
     await move(tester, 4, 5);
 
-    expect(changes.single, [screenplay, schedule, onSet, shotList, breakdown, resources, budget]);
+    expect(changes.single, [
+      screenplay,
+      schedule,
+      onSet,
+      breakdown,
+      production,
+      shotList,
+      resources,
+      budget,
+    ]);
   });
 
   testWidgets('a move that changes nothing reports nothing', (tester) async {
@@ -141,7 +160,7 @@ void main() {
     await move(tester, 2, 1);
 
     expect(changes, [
-      [schedule, screenplay, onSet, breakdown, shotList, resources, budget],
+      [schedule, screenplay, onSet, production, breakdown, shotList, resources, budget],
       null,
     ]);
   });

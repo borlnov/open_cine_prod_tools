@@ -31,6 +31,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_elements_se
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_floor_plan_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_locations_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_people_service.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_production_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_candidates_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_role_index_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_scene_index_service.dart';
@@ -50,6 +51,7 @@ import 'ocpt_result_expectations.dart';
 import 'seed_demo_project_budget.dart';
 import 'seed_demo_project_catalogue.dart';
 import 'seed_demo_project_data.dart';
+import 'seed_demo_project_production.dart';
 import 'seed_demo_project_schedule.dart';
 import 'seed_demo_project_shots.dart';
 
@@ -120,6 +122,7 @@ void main() {
     joinedProjects: _noneJoined,
   );
   final scheduleService = OcptScheduleService(logger: const SilentLogger(), deviceId: deviceId);
+  final productionService = OcptProductionService(logger: const SilentLogger(), deviceId: deviceId);
   final budgetQuoteService = OcptBudgetQuoteService(
     logger: const SilentLogger(),
     deviceId: deviceId,
@@ -308,6 +311,12 @@ void main() {
       budgetJournalService: budgetJournalService,
       budgetSharingService: budgetSharingService,
       database: database,
+    );
+
+    await seedProduction(
+      crewIds: crewIds,
+      database: database,
+      productionService: productionService,
     );
 
     // ignore: avoid_print, this script reports where it wrote to the terminal that ran it

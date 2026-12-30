@@ -8,12 +8,11 @@ SPDX-License-Identifier: CC-BY-4.0
 
 ## One project, one file
 
-An Open Cine Prod Tools project fits in a **single `.ocpt` file** on your disk. It holds
-everything: the screenplay, the breakdown, the shot list, the resources, the schedule and the
-budget. Photos, storyboard images and documents are copied into an `assets` folder beside that
-file: to back up or send a
-project with them, export it as a portable package (see [Exporting, in
-short](exporting-overview.md)).
+An Open Cine Prod Tools project fits in a **single `.ocpt` file** on your disk. It holds everything:
+the screenplay, the breakdown, the shot list, the resources, the schedule, the budget and the
+milestones and tasks. Photos, storyboard images and documents are copied into an `assets` folder
+beside that file: to back up or send a project with them, export it as a portable package (see
+[Exporting, in short](exporting-overview.md)).
 
 ## One project, several episodes
 
@@ -23,8 +22,8 @@ schedule. That is what lets a series be shot out of order: a single shooting day
 scenes from two episodes at one location.
 
 Each mode that depends on an episode shows the one the toolbar's **episode selector** points at.
-Two modes read every episode instead: the **Schedule** and the **Budget** — so they have no
-selector.
+Some modes work on the whole project instead: **Schedule**, **On set**, **Budget** and
+**Production** — so they have no selector.
 
 ## Scene numbering
 

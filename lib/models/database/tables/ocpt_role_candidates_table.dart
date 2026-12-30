@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_role_candidate_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_people_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_roles_table.dart';
@@ -65,7 +66,7 @@ class OcptRoleCandidatesTable extends Table {
   /// **Typed by hand, never derived from a session**: a candidate seen before the app was opened,
   /// or seen over a self-tape, has a date and no session at all, and a date read off a block would
   /// go empty the day that block is deleted.
-  DateTimeColumn get auditionedOn => dateTime().nullable()();
+  TextColumn get auditionedOn => text().nullable().map(const OcptDayConverter())();
 
   /// Get the impressions kept on **this** person for **this** part, free text.
   ///

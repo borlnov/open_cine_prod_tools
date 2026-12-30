@@ -17,6 +17,7 @@ import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart'
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_format.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_choice.dart';
 import 'package:open_cine_prod_tools/types/ocpt_conflict_resolve_outcome.dart';
 import 'package:open_cine_prod_tools/ui/widgets/helpers/ocpt_conflict_value_labels.dart';
@@ -64,8 +65,8 @@ class _Case {
   });
 }
 
-/// Get [date] as the text the project file stores a date as.
-String _stored(DateTime date) => date.toUtc().toIso8601String();
+/// Get [date] as the text the project file stores a day as.
+String _stored(DateTime date) => ocptStoredTextOfDay(date);
 
 /// Run the tests of a save started from a stale base, for every type of value a column holds.
 void main() {
@@ -157,8 +158,8 @@ void main() {
       table: 'budget_entries',
       rowId: 'row',
       column: 'date',
-      peer: _stored(DateTime.utc(2026, 5, 20, 14, 30)),
-      typed: _stored(DateTime.utc(2026, 5, 22, 9)),
+      peer: _stored(DateTime.utc(2026, 5, 20)),
+      typed: _stored(DateTime.utc(2026, 5, 22)),
       shownPeer: 'May 20, 2026',
       seed: _seedEntry,
     ),

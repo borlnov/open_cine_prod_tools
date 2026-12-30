@@ -8,7 +8,7 @@ SPDX-License-Identifier: Apache-2.0
 
 How a document leaves the app — and how the project itself does: the panel every mode reaches its
 exports from, the card grid that panel and the home page's `Import…` modal are both built on, the
-manager owning the twenty-five services, the door a foreign screenplay comes in through, and the
+manager owning the twenty-seven services, the door a foreign screenplay comes in through, and the
 scenario coverage PDF. Each mode's own documents are described in that mode's file; the package a
 whole project travels as is `foundations.md`'s, this file covering only where the two gestures
 sit.
@@ -146,7 +146,9 @@ sit.
   same reason.
 
 - `OcptExportManager` (`lib/managers/export/`) owns getting a project's documents in and out of the
-  app: the native open dialog, and twenty-five services it owns — `OcptFountainIoService`
+  app: the native open dialog, and twenty-seven services it owns (the two of the production mode
+  through `MixinOcptProductionExports`, a part of the manager that shares its write funnel, fonts and
+  logger) — `OcptFountainIoService`
   (bytes ↔ text, suggested file names), `OcptScriptImportService` (the three importable formats in
   and Fountain text out, above), `OcptPdfExportService` (the screenplay PDF),
   `OcptShotListXlsxExportService` (which prints a sequence's planned sound-only takes after its image
@@ -157,19 +159,20 @@ sit.
   `OcptShootingPlanXlsxExportService`, `OcptDayOutOfDaysPdfService`,
   `OcptOneLineSchedulePdfService`, `OcptSidesPdfService`, `OcptBudgetQuotePdfService`,
   `OcptBudgetFinancingPlanPdfService`, `OcptBudgetCashJournalXlsxExportService`,
-  `OcptBudgetFinancialReportPdfService`, `OcptStoryboardPdfService`, `OcptFloorPlanPdfService` and
-  `OcptScriptReportPdfService` (each described under its own mode below)
+  `OcptBudgetFinancialReportPdfService`, `OcptStoryboardPdfService`, `OcptFloorPlanPdfService`,
+  `OcptScriptReportPdfService`, `OcptProductionTimelinePdfService` and
+  `OcptProductionXlsxExportService` (each described in its own mode's file)
   and `OcptSaveLocationService` (wraps `file_selector`'s `getSaveLocation`, a **direct** dependency
   kept in sync with the version `act_file_transfer_manager` already resolves transitively, for the
   native "save as" dialog every export goes through — no export ever writes to a default location
   silently; its `pickDirectory` is the same promise for the exports that write **several** files).
-  The fifteen PDF services share one `OcptCourierPrimeFontsLoader` (handed to each by the manager,
+  The sixteen PDF services share one `OcptCourierPrimeFontsLoader` (handed to each by the manager,
   so the 4 embedded TTFs are decoded once) and one `OcptScriptPagePainter` — the two script exports
   **and the sides** for the positioned line drawing the three of them start from, the breakdown
   sheets, the contact list and the table-shaped schedule documents for its metrics and fonts alone,
   their pages flowing rather than typeset. **A workbook takes no painter and no font loader at
   all**: `excel_community` builds it in memory with no page geometry of its own, which is why the
-  five of them are `const` services where every PDF one is constructed with the shared loader. An
+  six of them take no loader where every PDF one is constructed with the shared one. An
   export writing into a folder reports an `OcptCallSheetExportResult` rather than a path: some files
   landing and others not is a third outcome, and it must never read as success — somebody would go
   unwarned about a day they are called on. The home page's `Import…` modal, the screenplay's own `⋮`
@@ -216,7 +219,7 @@ sit.
   A call sheet share the person closed is silent, and one which failed is a failed export. The
   outcome is `OcptExportSavedOnDevice`, which names no path: the notices say "Saved on this
   device", and a call sheet file that could not be saved is reported as a failed one.
-  The five XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
+  The six XLSX services answer their workbook as a `ResultWithStatus<OcptXlsxExportStatus,
   Uint8List>` rather than throwing when `excel_community` cannot encode it; the manager logs that
   and answers another outcome, `OcptExportFailed`, before any save dialog opens, and the write
   funnel answers the same outcome when the file cannot be written or when the share

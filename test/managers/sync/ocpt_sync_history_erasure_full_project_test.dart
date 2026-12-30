@@ -12,6 +12,7 @@ import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_s
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_key.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/types/ocpt_asset_kind.dart';
 import 'package:open_cine_prod_tools/types/ocpt_parked_changeset_reason.dart';
@@ -73,6 +74,8 @@ void main() {
         values[name] =
             _knownValues['${table.actualTableName}.$name'] ??
             switch (column.type) {
+              _ when ocptDayColumns.contains('${table.actualTableName}.$name') =>
+                ocptStoredTextOfDay(DateTime(2026)),
               DriftSqlType.string => name.endsWith('person_id') ? personId ?? rowId : rowId,
               DriftSqlType.dateTime => DateTime.utc(2026),
               DriftSqlType.bool => false,

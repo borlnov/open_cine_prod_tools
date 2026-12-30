@@ -90,8 +90,8 @@ void main() {
     final secondId = await create(
       kind: OcptBudgetAllowanceKind.accommodation,
       label: "Hôtel du port",
-      date: DateTime.utc(2026, 3, 2),
-      endDate: DateTime.utc(2026, 3, 15),
+      date: DateTime(2026, 3, 2),
+      endDate: DateTime(2026, 3, 15),
       quantityMilli: 13000,
       unitAmountMilliCents: 6000000,
     );
@@ -111,8 +111,8 @@ void main() {
     final second = allowances.last;
     expect(second.personId, isNull);
     expect(second.kind, OcptBudgetAllowanceKind.accommodation);
-    expect(second.date, DateTime.utc(2026, 3, 2));
-    expect(second.endDate, DateTime.utc(2026, 3, 15));
+    expect(second.date, DateTime(2026, 3, 2));
+    expect(second.endDate, DateTime(2026, 3, 15));
   });
 
   test("updating touches only what it was passed", () async {
@@ -132,7 +132,7 @@ void main() {
 
   test("a defrayal can be handed back to nobody, and a date taken back off", () async {
     await seedPerson("p1");
-    final id = await create(personId: "p1", date: DateTime.utc(2026, 3, 2));
+    final id = await create(personId: "p1", date: DateTime(2026, 3, 2));
 
     await service
         .updateAllowance(

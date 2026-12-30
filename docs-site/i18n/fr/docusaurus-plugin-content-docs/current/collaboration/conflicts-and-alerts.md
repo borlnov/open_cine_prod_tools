@@ -127,11 +127,11 @@ changements fusionnés, et que vous voudrez peut-être regarder. Une alerte n'es
 n'est jamais comptée avec eux, et ne s'accompagne jamais d'une pastille ni d'un avis.
 
 Dans un projet partagé, l'onglet **Alertes** apparaît dans le panneau de droite des modes que les
-alertes concernent — aujourd'hui les **ressources** et le **budget** — à côté de Versions, avec un
-petit nombre grisé. Un mode qu'aucune alerte ne peut concerner, et un projet non partagé, n'ont pas
-cet onglet. L'onglet montre les alertes du mode où vous êtes : les personnes, lieux, décors,
-éléments, rôles et périodes des ressources, et les écritures de caisse, engagements et défraiements
-du budget.
+alertes concernent — aujourd'hui les **ressources**, le **budget** et la **production** — à côté de
+Versions, avec un petit nombre grisé. Un mode qu'aucune alerte ne peut concerner, et un projet non
+partagé, n'ont pas cet onglet. L'onglet montre les alertes du mode où vous êtes : les personnes,
+lieux, décors, éléments, rôles et périodes des ressources, les écritures de caisse, engagements et
+défraiements du budget, et les tâches de la production.
 
 Il y en a de deux sortes.
 
@@ -155,8 +155,8 @@ vous choisissez lequel garder et supprimez l'autre dans son propre mode.
 
 **Les contradictions.** Quelque chose qu'une fusion a laissé et qui n'a pas de sens, dit en une
 phrase avec un **Voir** — une écriture de caisse qui a à la fois un débit et un crédit, une période
-qui se termine avant d'avoir commencé, un engagement rattaché à une ligne de budget d'un autre
-poste. Corrigez la fiche ; l'alerte disparaît d'elle-même.
+qui se termine avant d'avoir commencé, une tâche dont l'échéance précède son début, un engagement
+rattaché à une ligne de budget d'un autre poste. Corrigez la fiche ; l'alerte disparaît d'elle-même.
 
 ## Quand une personne est supprimée
 

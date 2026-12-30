@@ -26,6 +26,7 @@ import 'package:open_cine_prod_tools/models/ocpt_specific_colors.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_convocation.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_day_minute.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_name_list.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_production_task_dates.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_scene_display_number.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alert_kind.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_schedule_alerts.dart';
@@ -238,7 +239,8 @@ DateTime ocptScheduleStartOfWeek(DateTime date, OcptFirstWeekday firstWeekday) {
   // DateTime.weekday runs 1 (Monday) to 7 (Sunday); the modulo keeps the step in [0, 6] whichever
   // of the two the week is read as starting on, so this only ever steps backward.
   final daysSinceStart = (dayOnly.weekday - firstWeekday.dateTimeWeekday + 7) % 7;
-  return dayOnly.subtract(Duration(days: daysSinceStart));
+  // Counted on the calendar: a change of hour in between would land the day before at 23:00.
+  return ocptAddDays(dayOnly, -daysSinceStart);
 }
 
 /// Get `3 – 9 August 2026`, the week grid's own header label for the week starting on [weekStart] —
@@ -246,7 +248,7 @@ DateTime ocptScheduleStartOfWeek(DateTime date, OcptFirstWeekday firstWeekday) {
 /// since a week crossing a month or a year boundary is still named after the one it ends in,
 /// mirroring how a call sheet dates a night shoot after the day it started on.
 String ocptScheduleWeekRangeLabel(BuildContext context, DateTime weekStart) {
-  final weekEnd = weekStart.add(const Duration(days: 6));
+  final weekEnd = ocptAddDays(weekStart, 6);
   final locale = Localizations.localeOf(context).toString();
   final monthYear = DateFormat.yMMMM(locale).format(weekEnd);
   return "${weekStart.day} – ${weekEnd.day} $monthYear";

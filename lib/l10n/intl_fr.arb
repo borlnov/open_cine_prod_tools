@@ -262,6 +262,8 @@
   "editorSyntaxGuideTitlePageDescription": "La page de titre est un bloc de lignes clé : valeur (par exemple Title: et Author:) tout au début du document, qui se termine à la première ligne vide.",
   "workspaceModeScreenplay": "Scénario",
   "workspaceModeBudget": "Budget",
+  "workspaceModeProduction": "Production",
+  "workspaceModeLabelProduction": "Gestion de production",
   "workspaceModeSchedule": "Planning",
   "workspaceModeShotList": "Découpage",
   "workspaceModeOnSet": "Plateau",
@@ -3066,6 +3068,15 @@
   "storyboardPagerPrevious": "Image précédente",
   "storyboardPagerNext": "Image suivante",
   "onSetShotSheetCharacters": "Personnages",
+  "conflictKindMilestone": "Jalon",
+  "conflictKindTask": "Tâche",
+  "conflictKindTaskAssignee": "Attribution de tâche",
+  "conflictFieldDescription": "Description",
+  "conflictFieldDeadline": "Échéance",
+  "conflictFieldMilestone": "Jalon",
+  "productionTaskStatusToDo": "À faire",
+  "productionTaskStatusInProgress": "En cours",
+  "productionTaskStatusDone": "Terminé",
   "conflictKindOnSetNote": "Note de raccord",
   "conflictFieldTopic": "Sujet",
   "conflictFieldCharacter": "Personnage",
@@ -3545,6 +3556,676 @@
   "@workspaceModeOrderDoneAction": {
     "description": "Button closing the sheet",
     "context": "Sheet choosing the order of the modes of a phone's bottom bar",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewAction": "Nouveau",
+  "@productionNewAction": {
+    "description": "Button creating a task or a milestone",
+    "context": "Header of the production management mode and its floating button",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewTaskAction": "Tâche",
+  "@productionNewTaskAction": {
+    "description": "Menu entry creating a task",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNewMilestoneAction": "Jalon",
+  "@productionNewMilestoneAction": {
+    "description": "Menu entry creating a milestone",
+    "context": "Menu of the New button of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultTaskName": "Nouvelle tâche",
+  "@productionDefaultTaskName": {
+    "description": "Title a task is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionDefaultMilestoneName": "Nouveau jalon",
+  "@productionDefaultMilestoneName": {
+    "description": "Name a milestone is created with",
+    "context": "Stored in the project, then edited by the person",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewTimeline": "Chronologie",
+  "@productionViewTimeline": {
+    "description": "Segment showing the plan on a timeline",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionViewBoard": "Tableau",
+  "@productionViewBoard": {
+    "description": "Segment showing the tasks on a board",
+    "context": "View switch of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomWeeks": "Semaines",
+  "@productionZoomWeeks": {
+    "description": "Segment zooming the timeline to weeks",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomMonths": "Mois",
+  "@productionZoomMonths": {
+    "description": "Segment zooming the timeline to months",
+    "context": "Zoom switch of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionZoomInAction": "Zoom avant",
+  "@productionZoomInAction": {
+    "description": "Button zooming the timeline in"
+  },
+  "productionZoomOutAction": "Zoom arrière",
+  "@productionZoomOutAction": {
+    "description": "Button zooming the timeline out"
+  },
+  "productionTodayAction": "Aujourd’hui",
+  "@productionTodayAction": {
+    "description": "Button bringing the timeline back to today",
+    "context": "Header of the timeline",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterTooltip": "Filtrer par personne",
+  "@productionFilterTooltip": {
+    "description": "Tooltip of the person filter",
+    "context": "Header of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterEveryone": "Toutes les personnes",
+  "@productionFilterEveryone": {
+    "description": "Filter entry showing every task",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionFilterUnassigned": "Non attribuées",
+  "@productionFilterUnassigned": {
+    "description": "Filter entry showing the tasks nobody takes on",
+    "context": "Person filter of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMessage": "Pas encore de jalon ni de tâche. Ajoutez une date qui tient le projet, ou une chose à faire.",
+  "@productionEmptyMessage": {
+    "description": "Sentence of a plan holding nothing",
+    "context": "Centre of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyTaskAction": "Nouvelle tâche",
+  "@productionEmptyTaskAction": {
+    "description": "Button creating the first task",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionEmptyMilestoneAction": "Nouveau jalon",
+  "@productionEmptyMilestoneAction": {
+    "description": "Button creating the first milestone",
+    "context": "Centre of the production management mode while the plan holds nothing",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionNoMilestoneGroup": "Sans jalon",
+  "@productionNoMilestoneGroup": {
+    "description": "Heading of the tasks that have no milestone",
+    "context": "Timeline of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedTask": "Tâche sans titre",
+  "@productionUnnamedTask": {
+    "description": "Stands for the title of a task that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionUnnamedMilestone": "Jalon sans nom",
+  "@productionUnnamedMilestone": {
+    "description": "Stands for the name of a milestone that has none",
+    "context": "Production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionStatsLate": "{count} en retard",
+  "@productionStatsLate": {
+    "description": "Number of late tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsTasks": "{count, plural, one{{count} tâche} other{{count} tâches}}",
+  "@productionStatsTasks": {
+    "description": "Number of tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsDone": "{count, plural, one{{count} terminée} other{{count} terminées}}",
+  "@productionStatsDone": {
+    "description": "Number of finished tasks",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "productionStatsNextMilestone": "{days, plural, =0{{name} : aujourd’hui} one{{name} dans {days} jour} other{{name} dans {days} jours}}",
+  "@productionStatsNextMilestone": {
+    "description": "Next milestone and how far it is",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "days": {
+        "type": "int"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "productionStatsNoNextMilestone": "Aucun jalon à venir",
+  "@productionStatsNoNextMilestone": {
+    "description": "Said when no milestone is still to come",
+    "context": "Status bar of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockInspectorTabLabel": "Inspecteur",
+  "@productionRightDockInspectorTabLabel": {
+    "description": "Tab of the right dock showing the sheet of the selection",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockVersionsTabLabel": "Versions",
+  "@productionRightDockVersionsTabLabel": {
+    "description": "Tab of the right dock listing the project versions",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockCloseTooltip": "Fermer le panneau",
+  "@productionRightDockCloseTooltip": {
+    "description": "Tooltip of the button closing the right dock",
+    "context": "Right dock of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionInspectorEmptyMessage": "Choisissez une tâche ou un jalon pour voir sa fiche.",
+  "@productionInspectorEmptyMessage": {
+    "description": "Said while nothing is selected",
+    "context": "Inspector of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionWriteError": "La modification n'a pas pu être enregistrée.",
+  "productionTaskSheetLabel": "Tâche",
+  "productionMilestoneSheetLabel": "Jalon",
+  "productionStartDateLabel": "Début",
+  "productionDeadlineLabel": "Échéance",
+  "productionMilestoneDateLabel": "Date",
+  "productionDescriptionLabel": "Description",
+  "productionMilestoneChoice": "{name} ({date})",
+  "productionTaskLateNote": "{days, plural, one{En retard de {days} jour} other{En retard de {days} jours}}",
+  "productionTaskAfterMilestoneNote": "{days, plural, one{L'échéance tombe {days} jour après le jalon ({date}).} other{L'échéance tombe {days} jours après le jalon ({date}).}}",
+  "productionAssigneesLabel": "Attribuée à",
+  "productionAddPersonAction": "Personne",
+  "productionRemoveAssigneeTooltip": "Retirer {name}",
+  "productionPersonPickerTitle": "Attribuer à une personne des Ressources",
+  "productionPersonPickerSearchHint": "Rechercher un nom ou un poste",
+  "productionPersonPickerNoResult": "Personne à ce nom dans les Ressources.",
+  "productionPersonPickerNobody": "Les Ressources ne contiennent encore personne.",
+  "productionPersonPickerEveryoneAssigned": "Toutes les personnes des Ressources sont déjà sur cette tâche.",
+  "productionPersonPickerCloseAction": "Fermer",
+  "productionMilestoneCountdown": "{days, plural, =0{Aujourd'hui} one{Dans {days} jour} other{Dans {days} jours}}",
+  "productionMilestoneElapsed": "{days, plural, one{Il y a {days} jour} other{Il y a {days} jours}}",
+  "productionMilestoneProgress": "{done, plural, =0{{done} tâche terminée sur {total}} one{{done} tâche terminée sur {total}} other{{done} tâches terminées sur {total}}}",
+  "productionTaskForMilestoneAction": "Tâche pour ce jalon",
+  "productionDeleteTaskAction": "Supprimer la tâche",
+  "productionDeleteMilestoneAction": "Supprimer le jalon",
+  "productionDeleteTaskConfirmTitle": "Supprimer la tâche ?",
+  "productionDeleteMilestoneConfirmTitle": "Supprimer le jalon ?",
+  "productionDeleteTaskConfirmMessage": "« {name} » sera supprimée.",
+  "productionDeleteMilestoneConfirmMessage": "« {name} » sera supprimé.",
+  "productionDeleteMilestoneKeptTasksMessage": "{count, plural, one{Sa tâche est gardée et passe dans « Sans jalon ».} other{Ses {count} tâches sont gardées et passent dans « Sans jalon ».}}",
+  "productionDeleteCancelAction": "Annuler",
+  "productionDeleteConfirmAction": "Supprimer",
+  "productionTimelineHeader": "Jalons et tâches",
+  "productionTimelineDateRange": "{start} → {end}",
+  "productionTimelineBarSemantics": "{title}, du {start} au {end}, {status}",
+  "productionTimelineMilestoneSemantics": "Jalon {name}, {date}",
+  "productionTimelineLatePill": "Retard",
+  "productionTimelineAfterMilestonePill": "Après le jalon",
+  "productionTimelineFoldTooltip": "Replier {name}",
+  "productionTimelineUnfoldTooltip": "Déplier {name}",
+  "productionTimelineUnassignedTooltip": "Non attribuée",
+  "productionTimelineLegendLate": "En retard",
+  "productionTimelineLegendShooting": "Tournage, lu dans le Planning",
+  "productionBoardEmptyColumn": "Aucune tâche",
+  "productionBoardPeopleCount": "{count, plural, one{{count} personne} other{{count} personnes}}",
+  "productionBoardMoveTo": "Passer à « {status} »",
+  "productionBoardCardMenuTooltip": "Actions de {title}",
+  "productionBoardDeadlineSemantics": "Échéance {date}",
+  "productionExportPanelTitle": "Exporter la production",
+  "@productionExportPanelTitle": {
+    "description": "Title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPanelMessage": "Le plan sur une chronologie imprimée, ou ses tâches en tableur.",
+  "@productionExportPanelMessage": {
+    "description": "Sentence under the title of the export panel",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineTitle": "Chronologie de production",
+  "@productionExportTimelineTitle": {
+    "description": "Title of the timeline document",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDescription": "Les jalons, les tâches et les jours de tournage sur des pages en paysage.",
+  "@productionExportTimelineDescription": {
+    "description": "What the timeline document holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookTitle": "Classeur des tâches",
+  "@productionExportWorkbookTitle": {
+    "description": "Title of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDescription": "Une ligne par tâche : jalon, dates, statut et personnes, sous forme de tableur.",
+  "@productionExportWorkbookDescription": {
+    "description": "What the tasks spreadsheet holds",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineDialogTitle": "Exporter la chronologie",
+  "@productionExportTimelineDialogTitle": {
+    "description": "Title of the options of the timeline export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookDialogTitle": "Exporter le classeur des tâches",
+  "@productionExportWorkbookDialogTitle": {
+    "description": "Title of the options of the workbook export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPersonLabel": "Tâches de",
+  "@productionExportPersonLabel": {
+    "description": "Field choosing whose tasks are exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportIncludeDone": "Inclure les tâches terminées",
+  "@productionExportIncludeDone": {
+    "description": "Checkbox keeping the finished tasks in the export",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportAsOf": "au {date}",
+  "@productionExportAsOf": {
+    "description": "Day the printed timeline tells the plan as of",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTaskHeader": "Tâche",
+  "@productionExportTaskHeader": {
+    "description": "Column of the task titles",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStatusHeader": "Statut",
+  "@productionExportStatusHeader": {
+    "description": "Column of the statuses",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportStartHeader": "Début",
+  "@productionExportStartHeader": {
+    "description": "Column of the start dates",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportDeadlineHeader": "Échéance",
+  "@productionExportDeadlineHeader": {
+    "description": "Column of the deadlines",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportMilestoneHeader": "Jalon",
+  "@productionExportMilestoneHeader": {
+    "description": "Column of the milestones, and legend of their mark",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPeopleHeader": "Personnes",
+  "@productionExportPeopleHeader": {
+    "description": "Column of the people on a task",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendShooting": "Tournage",
+  "@productionExportLegendShooting": {
+    "description": "Legend of the shooting days",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportLegendToday": "Aujourd’hui",
+  "@productionExportLegendToday": {
+    "description": "Legend of the line of today",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportEmptyNote": "Aucun jalon ni tâche à montrer.",
+  "@productionExportEmptyNote": {
+    "description": "Printed when the document has nothing to show",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportSheetName": "Tâches",
+  "@productionExportSheetName": {
+    "description": "Name of the sheet of the tasks spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineFileNameSuffix": "chronologie de production",
+  "@productionExportTimelineFileNameSuffix": {
+    "description": "End of the suggested file name of the timeline",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookFileNameSuffix": "tâches",
+  "@productionExportWorkbookFileNameSuffix": {
+    "description": "End of the suggested file name of the spreadsheet",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportPdfFileTypeLabel": "Document PDF",
+  "@productionExportPdfFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportXlsxFileTypeLabel": "Classeur Excel",
+  "@productionExportXlsxFileTypeLabel": {
+    "description": "File type shown by the save dialog",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportTimelineSuccess": "Exporté vers {path}",
+  "@productionExportTimelineSuccess": {
+    "description": "Notice after the timeline was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportWorkbookSuccess": "Exporté vers {path}",
+  "@productionExportWorkbookSuccess": {
+    "description": "Notice after the spreadsheet was exported",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "productionExportTimelineError": "La chronologie n'a pas pu être exportée. Vérifiez que le fichier n'est pas ouvert dans une autre application.",
+  "@productionExportTimelineError": {
+    "description": "Error when the timeline export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionExportWorkbookError": "Les tâches n'ont pas pu être exportées. Vérifiez que le fichier n'est pas ouvert dans une autre application.",
+  "@productionExportWorkbookError": {
+    "description": "Error when the spreadsheet export failed",
+    "context": "Export of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionRightDockHelpTabLabel": "Aide",
+  "@productionRightDockHelpTabLabel": {
+    "description": "Tab of the right dock explaining the view shown",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanTitle": "Jalons et tâches",
+  "@productionHelpPlanTitle": {
+    "description": "Title of the help page on milestones and tasks",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanBody": "Un jalon est une date qui tient le projet. Une tâche est une chose à faire, avec un début, une échéance, un statut et des personnes des Ressources, rangée sous un jalon ou sans jalon.",
+  "@productionHelpPlanBody": {
+    "description": "What a milestone and a task are",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewWide": "« {newAction} » ajoute l'un ou l'autre ; cliquez dessus pour modifier sa fiche dans le panneau de droite.",
+  "@productionHelpPlanNewWide": {
+    "description": "How to add and edit, on a wide window",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "newAction": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpPlanNewCompact": "Le bouton rond en bas ajoute l'un ou l'autre ; choisissez-en un pour modifier sa fiche.",
+  "@productionHelpPlanNewCompact": {
+    "description": "How to add and edit, on a narrow window that is no phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpPlanNewPhone": "Le bouton rond en bas ajoute l'un ou l'autre ; touchez-en un et sa fiche s'ouvre sur la moitié basse de l'écran.",
+  "@productionHelpPlanNewPhone": {
+    "description": "How to add and edit, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTitle": "La chronologie",
+  "@productionHelpTimelineTitle": {
+    "description": "Title of the help page on the timeline",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineBody": "Chaque barre est une tâche et chaque losange un jalon, avec les jours de tournage du Planning en fond. « {weeks} » et « {months} » changent l'échelle, « {today} » revient au présent.",
+  "@productionHelpTimelineBody": {
+    "description": "What the timeline shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "weeks": {
+        "type": "String"
+      },
+      "months": {
+        "type": "String"
+      },
+      "today": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpTimelineMouse": "Faites glisser une barre pour la déplacer, ou l'un de ses bords, ou une poignée ronde de la barre sélectionnée, pour changer son début ou son échéance ; rien n'est enregistré avant que vous lâchiez, et Échap annule. Ctrl avec la molette (Cmd sur un Mac) zoome. Après un clic sur une barre, ← et → la déplacent d'un jour, et avec Maj changent son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "@productionHelpTimelineMouse": {
+    "description": "Moving the bars with a mouse and the keys",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpTimelineTouch": "Balayez pour faire défiler, pincez à deux doigts pour zoomer. Maintenez une barre, puis faites-la glisser pour la déplacer ; touchez une barre, puis tirez les poignées rondes de ses extrémités pour changer son début ou son échéance. Un jalon se déplace de la même façon, sans ses tâches.",
+  "@productionHelpTimelineTouch": {
+    "description": "Moving the bars with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTitle": "Le tableau et les exports",
+  "@productionHelpBoardTitle": {
+    "description": "Title of the help page on the board and the exports",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardBody": "« {board} » range les tâches par statut, l'échéance la plus proche en premier, sauf les terminées, les plus récentes en premier. La liste des personnes, en haut, garde les tâches d'une seule personne, ou les non attribuées.",
+  "@productionHelpBoardBody": {
+    "description": "What the board shows",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "board": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpBoardMouse": "Faites glisser une carte dans une autre colonne pour changer son statut, ou utilisez le menu de la carte.",
+  "@productionHelpBoardMouse": {
+    "description": "Changing a status with a mouse",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardTouch": "Maintenez une carte, puis faites-la glisser dans une autre colonne pour changer son statut, ou utilisez le menu de la carte.",
+  "@productionHelpBoardTouch": {
+    "description": "Changing a status with a finger",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpBoardSwipe": "Balayez pour atteindre les autres colonnes.",
+  "@productionHelpBoardSwipe": {
+    "description": "Reaching the other columns on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpExportBody": "« {export} » donne la chronologie en PDF ou les tâches en tableur, pour tout le monde ou une personne, avec ou sans les terminées.",
+  "@productionHelpExportBody": {
+    "description": "What the exports of the mode give",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpExportPhoneBody": "« {export} », dans le menu ⋮, donne la chronologie en PDF ou les tâches en tableur, pour tout le monde ou une personne, avec ou sans les terminées.",
+  "@productionHelpExportPhoneBody": {
+    "description": "What the exports of the mode give, on a phone",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "export": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpLateBody": "Une tâche est en retard quand son échéance est passée sans qu'elle soit terminée : la barre du bas les compte en rouge. Celle dont l'échéance suit son jalon est marquée « {afterMilestone} ».",
+  "@productionHelpLateBody": {
+    "description": "When a task counts as late",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {
+      "afterMilestone": {
+        "type": "String"
+      }
+    }
+  },
+  "productionHelpSampleMilestone": "Début du tournage",
+  "@productionHelpSampleMilestone": {
+    "description": "Name of the milestone drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskPermit": "Demander l'autorisation de tournage",
+  "@productionHelpSampleTaskPermit": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCamera": "Réserver la caméra",
+  "@productionHelpSampleTaskCamera": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
+    "type": "text",
+    "placeholders": {}
+  },
+  "productionHelpSampleTaskCafe": "Trouver le café",
+  "@productionHelpSampleTaskCafe": {
+    "description": "Title of a task drawn in the help",
+    "context": "Help of the production management mode",
     "type": "text",
     "placeholders": {}
   }

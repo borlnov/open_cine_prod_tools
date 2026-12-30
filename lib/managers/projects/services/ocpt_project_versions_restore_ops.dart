@@ -4,6 +4,8 @@
 
 import 'package:drift/drift.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_owned_files_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_plan_ops.dart';
+import 'package:open_cine_prod_tools/managers/projects/services/ocpt_project_versions_table_restore_ops.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_row_stamp_service.dart';
 import 'package:open_cine_prod_tools/managers/projects/services/ocpt_screenplay_service.dart';
 import 'package:open_cine_prod_tools/models/database/ocpt_project_database.dart';
@@ -155,7 +157,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       screenplayService: screenplayService,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptScreenplaysTable,
       payloadRows: payload.screenplays,
@@ -164,7 +166,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptScenesTable,
       payloadRows: payload.scenes,
@@ -173,7 +175,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShotsTable,
       payloadRows: payload.shots,
@@ -182,7 +184,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShotCharactersTable,
       payloadRows: payload.shotCharacters,
@@ -191,7 +193,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShotCoveragesTable,
       payloadRows: payload.shotCoverages,
@@ -202,7 +204,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `budget_mileage_rates` references nothing, and `people`, restored right after it, may name
     // one of its rows through `mileageRateId`.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetMileageRatesTable,
       payloadRows: payload.budgetMileageRates,
@@ -211,7 +213,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptPeopleTable,
       payloadRows: payload.people,
@@ -220,7 +222,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptPersonPositionsTable,
       payloadRows: payload.personPositions,
@@ -229,7 +231,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptPersonSkillsTable,
       payloadRows: payload.personSkills,
@@ -238,7 +240,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptPersonUnavailabilitiesTable,
       payloadRows: payload.personUnavailabilities,
@@ -247,7 +249,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRolesTable,
       payloadRows: payload.roles,
@@ -256,7 +258,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRoleEpisodesTable,
       payloadRows: payload.roleEpisodes,
@@ -265,7 +267,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptLocationsTable,
       payloadRows: payload.locations,
@@ -274,7 +276,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptLocationAvailabilitiesTable,
       payloadRows: payload.locationAvailabilities,
@@ -283,7 +285,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptSetsTable,
       payloadRows: payload.sets,
@@ -292,7 +294,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptSceneSetsTable,
       payloadRows: payload.sceneSets,
@@ -301,7 +303,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptElementsTable,
       payloadRows: payload.elements,
@@ -310,7 +312,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptSceneElementsTable,
       payloadRows: payload.sceneElements,
@@ -319,7 +321,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRoleElementsTable,
       payloadRows: payload.roleElements,
@@ -328,7 +330,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRoleCandidatesTable,
       payloadRows: payload.roleCandidates,
@@ -337,7 +339,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptAssetsTable,
       payloadRows: await OcptProjectVersionsOwnedFilesOps.withOwnedFilesKept(
@@ -349,7 +351,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBreakdownTagsTable,
       payloadRows: payload.breakdownTags,
@@ -358,7 +360,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptSceneBreakdownsTable,
       payloadRows: payload.sceneBreakdowns,
@@ -367,7 +369,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingDaysTable,
       payloadRows: payload.shootingDays,
@@ -376,7 +378,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingSlotsTable,
       payloadRows: payload.shootingSlots,
@@ -385,7 +387,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingSlotCrewTable,
       payloadRows: payload.shootingSlotCrew,
@@ -394,7 +396,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingSlotCastTable,
       payloadRows: payload.shootingSlotCast,
@@ -403,7 +405,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingSlotGuestsTable,
       payloadRows: payload.shootingSlotGuests,
@@ -412,7 +414,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingDayBlocksTable,
       payloadRows: payload.shootingDayBlocks,
@@ -424,7 +426,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     // After the blocks it hangs off, unlike every slot-level link above: a candidacy is named on an
     // audition **block** (ADR 0024), so restoring it first would point at a row this very method
     // has not written yet.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingBlockCandidatesTable,
       payloadRows: payload.shootingBlockCandidates,
@@ -433,7 +435,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptShootingDayEventsTable,
       payloadRows: payload.shootingDayEvents,
@@ -444,7 +446,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `project_dictionary_words` references nothing, and nothing references it back, so it needs
     // no particular place in this dependency order: last is as good as any.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptProjectDictionaryWordsTable,
       payloadRows: payload.projectDictionaryWords,
@@ -456,7 +458,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     // `budget_postes` references nothing, and `budget_lines` references `budget_postes` (restored
     // just above) and, optionally, `elements` (restored well above, inside the asset trio's own
     // deferred-foreign-key cycle) — neither is a forward reference.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetAccountsTable,
       payloadRows: payload.budgetAccounts,
@@ -465,7 +467,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetLinesTable,
       payloadRows: payload.budgetLines,
@@ -476,7 +478,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `budget_resources` references nothing, and `budget_entries`, restored right after it, may
     // name one of its rows through `resourceId`.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetResourcesTable,
       payloadRows: payload.budgetResources,
@@ -488,7 +490,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     // `budget_revenues` references nothing, and `budget_shares` only optionally references
     // `people` (restored well above): `budget_entries`, restored right after both, may name either
     // of their rows through `revenueId`/`shareId`.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetRevenuesTable,
       payloadRows: payload.budgetRevenues,
@@ -497,7 +499,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetSharesTable,
       payloadRows: payload.budgetShares,
@@ -506,7 +508,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetAllowancesTable,
       payloadRows: payload.budgetAllowances,
@@ -515,7 +517,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetCommitmentsTable,
       payloadRows: payload.budgetCommitments,
@@ -524,7 +526,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
 
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptBudgetEntriesTable,
       payloadRows: payload.budgetEntries,
@@ -536,7 +538,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     // `floor_plan_sets` references only `scenes` (restored at the very top) and, optionally,
     // `assets` (restored well above, inside the asset trio's own deferred-foreign-key cycle) — not
     // a forward reference either way.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptFloorPlanSetsTable,
       payloadRows: payload.floorPlanSets,
@@ -547,7 +549,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `storyboard_panels` references `shots` and, optionally, `assets` — both restored well above —
     // so it follows both.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptStoryboardPanelsTable,
       payloadRows: payload.storyboardPanels,
@@ -557,7 +559,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
 
     // `storyboard_annotations` references the panel it marks, restored immediately above.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptStoryboardAnnotationsTable,
       payloadRows: payload.storyboardAnnotations,
@@ -568,7 +570,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `floor_plan_symbols` references `floor_plan_sets` (restored above) and, optionally, `shots`
     // (restored well above) — not a forward reference either way.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptFloorPlanSymbolsTable,
       payloadRows: payload.floorPlanSymbols,
@@ -579,7 +581,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `floor_plan_arrows` references `floor_plan_sets`, `shots` and the two `floor_plan_symbols`
     // rows it connects — the last of them restored immediately above, so it comes last.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptFloorPlanArrowsTable,
       payloadRows: payload.floorPlanArrows,
@@ -590,7 +592,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // `takes` references `shots` and `shooting_days`, both restored well above. A take the version
     // does not hold is tombstoned, so a restore rewinds the takes along with everything else.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptTakesTable,
       payloadRows: payload.takes,
@@ -601,7 +603,7 @@ abstract final class OcptProjectVersionsRestoreOps {
 
     // The recording devices come after the takes they record, in the order they reference each
     // other. One the version does not hold is tombstoned like any other row.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRecordingDevicesTable,
       payloadRows: payload.recordingDevices,
@@ -609,7 +611,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptRecordingInputsTable,
       payloadRows: payload.recordingInputs,
@@ -619,7 +621,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
     // The cards and the one row of the crew's choices reference nothing; the reels come after
     // the cards they sit on.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptMediaCardsTable,
       payloadRows: payload.mediaCards,
@@ -627,7 +629,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptOnSetSettingsTable,
       payloadRows: payload.onSetSettings,
@@ -635,7 +637,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptMediaLoadsTable,
       payloadRows: payload.mediaLoads,
@@ -643,7 +645,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
       stamps: stamps,
     );
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptTakeMediaTable,
       payloadRows: payload.takeMedia,
@@ -652,7 +654,7 @@ abstract final class OcptProjectVersionsRestoreOps {
       stamps: stamps,
     );
     // The sequences of a sound-only take name a take and a scene, both restored above.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptTakeScenesTable,
       payloadRows: payload.takeScenes,
@@ -662,7 +664,7 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
     // The notes of a take name a take, and optionally a role, a device and a microphone, all
     // restored above.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptTakeTagsTable,
       payloadRows: payload.takeTags,
@@ -672,12 +674,19 @@ abstract final class OcptProjectVersionsRestoreOps {
     );
 
     // A continuity note names a scene or a shot and optionally a role, all restored above.
-    await restoreTable(
+    await OcptProjectVersionsTableRestoreOps.restoreTable(
       database: database,
       table: database.ocptOnSetNotesTable,
       payloadRows: payload.onSetNotes,
       rowIdOf: (row) => row.id,
       tombstonedOf: (row) => row.copyWith(isDeleted: true),
+      stamps: stamps,
+    );
+
+    // A task names a milestone, and an assignment a task and a person restored further above.
+    await OcptProjectVersionsPlanOps.restorePlan(
+      database: database,
+      payload: payload,
       stamps: stamps,
     );
 
@@ -871,6 +880,9 @@ abstract final class OcptProjectVersionsRestoreOps {
         ..insertAll(database.ocptTakeScenesTable, payload.takeScenes)
         ..insertAll(database.ocptTakeTagsTable, payload.takeTags)
         ..insertAll(database.ocptOnSetNotesTable, payload.onSetNotes)
+        ..insertAll(database.ocptMilestonesTable, payload.milestones)
+        ..insertAll(database.ocptTasksTable, payload.tasks)
+        ..insertAll(database.ocptTaskAssigneesTable, payload.taskAssignees)
         // The stamps of the asset paths are the working copy's, as the owned paths are: they say
         // who wrote the path the preview shows.
         ..insertAll(database.ocptRowFieldVersionsTable, [
@@ -910,69 +922,6 @@ abstract final class OcptProjectVersionsRestoreOps {
       await screenplayService.snapshotBeforeRestore(
         database: database,
         screenplayId: screenplay.id,
-      );
-    }
-  }
-
-  /// Restore one table of a payload: [payloadRows] are written over whatever [table] currently
-  /// holds in [database], and whatever it holds beyond them is tombstoned.
-  ///
-  /// The three cases, each stamped through [stamps] unless the table is one no merge ever sees (see
-  /// [applyPayload]):
-  ///
-  /// - a row the payload holds and the working copy doesn't is **inserted**, and every one of its
-  ///   columns stamped;
-  /// - a row both hold is **updated**, and only the columns whose value actually changes are
-  ///   stamped. A column that already matches the payload is left alone: that is what keeps a
-  ///   restore from stomping an unrelated concurrent edit that happened to agree with it;
-  /// - a row the working copy holds and the payload doesn't is **tombstoned**, never deleted, and
-  ///   its tombstone column stamped. One already tombstoned is left untouched, stamp included.
-  ///
-  /// [rowIdOf] names a row both in the map matching the two sides up and in
-  /// `row_field_versions.rowId`, so a composite primary key goes through
-  /// [ocptCompositeRowStampKey]. [tombstonedOf] returns the row as its own tombstone — returning it
-  /// unchanged is how a table with no tombstone column would opt out.
-  ///
-  /// The per-row write and stamp itself — insert, update or tombstone-in-place alike — is
-  /// [OcptRowStampService.writeAndStamp]: the machinery shared with whatever, later, writes an
-  /// ordinary domain-service edit into `row_field_versions` the same way.
-  static Future<void> restoreTable<D extends DataClass>({
-    required OcptProjectDatabase database,
-    required TableInfo<Table, D> table,
-    required List<D> payloadRows,
-    required String Function(D row) rowIdOf,
-    required D Function(D row) tombstonedOf,
-    required OcptRowStampService? stamps,
-  }) async {
-    final leftovers = {for (final row in await database.select(table).get()) rowIdOf(row): row};
-
-    for (final row in payloadRows) {
-      final rowId = rowIdOf(row);
-      final current = leftovers.remove(rowId);
-
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: table,
-        rowId: rowId,
-        current: current,
-        next: row,
-        stamps: stamps,
-      );
-    }
-
-    for (final leftover in leftovers.entries) {
-      final tombstone = tombstonedOf(leftover.value);
-      if (tombstone == leftover.value) {
-        continue;
-      }
-
-      await OcptRowStampService.writeAndStamp(
-        database: database,
-        table: table,
-        rowId: leftover.key,
-        current: leftover.value,
-        next: tombstone,
-        stamps: stamps,
       );
     }
   }

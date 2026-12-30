@@ -15,6 +15,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_person_links.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_version.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_row_stamp_winner.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_version_coverage.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_changeset.dart';
@@ -316,7 +317,8 @@ class OcptConcurrencyDetector {
       }
 
       final current = await currentRow();
-      final localValue = current?[sqlNames[column]];
+      // What this replica holds may still be an earlier build's form of the same day.
+      final localValue = ocptCanonicalRawValue(tableName, column, current?[sqlNames[column]]);
       if (ocptSameFieldValue(localValue, stamp.value)) {
         continue;
       }
@@ -386,7 +388,10 @@ class OcptConcurrencyDetector {
           deleteVersion: deleted.version,
           editDeviceId: ownDeviceId,
           editVersion: edits.values.map((s) => s.version).reduce((a, b) => a > b ? a : b),
-          editedValues: {for (final column in edits.keys) column: current?[sqlNames[column]]},
+          editedValues: {
+            for (final column in edits.keys)
+              column: ocptCanonicalRawValue(tableName, column, current?[sqlNames[column]]),
+          },
           isFromRestore: _incomingKind(deleted) == OcptQuietTickKind.restore,
         );
       }

@@ -44,8 +44,8 @@ On a phone, the right panel (inspector, versions, help) is a **sheet** at the bo
 
 - Selecting something in the centre opens it on the **lower half**, so what you selected stays in
   view above; select something else and the sheet follows without moving. The panel button of the
-  toolbar opens it over the **whole** screen, and so does **Help** in the Budget mode, whose help is
-  a tab of that panel. The other modes show their help in a window of its own.
+  toolbar opens it over the **whole** screen, and so does **Help** in the Budget and Production
+  modes, whose help is a tab of that panel. The other modes show their help in a window of its own.
 - Drag its **handle** or its row of tabs to change its height, or tap the handle to go from half to
   whole and back. Drag it well below the middle, or flick it down, to close it; scrolling inside it
   does not move it.
@@ -63,24 +63,26 @@ A panel that covers the screen also gets out of your way:
   button of the toolbar always leaves the project.
 
 Some windows rise from the bottom as sheets too: tagging a passage, picking a set, a shot, a crew
-position, a camera or a lens, a note, a conflict, what a floor plan shows (**View**), the other modes
-and their order, and choosing what to export or import. Drag one down, tap above it or use the back
-button to close it. The others, an export's options included, stay in the middle of the screen.
+position, a camera or a lens, a person for a task, a note, a conflict, what a floor plan shows
+(**View**), the other modes and their order, and choosing what to export or import. Drag one down,
+tap above it or use the back button to close it. The others, an export's options included, stay in
+the middle of the screen.
 
 A few things are not on a phone: the screenplay is written in the styled editor only (there is no
 raw Fountain mode), and the shot list's **Board** and **Floor plans** views are [read
 only](../modes/shot-list.md#reading-on-a-narrow-window), as on a tablet in the compact layout:
 drawing and editing them take a wide window.
 
-![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-inspector-half.png)
+![The breakdown on a phone, with the inspector open on the lower half](/img/screenshots/phone-breakdown-inspector.png)
 
 ### The modes on a phone
 
 The band at the bottom shows **four modes and More**, each with its name. **More** opens a sheet
 holding the other modes; pick one, and the band shows its icon and its name in place of **More**
-until you leave it. Tap it again to reach the others.
+until you leave it. Tap it again to reach the others. Until you choose otherwise, the four are
+**Screenplay**, **Schedule**, **On set** and **Production**.
 
-![The bar, the sheet of the other modes, and the choice of their order](/img/screenshots/phone-mode-order.png)
+![The bar, the sheet of the other modes, and the choice of their order](/img/screenshots/phone-modes.png)
 
 To choose which modes stay in the band, tap **More**, then **Choose the mode order**. Drag a mode by
 its handle: the first four are in the band, the others in **More**. Each move is kept at once.

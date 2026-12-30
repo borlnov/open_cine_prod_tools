@@ -18,6 +18,7 @@ import 'package:open_cine_prod_tools/models/rules/ocpt_field_value_codec.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_ownership_references.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_revision_ids.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_sql_column_name.dart';
+import 'package:open_cine_prod_tools/models/rules/ocpt_stored_day.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_synchronised_tables.dart';
 import 'package:open_cine_prod_tools/models/rules/ocpt_work_rows.dart';
 import 'package:open_cine_prod_tools/models/sync/ocpt_field_conflict.dart';
@@ -136,11 +137,23 @@ class OcptFieldConflictOps {
           : {
               for (final column in table.$columns) ocptDartFieldName(column.name): column.name,
             }[row.columnName];
-      final currentValue = isEditVersusDelete || sqlColumn == null ? null : current?[sqlColumn];
+      // Values written before days were stored in one form are read in it, so that the same day
+      // is never two values.
+      final currentValue = isEditVersusDelete || sqlColumn == null
+          ? null
+          : ocptCanonicalRawValue(row.targetTableName, row.columnName, current?[sqlColumn]);
       final isDeleted = current == null || current['is_deleted'] == 1;
+      final winnerValue = isEditVersusDelete ? null : _decodedInStoredForm(row, row.winnerText);
+      final loserValue = isEditVersusDelete ? null : _decodedInStoredForm(row, row.loserText);
+      if (row.kind == OcptSyncConflictKind.fieldJournal &&
+          ocptIsDayColumn(row.targetTableName, row.columnName) &&
+          ocptSameFieldValue(winnerValue, loserValue)) {
+        // One day written in two zones, told by an earlier build: there is nothing to tell.
+        continue;
+      }
       final own = [
         for (final decision in decisions)
-          if (decision.conflictId == row.id) decision,
+          if (decision.conflictId == row.id) _inStoredForm(row, decision),
       ];
       final inPlace = ocptEncodeFieldValue(currentValue);
       final verdict = ocptConflictVerdict(
@@ -166,12 +179,13 @@ class OcptFieldConflictOps {
         rowId: row.rowId,
         columnName: row.columnName,
         mode: ocptConflictModeOfRow(row.targetTableName, current),
-        winnerValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.winnerText),
-        loserValue: isEditVersusDelete ? null : ocptDecodeFieldValue(row.loserText),
+        winnerValue: winnerValue,
+        loserValue: loserValue,
         editedValues: isEditVersusDelete
             ? {
                 for (final entry in ocptDecodeFieldValues(row.loserText).entries)
-                  if (entry.key != ocptWorkValuesKey) entry.key: entry.value,
+                  if (entry.key != ocptWorkValuesKey)
+                    entry.key: ocptCanonicalRawValue(row.targetTableName, entry.key, entry.value),
               }
             : const {},
         workRows: isEditVersusDelete
@@ -336,11 +350,13 @@ class OcptFieldConflictOps {
       for (final row in await (database.select(
         database.ocptSyncConflictDecisionsTable,
       )..where((t) => t.conflictId.equals(conflict.id))).get())
-        ?_decisionOf(row),
+        if (_decisionOf(row) case final decision?) _inStoredForm(conflict, decision),
     ];
     final isDeleted = current['is_deleted'] == 1;
     final sqlColumn = sqlNames[conflict.columnName];
-    final inPlaceValue = isEditVersusDelete || sqlColumn == null ? null : current[sqlColumn];
+    final inPlaceValue = isEditVersusDelete || sqlColumn == null
+        ? null
+        : ocptCanonicalRawValue(conflict.targetTableName, conflict.columnName, current[sqlColumn]);
     final inPlace = ocptEncodeFieldValue(inPlaceValue);
     final verdict = ocptConflictVerdict(
       known,
@@ -392,25 +408,31 @@ class OcptFieldConflictOps {
         // The edit the card shows comes back with the row, where the row does not hold it: on a
         // live row too, since the card says what its editor wrote.
         final edits = <String, Object?>{};
-        for (final entry in ocptDecodeFieldValues(conflict.loserText).entries) {
-          final column = sqlNames[entry.key];
+        for (final MapEntry(key: dartColumn, value: told) in ocptDecodeFieldValues(
+          conflict.loserText,
+        ).entries) {
+          final column = sqlNames[dartColumn];
+          final value = ocptCanonicalRawValue(conflict.targetTableName, dartColumn, told);
           if (column != null &&
               !keyColumns.contains(column) &&
-              !supersededColumns.contains(entry.key) &&
-              !_isAddress(conflict.targetTableName, column, entry.value) &&
-              !ocptSameFieldValue(current[column], entry.value) &&
-              !await _isWrittenSince(database, conflict, entry.key)) {
+              !supersededColumns.contains(dartColumn) &&
+              !_isAddress(conflict.targetTableName, column, value) &&
+              !ocptSameFieldValue(
+                ocptCanonicalRawValue(conflict.targetTableName, dartColumn, current[column]),
+                value,
+              ) &&
+              !await _isWrittenSince(database, conflict, dartColumn)) {
             if (await _isDeadReference(
               database: database,
               tables: tables,
               tableName: conflict.targetTableName,
               column: column,
-              value: entry.value,
+              value: value,
               alive: dead,
             )) {
               return OcptConflictResolveOutcome.referenceDeleted;
             }
-            edits[column] = entry.value;
+            edits[column] = value;
           }
         }
 
@@ -468,11 +490,12 @@ class OcptFieldConflictOps {
           ? conflict.loserText
           : (others.where((d) => d.id == takenDecisionId).firstOrNull ?? others.firstOrNull)
                 ?.outcomeText;
-      final encodedOutcome = switch (choice) {
+      final chosenText = switch (choice) {
         OcptConflictChoice.keep => inPlace,
         OcptConflictChoice.takeOther => otherText,
         _ => ocptEncodeFieldValue(editedValue),
       };
+      final encodedOutcome = chosenText == null ? null : _encodedInStoredForm(conflict, chosenText);
       if (encodedOutcome == null) {
         return OcptConflictResolveOutcome.nothingToResolve;
       }
@@ -542,6 +565,50 @@ class OcptFieldConflictOps {
     await stamps.flush(database);
 
     return OcptConflictResolveOutcome.resolved;
+  }
+
+  /// Get the value the text [encoded] stands for in the column [conflict] is about, in the form
+  /// this build stores it.
+  static Object? _decodedInStoredForm(OcptSyncConflictRow conflict, String encoded) =>
+      ocptCanonicalRawValue(
+        conflict.targetTableName,
+        conflict.columnName,
+        ocptDecodeFieldValue(encoded),
+      );
+
+  /// Get the encoded value [text] of the column [conflict] is about, in the form this build stores
+  /// it.
+  static String _encodedInStoredForm(OcptSyncConflictRow conflict, String text) {
+    final value = ocptDecodeFieldValue(text);
+    final stored = _decodedInStoredForm(conflict, text);
+
+    return stored == value ? text : ocptEncodeFieldValue(stored);
+  }
+
+  /// Get [decision] about [conflict] with its outcome in the form this build stores it, its digest
+  /// with it: two decisions on one day, one made before days had one form, agree.
+  static OcptConflictDecision _inStoredForm(
+    OcptSyncConflictRow conflict,
+    OcptConflictDecision decision,
+  ) {
+    final outcomeText = _encodedInStoredForm(conflict, decision.outcomeText);
+
+    return outcomeText == decision.outcomeText
+        ? decision
+        : OcptConflictDecision(
+            id: decision.id,
+            conflictId: decision.conflictId,
+            choice: decision.choice,
+            outcomeText: outcomeText,
+            outcomeDigest: ocptTextDigest(outcomeText),
+            discardedText: decision.discardedText,
+            deviceId: decision.deviceId,
+            decidedAtMs: decision.decidedAtMs,
+            revisionId: decision.revisionId,
+            replacedIds: decision.replacedIds,
+            writeDeviceId: decision.writeDeviceId,
+            writeVersion: decision.writeVersion,
+          );
   }
 
   /// Tell whether writing [value] in [column] of [tableName] would name a file of a computer's.
@@ -615,6 +682,8 @@ class OcptFieldConflictOps {
   /// project version restore tombstones every row the version does not hold in its one tick, and
   /// the rows it lifts are only the row, the rows it belongs to and the rows that belong to it
   /// (transitively) that fell in that tick: whether they can come back depends on that set alone.
+  /// In both, only the row and those it belongs to can refuse the restore: any other row of the
+  /// tick that also belongs to a row which stays deleted is left deleted.
   static Future<Set<(String, String)>?> _planLift(
     OcptProjectDatabase database,
     Map<String, TableInfo<Table, Object?>> tables,
@@ -689,8 +758,8 @@ class OcptFieldConflictOps {
 
     final owned = {for (final key in rows.keys) key: await ownersOf(key)};
     var lifted = rows.keys.toSet();
-    if (conflict.isFromRestore && rows.containsKey(target)) {
-      // The rows it belongs to that fell in the tick, then the rows that belong to it.
+    if (rows.containsKey(target)) {
+      // The rows it belongs to that fell in the tick.
       final ancestors = {target};
       final queue = [target];
       while (queue.isNotEmpty) {
@@ -700,21 +769,26 @@ class OcptFieldConflictOps {
           }
         }
       }
-      final descendants = {target};
-      var grew = true;
-      while (grew) {
-        grew = false;
-        for (final entry in owned.entries) {
-          if (!descendants.contains(entry.key) &&
-              entry.value.any((owner) => descendants.contains(owner.$1))) {
-            descendants.add(entry.key);
-            grew = true;
+
+      // A restore takes the rows that belong to it too, and nothing else of its tick.
+      if (conflict.isFromRestore) {
+        final descendants = {target};
+        var grew = true;
+        while (grew) {
+          grew = false;
+          for (final entry in owned.entries) {
+            if (!descendants.contains(entry.key) &&
+                entry.value.any((owner) => descendants.contains(owner.$1))) {
+              descendants.add(entry.key);
+              grew = true;
+            }
           }
         }
+        lifted = {...ancestors, ...descendants};
       }
 
-      // A row that belongs to this one and to another that stays deleted stays deleted with it.
-      lifted = {...ancestors, ...descendants};
+      // A row that came along and that also belongs to one which stays deleted stays deleted with
+      // it: a link to a person erased since is left behind.
       var dropped = true;
       while (dropped) {
         dropped = false;
@@ -782,7 +856,7 @@ class OcptFieldConflictOps {
         tableName: conflict.targetTableName,
         rowId: conflict.rowId,
         column: column,
-        replaced: current[entry.key],
+        replaced: ocptCanonicalRawValue(conflict.targetTableName, column, current[entry.key]),
         value: entry.value,
         now: now,
       );

@@ -111,8 +111,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 2),
-            endDate: DateTime.utc(2026, 3, 20),
+            startDate: DateTime(2026, 3, 2),
+            endDate: DateTime(2026, 3, 20),
             weekdays: ocptWeekdayMaskToggled(ocptEveryWeekdayMask, DateTime.sunday),
             slot: OcptDayPartSlot.custom,
             startMinute: 8 * 60,
@@ -129,8 +129,8 @@ void main() {
               .single
               .availabilities
               .single;
-      expect(availability.startDate, DateTime.utc(2026, 3, 2));
-      expect(availability.endDate, DateTime.utc(2026, 3, 20));
+      expect(availability.startDate, DateTime(2026, 3, 2));
+      expect(availability.endDate, DateTime(2026, 3, 20));
       expect(ocptWeekdayMaskContains(availability.weekdays, DateTime.sunday), isFalse);
       expect(ocptWeekdayMaskContains(availability.weekdays, DateTime.monday), isTrue);
       expect(availability.slot, OcptDayPartSlot.custom);
@@ -147,16 +147,16 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 5),
-            endDate: DateTime.utc(2026, 5),
+            startDate: DateTime(2026, 5),
+            endDate: DateTime(2026, 5),
           )
           .maybeValueOrFail;
       await locationsService
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3),
-            endDate: DateTime.utc(2026, 3),
+            startDate: DateTime(2026, 3),
+            endDate: DateTime(2026, 3),
           )
           .maybeValueOrFail;
 
@@ -167,8 +167,8 @@ void main() {
               .single
               .availabilities;
       expect(availabilities.map((availability) => availability.startDate), [
-        DateTime.utc(2026, 3),
-        DateTime.utc(2026, 5),
+        DateTime(2026, 3),
+        DateTime(2026, 5),
       ]);
     });
 
@@ -181,8 +181,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 20),
-            endDate: DateTime.utc(2026, 3, 2),
+            startDate: DateTime(2026, 3, 20),
+            endDate: DateTime(2026, 3, 2),
           )
           .maybeValueOrFail;
 
@@ -193,7 +193,7 @@ void main() {
               .single
               .availabilities
               .single;
-      expect(availability.endDate, DateTime.utc(2026, 3, 20));
+      expect(availability.endDate, DateTime(2026, 3, 20));
     });
 
     test("a window covering no weekday at all falls back to every day", () async {
@@ -205,8 +205,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 2),
-            endDate: DateTime.utc(2026, 3, 2),
+            startDate: DateTime(2026, 3, 2),
+            endDate: DateTime(2026, 3, 2),
             weekdays: 0,
           )
           .maybeValueOrFail;
@@ -229,8 +229,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 2),
-            endDate: DateTime.utc(2026, 3, 2),
+            startDate: DateTime(2026, 3, 2),
+            endDate: DateTime(2026, 3, 2),
             note: "Ask for Camille",
           )
           .valueOrFail);
@@ -262,8 +262,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 2),
-            endDate: DateTime.utc(2026, 3, 2),
+            startDate: DateTime(2026, 3, 2),
+            endDate: DateTime(2026, 3, 2),
           )
           .valueOrFail);
 
@@ -291,8 +291,8 @@ void main() {
           .addAvailability(
             database: database,
             locationId: locationId,
-            startDate: DateTime.utc(2026, 3, 2),
-            endDate: DateTime.utc(2026, 3, 2),
+            startDate: DateTime(2026, 3, 2),
+            endDate: DateTime(2026, 3, 2),
           )
           .valueOrFail);
 
@@ -498,8 +498,8 @@ void main() {
         database: database,
         kind: OcptAssetKind.document,
         path: "/permits/granted.pdf",
-        validFrom: DateTime.utc(2026, 3, 10),
-        validUntil: DateTime.utc(2026, 3, 31),
+        validFrom: DateTime(2026, 3, 10),
+        validUntil: DateTime(2026, 3, 31),
         stamps: null,
       );
       final withNoDates = await assetsService.insertAsset(
@@ -512,8 +512,8 @@ void main() {
       final dated = await (database.select(
         database.ocptAssetsTable,
       )..where((row) => row.id.equals(withDates))).getSingle();
-      expect(dated.validFrom, DateTime.utc(2026, 3, 10));
-      expect(dated.validUntil, DateTime.utc(2026, 3, 31));
+      expect(dated.validFrom, DateTime(2026, 3, 10));
+      expect(dated.validUntil, DateTime(2026, 3, 31));
 
       // Nobody has recorded a window for the second document — null, not "valid forever".
       final undated = await (database.select(
@@ -535,16 +535,16 @@ void main() {
           .updateAssetValidity(
             database: database,
             assetId: assetId,
-            validFrom: Value(DateTime.utc(2026, 3, 10)),
-            validUntil: Value(DateTime.utc(2026, 3, 31)),
+            validFrom: Value(DateTime(2026, 3, 10)),
+            validUntil: Value(DateTime(2026, 3, 31)),
           )
           .okOrFail;
 
       final withDates = await (database.select(
         database.ocptAssetsTable,
       )..where((row) => row.id.equals(assetId))).getSingle();
-      expect(withDates.validFrom, DateTime.utc(2026, 3, 10));
-      expect(withDates.validUntil, DateTime.utc(2026, 3, 31));
+      expect(withDates.validFrom, DateTime(2026, 3, 10));
+      expect(withDates.validUntil, DateTime(2026, 3, 31));
 
       // Clearing a date already recorded is as real a gesture as setting it.
       await assetsService
@@ -556,7 +556,7 @@ void main() {
       )..where((row) => row.id.equals(assetId))).getSingle();
       expect(cleared.validFrom, isNull);
       // The untouched field is passed as `Value.absent`, so it survives the partial write.
-      expect(cleared.validUntil, DateTime.utc(2026, 3, 31));
+      expect(cleared.validUntil, DateTime(2026, 3, 31));
     });
 
     test("clearPermitDocument drops both the reference and the row", () async {

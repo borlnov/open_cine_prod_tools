@@ -3,6 +3,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import 'package:drift/drift.dart';
+import 'package:open_cine_prod_tools/models/database/converters/ocpt_day_converter.dart';
 import 'package:open_cine_prod_tools/models/database/converters/ocpt_image_rights_status_converter.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_assets_table.dart';
 import 'package:open_cine_prod_tools/models/database/tables/ocpt_budget_mileage_rates_table.dart';
@@ -102,7 +103,7 @@ class OcptPeopleTable extends Table {
   /// Age and minor status are **derived** at read time from this, never stored: a stored "15 ans"
   /// would be wrong within a year, and this is the one piece of data that actually changes on its
   /// own as time passes rather than through an edit.
-  DateTimeColumn get birthDate => dateTime().nullable()();
+  TextColumn get birthDate => text().nullable().map(const OcptDayConverter())();
 
   /// Get the legal framing to observe when this person is a minor: working hours, guardian presence
   /// on
@@ -204,7 +205,7 @@ class OcptPeopleTable extends Table {
   /// One column rather than one per status: a release is drafted once and signed once, and the
   /// only date a call sheet or a rights audit ever asks for is the one attached to where it stands
   /// now. The sheet labels it after the current status rather than showing a bare `Date`.
-  DateTimeColumn get imageRightsDate => dateTime().nullable()();
+  TextColumn get imageRightsDate => text().nullable().map(const OcptDayConverter())();
 
   /// Get the signed release document, or null while there is none. → [OcptAssetsTable]
   TextColumn get imageRightsAssetId => text().nullable().references(OcptAssetsTable, #id)();

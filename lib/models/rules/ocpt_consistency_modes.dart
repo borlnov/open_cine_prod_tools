@@ -21,6 +21,7 @@ Set<String> ocptConsistencyRuleTables(OcptConsistencyRule rule) => switch (rule)
     'person_unavailabilities',
     'location_availabilities',
     'budget_allowances',
+    'tasks',
   },
   OcptConsistencyRule.commitmentLineInOtherPoste => const {'budget_commitments'},
 };
