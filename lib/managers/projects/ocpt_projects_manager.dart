@@ -145,7 +145,7 @@ class OcptProjectsManager extends AbsWithLifeCycle
   // value the CI passes deliberately (`--dart-define=APP_VERSION=...`), with a documented,
   // version-controlled default for every build that doesn't pass one.
   // ignore: do_not_use_environment
-  static const buildVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.7.0");
+  static const buildVersion = String.fromEnvironment("APP_VERSION", defaultValue: "0.8.0");
 
   /// The logger category linked to this manager.
   static const _loggerCategory = "projects";
