@@ -62,7 +62,8 @@ their sets, the elements catalogue, and the two documents the mode prints.
   the item is. A rented or borrowed element also says when it goes back: `returnDate`, a day, and
   `returnMinute`, minutes since midnight on the lender's own clock and not an instant. The day is a
   calendar day ([`foundations.md`](foundations.md), "Calendar days"), the same on every device. The
-  rule reading them is `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a date, once returned,
+  rule reading them is `lib/models/rules/ocpt_element_return.dart`: an element is `none` without a
+  date, once returned,
   or with another origin (the date is kept and says nothing), then `later`, `today` or `overdue`,
   the latter from the hour said, or with none from the next day. The element sheet's tracking card
   offers the day, then the time once a day is said, for a rented or borrowed element only, and
