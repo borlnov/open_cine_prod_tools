@@ -66,11 +66,12 @@ class OcptProductionTimelineBarShape extends StatelessWidget {
   }
 }
 
-/// Get the shadow of what is held and may be moved.
+/// Get the shadow of what is held and may be moved, around it only: under a see-through fill it
+/// would grey the colour that tells the status.
 BoxShadow _heldShadow(BuildContext context) => BoxShadow(
-  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.5),
-  blurRadius: 8,
-  offset: const Offset(0, 3),
+  color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.6),
+  blurRadius: 9,
+  blurStyle: BlurStyle.outer,
 );
 
 /// Paint the inside of a bar, striped when [stripes] is given.

@@ -142,7 +142,8 @@ The mode is split as ADR 0034 describes:
   and it claims the pointer as it lands, so that no scroll can take it. Under 40 px of bar, knobs and
   targets stay outside, and the bar is moved by its middle. The axis starts at least 40 px before the
   earliest start of a task, so that its knob is reached.
-- **What is held** (long press, mouse drag or knob) is drawn at 0.6 of opacity over a shadow.
+- **What is held** (long press, mouse drag or knob) is drawn at 0.6 of opacity, with a shadow
+  around it and none under it: a grey fill would no longer tell the status.
 - **A list that gets shorter keeps the selected row in view**, scrolling just enough, which is what
   brings it above the half sheet of a phone; higher still when the floating button would cover the
   deadline knob.
